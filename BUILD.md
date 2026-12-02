@@ -20,7 +20,7 @@ cd source
 # 1. Download JDK 25, build-tools 35.0.0, android.jar, D8/R8 and the libraries (into ./tools and ./deps)
 ./fetch-tools.sh
 
-# 2. Run the unit checks (78 checks, plain JVM, no phone needed)
+# 2. Run the unit checks (109 checks, plain JVM, no phone needed)
 ./test.sh
 
 # 3. Create your own signing key (once)
@@ -53,18 +53,18 @@ With a PKCS12 keystore (the default for modern `keytool`) the key password is th
 
 Android only installs an update when the signature matches and the `versionCode` is higher.
 
-- A build signed with **your** key cannot install over the official v2.8 release, which is signed with the maintainer's key. Uninstall the official one first (`adb uninstall uk.localresearch.oneuimodule2`). This clears the module's settings.
+- A build signed with **your** key cannot install over the official v2.8 and v2.9 releases, which are signed with the maintainer's key. Uninstall the official one first (`adb uninstall uk.localresearch.oneuimodule2`). This clears the module's settings.
 - Once you have installed your own build, later builds signed with the same key install over it as updates, as long as the `versionCode` goes up.
-- The official v2.8 certificate SHA-256 is `e10deba638d15a20e197076723431dcf33124bbdded4f5b5b859000c3761a4af`. `build.sh` tells you whether your build matches it. Nobody else can match it.
+- The official release certificate SHA-256 is `e10deba638d15a20e197076723431dcf33124bbdded4f5b5b859000c3761a4af`. `build.sh` tells you whether your build matches it. Nobody else can match it.
 
 ## Bump the version
 
-Edit `app/AndroidManifest.xml`: raise `android:versionCode` (v2.8 is 10, so use 11 or higher) and change `android:versionName`. The output file name follows the version name.
+Edit `app/AndroidManifest.xml`: raise `android:versionCode` (v2.9 is 11, so use 12 or higher) and change `android:versionName`. The output file name follows the version name.
 
 ## Install on a phone
 
 ```bash
-adb install -r release/oneuimodule2-v2.8.apk
+adb install -r release/oneuimodule2-v2.9.apk
 ```
 
 Then follow the Install, Scope and Restart steps in the [README](README.md).
@@ -75,7 +75,7 @@ Then follow the Install, Scope and Restart steps in the [README](README.md).
 source/
   app/            AndroidManifest.xml, resources, Java sources (uk.localresearch.oneuimodule2)
   libs/           api-82.jar, the Xposed API, compile-time only
-  tests/          ParseTest.java, the 78 unit checks
+  tests/          ParseTest.java, the 109 unit checks
   build.sh        compile, dex, package, align and sign
   test.sh         compile and run the unit checks
   fetch-tools.sh  download tools and libraries (not committed)

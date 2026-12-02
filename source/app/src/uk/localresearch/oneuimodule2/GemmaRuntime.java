@@ -489,6 +489,8 @@ final class GemmaRuntime {
             String payload = o.optString("payload", "").trim();
             if (payload.length() == 0 || payload.length() > 400) continue;
             if (label.length() == 0) label = defaultLabel(type);
+            // v2.9: never "Add to calendar" for something that already comes from a calendar app
+            if ("calendar".equals(type) && CalendarGate.isCalendarSource(pkg, null)) continue;
             Suggestion sug = toSuggestion(type, label, payload, pkg, src, srcDigits);
             if (sug != null) out.add(sug);
         }

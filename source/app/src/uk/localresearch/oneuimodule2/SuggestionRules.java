@@ -33,6 +33,7 @@ final class SuggestionRules {
         List<Suggestion> out = new ArrayList<>();
         if (pkg == null) pkg = "";
         if (SuggestionsConfig.isSystemNoise(pkg, null, title, text, false)) return out;
+        if (CalendarGate.isCalendarSource(pkg, null)) return out; // v2.9: listener handles the few useful cases
         String t = safe(title);
         String b = safe(text);
         String all = (t + "\n" + b).trim();

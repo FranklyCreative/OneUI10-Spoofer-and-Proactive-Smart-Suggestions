@@ -120,6 +120,21 @@ final class SuggestionNotifier {
     }
 
     static void postActions(Context c, SuggestionStore.Entry e, NotifContext x, List<Suggestion> list, String source, long ms) {
+        // v2.9: no add-event action for a notification that already comes from a calendar
+        if (CalendarGate.isCalendarSource(x.pkg, x.category)) {
+            List<Suggestion> keep = new java.util.ArrayList<>();
+            for (Suggestion s : list) if (!CalendarGate.isAddEvent(s)) keep.add(s);
+            list = keep;
+        }
+        if (list.isEmpty()) { cancel(c, e); return; }
+        // v2.9: one card per identical suggestion set
+        int cardId = e != null ? e.id : idFor(x.convKey());
+        int dup = CardDedupe.duplicateOf(CardDedupe.signature(x.pkg, list.subList(0, Math.min(3, list.size()))), cardId, System.currentTimeMillis());
+        if (dup >= 0) {
+            android.util.Log.w(SuggestionsConfig.TAG, "skip duplicate-card " + x.pkg);
+            if (e != null && e.id != dup) cancel(c, e);
+            return;
+        }
         if (e == null) {
             e = new SuggestionStore.Entry(idFor(x.convKey()));
             SuggestionStore.put(e);
@@ -140,6 +155,7 @@ final class SuggestionNotifier {
 
     static void cancel(Context c, SuggestionStore.Entry e) {
         if (e == null) return;
+        CardDedupe.forget(e.id);
         e.state = SuggestionStore.FAILED;
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) nm.cancel(e.id);

@@ -161,7 +161,7 @@ public final class SuggestionsSettingsActivity extends Activity {
             SysUiBridge.push(this, null, SysUiPayload.STATE_PING, null, 1500);
             runOnUiThread(() -> hookNote.setText(SysUiBridge.statusText()));
         }).start();
-        note(l, "Local only: on. No analytics, no account, no network permission. The model is not downloaded for you and Gemma runs fully on this phone. Screen-reading accessibility is not included in v2.8.");
+        note(l, "Local only: on. No analytics, no account, no network permission. The model is not downloaded for you and Gemma runs fully on this phone. Screen-reading accessibility is not included in v2.9.");
         note(l, "Recent suggestion cards stored on this phone: " + SuggestionLog.size(this)
                 + " (auto-deleted after "
                 + prefs.getInt(SuggestionsConfig.K_RETENTION_DAYS, SuggestionsConfig.D_RETENTION_DAYS)

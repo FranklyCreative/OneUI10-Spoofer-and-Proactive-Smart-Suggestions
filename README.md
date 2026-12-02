@@ -2,8 +2,8 @@
 
 An Xposed/Vector module for rooted Samsung phones. It makes chosen apps see a newer One UI version, and it can optionally add on-device Gemma 4 reply suggestions to notifications.
 
-- Package: `uk.localresearch.oneuimodule2` (app label "Suggestions", launcher name "One UI 10 spoof v2.8")
-- Current version: 2.8 (versionCode 10)
+- Package: `uk.localresearch.oneuimodule2` (app label "Suggestions", launcher name "One UI 10 spoof v2.9")
+- Current version: 2.9 (versionCode 11)
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
 
@@ -30,9 +30,9 @@ Spoofing only changes what the ticked apps read. It does not install One UI 10 a
 
 ## Install
 
-1. Download `oneuimodule2-v2.8.apk` from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
-2. Copy it to the phone and tap it to install, or run `adb install oneuimodule2-v2.8.apk`. Allow installs from your file manager if asked.
-3. Open **Vector** (or LSPosed) > **Modules** and switch on **One UI 10 spoof v2.8** (shown as "Suggestions" in some lists).
+1. Download `oneuimodule2-v2.9.apk` from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
+2. Copy it to the phone and tap it to install, or run `adb install oneuimodule2-v2.9.apk`. Allow installs from your file manager if asked.
+3. Open **Vector** (or LSPosed) > **Modules** and switch on **One UI 10 spoof v2.9** (shown as "Suggestions" in some lists).
 
 If you would rather build it yourself, see [BUILD.md](BUILD.md). A build signed with your own key will not install over the official release without uninstalling the official one first.
 
@@ -91,13 +91,14 @@ Gemma suggestions run in the background, so set the app to **Unrestricted**: Set
 1. In Vector, untick the module (or untick System UI and the other scoped apps).
 2. Force stop each scoped app. If System UI was ticked, restart System UI.
 3. Remove the notification access grant if you gave it.
-4. Uninstall the app: Settings > Apps > Suggestions (One UI 10 spoof v2.8) > Uninstall, or `adb uninstall uk.localresearch.oneuimodule2`.
+4. Uninstall the app: Settings > Apps > Suggestions (One UI 10 spoof v2.9) > Uninstall, or `adb uninstall uk.localresearch.oneuimodule2`.
 5. Delete any copy of the Gemma model you no longer want.
 
 The module does not modify any system files, so removing it returns everything to normal.
 
 ## Changelog
 
+- **2.9 (code 11)**: Calendar, reminder and alarm notifications no longer get a suggestion card, because the source app already shows the event. The exceptions are an event that names a person (up to two message actions) and a nearby event with a location (Navigate). "Add to calendar" is never offered for something that already comes from a calendar. Identical suggestion cards are now shown once instead of repeating.
 - **2.8 (code 10)**: Suggestions only for real conversations. Skip reasons are logged. System UI hook is guarded so it only runs inside System UI.
 - **2.7 (code 9)**: Brief-style sheet in blue and teal, animated sparkle stars, shimmer while thinking.
 - **2.6 (code 8)**: Fixed sending a reply. In-notification suggestions in Samsung's smart-reply pills via System UI. New icon and card layout.

@@ -142,6 +142,13 @@ public final class SuggestionActionReceiver extends BroadcastReceiver {
                 case "reminder":
                     setReminder(context, data);
                     break;
+                case "share": { // v2.9: pick who to message (e.g. "Running a bit late")
+                    Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, data);
+                    Intent chooser = Intent.createChooser(send, "Send message");
+                    chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    context.startActivity(chooser);
+                    break;
+                }
                 default:
                     break;
             }

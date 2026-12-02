@@ -123,6 +123,7 @@ public final class SuggestionsListenerService extends NotificationListenerServic
         if (sbn == null) return;
         noteChange(sbn.getKey());
         LIVE.remove(sbn.getKey());
+        if (Config.PKG.equals(sbn.getPackageName())) CardDedupe.forget(sbn.getId());
         final String key = sbn.getKey();
         if (worker != null) worker.post(() -> SysUiBridge.clearIfPushed(this, key));
     }
@@ -144,6 +145,9 @@ public final class SuggestionsListenerService extends NotificationListenerServic
             // v2.8: like / follow / repost / summary alerts get nothing at all (X wraps them in MessagingStyle + Reply).
             String alert = ConversationGate.engagementReason(x.title, x.convTitle, x.text, x.messages.size());
             if (alert != null) { skip(alert, x); return; }
+            // v2.9: calendar / reminder / alarm alerts already show the event; only genuinely useful extras
+            String cal = CalendarGate.sourceReason(x.pkg, x.category);
+            if (cal != null) { handleCalendar(x, cal); return; }
 
             if (why == null) handleMessage(x);
             else handleOther(x);
@@ -189,6 +193,16 @@ public final class SuggestionsListenerService extends NotificationListenerServic
 
     private static void skip(String reason, NotifContext x) {
         Log.w(SuggestionsConfig.TAG, "skip " + reason + " " + x.pkg);
+    }
+
+    private void handleCalendar(NotifContext x, String reason) {
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        int minute = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE);
+        List<Suggestion> list = CalendarGate.usefulActions(x.pkg, x.title, x.text, minute);
+        if (list.isEmpty()) { skip(reason, x); return; }
+        if (!RateLimiter.allow(this, "card|" + x.convKey(), -1)) { skip("rate", x); return; }
+        Log.w(SuggestionsConfig.TAG, "calendar-useful " + list.size() + " " + x.pkg);
+        SuggestionNotifier.postActions(this, null, x, list, "rules", 0);
     }
 
     private void handleOther(NotifContext x) {

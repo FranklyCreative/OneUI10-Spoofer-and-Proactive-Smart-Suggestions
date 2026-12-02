@@ -1,5 +1,5 @@
 #!/bin/bash
-# Compiles the app sources plus tests/ParseTest.java and runs the unit checks on a plain JVM (78 checks).
+# Compiles the app sources plus tests/ParseTest.java and runs the unit checks on a plain JVM (109 checks).
 set -euo pipefail
 cd "$(dirname "$0")"
 T=${TOOLS_DIR:-$PWD/tools}

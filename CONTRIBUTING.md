@@ -3,7 +3,7 @@
 Thanks for helping. This is a small hobby project, so the process is light.
 
 1. Fork the repository and make your change on a branch.
-2. Follow [BUILD.md](BUILD.md) to build and run `./test.sh`. All 78 checks must pass, and new logic should come with a check in `source/tests/ParseTest.java`.
+2. Follow [BUILD.md](BUILD.md) to build and run `./test.sh`. All 109 checks must pass, and new logic should come with a check in `source/tests/ParseTest.java`.
 3. If you change behaviour, update the README and its changelog.
 4. Open a pull request that says what changed and which phone and One UI build you tested on. One UI 9.5 Beta 2 reports are especially welcome, as it is untested.
 
