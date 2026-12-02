@@ -20,6 +20,8 @@ An Xposed/Vector module for rooted Samsung phones. It makes chosen apps see a ne
 
 Spoofing only changes what the ticked apps read. It does not install One UI 10 and does not unlock features that need newer APKs or newer system code. An app that checks the version will be told 10.0, but if the feature itself is not in your build it will still not work.
 
+A separate KernelSU module that can restore the flashlight is in [extras/torch-fix](extras/torch-fix/). It is not part of this APK.
+
 ## Requirements
 
 - A rooted Samsung phone on One UI 9.x (Android 17). Minimum Android is 11 (API 30), but the module was built and tested for One UI 9.5.
@@ -96,6 +98,10 @@ Gemma suggestions run in the background, so set the app to **Unrestricted**: Set
 
 The module does not modify any system files, so removing it returns everything to normal.
 
+## Optional flashlight / torch fix
+
+If the flashlight or torch does not work, install the KernelSU module in [extras/torch-fix](extras/torch-fix/). It sets one Camera Assistant flag on your phone's own `camera-feature.xml` and bind-mounts the result. That folder has the zip, the source, and the install steps. Removing the spoof APK does not remove this module; disable it in KernelSU or Magisk and do a full restart.
+
 ## Changelog
 
 - **2.9 (code 11)**: Calendar, reminder and alarm notifications no longer get a suggestion card, because the source app already shows the event. The exceptions are an event that names a person (up to two message actions) and a nearby event with a location (Navigate). "Add to calendar" is never offered for something that already comes from a calendar. Identical suggestion cards are now shown once instead of repeating.
@@ -110,4 +116,4 @@ The module does not modify any system files, so removing it returns everything t
 
 ## Contributing
 
-Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and [BUILD.md](BUILD.md). Third-party licences are in [licences/](licences/).
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and [BUILD.md](BUILD.md). If you are an AI coding agent, start with [AGENTS.md](AGENTS.md). Third-party licences are in [licences/](licences/).

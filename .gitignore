@@ -29,6 +29,9 @@ deps/
 *.zip
 *.aar
 
+# The packed torch-fix module is tiny and has no keys or device dumps
+!extras/torch-fix/*.zip
+
 # Models are large and not part of the project
 *.litertlm
 
