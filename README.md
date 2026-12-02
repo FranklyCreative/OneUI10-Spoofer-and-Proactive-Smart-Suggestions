@@ -1,0 +1,112 @@
+# One UI 10 Spoofer
+
+An Xposed/Vector module for rooted Samsung phones. It makes chosen apps see a newer One UI version, and it can optionally add on-device Gemma 4 reply suggestions to notifications.
+
+- Package: `uk.localresearch.oneuimodule2` (app label "Suggestions", launcher name "One UI 10 spoof v2.8")
+- Current version: 2.8 (versionCode 10)
+- Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
+- Licence: [Apache 2.0](LICENSE)
+
+**Use at your own risk.** This is a personal test module, not an official or supported tool, and it is not affiliated with Samsung or Google.
+
+## What it does
+
+1. **Version spoofing.** For apps you scope in Vector, it reports One UI 10 instead of One UI 9.5: `ro.build.version.oneui` 90500 becomes 100000, and SEP / `SEM_PLATFORM_INT` 180500 becomes 190000. It also answers One UI feature checks and `getprop` queries for those values. Only the ticked apps see the change. The system itself is never changed.
+2. **Optional model spoof (off by default).** It can report the model as SM-S958B (Galaxy S27 Ultra) instead of SM-S948B. Leave this off unless you need it.
+3. **Presets.** Test app, Good Lock and its modules, Samsung apps (Tips, Notes, Members, Gallery), and Camera, Clock and Weather. Galaxy Store and Settings presets exist but are off, and should stay off.
+4. **Optional Gemma suggestions.** Gemma 4 E2B runs on the phone through LiteRT-LM (GPU first, CPU fallback) and writes up to three short reply suggestions for chat notifications. With System UI in scope, they appear in Samsung's own Highlights smart-reply pills. Nothing is sent anywhere: there is no network permission, no account and no analytics. Nothing is sent without you tapping a suggestion.
+
+## What it does not do
+
+Spoofing only changes what the ticked apps read. It does not install One UI 10 and does not unlock features that need newer APKs or newer system code. An app that checks the version will be told 10.0, but if the feature itself is not in your build it will still not work.
+
+## Requirements
+
+- A rooted Samsung phone on One UI 9.x (Android 17). Minimum Android is 11 (API 30), but the module was built and tested for One UI 9.5.
+- 64-bit ARM (arm64-v8a) only.
+- KernelSU or Magisk, with ZygiskNext (or another Zygisk provider).
+- Vector or LSPosed (Zygisk version).
+- For Gemma suggestions: about 2.6 GB free for the model file, plus room for the copy the app makes (see below).
+
+## Install
+
+1. Download `oneuimodule2-v2.8.apk` from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
+2. Copy it to the phone and tap it to install, or run `adb install oneuimodule2-v2.8.apk`. Allow installs from your file manager if asked.
+3. Open **Vector** (or LSPosed) > **Modules** and switch on **One UI 10 spoof v2.8** (shown as "Suggestions" in some lists).
+
+If you would rather build it yourself, see [BUILD.md](BUILD.md). A build signed with your own key will not install over the official release without uninstalling the official one first.
+
+## Choose the scope
+
+Still in Vector, tap the module and tick the apps it may act on. Vector's scope list and the module's own preset ticks should match (the module's settings screen lists the packages for each preset).
+
+Recommended scope:
+- The One UI test or check app (`uk.localresearch.oneuicheck`), if you have one. It is not part of this repository.
+- Good Lock and its modules (`com.samsung.android.goodlock`, `qstuner`, `app.homestar`, `multistar`, `systemui.lockstar`)
+- Samsung Notes (`com.samsung.android.app.notes`)
+- Gallery (`com.sec.android.gallery3d`)
+- Camera, Clock and Weather (`com.sec.android.app.camera`, `com.sec.android.app.clockpackage`, `com.sec.android.daemonapp`) are on by default in the module.
+
+Optional: **System UI** (`com.android.systemui`). Tick it only if you want Gemma suggestions inside notifications. The version spoof never runs in System UI.
+
+Do **not** spoof Galaxy Store or Settings. Settings can crash, and Galaxy Store may then offer apps that will not run. Samsung Account, Pay, Wallet, Knox, Find My Mobile and Google Play services are always blocked by the module, even if scoped.
+
+Open the module's own screen (the launcher icon) after enabling it in Vector. It should say "Settings sharing: OK". If it says "NOT available", enable the module in Vector and reopen the screen. Then tick the presets you want and tap **Save**.
+
+## Restart the scoped apps
+
+After changing anything, force stop each ticked app (Settings > Apps > the app > Force stop) and open it again. For a quick check, the module logs `[OneUI10Spoof] <package>: ACTIVE ...` in Vector's logs.
+
+If you ticked System UI, restart System UI once. From a root shell this is `killall com.android.systemui`. This restarts the interface, not the phone. It can interrupt wireless debugging.
+
+## Set up Gemma suggestions (optional)
+
+1. Download `gemma-4-E2B-it.litertlm` (about 2.6 GB) from the litert-community page on Hugging Face: https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm (open "Files and versions"). The model is not part of this repository. Its listed licence is Apache 2.0. Use that exact file, not the other variants.
+2. Put it in `/sdcard/Download/` (the phone's Downloads folder).
+3. Open the module's screen > **Proactive suggestion settings**.
+4. Switch on **Enable proactive suggestions**, then tap **Open notification access settings** and allow it for the module. Tap **Allow suggestion notifications** too.
+5. Tap **Import Gemma .litertlm model from storage** and pick the file from Downloads. The app copies it into its own storage. After that you can delete the copy in Downloads. Files over about 5 GB are refused.
+6. Tick the apps whose notifications may be read, then tap **Save suggestion settings**.
+7. Tap **Test Gemma**. The first load can take 10 to 60 seconds. If Gemma fails or takes over 8 seconds, simple rules are used instead.
+8. For in-notification pills, tick System UI in Vector and restart System UI as above.
+
+Suggestions only appear for real conversations. You can turn them off at any time with the same switch, or by removing the notification access.
+
+## Battery
+
+Gemma suggestions run in the background, so set the app to **Unrestricted**: Settings > Apps > Suggestions > Battery > Unrestricted. Without it, Android may stop the listener and suggestions will go quiet. You can also limit use with quiet hours, a per-hour cap and "only while charging" in the suggestion settings.
+
+## Caveats
+
+- **Use at your own risk.** Always keep a way to undo it (see Uninstall).
+- **Tested only on a Galaxy S26 Ultra on One UI 9.5 Beta 1.** One UI 9.5 Beta 2 is untested. Beta 2 changed System UI, so the System UI hook may break or the pills may simply not appear. The spoofing part does not touch System UI and is less likely to be affected.
+- **Avoid a KernelSU soft reboot while Galaxy Labs "Full folders" is on.** Turn that off first.
+- Spoofing does not unlock features that need newer APKs.
+- Do not spoof Galaxy Store or Settings.
+- Model spoofing can upset Samsung Account, Galaxy Store, Wearable, Pay and warranty checks. Keep it off, or limit it to the test app and Good Lock.
+- The official release is signed with the maintainer's key. Updates only install over a build if they are signed with the same key, so a build you sign yourself needs the official one uninstalled first. Uninstalling clears the module's settings.
+
+## Uninstall
+
+1. In Vector, untick the module (or untick System UI and the other scoped apps).
+2. Force stop each scoped app. If System UI was ticked, restart System UI.
+3. Remove the notification access grant if you gave it.
+4. Uninstall the app: Settings > Apps > Suggestions (One UI 10 spoof v2.8) > Uninstall, or `adb uninstall uk.localresearch.oneuimodule2`.
+5. Delete any copy of the Gemma model you no longer want.
+
+The module does not modify any system files, so removing it returns everything to normal.
+
+## Changelog
+
+- **2.8 (code 10)**: Suggestions only for real conversations. Skip reasons are logged. System UI hook is guarded so it only runs inside System UI.
+- **2.7 (code 9)**: Brief-style sheet in blue and teal, animated sparkle stars, shimmer while thinking.
+- **2.6 (code 8)**: Fixed sending a reply. In-notification suggestions in Samsung's smart-reply pills via System UI. New icon and card layout.
+- **2.5 (code 7)**: Gemma writes three short chat replies. Tap to send through the source app's own reply. Galaxy AI-style sparkle.
+- **2.4 (code 6)**: Real on-device Gemma 4 through LiteRT-LM, GPU first with CPU fallback.
+- **2.3 (code 5)**: Optional local suggestions from notifications (off by default).
+- **2.2**: Camera, Clock and Weather added to the default scope.
+- **2.1**: LockStar preset.
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and [BUILD.md](BUILD.md). Third-party licences are in [licences/](licences/).
