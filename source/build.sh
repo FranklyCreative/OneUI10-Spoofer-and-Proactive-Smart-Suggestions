@@ -16,8 +16,8 @@ BT=$T/sdk/build-tools/35.0.0; AJ=$T/sdk/platforms/android-35/android.jar
 D8="java -cp $T/r8-9.5.34.jar com.android.tools.r8.D8"
 L=$PWD/deps/lib; N=$PWD/deps/native/arm64-v8a
 KS=${KS:-$PWD/my-release.jks}; ALIAS=${KS_ALIAS:-oneui10}
-# Certificate of the official v2.8 release APK (public fingerprint). Only a build signed by that
-# private key can install over the official v2.8 as an update; nobody else's can.
+# Certificate of the official release APKs (public fingerprint). Only a build signed by that
+# private key can install over an official release as an update; nobody else's can.
 OFFICIAL_CERT=e10deba638d15a20e197076723431dcf33124bbdded4f5b5b859000c3761a4af
 EXPECT_CERT=${EXPECT_CERT:-}
 [ -f "$KS" ] || { echo "Keystore not found: $KS" >&2
@@ -79,6 +79,6 @@ echo "Signer cert SHA-256: $CERT"
 if [ -n "$EXPECT_CERT" ] && [ "$CERT" != "$EXPECT_CERT" ]; then
   echo "WARNING: signer certificate differs from EXPECT_CERT ($EXPECT_CERT)."
 fi
-if [ "$CERT" = "$OFFICIAL_CERT" ]; then echo "Signed with the official v2.8 certificate."
-else echo "Note: signed with your own certificate. This build will NOT install over the official v2.8 APK; uninstall that first (this clears the module's settings)."; fi
+if [ "$CERT" = "$OFFICIAL_CERT" ]; then echo "Signed with the official release certificate."
+else echo "Note: signed with your own certificate. This build will NOT install over an APK signed with a different key, such as the official release; uninstall that first (this clears the module's settings)."; fi
 sha256sum "$APK"; stat -c '%s bytes' "$APK"

@@ -1,4 +1,4 @@
-# One UI 10 Spoofer
+# One UI 10 Spoofer and Proactive Smart Suggestions
 
 An Xposed/Vector module for rooted Samsung phones. It makes chosen apps see a newer One UI version, and it can optionally add on-device Gemma 4 reply suggestions to notifications.
 
