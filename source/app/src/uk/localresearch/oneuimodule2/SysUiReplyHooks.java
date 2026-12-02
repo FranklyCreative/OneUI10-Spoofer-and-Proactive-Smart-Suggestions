@@ -9,9 +9,12 @@ import android.content.IntentFilter;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Rect;
 import android.graphics.drawable.AnimationDrawable;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -27,6 +30,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.WeakHashMap;
 
 import de.robv.android.xposed.IXposedHookLoadPackage;
 import de.robv.android.xposed.XC_MethodHook;
@@ -198,18 +202,31 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
         St s = live(k == null ? null : k.toString());
         if (s == null || s.status != SysUiPayload.NUDGE_READY) return;
         List<Button> buttons = new ArrayList<>();
+        View holderContainer = null;
         for (Class<?> c = holder.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
             for (Field f : c.getDeclaredFields()) {
                 f.setAccessible(true);
                 Object v = f.get(holder);
-                if (v instanceof View) collect((View) v, buttons);
-                else if (v instanceof List) for (Object o : (List<?>) v) if (o instanceof View) collect((View) o, buttons);
+                if (v instanceof View) {
+                    View vw = (View) v;
+                    if (holderContainer == null && vw.getClass().getName().contains("SmartReplyView")) {
+                        holderContainer = vw;
+                    }
+                    collect(vw, buttons);
+                } else if (v instanceof List) {
+                    for (Object o : (List<?>) v) if (o instanceof View) collect((View) o, buttons);
+                }
             }
         }
+        List<Button> ours = new ArrayList<>();
         for (Button b : buttons) {
             CharSequence t = b.getText();
-            if (t != null && s.replies.contains(t.toString())) sparkle(b);
+            if (t != null && s.replies.contains(t.toString())) {
+                sparkle(b);
+                ours.add(b);
+            }
         }
+        if (!ours.isEmpty()) scheduleAlign(holderContainer, ours);
     }
 
     private static void collect(View v, List<Button> out) {
@@ -217,6 +234,298 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out);
+        }
+    }
+
+
+    // ---- align all three reply pills' rounded start edge with the notification text column ----
+
+    /**
+     * Pure geometry for the pill shift. translationX is always in absolute X:
+     * a negative value moves left. In RTL the same formula aligns start edges.
+     */
+    static final class Align {
+        static int startEdge(int locX, int width, int startPad, boolean rtl) {
+            return rtl ? locX + width - startPad : locX + startPad;
+        }
+
+        static int iconStartEdge(int pillLocX, int pillWidth, int padStart, int iconWidth, boolean rtl) {
+            // Kept for tests documenting inner sparkle inset.
+            if (iconWidth < 0) iconWidth = 0;
+            return startEdge(pillLocX, pillWidth, padStart, rtl);
+        }
+
+        /** Visible rounded start edge of a pill, accounting for any horizontal background inset. */
+        static int pillEdge(int pillLocX, int pillWidth, int visualInset, boolean rtl) {
+            if (visualInset < 0) visualInset = 0;
+            return startEdge(pillLocX, pillWidth, visualInset, rtl);
+        }
+
+        /** Never shift a single pill when multiple pills are present. */
+        static boolean holdsAll(int matchedCount, int totalPills) {
+            return totalPills > 0 && matchedCount == totalPills;
+        }
+
+        static int translationX(int textStart, int edgeStart, int currentTx) {
+            return textStart - (edgeStart - currentTx);
+        }
+
+        static int clampTx(int tx, int maxAbs) {
+            if (maxAbs < 0) maxAbs = 0;
+            if (tx > maxAbs) return maxAbs;
+            if (tx < -maxAbs) return -maxAbs;
+            return tx;
+        }
+    }
+
+    private static final WeakHashMap<View, Boolean> ALIGN_WATCHED = new WeakHashMap<>();
+
+    /**
+     * InflatedSmartReplyViewHolder returns buttons BEFORE System UI adds them to SmartReplyView,
+     * so parent lookup and unclipping MUST wait until window attachment and layout.
+     */
+    private static void scheduleAlign(final View holderContainer, final List<Button> pills) {
+        final Button first = pills.get(0);
+        final View watch = holderContainer != null ? holderContainer : first;
+        final Runnable bindAndAlign = () -> {
+            try {
+                View target = resolveContainer(holderContainer, pills);
+                if (target == null) return;
+                View row = findNotificationRow(target);
+                unclipUpTo(target, row);
+                synchronized (ALIGN_WATCHED) {
+                    if (ALIGN_WATCHED.put(target, Boolean.TRUE) == null) {
+                        View.OnLayoutChangeListener l = (v, a, b, c, d, e, f, g, h) -> {
+                            try { applyAlign(target, pills); } catch (Throwable ignored) {}
+                        };
+                        target.addOnLayoutChangeListener(l);
+                        if (row != null && row != target) row.addOnLayoutChangeListener(l);
+                    }
+                }
+                applyAlign(target, pills);
+            } catch (Throwable ignored) {}
+        };
+        watch.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) { v.post(bindAndAlign); }
+            @Override public void onViewDetachedFromWindow(View v) {}
+        });
+        if (watch.isAttachedToWindow()) watch.post(bindAndAlign);
+    }
+
+    private static void applyAlign(View container, List<Button> pills) {
+        Button first = firstVisibleButton(pills, container);
+        if (first == null || first.getWidth() <= 0) return;
+        boolean rtl = first.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        int[] pLoc = new int[2];
+        first.getLocationInWindow(pLoc);
+        int inset = bgInsetStart(first, rtl);
+        int pillStart = Align.pillEdge(pLoc[0], first.getWidth(), inset, rtl);
+        View text = findMessageText(first, container);
+        if (text == null || text.getWidth() <= 0) return;
+        int[] tLoc = new int[2];
+        text.getLocationInWindow(tLoc);
+        int pad = text instanceof TextView
+                ? ((TextView) text).getTotalPaddingStart()
+                : text.getPaddingStart();
+        boolean textRtl = text.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        int textStart = Align.startEdge(tLoc[0], text.getWidth(), pad, textRtl);
+        int max = Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 24, first.getResources().getDisplayMetrics()));
+        int tx = Align.clampTx(Align.translationX(textStart, pillStart, Math.round(container.getTranslationX())), max);
+        container.setTranslationX(tx);
+    }
+
+    private static int bgInsetStart(Button b, boolean rtl) {
+        try {
+            Drawable bg = b.getBackground();
+            if (bg instanceof RippleDrawable && ((RippleDrawable) bg).getNumberOfLayers() > 0) {
+                Drawable layer = ((RippleDrawable) bg).getDrawable(0);
+                if (layer instanceof InsetDrawable) {
+                    Drawable inner = ((InsetDrawable) layer).getDrawable();
+                    if (inner != null) {
+                        Rect r = inner.getBounds();
+                        int w = b.getWidth();
+                        if (w > 0 && r.width() > 0) {
+                            int inset = rtl ? (w - r.right) : r.left;
+                            if (inset >= 0 && inset <= w / 4) return inset;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
+    private static Button firstVisibleButton(List<Button> pills, View root) {
+        if (pills != null) {
+            for (Button b : pills) {
+                if (b != null && b.getVisibility() == View.VISIBLE && b.getWidth() > 0) return b;
+            }
+        }
+        List<Button> out = new ArrayList<>();
+        collect(root, out);
+        for (Button b : out) {
+            if (b.getVisibility() == View.VISIBLE && b.getWidth() > 0) return b;
+        }
+        return out.isEmpty() ? null : out.get(0);
+    }
+
+    /**
+     * Resolve the single ViewGroup holding all of our pills once attached.
+     * Prefer holder.smartReplyView directly; fall back to post-attach LCA.
+     * Never return a single pill button when multiple pills exist.
+     */
+    private static View resolveContainer(View holderContainer, List<Button> pills) {
+        int total = pills.size();
+        if (holderContainer != null) {
+            int held = countDescendants(holderContainer, pills);
+            if (Align.holdsAll(held, total)) return holderContainer;
+            if (holderContainer instanceof ViewGroup && ((ViewGroup) holderContainer).getChildCount() > 0 && held > 0) {
+                return holderContainer;
+            }
+        }
+        View lca = findSmartReplyContainer(pills);
+        if (lca == null) return null;
+        if (total > 1 && !Align.holdsAll(countDescendants(lca, pills), total)) return null;
+        return lca;
+    }
+
+    private static int countDescendants(View anc, List<Button> pills) {
+        int n = 0;
+        for (Button b : pills) if (b != null && isAncestor(anc, b)) n++;
+        return n;
+    }
+
+    private static View findSmartReplyContainer(List<Button> pills) {
+        View named = findSmartReplyContainer(pills.get(0));
+        if (pills.size() < 2) return named;
+        View lca = pills.get(0).getParent() instanceof View ? (View) pills.get(0).getParent() : null;
+        while (lca != null) {
+            if (Align.holdsAll(countDescendants(lca, pills), pills.size())) break;
+            lca = lca.getParent() instanceof View ? (View) lca.getParent() : null;
+        }
+        if (lca == null) return null;
+        if (named != null && named.getClass().getName().contains("SmartReplyView")
+                && Align.holdsAll(countDescendants(named, pills), pills.size())) return named;
+        return lca;
+    }
+
+    private static boolean isAncestor(View anc, View v) {
+        for (Object p = v.getParent(); p instanceof View; p = ((View) p).getParent()) if (p == anc) return true;
+        return false;
+    }
+
+    /** Unclip the container itself and ancestors up to the notification row so rounded ends never clip flat. */
+    private static void unclipUpTo(View container, View row) {
+        if (container instanceof ViewGroup) {
+            ViewGroup self = (ViewGroup) container;
+            try { self.setClipChildren(false); self.setClipToPadding(false); } catch (Throwable ignored) {}
+        }
+        Object p = container.getParent();
+        for (int i = 0; i < 8 && p instanceof ViewGroup; i++) {
+            ViewGroup g = (ViewGroup) p;
+            try { g.setClipChildren(false); g.setClipToPadding(false); } catch (Throwable ignored) {}
+            if (g == row) break;
+            p = g.getParent();
+        }
+    }
+
+    private static View findSmartReplyContainer(View start) {
+        View v = start;
+        for (int i = 0; i < 12 && v != null; i++) {
+            if (v.getClass().getName().contains("SmartReplyView")) return v;
+            if (!(v.getParent() instanceof View)) break;
+            v = (View) v.getParent();
+        }
+        return start.getParent() instanceof View ? (View) start.getParent() : start;
+    }
+
+    private static View findNotificationRow(View start) {
+        View v = start;
+        View withText = null;
+        for (int i = 0; i < 16 && v != null; i++) {
+            String n = v.getClass().getName();
+            if (n.contains("ExpandableNotificationRow")) return v;
+            if (withText == null && (hasDescendantId(v, android.R.id.title)
+                    || hasDescendantId(v, androidId(v, "text"))
+                    || hasDescendantId(v, android.R.id.text1)
+                    || hasDescendantId(v, android.R.id.message))) {
+                withText = v;
+            }
+            if (!(v.getParent() instanceof View)) break;
+            v = (View) v.getParent();
+        }
+        return withText;
+    }
+
+    private static boolean hasDescendantId(View v, int id) {
+        if (id == 0) return false;
+        try { return v.findViewById(id) != null; } catch (Throwable t) { return false; }
+    }
+
+    private static View findMessageText(View start, View exclude) {
+        View row = findNotificationRow(start);
+        View root = row != null ? row : (start.getRootView() != null ? start.getRootView() : start);
+        View title = findVisibleById(root, android.R.id.title, exclude);
+        if (title != null) return title;
+        int textId = androidId(root, "text");
+        if (textId != 0) {
+            View text = findVisibleById(root, textId, exclude);
+            if (text != null) return text;
+        }
+        View text1 = findVisibleById(root, android.R.id.text1, exclude);
+        if (text1 != null) return text1;
+        View msg = findVisibleById(root, android.R.id.message, exclude);
+        if (msg != null) return msg;
+        return findVisibleByName(root, exclude, "title", "header_text", "notification_title", "text", "text1", "message");
+    }
+
+    private static int androidId(View v, String name) {
+        if (v == null) return 0;
+        try {
+            return v.getResources().getIdentifier(name, "id", "android");
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    private static View findVisibleById(View root, int id, View exclude) {
+        return walkVisible(root, exclude, v -> v.getId() == id);
+    }
+
+    private static View findVisibleByName(View root, View exclude, String... names) {
+        return walkVisible(root, exclude, v -> {
+            if (v.getId() == View.NO_ID) return false;
+            try {
+                String n = v.getResources().getResourceEntryName(v.getId());
+                if (n == null) return false;
+                for (String want : names) if (want.equals(n)) return true;
+            } catch (Throwable ignored) {}
+            return false;
+        });
+    }
+
+    private interface ViewPred { boolean test(View v); }
+
+    private static View walkVisible(View v, View exclude, ViewPred pred) {
+        if (v == null || v == exclude) return null;
+        if (!visible(v)) return null;
+        if (pred.test(v)) return v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View r = walkVisible(g.getChildAt(i), exclude, pred);
+                if (r != null) return r;
+            }
+        }
+        return null;
+    }
+
+    private static boolean visible(View v) {
+        try {
+            return v.getVisibility() == View.VISIBLE && v.getWidth() > 0 && v.getHeight() > 0 && v.isShown();
+        } catch (Throwable t) {
+            return v.getVisibility() == View.VISIBLE;
         }
     }
 
@@ -254,6 +563,10 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
         b.setCompoundDrawablesRelative(ad, cur[1], cur[2], cur[3]);
         if (b.getCompoundDrawablePadding() == 0) {
             b.setCompoundDrawablePadding((int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 6, b.getResources().getDisplayMetrics()));
+        }
+        int targetStartPad = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 12, b.getResources().getDisplayMetrics()));
+        if (b.getPaddingStart() > targetStartPad) {
+            b.setPaddingRelative(targetStartPad, b.getPaddingTop(), b.getPaddingEnd(), b.getPaddingBottom());
         }
         // Subtle: two passes of the Galaxy AI sparkle, then rest on a still frame.
         b.post(() -> { try { ad.start(); } catch (Throwable ignored) {} });

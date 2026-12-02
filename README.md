@@ -2,8 +2,8 @@
 
 An Xposed/Vector module for rooted Samsung phones. It makes chosen apps see a newer One UI version, and it can optionally add on-device Gemma 4 reply suggestions to notifications.
 
-- Package: `uk.localresearch.oneuimodule2` (app label "Suggestions", launcher name "One UI 10 spoof v2.9")
-- Current version: 2.9 (versionCode 11)
+- Package: `uk.localresearch.oneuimodule2` (app label "Suggestions", launcher name "One UI 10 spoof v2.12")
+- Current version: 2.12 (versionCode 14)
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
 
@@ -12,7 +12,7 @@ An Xposed/Vector module for rooted Samsung phones. It makes chosen apps see a ne
 ## What it does
 
 1. **Version spoofing.** For apps you scope in Vector, it reports One UI 10 instead of One UI 9.5: `ro.build.version.oneui` 90500 becomes 100000, and SEP / `SEM_PLATFORM_INT` 180500 becomes 190000. It also answers One UI feature checks and `getprop` queries for those values. Only the ticked apps see the change. The system itself is never changed.
-2. **Optional model spoof (off by default).** It can report the model as SM-S958B (Galaxy S27 Ultra) instead of SM-S948B. Leave this off unless you need it.
+2. **Optional model and identity spoof (off by default).** When switched on, it reports the model as SM-S958B (Galaxy S27 Ultra) across `Build.MODEL`, `ro.product.*.model` (including `system_dlkm`, `vendor_dlkm`, `ro.boot.em.model`, and `ro.product.model_for_attestation`), marketing name properties and Samsung `device_name` settings, plus optional device codename and `Build.PRODUCT`. Leave this off unless you need it.
 3. **Presets.** Test app, Good Lock and its modules, Samsung apps (Tips, Notes, Members, Gallery), and Camera, Clock and Weather. Galaxy Store and Settings presets exist but are off, and should stay off.
 4. **Optional Gemma suggestions.** Gemma 4 E2B runs on the phone through LiteRT-LM (GPU first, CPU fallback) and writes up to three short reply suggestions for chat notifications. With System UI in scope, they appear in Samsung's own Highlights smart-reply pills. Nothing is sent anywhere: there is no network permission, no account and no analytics. Nothing is sent without you tapping a suggestion.
 
@@ -32,9 +32,9 @@ A separate KernelSU module that can restore the flashlight is in [extras/torch-f
 
 ## Install
 
-1. Download `oneuimodule2-v2.9.apk` from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
-2. Copy it to the phone and tap it to install, or run `adb install oneuimodule2-v2.9.apk`. Allow installs from your file manager if asked.
-3. Open **Vector** (or LSPosed) > **Modules** and switch on **One UI 10 spoof v2.9** (shown as "Suggestions" in some lists).
+1. Download `oneuimodule2-v2.12.apk` from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
+2. Copy it to the phone and tap it to install, or run `adb install -r oneuimodule2-v2.12.apk`. Allow installs from your file manager if asked.
+3. Open **Vector** (or LSPosed) > **Modules** and switch on **One UI 10 spoof v2.12** (shown as "Suggestions" in some lists).
 
 If you would rather build it yourself, see [BUILD.md](BUILD.md). A build signed with your own key will not install over the official release without uninstalling the official one first.
 
@@ -54,6 +54,10 @@ Optional: **System UI** (`com.android.systemui`). Tick it only if you want Gemma
 Do **not** spoof Galaxy Store or Settings. Settings can crash, and Galaxy Store may then offer apps that will not run. Samsung Account, Pay, Wallet, Knox, Find My Mobile and Google Play services are always blocked by the module, even if scoped.
 
 Open the module's own screen (the launcher icon) after enabling it in Vector. It should say "Settings sharing: OK". If it says "NOT available", enable the module in Vector and reopen the screen. Then tick the presets you want and tap **Save**.
+
+Testing with a third-party checker such as DevCheck:
+- DevCheck is not in a preset, so tick DevCheck in Vector/LSPosed scope AND tick **Allow any other app I scope in Vector** in the module's settings (plus **Spoof model as a Galaxy S27** if you want SM-S958B / Galaxy S27 Ultra). Tap **Save**, then force stop DevCheck and reopen it.
+- Check DevCheck's **System** tab for One UI version and model. DevCheck's Dashboard tab reads hardware/SoC details, not the One UI version.
 
 ## Restart the scoped apps
 
@@ -81,7 +85,7 @@ Gemma suggestions run in the background, so set the app to **Unrestricted**: Set
 ## Caveats
 
 - **Use at your own risk.** Always keep a way to undo it (see Uninstall).
-- **Tested only on a Galaxy S26 Ultra on One UI 9.5 Beta 1.** One UI 9.5 Beta 2 is untested. Beta 2 changed System UI, so the System UI hook may break or the pills may simply not appear. The spoofing part does not touch System UI and is less likely to be affected.
+- **Tested on a Galaxy S26 Ultra on One UI 9.5 Beta 1 and Beta 2.** Other devices and One UI builds may differ. Always restart System UI once after updating the APK so System UI loads the new hook code.
 - **Avoid a KernelSU soft reboot while Galaxy Labs "Full folders" is on.** Turn that off first.
 - Spoofing does not unlock features that need newer APKs.
 - Do not spoof Galaxy Store or Settings.
@@ -93,7 +97,7 @@ Gemma suggestions run in the background, so set the app to **Unrestricted**: Set
 1. In Vector, untick the module (or untick System UI and the other scoped apps).
 2. Force stop each scoped app. If System UI was ticked, restart System UI.
 3. Remove the notification access grant if you gave it.
-4. Uninstall the app: Settings > Apps > Suggestions (One UI 10 spoof v2.9) > Uninstall, or `adb uninstall uk.localresearch.oneuimodule2`.
+4. Uninstall the app: Settings > Apps > Suggestions (One UI 10 spoof v2.12) > Uninstall, or `adb uninstall uk.localresearch.oneuimodule2`.
 5. Delete any copy of the Gemma model you no longer want.
 
 The module does not modify any system files, so removing it returns everything to normal.
@@ -104,6 +108,9 @@ If the flashlight or torch does not work, install the KernelSU module in [extras
 
 ## Changelog
 
+- **2.12 (code 14)**: Fixed One UI 9.5 Beta 2 Highlights pill alignment by targeting `InflatedSmartReplyViewHolder.smartReplyView` after window attachment, unclipping `SmartReplyView` and its ancestors up to the row, aligning all three pills' rounded start edges cleanly with the message text column, and slightly tightening sparkle start padding. Fixed the native `GemmaRuntime` `Conversation.close` race crash by serialising all LiteRT-LM engine and conversation lifecycle operations on one dedicated thread with a deferred-release close guard and no JNI thread interruption on timeout. Added current-time awareness to the reply prompt so replies respect travel and prep times. Expanded optional device identity spoofing to cover `system_dlkm`/`vendor_dlkm` model properties, `ro.boot.em.model`, `ro.product.model_for_attestation`, optional `Build.PRODUCT`, marketing name properties, and Samsung `Settings` `device_name`, plus 3-argument `getprop` calls. Updated version strings and System UI log wording.
+- **2.11 (code 13)**: Interim build attempting multi-pill LCA container lookup and parent unclipping for Beta 2 reply pills (superseded by 2.12 post-attach `SmartReplyView` fix).
+- **2.10 (code 12)**: Initial smart-reply pill horizontal alignment experiment for Beta 2 Highlights cards.
 - **2.9 (code 11)**: Calendar, reminder and alarm notifications no longer get a suggestion card, because the source app already shows the event. The exceptions are an event that names a person (up to two message actions) and a nearby event with a location (Navigate). "Add to calendar" is never offered for something that already comes from a calendar. Identical suggestion cards are now shown once instead of repeating.
 - **2.8 (code 10)**: Suggestions only for real conversations. Skip reasons are logged. System UI hook is guarded so it only runs inside System UI.
 - **2.7 (code 9)**: Brief-style sheet in blue and teal, animated sparkle stars, shimmer while thinking.

@@ -140,6 +140,31 @@ public class ParseTest {
     check("prompt has fields", GemmaRuntime.buildPrompt("com.x","T","body").contains("App: com.x") );
     List<Suggestion> rules = SuggestionRules.fromNotification("com.bank", "Security", "Your verification code is 123456");
     check("rules OTP still works", rules.size()==1 && rules.get(0).actionData.equals("123456"));
+    // v2.12: pill alignment geometry and multi-pill container guard
+    check("align: LTR pillEdge adds visual inset", SysUiReplyHooks.Align.pillEdge(300, 500, 12, false) == 312);
+    check("align: RTL pillEdge subtracts visual inset from right edge", SysUiReplyHooks.Align.pillEdge(300, 500, 12, true) == 788);
+    check("align: translationX shifts pill edge flush to text column", SysUiReplyHooks.Align.translationX(306, 312, 0) == -6);
+    check("align: translationX stays idempotent after shift", SysUiReplyHooks.Align.translationX(306, 306, -6) == -6);
+    check("align: clampTx respects positive and negative bounds", SysUiReplyHooks.Align.clampTx(-90, 72) == -72 && SysUiReplyHooks.Align.clampTx(90, 72) == 72);
+    check("align: holdsAll requires every pill in container", SysUiReplyHooks.Align.holdsAll(3, 3) && !SysUiReplyHooks.Align.holdsAll(1, 3) && !SysUiReplyHooks.Align.holdsAll(0, 0));
+    // v2.12: Gemma native close guard and time-aware prompt
+    GemmaRuntime.CloseGuard cg = new GemmaRuntime.CloseGuard();
+    check("gemma close: idle release allowed immediately", cg.requestRelease() && !cg.isGenerating());
+    check("gemma close: release deferred while generating", cg.beginGenerate() && !cg.requestRelease() && !cg.consumeDeferredRelease());
+    cg.endGenerate();
+    check("gemma close: deferred release consumed once after endGenerate", cg.consumeDeferredRelease() && !cg.consumeDeferredRelease());
+    java.util.concurrent.atomic.AtomicBoolean closedFlag = new java.util.concurrent.atomic.AtomicBoolean(false);
+    check("gemma close: closeOnce fires exactly once", GemmaRuntime.CloseGuard.closeOnce(closedFlag) && !GemmaRuntime.CloseGuard.closeOnce(closedFlag));
+    check("gemma prompt: warns against impossible times", GemmaRuntime.REPLY_SYSTEM_PROMPT.contains("current time") && GemmaRuntime.REPLY_SYSTEM_PROMPT.contains("impossible"));
+    // v2.12: complete device identity property overrides
+    java.util.Map<String, String> verOnly = Config.buildPropertyOverrides(100000, 190000, false, "SM-S958B", "s3q", "Galaxy S27 Ultra", "s3qxxx");
+    check("spoof: model off keeps only oneui and sep", verOnly.size() == 2 && "100000".equals(verOnly.get("ro.build.version.oneui")) && "190000".equals(verOnly.get("ro.build.version.sep")));
+    java.util.Map<String, String> fullId = Config.buildPropertyOverrides(100000, 190000, true, "SM-S958B", "s3q", "Galaxy S27 Ultra", "s3qxxx");
+    check("spoof: dlkm and boot model props set", "SM-S958B".equals(fullId.get("ro.product.system_dlkm.model")) && "SM-S958B".equals(fullId.get("ro.product.vendor_dlkm.model")) && "SM-S958B".equals(fullId.get("ro.boot.em.model")) && "SM-S958B".equals(fullId.get("ro.product.model_for_attestation")));
+    check("spoof: marketing name props set", "Galaxy S27 Ultra".equals(fullId.get("ro.product.vendor.marketname")) && "Galaxy S27 Ultra".equals(fullId.get("ro.config.marketing_name")));
+    check("spoof: device and product props set", "s3q".equals(fullId.get("ro.product.vendor_dlkm.device")) && "s3q".equals(fullId.get("ro.product.device_for_attestation")) && "s3qxxx".equals(fullId.get("ro.product.name")) && "s3qxxx".equals(fullId.get("ro.product.name_for_attestation")));
+    java.util.Map<String, String> badCodename = Config.buildPropertyOverrides(100000, 190000, true, "SM-S958B", "BAD CODE!", "", "BAD PROD!");
+    check("spoof: invalid device and product codenames ignored", !badCodename.containsKey("ro.product.device") && !badCodename.containsKey("ro.product.name") && !badCodename.containsKey("ro.config.marketing_name"));
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }
 }

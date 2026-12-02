@@ -24,6 +24,8 @@ final class Config {
     static final String K_MODEL_ON = "model_on";
     static final String K_MODEL = "model";
     static final String K_DEVICE = "device";
+    static final String K_MARKETNAME = "marketname";
+    static final String K_PRODUCT = "product";
     static final String K_ANY_SCOPED = "any_scoped";
     static final String K_VERBOSE = "verbose";
     static final String K_PRESET_PREFIX = "preset_";
@@ -37,6 +39,8 @@ final class Config {
     static final boolean D_MODEL_ON = false; // identity spoof is opt-in
     static final String D_MODEL = "SM-S958B"; // Galaxy S27 Ultra (BIS listing SM-S958B/DS)
     static final String D_DEVICE = "";        // blank = keep real device codename
+    static final String D_MARKETNAME = "Galaxy S27 Ultra";
+    static final String D_PRODUCT = "";       // blank = keep real product name
     static final boolean D_ANY_SCOPED = false;
     static final boolean D_VERBOSE = false;
 
@@ -110,5 +114,43 @@ final class Config {
         int major = oneui / 10000;
         int minor = (oneui % 10000) / 100;
         return major + "." + (minor % 10 == 0 ? String.valueOf(minor / 10) : String.valueOf(minor));
+    }
+
+    private static final String[] MODEL_PARTS = {
+            "", "system.", "vendor.", "odm.", "product.", "system_ext.", "bootimage.", "system_dlkm.", "vendor_dlkm."
+    };
+    private static final String[] MARKETNAME_PARTS = {
+            "", "system.", "vendor.", "odm.", "product."
+    };
+
+    /** Builds the complete system-property override map (pure Java for JVM unit tests). */
+    static Map<String, String> buildPropertyOverrides(
+            int oneui, int sep, boolean modelOn, String model, String device, String marketName, String product) {
+        Map<String, String> out = new LinkedHashMap<>();
+        out.put("ro.build.version.oneui", String.valueOf(oneui));
+        out.put("ro.build.version.sep", String.valueOf(sep));
+        if (!modelOn) return out;
+        String m = model == null ? "" : model.trim();
+        if (m.length() > 0) {
+            for (String part : MODEL_PARTS) out.put("ro.product." + part + "model", m);
+            out.put("ro.boot.em.model", m);
+            out.put("ro.product.model_for_attestation", m);
+        }
+        String d = device == null ? "" : device.trim();
+        if (d.length() > 0 && validDevice(d)) {
+            for (String part : MODEL_PARTS) out.put("ro.product." + part + "device", d);
+            out.put("ro.product.device_for_attestation", d);
+        }
+        String mn = marketName == null ? "" : marketName.trim();
+        if (mn.length() > 0) {
+            for (String part : MARKETNAME_PARTS) out.put("ro.product." + part + "marketname", mn);
+            out.put("ro.config.marketing_name", mn);
+        }
+        String pr = product == null ? "" : product.trim();
+        if (pr.length() > 0 && validDevice(pr)) {
+            for (String part : MODEL_PARTS) out.put("ro.product." + part + "name", pr);
+            out.put("ro.product.name_for_attestation", pr);
+        }
+        return out;
     }
 }

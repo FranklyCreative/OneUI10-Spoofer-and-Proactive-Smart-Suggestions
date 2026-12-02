@@ -20,7 +20,7 @@ cd source
 # 1. Download JDK 25, build-tools 35.0.0, android.jar, D8/R8 and the libraries (into ./tools and ./deps)
 ./fetch-tools.sh
 
-# 2. Run the unit checks (109 checks, plain JVM, no phone needed)
+# 2. Run the unit checks (125 checks, plain JVM, no phone needed)
 ./test.sh
 
 # 3. Create your own signing key (once)
@@ -59,12 +59,12 @@ Android only installs an update when the signature matches and the `versionCode`
 
 ## Bump the version
 
-Edit `app/AndroidManifest.xml`: raise `android:versionCode` (v2.9 is 11, so use 12 or higher) and change `android:versionName`. The output file name follows the version name.
+Edit `app/AndroidManifest.xml`: raise `android:versionCode` (v2.12 is 14, so use 15 or higher) and change `android:versionName`. The output file name follows the version name.
 
 ## Install on a phone
 
 ```bash
-adb install -r release/oneuimodule2-v2.9.apk
+adb install -r release/oneuimodule2-v2.12.apk
 ```
 
 Then follow the Install, Scope and Restart steps in the [README](README.md).
@@ -75,7 +75,7 @@ Then follow the Install, Scope and Restart steps in the [README](README.md).
 source/
   app/            AndroidManifest.xml, resources, Java sources (uk.localresearch.oneuimodule2)
   libs/           api-82.jar, the Xposed API, compile-time only
-  tests/          ParseTest.java, the 109 unit checks
+  tests/          ParseTest.java, the 125 unit checks
   build.sh        compile, dex, package, align and sign
   test.sh         compile and run the unit checks
   fetch-tools.sh  download tools and libraries (not committed)
@@ -90,5 +90,5 @@ licences/         third-party licences
 - LiteRT-LM 0.20.0 classes are Java 25 bytecode, so JDK 25 is required. The build-tools `d8` is too old for that, which is why D8/R8 9.5.34 is downloaded separately.
 - The native libraries are stored uncompressed and 16 KB page aligned. Sign after aligning with `apksigner`; re-signing with an older tool breaks that.
 - The Gemma model is not part of the build. See the README for where to get it.
-- Tested on a Galaxy S26 Ultra on One UI 9.5 Beta 1. Beta 2 is untested.
+- Tested on a Galaxy S26 Ultra on One UI 9.5 Beta 1 and Beta 2.
 - The sample text in the "Test Gemma" prompt in `GemmaRuntime.java` uses a placeholder name ("Hi Sam").

@@ -31,6 +31,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * On-device Gemma 4 via LiteRT-LM (com.google.ai.edge.litertlm:litertlm-android 0.20.0).
@@ -52,9 +53,57 @@ final class GemmaRuntime {
     static final int MAX_INFERENCES_PER_HOUR = 60;
     private static final String K_INFER_HITS = "gemma_infer_hits";
 
+    /**
+     * Pure-Java close lifecycle guard so Engine and Conversation never race or double-close:
+     * release requests arriving mid-generation are deferred until the active conversation closes.
+     */
+    static final class CloseGuard {
+        private boolean generating;
+        private boolean releaseDeferred;
+
+        synchronized boolean beginGenerate() {
+            if (generating) return false;
+            generating = true;
+            return true;
+        }
+
+        synchronized void endGenerate() {
+            generating = false;
+        }
+
+        synchronized boolean isGenerating() {
+            return generating;
+        }
+
+        /** True if the engine may close immediately; false if a generation is active (deferred). */
+        synchronized boolean requestRelease() {
+            if (generating) {
+                releaseDeferred = true;
+                return false;
+            }
+            releaseDeferred = false;
+            return true;
+        }
+
+        synchronized boolean consumeDeferredRelease() {
+            if (generating || !releaseDeferred) return false;
+            releaseDeferred = false;
+            return true;
+        }
+
+        synchronized void clearDeferred() {
+            releaseDeferred = false;
+        }
+
+        static boolean closeOnce(AtomicBoolean closed) {
+            return closed != null && closed.compareAndSet(false, true);
+        }
+    }
+
     private static final Object LOCK = new Object();
-    private static final ExecutorService INIT = Executors.newSingleThreadExecutor(r -> new Thread(r, "gemma-init"));
-    private static final ExecutorService RUN = Executors.newSingleThreadExecutor(r -> new Thread(r, "gemma-run"));
+    private static final CloseGuard CLOSE_GUARD = new CloseGuard();
+    // All native LiteRT-LM operations (Engine init/close and Conversation create/send/close) share ONE thread.
+    private static final ExecutorService ENGINE_EXEC = Executors.newSingleThreadExecutor(r -> new Thread(r, "gemma-engine"));
     private static final ScheduledExecutorService TIMER = Executors.newSingleThreadScheduledExecutor(r -> new Thread(r, "gemma-idle"));
 
     private static Engine engine;
@@ -82,7 +131,8 @@ final class GemmaRuntime {
             "You suggest replies for the phone's owner to send next in a chat. Write exactly 3 different short replies "
             + "in casual British English, like real texts from a friendly person in the UK: natural, warm, no formal sign-offs, "
             + "no hashtags, at most 15 words each. Mirror the other person's tone and energy, and only use emoji if they did. "
-            + "Answer what was actually said in the latest messages. Never invent facts, plans, times, places, names, prices or "
+            + "Answer what was actually said in the latest messages. Pay attention to the current time and any travel or prep "
+            + "time they mention, so never suggest a time that is already impossible. Never invent facts, plans, times, places, names, prices or "
             + "promises that are not in the conversation; if something is unknown, ask about it instead. "
             + "Make the three options genuinely different, for example one warm or enthusiastic, one that asks a natural follow-up "
             + "question, and one short and easy. If the latest message is a photo, video, sticker, GIF or voice note, react to that "
@@ -156,12 +206,18 @@ final class GemmaRuntime {
         final String path = model.getAbsolutePath();
         final String cacheDir = c.getCacheDir().getAbsolutePath();
         synchronized (LOCK) {
-            if (engine != null && path.equals(engineModelPath)) { touch(); return true; }
-            if (engine != null) closeLocked();
+            if (engine != null && path.equals(engineModelPath)) {
+                CLOSE_GUARD.clearDeferred();
+                touch();
+                return true;
+            }
             if (initInFlight) return false;
             initInFlight = true;
         }
-        INIT.execute(() -> load(path, cacheDir));
+        ENGINE_EXEC.execute(() -> {
+            closeEngineOnThread();
+            load(path, cacheDir);
+        });
         return false;
     }
 
@@ -222,20 +278,30 @@ final class GemmaRuntime {
         idleTask = TIMER.schedule(GemmaRuntime::release, IDLE_RELEASE_MS, TimeUnit.MILLISECONDS);
     }
 
-    /** Frees the engine and its memory. Safe to call any time. */
+    /** Frees the engine and its memory on the engine thread, strictly after any active generation closes. */
     static void release() {
-        synchronized (LOCK) { closeLocked(); }
+        synchronized (LOCK) {
+            if (idleTask != null) { idleTask.cancel(false); idleTask = null; }
+        }
+        if (CLOSE_GUARD.requestRelease()) {
+            ENGINE_EXEC.execute(GemmaRuntime::closeEngineOnThread);
+        }
     }
 
-    private static void closeLocked() {
-        if (engine != null) {
-            try { engine.close(); } catch (Throwable ignored) {}
+    private static void closeEngineOnThread() {
+        if (CLOSE_GUARD.isGenerating()) return;
+        final Engine toClose;
+        synchronized (LOCK) {
+            toClose = engine;
+            engine = null;
+            engineModelPath = null;
+            engineBackend = "none";
+            if (idleTask != null) { idleTask.cancel(false); idleTask = null; }
+        }
+        if (toClose != null) {
+            try { toClose.close(); } catch (Throwable ignored) {}
             Log.i(SuggestionsConfig.TAG, "Gemma engine released");
         }
-        engine = null;
-        engineModelPath = null;
-        engineBackend = "none";
-        if (idleTask != null) { idleTask.cancel(false); idleTask = null; }
     }
 
     static String buildPrompt(String pkg, String title, String text) {
@@ -253,26 +319,41 @@ final class GemmaRuntime {
     }
 
     static String run(final String system, final String prompt, long timeoutMs, final double temperature) throws Exception {
-        final Engine e;
         synchronized (LOCK) {
-            e = engine;
-            if (e == null) throw new IllegalStateException("engine not loaded");
+            if (engine == null) throw new IllegalStateException("engine not loaded");
+            CLOSE_GUARD.clearDeferred();
             touch();
         }
         final Conversation[] holder = new Conversation[1];
-        Future<String> f = RUN.submit(() -> {
-            ConversationConfig cfg = new ConversationConfig(
-                    Contents.Companion.of(system),
-                    new ArrayList<Message>(),
-                    new ArrayList<>(),
-                    temperature <= 0.15 ? new SamplerConfig(1, 0.95, temperature, 0)
-                            : new SamplerConfig(40, 0.95, temperature, (int) (System.nanoTime() & 0x7fffffff)));
-            try (Conversation conv = e.createConversation(cfg)) {
+        Future<String> f = ENGINE_EXEC.submit(() -> {
+            final Engine e;
+            synchronized (LOCK) {
+                e = engine;
+                if (e == null) throw new IllegalStateException("engine not loaded");
+            }
+            if (!CLOSE_GUARD.beginGenerate()) throw new IllegalStateException("generation already active");
+            Conversation conv = null;
+            AtomicBoolean convClosed = new AtomicBoolean(false);
+            try {
+                ConversationConfig cfg = new ConversationConfig(
+                        Contents.Companion.of(system),
+                        new ArrayList<Message>(),
+                        new ArrayList<>(),
+                        temperature <= 0.15 ? new SamplerConfig(1, 0.95, temperature, 0)
+                                : new SamplerConfig(40, 0.95, temperature, (int) (System.nanoTime() & 0x7fffffff)));
+                conv = e.createConversation(cfg);
                 holder[0] = conv;
                 Message m = conv.sendMessage(prompt);
                 return textOf(m);
             } finally {
                 holder[0] = null;
+                if (conv != null && CloseGuard.closeOnce(convClosed)) {
+                    try { conv.close(); } catch (Throwable ignored) {}
+                }
+                CLOSE_GUARD.endGenerate();
+                if (CLOSE_GUARD.consumeDeferredRelease()) {
+                    closeEngineOnThread();
+                }
             }
         });
         try {
@@ -280,7 +361,7 @@ final class GemmaRuntime {
         } catch (TimeoutException te) {
             Conversation conv = holder[0];
             if (conv != null) { try { conv.cancelProcess(); } catch (Throwable ignored) {} }
-            f.cancel(true);
+            // Never interrupt the native JNI thread via f.cancel(true); let ENGINE_EXEC finish closing conv cleanly.
             throw te;
         }
     }

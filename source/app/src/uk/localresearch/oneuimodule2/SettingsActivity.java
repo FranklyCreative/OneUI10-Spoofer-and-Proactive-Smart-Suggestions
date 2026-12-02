@@ -30,7 +30,7 @@ public final class SettingsActivity extends Activity {
     private boolean worldReadable;
 
     private Switch enabled, modelOn;
-    private EditText oneui, sep, model, device;
+    private EditText oneui, sep, model, device, marketName, product;
     private CheckBox features, getprop, anyScoped, verbose;
     private final Map<String, CheckBox> presetBoxes = new LinkedHashMap<>();
 
@@ -57,7 +57,7 @@ public final class SettingsActivity extends Activity {
         sv.addView(l);
         setContentView(sv);
 
-        title(l, "One UI 10 spoof v2.9");
+        title(l, "One UI 10 spoof v2.12");
         note(l, "Real phone: " + Build.MODEL + " · One UI " + prop("ro.build.version.oneui")
                 + " (" + Config.pretty(parse(prop("ro.build.version.oneui"))) + ") · SEP "
                 + prop("ro.build.version.sep") + " · SEM_PLATFORM_INT " + semPlatformInt());
@@ -76,8 +76,12 @@ public final class SettingsActivity extends Activity {
         header(l, "Device identity (off by default)");
         modelOn = sw(l, "Spoof model as a Galaxy S27", prefs.getBoolean(Config.K_MODEL_ON, Config.D_MODEL_ON));
         model = text(l, "Model (SM-S958B = S27 Ultra)", prefs.getString(Config.K_MODEL, Config.D_MODEL));
+        marketName = text(l, "Marketing name (e.g. Galaxy S27 Ultra; leave blank to keep real)", prefs.getString(Config.K_MARKETNAME, Config.D_MARKETNAME));
+        marketName.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         device = text(l, "Device codename (lowercase, e.g. m3q; leave blank to keep the real one)", prefs.getString(Config.K_DEVICE, Config.D_DEVICE));
         device.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        product = text(l, "Product name (lowercase, e.g. s3qxxx; leave blank to keep the real one)", prefs.getString(Config.K_PRODUCT, Config.D_PRODUCT));
+        product.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
         note(l, "Model spoofing can make Samsung Account, Galaxy Store, Wearable, Pay and warranty checks misbehave. Only use it in the test app or Good Lock.");
 
         header(l, "Apps (tick the same apps in Vector > this module > scope)");
@@ -136,6 +140,12 @@ public final class SettingsActivity extends Activity {
             toast("Device codename not saved: use lowercase letters, numbers and _ only, or leave it blank.");
             return;
         }
+        String prod = product.getText().toString().trim();
+        if (prod.length() > 0 && !Config.validDevice(prod)) {
+            product.setError("Lowercase letters, numbers and _ only (e.g. s3qxxx). Leave blank to keep the real one.");
+            toast("Product name not saved: use lowercase letters, numbers and _ only, or leave it blank.");
+            return;
+        }
         SharedPreferences.Editor e = prefs.edit()
                 .putBoolean(Config.K_ENABLED, enabled.isChecked())
                 .putInt(Config.K_ONEUI, o)
@@ -144,7 +154,9 @@ public final class SettingsActivity extends Activity {
                 .putBoolean(Config.K_GETPROP, getprop.isChecked())
                 .putBoolean(Config.K_MODEL_ON, modelOn.isChecked())
                 .putString(Config.K_MODEL, model.getText().toString().trim())
+                .putString(Config.K_MARKETNAME, marketName.getText().toString().trim())
                 .putString(Config.K_DEVICE, dev)
+                .putString(Config.K_PRODUCT, prod)
                 .putBoolean(Config.K_ANY_SCOPED, anyScoped.isChecked())
                 .putBoolean(Config.K_VERBOSE, verbose.isChecked());
         for (Map.Entry<String, CheckBox> c : presetBoxes.entrySet()) {

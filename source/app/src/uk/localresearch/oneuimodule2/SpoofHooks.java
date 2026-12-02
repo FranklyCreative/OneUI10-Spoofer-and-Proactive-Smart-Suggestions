@@ -58,7 +58,11 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                 return;
             }
             if (Config.isBlocked(lp.packageName, lp.processName)) {
-                log("BLOCKED for safety (process " + lp.processName + "), nothing hooked. Remove it from the Vector scope.");
+                if ("com.android.systemui".equals(lp.packageName)) {
+                    log("version spoof skipped (System UI only runs reply pills).");
+                } else {
+                    log("BLOCKED for safety (process " + lp.processName + "), nothing hooked. Remove it from the Vector scope.");
+                }
                 return;
             }
 
@@ -79,6 +83,12 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             if (device != null && device.trim().length() > 0 && !Config.validDevice(device.trim())) {
                 log("ignoring invalid device codename '" + device + "' (use lowercase letters, numbers, _ or leave blank)");
                 device = "";
+            }
+            String marketName = p.getString(Config.K_MARKETNAME, Config.D_MARKETNAME);
+            String product = p.getString(Config.K_PRODUCT, Config.D_PRODUCT);
+            if (product != null && product.trim().length() > 0 && !Config.validDevice(product.trim())) {
+                log("ignoring invalid product name '" + product + "' (use lowercase letters, numbers, _ or leave blank)");
+                product = "";
             }
             boolean anyScoped = p.getBoolean(Config.K_ANY_SCOPED, Config.D_ANY_SCOPED);
             verbose = p.getBoolean(Config.K_VERBOSE, Config.D_VERBOSE);
@@ -102,20 +112,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             String realOneui = realProp(sysProps, "ro.build.version.oneui");
             String realSep = realProp(sysProps, "ro.build.version.sep");
 
-            overrides.put("ro.build.version.oneui", String.valueOf(oneui));
-            overrides.put("ro.build.version.sep", String.valueOf(sep));
-            if (modelOn && model != null && model.trim().length() > 0) {
-                String m = model.trim();
-                for (String part : new String[]{"", "system.", "vendor.", "odm.", "product.", "system_ext.", "bootimage."}) {
-                    overrides.put("ro.product." + part + "model", m);
-                }
-                if (device != null && device.trim().length() > 0) {
-                    String d = device.trim();
-                    for (String part : new String[]{"", "system.", "vendor.", "odm.", "product.", "system_ext."}) {
-                        overrides.put("ro.product." + part + "device", d);
-                    }
-                }
-            }
+            overrides.putAll(Config.buildPropertyOverrides(oneui, sep, modelOn, model, device, marketName, product));
 
             StringBuilder status = new StringBuilder();
             status.append(saved ? "settings loaded" : "settings not readable or never saved, using safe defaults");
@@ -140,8 +137,14 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             status.append("; getprop ").append(getprop ? hookGetprop() : "off");
 
             // 6. Optional identity spoof
-            if (modelOn) status.append("; model ").append(hookModel(cl, model, device));
-            else status.append("; model spoof off");
+            if (modelOn) {
+                status.append("; model ").append(hookModel(cl, model, device, product));
+                if (marketName != null && marketName.trim().length() > 0) {
+                    status.append("; device_name ").append(hookDeviceName(cl, marketName.trim()));
+                }
+            } else {
+                status.append("; model spoof off");
+            }
 
             log("ACTIVE in process " + lp.processName + ": " + status);
         } catch (Throwable t) {
@@ -232,7 +235,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                     try {
                         ProcessBuilder pb = (ProcessBuilder) param.thisObject;
                         List<String> cmd = pb.command();
-                        if (cmd == null || cmd.size() != 2) return;
+                        if (cmd == null || (cmd.size() != 2 && cmd.size() != 3)) return;
                         String bin = cmd.get(0);
                         if (!("getprop".equals(bin) || bin.endsWith("/getprop"))) return;
                         String val = overrides.get(cmd.get(1));
@@ -248,7 +251,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
         }
     }
 
-    private String hookModel(ClassLoader cl, String model, String device) {
+    private String hookModel(ClassLoader cl, String model, String device, String product) {
         StringBuilder sb = new StringBuilder();
         try {
             Class<?> b = XposedHelpers.findClass("android.os.Build", cl);
@@ -262,9 +265,37 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                 XposedHelpers.setStaticObjectField(b, "DEVICE", device.trim());
                 sb.append(", device ").append(before).append("->").append(device.trim());
             }
+            if (product != null && product.trim().length() > 0) {
+                Object before = XposedHelpers.getStaticObjectField(b, "PRODUCT");
+                XposedHelpers.setStaticObjectField(b, "PRODUCT", product.trim());
+                sb.append(", product ").append(before).append("->").append(product.trim());
+            }
             return sb.length() == 0 ? "nothing set" : sb.toString();
         } catch (Throwable t) {
             return "FAILED (" + t.getClass().getSimpleName() + ")";
         }
+    }
+
+    private String hookDeviceName(ClassLoader cl, final String marketName) {
+        int n = 0;
+        XC_MethodHook h = new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                try {
+                    if (param.args == null || param.args.length < 2) return;
+                    if (!"device_name".equals(param.args[1])) return;
+                    hit("Settings.device_name", param.getResult(), marketName);
+                    param.setResult(marketName);
+                } catch (Throwable ignored) {}
+            }
+        };
+        for (String clsName : new String[]{"android.provider.Settings$System", "android.provider.Settings$Global"}) {
+            Class<?> cls = XposedHelpers.findClassIfExists(clsName, cl);
+            if (cls == null) continue;
+            for (String m : new String[]{"getString", "getStringForUser"}) {
+                try { n += XposedBridge.hookAllMethods(cls, m, h).size(); } catch (Throwable ignored) {}
+            }
+        }
+        return n > 0 ? "OK (" + marketName + ")" : "skipped";
     }
 }
