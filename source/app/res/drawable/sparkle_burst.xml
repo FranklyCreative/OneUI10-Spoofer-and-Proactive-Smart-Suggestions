@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/sparkle_vec">
+    <target android:name="main" android:animation="@animator/burst_main" />
+    <target android:name="small" android:animation="@animator/burst_small" />
+</animated-vector>

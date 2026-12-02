@@ -1,0 +1,40 @@
+# Signing material: never commit a key or a password
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+signing/
+*.pass
+.env
+
+# Build outputs
+source/out-apk/
+source/out-test/
+source/release/
+out-apk/
+out-test/
+release/
+*.apk
+*.dex
+*.class
+
+# Downloaded by fetch-tools.sh: JDK, Android SDK, D8/R8, libraries, native libraries
+source/tools/
+source/deps/
+tools/
+deps/
+*.tar.gz
+*.zip
+*.aar
+
+# Models are large and not part of the project
+*.litertlm
+
+# Editor and OS files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

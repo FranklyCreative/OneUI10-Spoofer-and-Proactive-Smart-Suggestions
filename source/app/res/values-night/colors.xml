@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="chip_surface">#FF242428</color>
+    <color name="chip_text">#FFF2F2F7</color>
+    <color name="card_text">#FFF2F2F7</color>
+    <color name="card_subtext">#FFA1A1A6</color>
+    <color name="pill_fill">#29FFFFFF</color>
+    <color name="pill_text">#FFF2F2F7</color>
+    <color name="frost_fill">#14FFFFFF</color>
+    <color name="frost_stroke">#2EFFFFFF</color>
+    <color name="shimmer_bar">#FFB8B8C0</color>
+    <color name="card_title">#FF8EC2FF</color>
+    <color name="ctx_text">#FFD8D8DE</color>
+</resources>

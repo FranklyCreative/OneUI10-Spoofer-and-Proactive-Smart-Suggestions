@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Now Brief style: context line, then a frosted card with sparkle + title, gradient divider, shimmer bars or pills. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <TextView android:id="@+id/context" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="@color/ctx_text" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+        android:orientation="vertical" android:background="@drawable/frosted_card"
+        android:paddingLeft="14dp" android:paddingRight="14dp" android:paddingTop="12dp" android:paddingBottom="12dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <ProgressBar android:id="@+id/star_loop" android:layout_width="18dp" android:layout_height="18dp"
+                android:indeterminate="true" android:indeterminateDrawable="@drawable/sparkle_twinkle" android:visibility="gone" />
+            <ProgressBar android:id="@+id/star_burst" android:layout_width="18dp" android:layout_height="18dp"
+                android:indeterminate="true" android:indeterminateDrawable="@drawable/sparkle_burst" android:visibility="gone" />
+            <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:layout_marginStart="8dp" android:textColor="@color/card_title" android:textSize="14sp" android:textStyle="bold"
+                android:maxLines="1" android:ellipsize="end" />
+        </LinearLayout>
+        <TextView android:id="@+id/subtitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="2dp" android:textColor="@color/card_subtext" android:textSize="12sp" android:maxLines="2" android:ellipsize="end" />
+        <ImageView android:layout_width="match_parent" android:layout_height="2dp" android:layout_marginTop="8dp"
+            android:src="@drawable/gai_accent_bar" android:scaleType="fitXY" />
+        <LinearLayout android:id="@+id/bars" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:visibility="gone">
+            <ProgressBar android:layout_width="match_parent" android:layout_height="12dp" android:layout_marginTop="10dp"
+                android:indeterminate="true" android:indeterminateDrawable="@drawable/shimmer_bar" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="12dp" android:layout_marginTop="8dp" android:orientation="horizontal">
+                <ProgressBar android:layout_width="0dp" android:layout_weight="0.6" android:layout_height="12dp"
+                    android:indeterminate="true" android:indeterminateDrawable="@drawable/shimmer_bar_late" />
+                <TextView android:layout_width="0dp" android:layout_weight="0.4" android:layout_height="12dp" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/chipbox0" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:background="@drawable/pill_bg" android:minHeight="34dp"
+            android:orientation="horizontal" android:gravity="center_vertical"
+            android:paddingLeft="12dp" android:paddingRight="14dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:visibility="gone">
+            <ProgressBar android:layout_width="14dp" android:layout_height="14dp"
+                android:indeterminate="true" android:indeterminateDrawable="@drawable/sparkle_burst" />
+            <TextView android:id="@+id/chip0" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="6dp" android:textColor="@color/pill_text" android:textSize="13sp" android:maxLines="2" android:ellipsize="end" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/chipbox1" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:background="@drawable/pill_bg" android:minHeight="34dp"
+            android:orientation="horizontal" android:gravity="center_vertical"
+            android:paddingLeft="12dp" android:paddingRight="14dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:visibility="gone">
+            <ProgressBar android:layout_width="14dp" android:layout_height="14dp"
+                android:indeterminate="true" android:indeterminateDrawable="@drawable/sparkle_burst" />
+            <TextView android:id="@+id/chip1" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="6dp" android:textColor="@color/pill_text" android:textSize="13sp" android:maxLines="2" android:ellipsize="end" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/chipbox2" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:background="@drawable/pill_bg" android:minHeight="34dp"
+            android:orientation="horizontal" android:gravity="center_vertical"
+            android:paddingLeft="12dp" android:paddingRight="14dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:visibility="gone">
+            <ProgressBar android:layout_width="14dp" android:layout_height="14dp"
+                android:indeterminate="true" android:indeterminateDrawable="@drawable/sparkle_burst" />
+            <TextView android:id="@+id/chip2" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="6dp" android:textColor="@color/pill_text" android:textSize="13sp" android:maxLines="2" android:ellipsize="end" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

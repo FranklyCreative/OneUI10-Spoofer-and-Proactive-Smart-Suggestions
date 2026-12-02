@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/sparkle_vec">
+    <target android:name="main" android:animation="@animator/twinkle_main" />
+    <target android:name="small" android:animation="@animator/twinkle_small" />
+    <target android:name="smallPath" android:animation="@animator/twinkle_small_alpha" />
+</animated-vector>

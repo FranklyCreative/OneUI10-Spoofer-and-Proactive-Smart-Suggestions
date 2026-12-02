@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<objectAnimator xmlns:android="http://schemas.android.com/apk/res/android" android:propertyName="fillAlpha"
+    android:valueFrom="0.30" android:valueTo="0.85" android:duration="750" android:repeatCount="-1" android:repeatMode="reverse"
+    android:interpolator="@android:interpolator/fast_out_slow_in" />

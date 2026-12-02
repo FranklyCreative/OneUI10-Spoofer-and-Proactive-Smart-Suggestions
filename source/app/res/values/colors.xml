@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="gai_blue">#FF3581FF</color>
+    <color name="gai_cyan">#FF31AFFF</color>
+    <color name="gai_teal">#FF25D7CF</color>
+    <color name="gai_green">#FF19FF9F</color>
+    <color name="chip_surface">#FFFFFFFF</color>
+    <color name="chip_text">#FF1C1C1E</color>
+    <color name="card_text">#FF1C1C1E</color>
+    <color name="card_subtext">#FF6E6E73</color>
+    <color name="pill_fill">#12000000</color>
+    <color name="pill_text">#FF1C1C1E</color>
+    <color name="frost_fill">#0A000000</color>
+    <color name="frost_stroke">#1A000000</color>
+    <color name="shimmer_bar">#FF8E8E93</color>
+    <color name="card_title">#FF2F6FE0</color>
+    <color name="ctx_text">#FF5A5A60</color>
+</resources>
