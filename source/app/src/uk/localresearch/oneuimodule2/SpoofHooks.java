@@ -77,6 +77,12 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             int sep = p.getInt(Config.K_SEP, Config.D_SEP);
             boolean features = p.getBoolean(Config.K_FEATURES, Config.D_FEATURES);
             boolean getprop = p.getBoolean(Config.K_GETPROP, Config.D_GETPROP);
+            boolean aiVersionOn = p.getBoolean(Config.K_AI_VERSION_ON, Config.D_AI_VERSION_ON);
+            int aiVersion = p.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION);
+            if (!Config.validAiVersion(aiVersion)) {
+                log("ignoring invalid AI version '" + aiVersion + "', using default " + Config.D_AI_VERSION);
+                aiVersion = Config.D_AI_VERSION;
+            }
             boolean modelOn = p.getBoolean(Config.K_MODEL_ON, Config.D_MODEL_ON);
             String model = p.getString(Config.K_MODEL, Config.D_MODEL);
             String device = p.getString(Config.K_DEVICE, Config.D_DEVICE);
@@ -135,6 +141,9 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
 
             // 5. getprop run as a subprocess (Runtime.exec / ProcessBuilder)
             status.append("; getprop ").append(getprop ? hookGetprop() : "off");
+
+            // 5b. Samsung SemFloatingFeature AI version (20271) and native AI enable flag
+            status.append("; floating AI ").append(aiVersionOn ? hookFloatingFeature(cl, aiVersion) : "off");
 
             // 6. Optional identity spoof
             if (modelOn) {
@@ -249,6 +258,36 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
         } catch (Throwable t) {
             return "FAILED (" + t.getClass().getSimpleName() + ")";
         }
+    }
+
+    private String hookFloatingFeature(ClassLoader cl, final int aiVersion) {
+        int n = 0;
+        XC_MethodHook h = new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                try {
+                    if (param.args == null || param.args.length == 0 || !(param.args[0] instanceof String)) return;
+                    String key = (String) param.args[0];
+                    String name = param.method.getName();
+                    Object out = Config.resolveFloatingFeature(name, key, aiVersion);
+                    if (out == null) return;
+                    hit("SemFloatingFeature." + name + "(" + key + ")", param.getResult(), out);
+                    param.setResult(out);
+                } catch (Throwable ignored) {
+                    // leave the real value in place
+                }
+            }
+        };
+        for (String clsName : new String[]{
+                "com.samsung.android.feature.SemFloatingFeature",
+                "com.samsung.android.feature.FloatingFeature"}) {
+            Class<?> cls = XposedHelpers.findClassIfExists(clsName, cl);
+            if (cls == null) continue;
+            for (String m : new String[]{"getInt", "getString", "getBoolean"}) {
+                try { n += XposedBridge.hookAllMethods(cls, m, h).size(); } catch (Throwable ignored) {}
+            }
+        }
+        return n > 0 ? "OK (" + aiVersion + ", " + n + " methods)" : "absent";
     }
 
     private String hookModel(ClassLoader cl, String model, String device, String product) {

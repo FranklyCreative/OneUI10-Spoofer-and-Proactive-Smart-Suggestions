@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
@@ -30,8 +31,8 @@ public final class SettingsActivity extends Activity {
     private boolean worldReadable;
 
     private Switch enabled, modelOn;
-    private EditText oneui, sep, model, device, marketName, product;
-    private CheckBox features, getprop, anyScoped, verbose;
+    private EditText oneui, sep, aiVersion, model, device, marketName, product;
+    private CheckBox features, getprop, aiVersionOn, anyScoped, verbose;
     private final Map<String, CheckBox> presetBoxes = new LinkedHashMap<>();
 
     /** Replaced with "true" by the module itself when Vector hooks this app. */
@@ -57,10 +58,11 @@ public final class SettingsActivity extends Activity {
         sv.addView(l);
         setContentView(sv);
 
-        title(l, "One UI 10 spoof v2.12");
+        title(l, "One UI 10 spoof v2.13");
         note(l, "Real phone: " + Build.MODEL + " · One UI " + prop("ro.build.version.oneui")
                 + " (" + Config.pretty(parse(prop("ro.build.version.oneui"))) + ") · SEP "
-                + prop("ro.build.version.sep") + " · SEM_PLATFORM_INT " + semPlatformInt());
+                + prop("ro.build.version.sep") + " · SEM_PLATFORM_INT " + semPlatformInt()
+                + " · AI " + realAiVersion());
         note(l, worldReadable
                 ? "Settings sharing: OK (Vector can read these settings)."
                 : "Settings sharing: NOT available. Enable this module in Vector, then reopen this screen. Until then hooked apps use the safe defaults.");
@@ -72,6 +74,8 @@ public final class SettingsActivity extends Activity {
         sep = num(l, "ro.build.version.sep and Build.VERSION.SEM_PLATFORM_INT (190000 for One UI 10)", prefs.getInt(Config.K_SEP, Config.D_SEP));
         features = cb(l, "Also report One UI feature flags (com.samsung.android.oneui.version.N) up to this version", prefs.getBoolean(Config.K_FEATURES, Config.D_FEATURES));
         getprop = cb(l, "Also answer 'getprop' commands the app runs", prefs.getBoolean(Config.K_GETPROP, Config.D_GETPROP));
+        aiVersionOn = cb(l, "Also spoof Samsung AI version (SemFloatingFeature, like Galaxy Labs)", prefs.getBoolean(Config.K_AI_VERSION_ON, Config.D_AI_VERSION_ON));
+        aiVersion = num(l, "Samsung AI version (20271 unlocks One UI 10 AI UI flags; sets DISABLE_NATIVE_AI to false)", prefs.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION));
 
         header(l, "Device identity (off by default)");
         modelOn = sw(l, "Spoof model as a Galaxy S27", prefs.getBoolean(Config.K_MODEL_ON, Config.D_MODEL_ON));
@@ -124,6 +128,18 @@ public final class SettingsActivity extends Activity {
         });
         l.addView(open);
 
+        header(l, "Setup guide and links");
+        note(l, "Links open in your browser. This app has no network permission and never connects online.");
+        Button guide = new Button(this);
+        guide.setText("Open GitHub setup guide and releases");
+        guide.setOnClickListener(v -> openUrl(Config.URL_REPO));
+        l.addView(guide);
+
+        Button modelLink = new Button(this);
+        modelLink.setText("Download Gemma 4 E2B model (Hugging Face)");
+        modelLink.setOnClickListener(v -> openUrl(Config.URL_GEMMA_MODEL));
+        l.addView(modelLink);
+
         note(l, "After saving, force stop each ticked app (Settings > Apps > app > Force stop) and reopen it. Version spoofing only changes what the ticked apps read. It does not install One UI 10 or add new features.");
     }
 
@@ -134,6 +150,13 @@ public final class SettingsActivity extends Activity {
             toast("Values look wrong. Use e.g. 100000 and 190000.");
             return;
         }
+        int ai = parse(aiVersion.getText().toString());
+        if (aiVersionOn.isChecked() && !Config.validAiVersion(ai)) {
+            aiVersion.setError("Use a 5-digit Samsung AI version like 20271 (20200-20999).");
+            toast("AI version looks wrong. Use e.g. 20271.");
+            return;
+        }
+        if (!Config.validAiVersion(ai)) ai = Config.D_AI_VERSION;
         String dev = device.getText().toString().trim();
         if (dev.length() > 0 && !Config.validDevice(dev)) {
             device.setError("Lowercase letters, numbers and _ only (e.g. m3q). Leave blank to keep the real one.");
@@ -152,6 +175,8 @@ public final class SettingsActivity extends Activity {
                 .putInt(Config.K_SEP, s)
                 .putBoolean(Config.K_FEATURES, features.isChecked())
                 .putBoolean(Config.K_GETPROP, getprop.isChecked())
+                .putBoolean(Config.K_AI_VERSION_ON, aiVersionOn.isChecked())
+                .putInt(Config.K_AI_VERSION, ai)
                 .putBoolean(Config.K_MODEL_ON, modelOn.isChecked())
                 .putString(Config.K_MODEL, model.getText().toString().trim())
                 .putString(Config.K_MARKETNAME, marketName.getText().toString().trim())
@@ -180,6 +205,25 @@ public final class SettingsActivity extends Activity {
     private static String semPlatformInt() {
         try { return String.valueOf(Build.VERSION.class.getField("SEM_PLATFORM_INT").getInt(null)); }
         catch (Throwable t) { return "n/a"; }
+    }
+
+    private static String realAiVersion() {
+        try {
+            Class<?> cls = Class.forName("com.samsung.android.feature.SemFloatingFeature");
+            Object inst = cls.getMethod("getInstance").invoke(null);
+            Object v = cls.getMethod("getInt", String.class).invoke(inst, Config.FF_AI_VERSION);
+            return String.valueOf(v);
+        } catch (Throwable t) {
+            return "n/a";
+        }
+    }
+
+    private void openUrl(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Throwable t) {
+            toast("Could not open browser");
+        }
     }
 
     private static int parse(String s) {

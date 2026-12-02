@@ -115,6 +115,16 @@ public final class SuggestionsSettingsActivity extends Activity {
         l.addView(progress);
         progressNote = note(l, "");
         progressNote.setVisibility(View.GONE);
+        Button dl = new Button(this);
+        dl.setText("Download Gemma 4 E2B model (opens browser)");
+        dl.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Config.URL_GEMMA_MODEL)));
+            } catch (Throwable t) {
+                toast("Could not open browser");
+            }
+        });
+        l.addView(dl);
         Button pick = new Button(this);
         pick.setText("Import Gemma .litertlm model from storage");
         pick.setOnClickListener(v -> pickModel());
@@ -161,7 +171,7 @@ public final class SuggestionsSettingsActivity extends Activity {
             SysUiBridge.push(this, null, SysUiPayload.STATE_PING, null, 1500);
             runOnUiThread(() -> hookNote.setText(SysUiBridge.statusText()));
         }).start();
-        note(l, "Local only: on. No analytics, no account, no network permission. The model is not downloaded for you and Gemma runs fully on this phone. Screen-reading accessibility is not included in v2.9.");
+        note(l, "Local only: on. No analytics, no account, no network permission. The model is not downloaded for you and Gemma runs fully on this phone. Screen-reading accessibility is not included.");
         note(l, "Recent suggestion cards stored on this phone: " + SuggestionLog.size(this)
                 + " (auto-deleted after "
                 + prefs.getInt(SuggestionsConfig.K_RETENTION_DAYS, SuggestionsConfig.D_RETENTION_DAYS)

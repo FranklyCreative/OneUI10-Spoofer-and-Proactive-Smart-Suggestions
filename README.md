@@ -2,8 +2,8 @@
 
 An Xposed/Vector module for rooted Samsung phones. It makes chosen apps see a newer One UI version, and it can optionally add on-device Gemma 4 reply suggestions to notifications.
 
-- Package: `uk.localresearch.oneuimodule2` (app label "Suggestions", launcher name "One UI 10 spoof v2.12")
-- Current version: 2.12 (versionCode 14)
+- Package: `uk.localresearch.oneuimodule2` (app label "Suggestions", launcher name "One UI 10 spoof v2.13")
+- Current version: 2.13 (versionCode 15)
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
 
@@ -11,14 +11,14 @@ An Xposed/Vector module for rooted Samsung phones. It makes chosen apps see a ne
 
 ## What it does
 
-1. **Version spoofing.** For apps you scope in Vector, it reports One UI 10 instead of One UI 9.5: `ro.build.version.oneui` 90500 becomes 100000, and SEP / `SEM_PLATFORM_INT` 180500 becomes 190000. It also answers One UI feature checks and `getprop` queries for those values. Only the ticked apps see the change. The system itself is never changed.
+1. **Version spoofing.** For apps you scope in Vector, it reports One UI 10 instead of One UI 9.5: `ro.build.version.oneui` 90500 becomes 100000, and SEP / `SEM_PLATFORM_INT` 180500 becomes 190000. It also answers One UI feature checks and `getprop` queries for those values, and spoofs Samsung AI floating features via `SemFloatingFeature` / `FloatingFeature` (`SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION` -> `20271`, `SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI` -> `false`, matching Galaxy Labs, on by default and editable in settings). Only the ticked apps see the change. The system itself is never changed.
 2. **Optional model and identity spoof (off by default).** When switched on, it reports the model as SM-S958B (Galaxy S27 Ultra) across `Build.MODEL`, `ro.product.*.model` (including `system_dlkm`, `vendor_dlkm`, `ro.boot.em.model`, and `ro.product.model_for_attestation`), marketing name properties and Samsung `device_name` settings, plus optional device codename and `Build.PRODUCT`. Leave this off unless you need it.
-3. **Presets.** Test app, Good Lock and its modules, Samsung apps (Tips, Notes, Members, Gallery), and Camera, Clock and Weather. Galaxy Store and Settings presets exist but are off, and should stay off.
+3. **Presets.** Test app, Good Lock and its modules, Samsung apps (Tips, Notes, Members, Gallery, SoundAlive), and Camera, Clock and Weather. Galaxy Store and Settings presets exist but are off, and should stay off.
 4. **Optional Gemma suggestions.** Gemma 4 E2B runs on the phone through LiteRT-LM (GPU first, CPU fallback) and writes up to three short reply suggestions for chat notifications. With System UI in scope, they appear in Samsung's own Highlights smart-reply pills. Nothing is sent anywhere: there is no network permission, no account and no analytics. Nothing is sent without you tapping a suggestion.
 
 ## What it does not do
 
-Spoofing only changes what the ticked apps read. It does not install One UI 10 and does not unlock features that need newer APKs or newer system code. An app that checks the version will be told 10.0, but if the feature itself is not in your build it will still not work.
+Spoofing only changes what the ticked apps read. It does not install One UI 10 and does not unlock features that need newer APKs or newer system code. For example, spoofing AI version `20271` unlocks version-gated settings switches such as Audio Eraser's "Show as Now nudge" in SoundAlive, while live auto-nudging during playback still needs Samsung's `com.samsung.android.audioaiservice` APK if your firmware build does not include it. An app that checks the version will be told 10.0, but if the feature itself is not in your build it will still not work.
 
 A separate KernelSU module that can restore the flashlight is in [extras/torch-fix](extras/torch-fix/). It is not part of this APK.
 
@@ -32,9 +32,9 @@ A separate KernelSU module that can restore the flashlight is in [extras/torch-f
 
 ## Install
 
-1. Download `oneuimodule2-v2.12.apk` from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
-2. Copy it to the phone and tap it to install, or run `adb install -r oneuimodule2-v2.12.apk`. Allow installs from your file manager if asked.
-3. Open **Vector** (or LSPosed) > **Modules** and switch on **One UI 10 spoof v2.12** (shown as "Suggestions" in some lists).
+1. Download `oneuimodule2-v2.13.apk` from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
+2. Copy it to the phone and tap it to install, or run `adb install -r oneuimodule2-v2.13.apk`. Allow installs from your file manager if asked.
+3. Open **Vector** (or LSPosed) > **Modules** and switch on **One UI 10 spoof v2.13** (shown as "Suggestions" in some lists).
 
 If you would rather build it yourself, see [BUILD.md](BUILD.md). A build signed with your own key will not install over the official release without uninstalling the official one first.
 
@@ -46,7 +46,7 @@ Recommended scope:
 - The One UI test or check app (`uk.localresearch.oneuicheck`), if you have one. It is not part of this repository.
 - Good Lock and its modules (`com.samsung.android.goodlock`, `qstuner`, `app.homestar`, `multistar`, `systemui.lockstar`)
 - Samsung Notes (`com.samsung.android.app.notes`)
-- Gallery (`com.sec.android.gallery3d`)
+- Gallery (`com.sec.android.gallery3d`) and SoundAlive (`com.sec.android.app.soundalive`)
 - Camera, Clock and Weather (`com.sec.android.app.camera`, `com.sec.android.app.clockpackage`, `com.sec.android.daemonapp`) are on by default in the module.
 
 Optional: **System UI** (`com.android.systemui`). Tick it only if you want Gemma suggestions inside notifications. The version spoof never runs in System UI.
@@ -97,7 +97,7 @@ Gemma suggestions run in the background, so set the app to **Unrestricted**: Set
 1. In Vector, untick the module (or untick System UI and the other scoped apps).
 2. Force stop each scoped app. If System UI was ticked, restart System UI.
 3. Remove the notification access grant if you gave it.
-4. Uninstall the app: Settings > Apps > Suggestions (One UI 10 spoof v2.12) > Uninstall, or `adb uninstall uk.localresearch.oneuimodule2`.
+4. Uninstall the app: Settings > Apps > Suggestions (One UI 10 spoof v2.13) > Uninstall, or `adb uninstall uk.localresearch.oneuimodule2`.
 5. Delete any copy of the Gemma model you no longer want.
 
 The module does not modify any system files, so removing it returns everything to normal.
@@ -108,6 +108,7 @@ If the flashlight or torch does not work, install the KernelSU module in [extras
 
 ## Changelog
 
+- **2.13 (code 15)**: Added built-in Samsung AI floating-feature spoofing (`SemFloatingFeature` / `FloatingFeature`: `SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION` -> `20271` and `SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI` -> `false`, on by default and editable in settings). Added `com.sec.android.app.soundalive` to the Samsung apps preset to expose `20271`-gated Audio Eraser settings UI. Added offline-safe browser buttons (`Intent.ACTION_VIEW`, no `INTERNET` permission) for the GitHub setup guide and Hugging Face Gemma 4 E2B download page.
 - **2.12 (code 14)**: Fixed One UI 9.5 Beta 2 Highlights pill alignment by targeting `InflatedSmartReplyViewHolder.smartReplyView` after window attachment, unclipping `SmartReplyView` and its ancestors up to the row, aligning all three pills' rounded start edges cleanly with the message text column, and slightly tightening sparkle start padding. Fixed the native `GemmaRuntime` `Conversation.close` race crash by serialising all LiteRT-LM engine and conversation lifecycle operations on one dedicated thread with a deferred-release close guard and no JNI thread interruption on timeout. Added current-time awareness to the reply prompt so replies respect travel and prep times. Expanded optional device identity spoofing to cover `system_dlkm`/`vendor_dlkm` model properties, `ro.boot.em.model`, `ro.product.model_for_attestation`, optional `Build.PRODUCT`, marketing name properties, and Samsung `Settings` `device_name`, plus 3-argument `getprop` calls. Updated version strings and System UI log wording.
 - **2.11 (code 13)**: Interim build attempting multi-pill LCA container lookup and parent unclipping for Beta 2 reply pills (superseded by 2.12 post-attach `SmartReplyView` fix).
 - **2.10 (code 12)**: Initial smart-reply pill horizontal alignment experiment for Beta 2 Highlights cards.

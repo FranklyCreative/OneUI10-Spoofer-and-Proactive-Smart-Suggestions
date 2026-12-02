@@ -165,6 +165,18 @@ public class ParseTest {
     check("spoof: device and product props set", "s3q".equals(fullId.get("ro.product.vendor_dlkm.device")) && "s3q".equals(fullId.get("ro.product.device_for_attestation")) && "s3qxxx".equals(fullId.get("ro.product.name")) && "s3qxxx".equals(fullId.get("ro.product.name_for_attestation")));
     java.util.Map<String, String> badCodename = Config.buildPropertyOverrides(100000, 190000, true, "SM-S958B", "BAD CODE!", "", "BAD PROD!");
     check("spoof: invalid device and product codenames ignored", !badCodename.containsKey("ro.product.device") && !badCodename.containsKey("ro.product.name") && !badCodename.containsKey("ro.config.marketing_name"));
+    // v2.13: Samsung AI version floating feature spoof (20271), SoundAlive preset, and links
+    check("ai: default enabled and 20271", Config.D_AI_VERSION_ON && Config.D_AI_VERSION == 20271);
+    check("ai: validAiVersion range checks", Config.validAiVersion(20271) && Config.validAiVersion(20263) && !Config.validAiVersion(19999) && !Config.validAiVersion(30000));
+    check("ai: floating feature getInt AI_VERSION", Integer.valueOf(20271).equals(Config.resolveFloatingFeature("getInt", Config.FF_AI_VERSION, 20271)));
+    check("ai: floating feature getString AI_VERSION", "20271".equals(Config.resolveFloatingFeature("getString", Config.FF_AI_VERSION, 20271)));
+    check("ai: floating feature getBoolean AI_VERSION null", Config.resolveFloatingFeature("getBoolean", Config.FF_AI_VERSION, 20271) == null);
+    check("ai: floating feature getBoolean DISABLE_NATIVE_AI", Boolean.FALSE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_DISABLE_NATIVE_AI, 20271)));
+    check("ai: floating feature getString DISABLE_NATIVE_AI", "FALSE".equals(Config.resolveFloatingFeature("getString", Config.FF_DISABLE_NATIVE_AI, 20271)));
+    check("ai: floating feature getInt DISABLE_NATIVE_AI null", Config.resolveFloatingFeature("getInt", Config.FF_DISABLE_NATIVE_AI, 20271) == null);
+    check("ai: unrelated floating feature key ignored", Config.resolveFloatingFeature("getInt", "SEC_FLOATING_FEATURE_OTHER", 20271) == null);
+    check("preset: soundalive included in samsungapps", "samsungapps".equals(Config.presetFor("com.sec.android.app.soundalive")));
+    check("links: official repo and huggingface urls", Config.URL_REPO.startsWith("https://github.com/") && Config.URL_GEMMA_MODEL.startsWith("https://huggingface.co/"));
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }
 }

@@ -21,6 +21,8 @@ final class Config {
     static final String K_SEP = "sep";
     static final String K_FEATURES = "features";
     static final String K_GETPROP = "getprop";
+    static final String K_AI_VERSION_ON = "ai_version_on";
+    static final String K_AI_VERSION = "ai_version";
     static final String K_MODEL_ON = "model_on";
     static final String K_MODEL = "model";
     static final String K_DEVICE = "device";
@@ -36,6 +38,8 @@ final class Config {
     static final int D_SEP = 190000;     // SEP / SEM_PLATFORM_INT for One UI 10
     static final boolean D_FEATURES = true;
     static final boolean D_GETPROP = true;
+    static final boolean D_AI_VERSION_ON = true;
+    static final int D_AI_VERSION = 20271; // Samsung Galaxy AI version (matches Galaxy Labs)
     static final boolean D_MODEL_ON = false; // identity spoof is opt-in
     static final String D_MODEL = "SM-S958B"; // Galaxy S27 Ultra (BIS listing SM-S958B/DS)
     static final String D_DEVICE = "";        // blank = keep real device codename
@@ -45,6 +49,11 @@ final class Config {
     static final boolean D_VERBOSE = false;
 
     static final String TEST_APP = "uk.localresearch.oneuicheck";
+    static final String FF_AI_VERSION = "SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION";
+    static final String FF_DISABLE_NATIVE_AI = "SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI";
+    static final String URL_REPO = "https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions";
+    static final String URL_RELEASES = "https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases";
+    static final String URL_GEMMA_MODEL = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/tree/main";
 
     /** Preset id -> packages. Order is the order shown in the settings screen. */
     static final Map<String, String[]> PRESETS = new LinkedHashMap<>();
@@ -56,9 +65,10 @@ final class Config {
                 "com.samsung.android.goodlock", "com.samsung.android.qstuner",
                 "com.samsung.android.app.homestar", "com.samsung.android.multistar",
                 "com.samsung.systemui.lockstar");
-        add("samsungapps", "Samsung apps (Tips, Notes, Members, Gallery)", false,
+        add("samsungapps", "Samsung apps (Tips, Notes, Members, Gallery, SoundAlive)", false,
                 "com.samsung.android.app.tips", "com.samsung.android.app.notes",
-                "com.samsung.android.voc", "com.sec.android.gallery3d");
+                "com.samsung.android.voc", "com.sec.android.gallery3d",
+                "com.sec.android.app.soundalive");
         add("camera", "Camera, Clock and Weather", true,
                 "com.sec.android.app.camera", "com.sec.android.app.clockpackage",
                 "com.sec.android.daemonapp");
@@ -99,6 +109,27 @@ final class Config {
     /** Device codenames look like "m3q": lowercase letters, digits, underscore. Blank = keep real. */
     static boolean validDevice(String d) {
         return d != null && d.matches("[a-z0-9_]{1,32}");
+    }
+
+    /** Samsung AI version numbers look like 20263 or 20271. */
+    static boolean validAiVersion(int v) {
+        return v >= 20200 && v <= 20999;
+    }
+
+    /** Pure-Java resolver for Samsung SemFloatingFeature AI overrides. Returns null when not overridden. */
+    static Object resolveFloatingFeature(String methodName, String key, int aiVersion) {
+        if (methodName == null || key == null) return null;
+        if (FF_AI_VERSION.equals(key)) {
+            if ("getInt".equals(methodName)) return Integer.valueOf(aiVersion);
+            if ("getString".equals(methodName)) return String.valueOf(aiVersion);
+            return null;
+        }
+        if (FF_DISABLE_NATIVE_AI.equals(key)) {
+            if ("getBoolean".equals(methodName)) return Boolean.FALSE;
+            if ("getString".equals(methodName)) return "FALSE";
+            return null;
+        }
+        return null;
     }
 
     static String presetFor(String pkg) {
