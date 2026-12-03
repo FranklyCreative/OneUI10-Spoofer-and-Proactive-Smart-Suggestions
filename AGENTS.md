@@ -4,7 +4,7 @@ For AI coding agents (Codex, Cursor and similar). Humans can start with the [REA
 
 ## What this is
 
-An Xposed / Vector module for rooted Samsung phones. For apps the user scopes, it reports One UI 10 (and optionally the SM-S958B / Galaxy S27 Ultra identity). It can also run Gemma 4 on the device and offer short reply suggestions, including inside Samsung Highlights pills. Package: `uk.localresearch.oneuimodule2`. Current release: 2.13 (versionCode 15). Licence: Apache 2.0.
+An Xposed / Vector module for rooted Samsung phones. For apps the user scopes, it reports One UI 10 (and optionally the SM-S958B / Galaxy S27 Ultra identity). It can also run Gemma 4 on the device and offer short reply suggestions, including inside Samsung Highlights pills. Package: `uk.localresearch.oneuimodule2`. Current release: 2.14 (versionCode 16). Licence: Apache 2.0.
 
 It does not install One UI 10, does not modify system files, and does not unlock features that need newer APKs. A separate KernelSU module for the flashlight lives in [extras/torch-fix](extras/torch-fix/); leave it alone unless the task is about that module.
 
@@ -15,7 +15,7 @@ README.md, BUILD.md, CONTRIBUTING.md, AGENTS.md, LICENSE
 source/
   app/            manifest, resources, Java (uk.localresearch.oneuimodule2)
   libs/           Xposed API, compile-time only
-  tests/          ParseTest.java (136 unit checks)
+  tests/          ParseTest.java (137 unit checks)
   build.sh        compile, dex, package, align, sign
   test.sh         run the unit checks
   fetch-tools.sh  download JDK, SDK pieces and libraries (not committed)
@@ -52,7 +52,7 @@ cd source
 ./test.sh
 ```
 
-This runs 136 checks in `tests/ParseTest.java` on the JVM. No phone is required. **All 136 must pass.** New logic should add a check in that file.
+This runs 137 checks in `tests/ParseTest.java` on the JVM. No phone is required. **All 137 must pass.** New logic should add a check in that file.
 
 ## Code style
 
@@ -83,6 +83,6 @@ All under `source/app/src/uk/localresearch/oneuimodule2/`:
 ## Pull requests
 
 - Keep PRs small and focused.
-- Run `./test.sh` and make sure all 136 checks pass; add checks for new logic.
+- Run `./test.sh` and make sure all 137 checks pass; add checks for new logic.
 - If behaviour changes, update the README changelog (and the README itself when needed).
 - In the PR, say what changed and which phone and One UI build you tested on.

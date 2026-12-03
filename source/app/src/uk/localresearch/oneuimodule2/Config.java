@@ -61,6 +61,8 @@ final class Config {
     static final Map<String, Boolean> PRESET_DEFAULTS = new LinkedHashMap<>();
     static {
         add("test", "Test app (One UI version check) - safe", true, TEST_APP);
+        add("aiselect", "AI Select / Samsung Capture (Ask Bixby & My Collection)", true,
+                "com.samsung.android.app.smartcapture");
         add("goodlock", "Good Lock + modules (QuickStar, Home Up, MultiStar, LockStar)", false,
                 "com.samsung.android.goodlock", "com.samsung.android.qstuner",
                 "com.samsung.android.app.homestar", "com.samsung.android.multistar",

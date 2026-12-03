@@ -58,7 +58,7 @@ public final class SettingsActivity extends Activity {
         sv.addView(l);
         setContentView(sv);
 
-        title(l, "One UI 10 spoof v2.13");
+        title(l, "One UI 10 spoof v2.14");
         note(l, "Real phone: " + Build.MODEL + " · One UI " + prop("ro.build.version.oneui")
                 + " (" + Config.pretty(parse(prop("ro.build.version.oneui"))) + ") · SEP "
                 + prop("ro.build.version.sep") + " · SEM_PLATFORM_INT " + semPlatformInt()

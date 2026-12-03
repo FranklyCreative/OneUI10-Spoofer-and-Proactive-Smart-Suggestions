@@ -177,6 +177,7 @@ public class ParseTest {
     check("ai: unrelated floating feature key ignored", Config.resolveFloatingFeature("getInt", "SEC_FLOATING_FEATURE_OTHER", 20271) == null);
     check("preset: soundalive included in samsungapps", "samsungapps".equals(Config.presetFor("com.sec.android.app.soundalive")));
     check("links: official repo and huggingface urls", Config.URL_REPO.startsWith("https://github.com/") && Config.URL_GEMMA_MODEL.startsWith("https://huggingface.co/"));
+    check("preset: smartcapture in default-on aiselect preset", "aiselect".equals(Config.presetFor("com.samsung.android.app.smartcapture")) && Boolean.TRUE.equals(Config.PRESET_DEFAULTS.get("aiselect")));
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }
 }
