@@ -2,8 +2,8 @@
 
 An Xposed/Vector module for rooted Samsung phones. It makes chosen apps see a newer One UI version, and it can optionally add on-device Gemma 4 reply suggestions to notifications.
 
-- Package: `uk.localresearch.oneuimodule2` (app label "Suggestions", launcher name "One UI 10 spoof v2.14")
-- Current version: 2.14 (versionCode 16)
+- Package: `uk.localresearch.oneuimodule2` (app label "Suggestions", launcher name "One UI 10 spoof v2.15")
+- Current version: 2.15 (versionCode 17)
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
 
@@ -32,9 +32,9 @@ A separate KernelSU module that can restore the flashlight is in [extras/torch-f
 
 ## Install
 
-1. Download `oneuimodule2-v2.14.apk` from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
-2. Copy it to the phone and tap it to install, or run `adb install -r oneuimodule2-v2.14.apk`. Allow installs from your file manager if asked.
-3. Open **Vector** (or LSPosed) > **Modules** and switch on **One UI 10 spoof v2.14** (shown as "Suggestions" in some lists).
+1. Download `oneuimodule2-v2.15.apk` from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
+2. Copy it to the phone and tap it to install, or run `adb install -r oneuimodule2-v2.15.apk`. Allow installs from your file manager if asked.
+3. Open **Vector** (or LSPosed) > **Modules** and switch on **One UI 10 spoof v2.15** (shown as "Suggestions" in some lists).
 
 If you would rather build it yourself, see [BUILD.md](BUILD.md). A build signed with your own key will not install over the official release without uninstalling the official one first.
 
@@ -50,7 +50,7 @@ Recommended scope:
 - Gallery (`com.sec.android.gallery3d`) and SoundAlive (`com.sec.android.app.soundalive`)
 - Camera, Clock and Weather (`com.sec.android.app.camera`, `com.sec.android.app.clockpackage`, `com.sec.android.daemonapp`) are on by default in the module.
 
-Optional: **System UI** (`com.android.systemui`). Tick it only if you want Gemma suggestions inside notifications. The version spoof never runs in System UI.
+Optional: **System UI** (`com.android.systemui`). Tick it if you want native **Samsung Headline** status bar live-activity pills (via `persist.debug.sysui.headline=true` and AI version `20271` inside System UI only, without running terminal `setprop`) and/or Gemma suggestions inside notifications. The version and model spoof never runs in System UI.
 
 Do **not** spoof Galaxy Store or Settings. Settings can crash, and Galaxy Store may then offer apps that will not run. Samsung Account, Pay, Wallet, Knox, Find My Mobile and Google Play services are always blocked by the module, even if scoped.
 
@@ -64,7 +64,7 @@ Testing with a third-party checker such as DevCheck:
 
 After changing anything, force stop each ticked app (Settings > Apps > the app > Force stop) and open it again. For a quick check, the module logs `[OneUI10Spoof] <package>: ACTIVE ...` in Vector's logs.
 
-If you ticked System UI, restart System UI once. From a root shell this is `killall com.android.systemui`. This restarts the interface, not the phone. It can interrupt wireless debugging.
+If you ticked System UI, restart System UI once. From a root shell this is `killall com.android.systemui`. This restarts the interface, not the phone. It can interrupt wireless debugging. If Samsung Headline pills do not appear, check Good Lock > QuickStar to ensure ongoing indicator chips are not hidden, and make sure the source app has Live updates / promoted notifications allowed.
 
 ## Set up Gemma suggestions (optional)
 
@@ -98,7 +98,7 @@ Gemma suggestions run in the background, so set the app to **Unrestricted**: Set
 1. In Vector, untick the module (or untick System UI and the other scoped apps).
 2. Force stop each scoped app. If System UI was ticked, restart System UI.
 3. Remove the notification access grant if you gave it.
-4. Uninstall the app: Settings > Apps > Suggestions (One UI 10 spoof v2.14) > Uninstall, or `adb uninstall uk.localresearch.oneuimodule2`.
+4. Uninstall the app: Settings > Apps > Suggestions (One UI 10 spoof v2.15) > Uninstall, or `adb uninstall uk.localresearch.oneuimodule2`.
 5. Delete any copy of the Gemma model you no longer want.
 
 The module does not modify any system files, so removing it returns everything to normal.
@@ -109,6 +109,7 @@ If the flashlight or torch does not work, install the KernelSU module in [extras
 
 ## Changelog
 
+- **2.15 (code 17)**: Added a native **Enable Samsung Headline in System UI** toggle (on by default). When System UI is ticked in Vector, the module hooks `persist.debug.sysui.headline=true`, `persist.debug.block_headlin_bixby_automation_effect=false`, and `SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION=20271` (plus `StatusBarHeadline`) inside `com.android.systemui` only—turning on Samsung's Headline status bar pills and 20271/Bixby visuals without root `setprop` commands or spoofing One UI version or device model in System UI. Added live Headline property display in Settings and 12 new JVM unit tests (149 total).
 - **2.14 (code 16)**: Added AI Select / Samsung Capture (`com.samsung.android.app.smartcapture`) as a dedicated default-on preset and default `xposed_scope` entry so the `20271` Samsung AI spoof unlocks Ask Bixby, My Collection, and the top Edit button inside AI Select without enabling "Allow any other app I scope in Vector" (once Bixby and My Collection onboarding are complete).
 - **2.13 (code 15)**: Added built-in Samsung AI floating-feature spoofing (`SemFloatingFeature` / `FloatingFeature`: `SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION` -> `20271` and `SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI` -> `false`, on by default and editable in settings). Added `com.sec.android.app.soundalive` to the Samsung apps preset to expose `20271`-gated Audio Eraser settings UI. Added offline-safe browser buttons (`Intent.ACTION_VIEW`, no `INTERNET` permission) for the GitHub setup guide and Hugging Face Gemma 4 E2B download page.
 - **2.12 (code 14)**: Fixed One UI 9.5 Beta 2 Highlights pill alignment by targeting `InflatedSmartReplyViewHolder.smartReplyView` after window attachment, unclipping `SmartReplyView` and its ancestors up to the row, aligning all three pills' rounded start edges cleanly with the message text column, and slightly tightening sparkle start padding. Fixed the native `GemmaRuntime` `Conversation.close` race crash by serialising all LiteRT-LM engine and conversation lifecycle operations on one dedicated thread with a deferred-release close guard and no JNI thread interruption on timeout. Added current-time awareness to the reply prompt so replies respect travel and prep times. Expanded optional device identity spoofing to cover `system_dlkm`/`vendor_dlkm` model properties, `ro.boot.em.model`, `ro.product.model_for_attestation`, optional `Build.PRODUCT`, marketing name properties, and Samsung `Settings` `device_name`, plus 3-argument `getprop` calls. Updated version strings and System UI log wording.

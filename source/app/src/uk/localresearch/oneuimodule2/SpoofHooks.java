@@ -59,7 +59,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             }
             if (Config.isBlocked(lp.packageName, lp.processName)) {
                 if ("com.android.systemui".equals(lp.packageName)) {
-                    log("version spoof skipped (System UI only runs reply pills).");
+                    log("version spoof skipped (System UI only runs reply pills and optional Samsung Headline).");
                 } else {
                     log("BLOCKED for safety (process " + lp.processName + "), nothing hooked. Remove it from the Vector scope.");
                 }

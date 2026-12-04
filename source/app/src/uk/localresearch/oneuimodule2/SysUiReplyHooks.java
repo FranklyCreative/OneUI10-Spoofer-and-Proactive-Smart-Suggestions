@@ -34,15 +34,18 @@ import java.util.WeakHashMap;
 
 import de.robv.android.xposed.IXposedHookLoadPackage;
 import de.robv.android.xposed.XC_MethodHook;
+import de.robv.android.xposed.XSharedPreferences;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
 
 /**
- * System UI side (needs com.android.systemui ticked in Vector). Puts Gemma's replies into the source app's own
- * notification, in Samsung's smart reply pills (the Highlights / priority card uses the same SmartReplyView):
- *  - thinking: Ranking nudge status 1, so Samsung shows its own Galaxy AI loading chip;
- *  - ready: Ranking smart replies become the Gemma replies, and each pill gets a sparkle that shimmers briefly.
+ * System UI side (needs com.android.systemui ticked in Vector).
+ * 1. Optional Samsung Headline enablement: hooks persist.debug.sysui.headline and AI version 20271 inside System UI only,
+ *    never modifying real system properties or spoofing One UI version / device model in System UI.
+ * 2. Gemma's replies in the source app's own notification, in Samsung's smart reply pills (the Highlights / priority card uses the same SmartReplyView):
+ *    - thinking: Ranking nudge status 1, so Samsung shows its own Galaxy AI loading chip;
+ *    - ready: Ranking smart replies become the Gemma replies, and each pill gets a sparkle that shimmers briefly.
  * System UI sends the reply itself through the app's RemoteInput, exactly as for Samsung's own chips.
  * Every hook is wrapped: on any error it leaves System UI's own values untouched.
  */
@@ -73,6 +76,8 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
         if (!ConversationGate.isSystemUiProcess(lp.packageName, lp.processName)) return;
         final ClassLoader cl = lp.classLoader;
         Log.w(TAG, "loading in System UI pid " + android.os.Process.myPid());
+
+        setupHeadline(cl);
 
         safe("appOnCreate", () -> XposedHelpers.findAndHookMethod(Instrumentation.class, "callApplicationOnCreate",
                 Application.class, new XC_MethodHook() {
@@ -126,6 +131,99 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
 
     private static void safe(String name, Hook h) {
         try { h.run(); } catch (Throwable t) { Log.w(TAG, "hook " + name + " skipped: " + t.getClass().getSimpleName()); }
+    }
+
+    /**
+     * Enables Samsung Headline and its 20271 Ongoing Activity look inside System UI when opted in via settings.
+     * Hooks only headline-specific keys and never spoofs One UI version, SEP, or Build.MODEL inside System UI.
+     */
+    private static void setupHeadline(ClassLoader cl) {
+        try {
+            XSharedPreferences p = new XSharedPreferences(Config.PKG, Config.PREFS);
+            try { p.reload(); } catch (Throwable ignored) {}
+            boolean enabled = p.getBoolean(Config.K_ENABLED, Config.D_ENABLED);
+            boolean headlineOn = enabled && p.getBoolean(Config.K_SYSUI_HEADLINE, Config.D_SYSUI_HEADLINE);
+            if (!headlineOn) {
+                Log.w(TAG, "Samsung Headline hook off in settings.");
+                return;
+            }
+            int aiVersion = p.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION);
+            if (!Config.validAiVersion(aiVersion) || aiVersion < Config.D_AI_VERSION) {
+                aiVersion = Config.D_AI_VERSION;
+            }
+            final int finalAi = aiVersion;
+
+            int pn = 0;
+            XC_MethodHook propHook = new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        if (param.args == null || param.args.length == 0 || !(param.args[0] instanceof String)) return;
+                        Object out = Config.resolveHeadlineProp(param.method.getName(), (String) param.args[0], true);
+                        if (out != null) param.setResult(out);
+                    } catch (Throwable ignored) {}
+                }
+            };
+            for (String clsName : new String[]{
+                    "android.os.SystemProperties",
+                    "android.os.SemSystemProperties",
+                    "com.samsung.android.os.SemSystemProperties"}) {
+                Class<?> cls = XposedHelpers.findClassIfExists(clsName, cl);
+                if (cls == null) continue;
+                for (String m : new String[]{"get", "getBoolean"}) {
+                    try { pn += XposedBridge.hookAllMethods(cls, m, propHook).size(); } catch (Throwable ignored) {}
+                }
+            }
+
+            int fn = 0;
+            XC_MethodHook ffHook = new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        if (param.args == null || param.args.length == 0 || !(param.args[0] instanceof String)) return;
+                        Object out = Config.resolveHeadlineFloatingFeature(param.method.getName(), (String) param.args[0], true, finalAi);
+                        if (out != null) param.setResult(out);
+                    } catch (Throwable ignored) {}
+                }
+            };
+            for (String clsName : new String[]{
+                    "com.samsung.android.feature.SemFloatingFeature",
+                    "com.samsung.android.feature.FloatingFeature"}) {
+                Class<?> cls = XposedHelpers.findClassIfExists(clsName, cl);
+                if (cls == null) continue;
+                for (String m : new String[]{"getInt", "getString"}) {
+                    try { fn += XposedBridge.hookAllMethods(cls, m, ffHook).size(); } catch (Throwable ignored) {}
+                }
+            }
+
+            safe("StatusBarHeadline", () -> {
+                Class<?> sbh = XposedHelpers.findClassIfExists("com.android.systemui.headline.shared.StatusBarHeadline", cl);
+                if (sbh == null) return;
+                try {
+                    XposedBridge.hookAllMethods(sbh, "isEnabled", new XC_MethodHook() {
+                        @Override
+                        protected void afterHookedMethod(MethodHookParam param) {
+                            param.setResult(Boolean.TRUE);
+                        }
+                    });
+                } catch (Throwable ignored) {}
+                Class<?> factory = XposedHelpers.findClassIfExists("com.android.systemui.SystemUIAppComponentFactoryBase", cl);
+                if (factory != null) {
+                    XposedBridge.hookAllMethods(factory, "instantiateApplicationCompat", new XC_MethodHook() {
+                        @Override
+                        protected void afterHookedMethod(MethodHookParam param) {
+                            try { XposedHelpers.setStaticBooleanField(sbh, "STATUS_BAR_HEADLINE", true); } catch (Throwable ignored) {}
+                        }
+                    });
+                }
+                try { XposedHelpers.setStaticBooleanField(sbh, "STATUS_BAR_HEADLINE", true); } catch (Throwable ignored) {}
+            });
+
+            Log.w(TAG, "Samsung Headline active in System UI (prop=" + Config.PROP_SYSUI_HEADLINE
+                    + "=true, AI=" + finalAi + ", propHooks=" + pn + ", ffHooks=" + fn + ")");
+        } catch (Throwable t) {
+            Log.w(TAG, "headline setup skipped: " + t.getClass().getSimpleName());
+        }
     }
 
     static St live(String key) {

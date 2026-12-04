@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="uk.localresearch.oneuimodule2"
-    android:versionCode="16"
-    android:versionName="2.14">
+    android:versionCode="17"
+    android:versionName="2.15">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <permission android:name="uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE"
@@ -34,11 +34,11 @@
         <uses-native-library android:name="libOpenCL-car.so" android:required="false"/>
         <uses-native-library android:name="libOpenCL-pixel.so" android:required="false"/>
         <meta-data android:name="xposedmodule" android:value="true" />
-        <meta-data android:name="xposeddescription" android:value="v2.14: spoofs One UI 10 version values (SEM_PLATFORM_INT, ro.build.version.oneui/sep, getprop, One UI feature flags) and Samsung AI floating features (AI version 20271, DISABLE_NATIVE_AI=false) in chosen apps only. Default scope adds AI Select / Samsung Capture (Ask Bixby &amp; My Collection), Camera, Clock and Weather. Optional expanded S27 model and marketing name spoof, off by default. Optional local proactive suggestions with on-device Gemma 4, off by default. Optional: tick System UI in scope to show Gemma replies inside the app notification (Samsung smart reply pills); spoofing never runs in System UI. Never runs in Android System, System UI, Pay/Wallet, Knox or Google services." />
+        <meta-data android:name="xposeddescription" android:value="v2.15: spoofs One UI 10 version values (SEM_PLATFORM_INT, ro.build.version.oneui/sep, getprop, One UI feature flags) and Samsung AI floating features (AI version 20271, DISABLE_NATIVE_AI=false) in chosen apps only, plus optional Samsung Headline status bar pill support inside System UI. Default scope adds AI Select / Samsung Capture (Ask Bixby &amp; My Collection), Camera, Clock and Weather. Optional expanded S27 model and marketing name spoof, off by default. Optional local proactive suggestions with on-device Gemma 4, off by default. Optional: tick System UI in scope for Samsung Headline (persist.debug.sysui.headline=true &amp; AI 20271 inside System UI only) and Gemma reply pills inside notifications; version and model spoofing never runs in System UI. Never runs in Android System, System UI, Pay/Wallet, Knox or Google services." />
         <meta-data android:name="xposedminversion" android:value="93" />
         <meta-data android:name="xposedsharedprefs" android:value="true" />
         <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />
-        <activity android:name=".SettingsActivity" android:exported="true" android:label="One UI 10 spoof v2.14">
+        <activity android:name=".SettingsActivity" android:exported="true" android:label="One UI 10 spoof v2.15">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

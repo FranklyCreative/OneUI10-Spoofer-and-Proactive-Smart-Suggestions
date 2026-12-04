@@ -30,6 +30,7 @@ final class Config {
     static final String K_PRODUCT = "product";
     static final String K_ANY_SCOPED = "any_scoped";
     static final String K_VERBOSE = "verbose";
+    static final String K_SYSUI_HEADLINE = "sysui_headline";
     static final String K_PRESET_PREFIX = "preset_";
 
     // Safe defaults
@@ -47,10 +48,13 @@ final class Config {
     static final String D_PRODUCT = "";       // blank = keep real product name
     static final boolean D_ANY_SCOPED = false;
     static final boolean D_VERBOSE = false;
+    static final boolean D_SYSUI_HEADLINE = true;
 
     static final String TEST_APP = "uk.localresearch.oneuicheck";
     static final String FF_AI_VERSION = "SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION";
     static final String FF_DISABLE_NATIVE_AI = "SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI";
+    static final String PROP_SYSUI_HEADLINE = "persist.debug.sysui.headline";
+    static final String PROP_BLOCK_BIXBY_EFFECT = "persist.debug.block_headlin_bixby_automation_effect";
     static final String URL_REPO = "https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions";
     static final String URL_RELEASES = "https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases";
     static final String URL_GEMMA_MODEL = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/tree/main";
@@ -129,6 +133,34 @@ final class Config {
         if (FF_DISABLE_NATIVE_AI.equals(key)) {
             if ("getBoolean".equals(methodName)) return Boolean.FALSE;
             if ("getString".equals(methodName)) return "FALSE";
+            return null;
+        }
+        return null;
+    }
+
+    /** Pure-Java resolver for Samsung Headline system-property overrides inside System UI. */
+    static Object resolveHeadlineProp(String methodName, String key, boolean headlineEnabled) {
+        if (!headlineEnabled || methodName == null || key == null) return null;
+        if (PROP_SYSUI_HEADLINE.equals(key)) {
+            if ("getBoolean".equals(methodName)) return Boolean.TRUE;
+            if ("get".equals(methodName)) return "true";
+            return null;
+        }
+        if (PROP_BLOCK_BIXBY_EFFECT.equals(key)) {
+            if ("getBoolean".equals(methodName)) return Boolean.FALSE;
+            if ("get".equals(methodName)) return "false";
+            return null;
+        }
+        return null;
+    }
+
+    /** Pure-Java resolver for Samsung Headline SemFloatingFeature AI_VERSION inside System UI. */
+    static Object resolveHeadlineFloatingFeature(String methodName, String key, boolean headlineEnabled, int aiVersion) {
+        if (!headlineEnabled || methodName == null || key == null) return null;
+        if (FF_AI_VERSION.equals(key)) {
+            int effective = aiVersion >= D_AI_VERSION ? aiVersion : D_AI_VERSION;
+            if ("getInt".equals(methodName)) return Integer.valueOf(effective);
+            if ("getString".equals(methodName)) return String.valueOf(effective);
             return null;
         }
         return null;

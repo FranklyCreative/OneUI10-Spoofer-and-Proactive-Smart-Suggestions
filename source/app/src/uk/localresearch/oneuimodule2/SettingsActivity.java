@@ -30,7 +30,7 @@ public final class SettingsActivity extends Activity {
     private SharedPreferences prefs;
     private boolean worldReadable;
 
-    private Switch enabled, modelOn;
+    private Switch enabled, sysuiHeadline, modelOn;
     private EditText oneui, sep, aiVersion, model, device, marketName, product;
     private CheckBox features, getprop, aiVersionOn, anyScoped, verbose;
     private final Map<String, CheckBox> presetBoxes = new LinkedHashMap<>();
@@ -58,11 +58,12 @@ public final class SettingsActivity extends Activity {
         sv.addView(l);
         setContentView(sv);
 
-        title(l, "One UI 10 spoof v2.14");
+        title(l, "One UI 10 spoof v2.15");
         note(l, "Real phone: " + Build.MODEL + " · One UI " + prop("ro.build.version.oneui")
                 + " (" + Config.pretty(parse(prop("ro.build.version.oneui"))) + ") · SEP "
                 + prop("ro.build.version.sep") + " · SEM_PLATFORM_INT " + semPlatformInt()
-                + " · AI " + realAiVersion());
+                + " · AI " + realAiVersion()
+                + " · Headline prop " + prop(Config.PROP_SYSUI_HEADLINE));
         note(l, worldReadable
                 ? "Settings sharing: OK (Vector can read these settings)."
                 : "Settings sharing: NOT available. Enable this module in Vector, then reopen this screen. Until then hooked apps use the safe defaults.");
@@ -76,6 +77,10 @@ public final class SettingsActivity extends Activity {
         getprop = cb(l, "Also answer 'getprop' commands the app runs", prefs.getBoolean(Config.K_GETPROP, Config.D_GETPROP));
         aiVersionOn = cb(l, "Also spoof Samsung AI version (SemFloatingFeature, like Galaxy Labs)", prefs.getBoolean(Config.K_AI_VERSION_ON, Config.D_AI_VERSION_ON));
         aiVersion = num(l, "Samsung AI version (20271 unlocks One UI 10 AI UI flags; sets DISABLE_NATIVE_AI to false)", prefs.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION));
+
+        header(l, "Samsung Headline (System UI pill)");
+        sysuiHeadline = sw(l, "Enable Samsung Headline in System UI", prefs.getBoolean(Config.K_SYSUI_HEADLINE, Config.D_SYSUI_HEADLINE));
+        note(l, "Enables persist.debug.sysui.headline=true and AI version 20271 inside System UI only, without changing real system properties or One UI version in System UI. Tick System UI in Vector, tap Save, then restart System UI once. Also check Good Lock > QuickStar so ongoing chips are not hidden.");
 
         header(l, "Device identity (off by default)");
         modelOn = sw(l, "Spoof model as a Galaxy S27", prefs.getBoolean(Config.K_MODEL_ON, Config.D_MODEL_ON));
@@ -177,6 +182,7 @@ public final class SettingsActivity extends Activity {
                 .putBoolean(Config.K_GETPROP, getprop.isChecked())
                 .putBoolean(Config.K_AI_VERSION_ON, aiVersionOn.isChecked())
                 .putInt(Config.K_AI_VERSION, ai)
+                .putBoolean(Config.K_SYSUI_HEADLINE, sysuiHeadline.isChecked())
                 .putBoolean(Config.K_MODEL_ON, modelOn.isChecked())
                 .putString(Config.K_MODEL, model.getText().toString().trim())
                 .putString(Config.K_MARKETNAME, marketName.getText().toString().trim())

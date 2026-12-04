@@ -20,7 +20,7 @@ cd source
 # 1. Download JDK 25, build-tools 35.0.0, android.jar, D8/R8 and the libraries (into ./tools and ./deps)
 ./fetch-tools.sh
 
-# 2. Run the unit checks (137 checks, plain JVM, no phone needed)
+# 2. Run the unit checks (149 checks, plain JVM, no phone needed)
 ./test.sh
 
 # 3. Create your own signing key (once)
@@ -59,12 +59,12 @@ Android only installs an update when the signature matches and the `versionCode`
 
 ## Bump the version
 
-Edit `app/AndroidManifest.xml`: raise `android:versionCode` (v2.14 is 16, so use 17 or higher) and change `android:versionName`. The output file name follows the version name.
+Edit `app/AndroidManifest.xml`: raise `android:versionCode` (v2.15 is 17, so use 18 or higher) and change `android:versionName`. The output file name follows the version name.
 
 ## Install on a phone
 
 ```bash
-adb install -r release/oneuimodule2-v2.14.apk
+adb install -r release/oneuimodule2-v2.15.apk
 ```
 
 Then follow the Install, Scope and Restart steps in the [README](README.md).
@@ -75,7 +75,7 @@ Then follow the Install, Scope and Restart steps in the [README](README.md).
 source/
   app/            AndroidManifest.xml, resources, Java sources (uk.localresearch.oneuimodule2)
   libs/           api-82.jar, the Xposed API, compile-time only
-  tests/          ParseTest.java, the 137 unit checks
+  tests/          ParseTest.java, the 149 unit checks
   build.sh        compile, dex, package, align and sign
   test.sh         compile and run the unit checks
   fetch-tools.sh  download tools and libraries (not committed)

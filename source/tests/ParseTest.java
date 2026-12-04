@@ -178,6 +178,19 @@ public class ParseTest {
     check("preset: soundalive included in samsungapps", "samsungapps".equals(Config.presetFor("com.sec.android.app.soundalive")));
     check("links: official repo and huggingface urls", Config.URL_REPO.startsWith("https://github.com/") && Config.URL_GEMMA_MODEL.startsWith("https://huggingface.co/"));
     check("preset: smartcapture in default-on aiselect preset", "aiselect".equals(Config.presetFor("com.samsung.android.app.smartcapture")) && Boolean.TRUE.equals(Config.PRESET_DEFAULTS.get("aiselect")));
+    // v2.15: Samsung Headline System UI overrides
+    check("headline: default enabled", Config.D_SYSUI_HEADLINE);
+    check("headline: getBoolean persist.debug.sysui.headline true", Boolean.TRUE.equals(Config.resolveHeadlineProp("getBoolean", Config.PROP_SYSUI_HEADLINE, true)));
+    check("headline: get persist.debug.sysui.headline 'true'", "true".equals(Config.resolveHeadlineProp("get", Config.PROP_SYSUI_HEADLINE, true)));
+    check("headline: getInt persist.debug.sysui.headline null", Config.resolveHeadlineProp("getInt", Config.PROP_SYSUI_HEADLINE, true) == null);
+    check("headline: prop null when headline toggle off", Config.resolveHeadlineProp("getBoolean", Config.PROP_SYSUI_HEADLINE, false) == null);
+    check("headline: bixby effect prop forced false", Boolean.FALSE.equals(Config.resolveHeadlineProp("getBoolean", Config.PROP_BLOCK_BIXBY_EFFECT, true)) && "false".equals(Config.resolveHeadlineProp("get", Config.PROP_BLOCK_BIXBY_EFFECT, true)));
+    check("headline: unrelated oneui prop never touched in SystemUI", Config.resolveHeadlineProp("getBoolean", "ro.build.version.oneui", true) == null);
+    check("headline: floating AI_VERSION 20271 in SystemUI", Integer.valueOf(20271).equals(Config.resolveHeadlineFloatingFeature("getInt", Config.FF_AI_VERSION, true, 20271)));
+    check("headline: floating AI_VERSION enforces 20271 floor", "20271".equals(Config.resolveHeadlineFloatingFeature("getString", Config.FF_AI_VERSION, true, 20263)));
+    check("headline: floating AI_VERSION null when headline toggle off", Config.resolveHeadlineFloatingFeature("getInt", Config.FF_AI_VERSION, false, 20271) == null);
+    check("headline: floating DISABLE_NATIVE_AI untouched in SystemUI", Config.resolveHeadlineFloatingFeature("getBoolean", Config.FF_DISABLE_NATIVE_AI, true, 20271) == null);
+    check("headline: unrelated floating feature untouched in SystemUI", Config.resolveHeadlineFloatingFeature("getInt", "SEC_FLOATING_FEATURE_OTHER", true, 20271) == null);
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }
 }
