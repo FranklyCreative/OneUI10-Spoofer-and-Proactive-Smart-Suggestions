@@ -46,7 +46,6 @@ public final class SettingsActivity extends Activity {
         OBJECT_ERASER,
         TORCH_FIX,
         HEADLINE,
-        APPS,
         IDENTITY,
         TOOLS,
         APP_SETTINGS
@@ -60,7 +59,7 @@ public final class SettingsActivity extends Activity {
     private RestartHelper.PrefsSnapshot sessionBaseline;
 
     private Page currentPage = Page.HOME;
-    private boolean showUnavailableTab = false;
+    private boolean showAppsTab = false;
     private boolean advancedNumericExpanded = false;
     private boolean riskyAppsExpanded = false;
     private boolean applyBarDismissed = false;
@@ -222,7 +221,6 @@ public final class SettingsActivity extends Activity {
             case OBJECT_ERASER: renderObjectEraserDetail(); break;
             case TORCH_FIX: renderTorchFixDetail(); break;
             case HEADLINE: renderHeadlineDetail(); break;
-            case APPS: renderAppsDetail(); break;
             case IDENTITY: renderIdentityDetail(); break;
             case TOOLS: renderToolsPage(); break;
             case APP_SETTINGS: renderAppSettingsPage(); break;
@@ -266,11 +264,11 @@ public final class SettingsActivity extends Activity {
 
         LinearLayout content = beginScrollablePage(topBar);
 
-        // Segmented [ Available | Unavailable ] pill bar matching Galaxy Labs
+        // Segmented [ Features | Apps ] pill bar
         LinearLayout seg = OneUiStyle.segmentedToggle(
-                this, tokens, "Available", "Unavailable", !showUnavailableTab,
-                () -> { if (showUnavailableTab) { showUnavailableTab = false; renderPage(); } },
-                () -> { if (!showUnavailableTab) { showUnavailableTab = true; renderPage(); } });
+                this, tokens, "Features", "Apps", !showAppsTab,
+                () -> { if (showAppsTab) { showAppsTab = false; renderPage(); } },
+                () -> { if (!showAppsTab) { showAppsTab = true; renderPage(); } });
         LinearLayout.LayoutParams segLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         segLp.setMargins(dp(4), dp(4), dp(4), dp(14));
@@ -296,10 +294,10 @@ public final class SettingsActivity extends Activity {
             content.addView(warn);
         }
 
-        if (!showUnavailableTab) {
-            renderAvailableCategories(content);
+        if (!showAppsTab) {
+            renderFeaturesTab(content);
         } else {
-            renderUnavailableCategories(content);
+            renderAppsTab(content);
         }
     }
 
@@ -384,19 +382,13 @@ public final class SettingsActivity extends Activity {
 
         CompatChecker.FeatureStatus stHl = compat.get(CompatChecker.CAT_HEADLINE);
         String hlSub = stHl != null && !stHl.available ? stHl.badge
-                : (headlineOn ? "1 active \u00b7 System UI pill" : "None active");
+                : (headlineOn ? "1 active \u00b7 System UI pill" : "Off (opt-in)");
         list.add(new CatItem(CompatChecker.CAT_HEADLINE, "Camera & System", SquircleIconView.Kind.HEADLINE,
                 "Samsung Headline", hlSub,
                 (stHl != null && !stHl.available) ? tokens.orange : tokens.textSecondary,
                 () -> openPage(Page.HEADLINE), false));
 
-        int enabledPresets = countEnabledPresets();
-        list.add(new CatItem(CompatChecker.CAT_APPS, "Camera & System", SquircleIconView.Kind.APPS,
-                "Apps & Scope Presets", enabledPresets == 0 ? "None active" : enabledPresets + " active",
-                tokens.textSecondary,
-                () -> openPage(Page.APPS), false));
-
-        // Group: D (Device)
+        // Group: Device
         String idSub = modelOn
                 ? ("1 active \u00b7 " + prefs.getString(Config.K_MODEL, Config.D_MODEL))
                 : "Stock identity (" + Build.MODEL + ")";
@@ -408,54 +400,69 @@ public final class SettingsActivity extends Activity {
         return list;
     }
 
-    private void renderAvailableCategories(LinearLayout content) {
+    private void renderFeaturesTab(LinearLayout content) {
         Map<String, List<CatItem>> grouped = new LinkedHashMap<>();
         for (CatItem item : buildAllCategories()) {
-            CompatChecker.FeatureStatus st = compat.get(item.key);
-            if (st != null && !st.available) continue;
             grouped.computeIfAbsent(item.group, k -> new ArrayList<>()).add(item);
         }
         renderGroupedCards(content, grouped);
     }
 
-    private void renderUnavailableCategories(LinearLayout content) {
-        Map<String, List<CatItem>> grouped = new LinkedHashMap<>();
-        for (CatItem item : buildAllCategories()) {
-            CompatChecker.FeatureStatus st = compat.get(item.key);
-            if (st == null || st.available) continue;
-            grouped.computeIfAbsent(item.group, k -> new ArrayList<>()).add(item);
+    private void renderAppsTab(LinearLayout content) {
+        content.addView(OneUiStyle.sectionHeader(this, tokens, "Safe app presets (" + countEnabledPresets() + " active)"));
+        LinearLayout safeBlock = OneUiStyle.focusBlock(this, tokens);
+        String[] safeIds = {"aiselect", "camera", "goodlock", "samsungapps", "photoeditor", "test"};
+        for (int i = 0; i < safeIds.length; i++) {
+            final String id = safeIds[i];
+            String label = Config.PRESET_LABELS.get(id);
+            String[] pkgs = Config.PRESETS.get(id);
+            if (label == null || pkgs == null) continue;
+            OneUiStyle.switchRow(safeBlock, this, tokens,
+                    label, String.join(", ", pkgs), isPresetOn(id),
+                    (btn, checked) -> { prefs.edit().putBoolean(Config.K_PRESET_PREFIX + id, checked).commit(); onAutoSaved(); });
+            if (i < safeIds.length - 1) safeBlock.addView(OneUiStyle.indentedDivider(this, tokens, 20));
         }
-        if (grouped.isEmpty()) {
-            LinearLayout card = OneUiStyle.focusBlock(this, tokens);
-            card.setPadding(dp(20), dp(18), dp(20), dp(18));
-            TextView t = new TextView(this);
-            t.setText("All core features are available on this phone");
-            t.setTextSize(16f);
-            t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            t.setTextColor(tokens.textPrimary);
-            card.addView(t);
-            TextView s = new TextView(this);
-            String memNote = device.memoryVer != null
-                    ? "Samsung Memory (" + device.memoryVer + ") is also installed."
-                    : "Optional note: My Collections requires Samsung Memory APK (Android 17 / One UI 9.5) and the Memory Gemini module.";
-            s.setText(Build.MODEL + " \u00b7 Android " + Build.VERSION.RELEASE + " (SDK " + device.sdkInt + ") \u00b7 One UI "
-                    + Config.pretty(device.realOneUiInt) + "\n\n" + memNote);
-            s.setTextSize(13f);
-            s.setTextColor(tokens.textSecondary);
-            s.setPadding(0, dp(6), 0, 0);
-            card.addView(s);
-            content.addView(card);
-        } else {
-            TextView hint = new TextView(this);
-            hint.setText("These items are missing a requirement on your current ROM. You can still tap any item to inspect or override it on custom ports.");
-            hint.setTextSize(12.5f);
-            hint.setTextColor(tokens.textSecondary);
-            hint.setPadding(dp(18), dp(2), dp(18), dp(8));
-            content.addView(hint);
-            renderGroupedCards(content, grouped);
-        }
+        content.addView(safeBlock);
 
-        // Full Galaxy Phone & One UI Compatibility Matrix
+        content.addView(OneUiStyle.sectionHeader(this, tokens, "Experimental"));
+        LinearLayout expBlock = OneUiStyle.focusBlock(this, tokens);
+        OneUiStyle.switchRow(expBlock, this, tokens,
+                "Samsung Camera (experimental)",
+                "Off by default. One UI 9 and non-S26 camera builds crash when spoofed to One UI 10. Model spoof is always skipped inside Camera.",
+                isPresetOn("samsung_camera"),
+                (btn, checked) -> { prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "samsung_camera", checked).commit(); onAutoSaved(); });
+        content.addView(expBlock);
+
+        content.addView(OneUiStyle.sectionHeader(this, tokens, "Risky & advanced"));
+        LinearLayout riskyBlock = OneUiStyle.focusBlock(this, tokens);
+        riskyBlock.addView(OneUiStyle.actionRow(this, tokens,
+                "Risky presets & custom scope",
+                "Galaxy Store, Settings, and allow any scoped app",
+                riskyAppsExpanded ? "Hide" : "Show", tokens.orange, tokens.orangeSoft,
+                v -> { riskyAppsExpanded = !riskyAppsExpanded; renderPage(); }));
+        if (riskyAppsExpanded) {
+            riskyBlock.addView(OneUiStyle.indentedDivider(this, tokens, 20));
+            OneUiStyle.switchRow(riskyBlock, this, tokens,
+                    "Galaxy Store", "May offer apps that will not run (com.sec.android.app.samsungapps)",
+                    isPresetOn("store"),
+                    (btn, checked) -> { prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "store", checked).commit(); onAutoSaved(); });
+            riskyBlock.addView(OneUiStyle.indentedDivider(this, tokens, 20));
+            OneUiStyle.switchRow(riskyBlock, this, tokens,
+                    "Settings (risky)", "Can crash Android Settings (com.android.settings)",
+                    isPresetOn("settings"),
+                    (btn, checked) -> { prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "settings", checked).commit(); onAutoSaved(); });
+            riskyBlock.addView(OneUiStyle.indentedDivider(this, tokens, 20));
+            OneUiStyle.switchRow(riskyBlock, this, tokens,
+                    "Allow any other scoped app",
+                    "Hook any app ticked in LSPosed or Vector even if not in a preset",
+                    prefs.getBoolean(Config.K_ANY_SCOPED, Config.D_ANY_SCOPED),
+                    (btn, checked) -> { prefs.edit().putBoolean(Config.K_ANY_SCOPED, checked).commit(); onAutoSaved(); });
+        }
+        content.addView(riskyBlock);
+
+        addNoteCard(content, "Permanent safety blocklist",
+                "Never version-spoofed even if scoped: Android System, System UI, Phone, Launcher, Samsung Pay/Wallet, Knox, Samsung Account, Find My Mobile, Google Play services, and Play Store.");
+
         content.addView(OneUiStyle.sectionHeader(this, tokens, "Phone & One UI Compatibility"));
         renderCompatibilityCard(content);
     }
@@ -854,68 +861,6 @@ public final class SettingsActivity extends Activity {
                         + "3. Check Good Lock > QuickStar so ongoing status chips are not hidden.");
     }
 
-    // ==================== DETAIL: APPS & SCOPE PRESETS ====================
-    private void renderAppsDetail() {
-        LinearLayout content = beginScrollablePage(
-                OneUiStyle.detailTopBar(this, tokens, "Apps & Scope Presets", () -> openPage(Page.HOME)));
-
-        content.addView(OneUiStyle.sectionHeader(this, tokens, "Safe presets"));
-        LinearLayout safeBlock = OneUiStyle.focusBlock(this, tokens);
-        String[] safeIds = {"aiselect", "camera", "goodlock", "samsungapps", "photoeditor", "test"};
-        for (int i = 0; i < safeIds.length; i++) {
-            final String id = safeIds[i];
-            String label = Config.PRESET_LABELS.get(id);
-            String[] pkgs = Config.PRESETS.get(id);
-            if (label == null || pkgs == null) continue;
-            OneUiStyle.switchRow(safeBlock, this, tokens,
-                    label, String.join(", ", pkgs), isPresetOn(id),
-                    (btn, checked) -> { prefs.edit().putBoolean(Config.K_PRESET_PREFIX + id, checked).commit(); onAutoSaved(); });
-            if (i < safeIds.length - 1) safeBlock.addView(OneUiStyle.indentedDivider(this, tokens, 20));
-        }
-        content.addView(safeBlock);
-
-        // Experimental Camera Block (separated with amber warning)
-        content.addView(OneUiStyle.sectionHeader(this, tokens, "Experimental"));
-        LinearLayout expBlock = OneUiStyle.focusBlock(this, tokens);
-        OneUiStyle.switchRow(expBlock, this, tokens,
-                "Samsung Camera (experimental)",
-                "Off by default. One UI 9 and non-S26 camera builds crash when spoofed to One UI 10. Model spoof is always skipped inside Camera.",
-                isPresetOn("samsung_camera"),
-                (btn, checked) -> { prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "samsung_camera", checked).commit(); onAutoSaved(); });
-        content.addView(expBlock);
-
-        // Collapsed Risky Options
-        content.addView(OneUiStyle.sectionHeader(this, tokens, "Risky & advanced"));
-        LinearLayout riskyBlock = OneUiStyle.focusBlock(this, tokens);
-        riskyBlock.addView(OneUiStyle.actionRow(this, tokens,
-                "Risky presets & custom scope",
-                "Galaxy Store, Settings, and allow any scoped app",
-                riskyAppsExpanded ? "Hide" : "Show", tokens.orange, tokens.orangeSoft,
-                v -> { riskyAppsExpanded = !riskyAppsExpanded; renderPage(); }));
-        if (riskyAppsExpanded) {
-            riskyBlock.addView(OneUiStyle.indentedDivider(this, tokens, 20));
-            OneUiStyle.switchRow(riskyBlock, this, tokens,
-                    "Galaxy Store", "May offer apps that will not run (com.sec.android.app.samsungapps)",
-                    isPresetOn("store"),
-                    (btn, checked) -> { prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "store", checked).commit(); onAutoSaved(); });
-            riskyBlock.addView(OneUiStyle.indentedDivider(this, tokens, 20));
-            OneUiStyle.switchRow(riskyBlock, this, tokens,
-                    "Settings (risky)", "Can crash Android Settings (com.android.settings)",
-                    isPresetOn("settings"),
-                    (btn, checked) -> { prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "settings", checked).commit(); onAutoSaved(); });
-            riskyBlock.addView(OneUiStyle.indentedDivider(this, tokens, 20));
-            OneUiStyle.switchRow(riskyBlock, this, tokens,
-                    "Allow any other scoped app",
-                    "Hook any app ticked in LSPosed or Vector even if not in a preset",
-                    prefs.getBoolean(Config.K_ANY_SCOPED, Config.D_ANY_SCOPED),
-                    (btn, checked) -> { prefs.edit().putBoolean(Config.K_ANY_SCOPED, checked).commit(); onAutoSaved(); });
-        }
-        content.addView(riskyBlock);
-
-        addNoteCard(content, "Permanent safety blocklist",
-                "Never version-spoofed even if scoped: Android System, System UI, Phone, Launcher, Samsung Pay/Wallet, Knox, Samsung Account, Find My Mobile, Google Play services, and Play Store.");
-    }
-
     // ==================== DETAIL: DEVICE IDENTITY ====================
     private void renderIdentityDetail() {
         LinearLayout content = beginScrollablePage(
@@ -1227,7 +1172,7 @@ public final class SettingsActivity extends Activity {
             PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
             if (pi != null) return pi.getLongVersionCode();
         } catch (Throwable ignored) {}
-        return 19L;
+        return 20L;
     }
 
     private String installedVersionName() {
@@ -1237,7 +1182,7 @@ public final class SettingsActivity extends Activity {
                 return pi.versionName.trim();
             }
         } catch (Throwable ignored) {}
-        return "2.17";
+        return "2.18";
     }
 
     private void runBugReport(final String installedVer) {
