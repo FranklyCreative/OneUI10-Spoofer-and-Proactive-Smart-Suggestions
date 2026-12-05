@@ -36,19 +36,31 @@ final class RestartHelper {
         final boolean anyScoped;
         final Map<String, Boolean> presets;
         final boolean objectEraser;
+        final boolean aiAssistSuite;
 
         PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
                       boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
                       boolean modelOn, String model, String marketName, String device, String product,
                       boolean anyScoped, Map<String, Boolean> presets) {
             this(enabled, oneui, sep, features, getprop, aiVersionOn, aiVersion, sysuiHeadline,
-                    modelOn, model, marketName, device, product, anyScoped, presets, Config.D_OBJECT_ERASER);
+                    modelOn, model, marketName, device, product, anyScoped, presets,
+                    Config.D_OBJECT_ERASER, Config.D_AI_ASSIST_SUITE);
         }
 
         PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
                       boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
                       boolean modelOn, String model, String marketName, String device, String product,
                       boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser) {
+            this(enabled, oneui, sep, features, getprop, aiVersionOn, aiVersion, sysuiHeadline,
+                    modelOn, model, marketName, device, product, anyScoped, presets,
+                    objectEraser, Config.D_AI_ASSIST_SUITE);
+        }
+
+        PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
+                      boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
+                      boolean modelOn, String model, String marketName, String device, String product,
+                      boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser,
+                      boolean aiAssistSuite) {
             this.enabled = enabled;
             this.oneui = oneui;
             this.sep = sep;
@@ -65,6 +77,7 @@ final class RestartHelper {
             this.anyScoped = anyScoped;
             this.presets = presets == null ? Collections.emptyMap() : new LinkedHashMap<>(presets);
             this.objectEraser = objectEraser;
+            this.aiAssistSuite = aiAssistSuite;
         }
     }
 
@@ -175,6 +188,16 @@ final class RestartHelper {
         if (eraserChanged) {
             if (isSafePackageToStop("com.sec.android.gallery3d")) pkgs.add("com.sec.android.gallery3d");
             if (isSafePackageToStop("com.sec.android.mimage.photoretouching")) pkgs.add("com.sec.android.mimage.photoretouching");
+            if (isSafePackageToStop("com.samsung.android.visual.cloudcore")) pkgs.add("com.samsung.android.visual.cloudcore");
+            if (isSafePackageToStop("com.samsung.android.aicore")) pkgs.add("com.samsung.android.aicore");
+        }
+        boolean aiAssistChanged = (before == null && after.aiAssistSuite)
+                || (before != null && before.aiAssistSuite != after.aiAssistSuite);
+        if (aiAssistChanged) {
+            if (isSafePackageToStop("com.samsung.android.honeyboard")) pkgs.add("com.samsung.android.honeyboard");
+            if (isSafePackageToStop("com.sec.android.app.voicenote")) pkgs.add("com.sec.android.app.voicenote");
+            if (isSafePackageToStop("com.samsung.android.intellivoiceservice")) pkgs.add("com.samsung.android.intellivoiceservice");
+            if (isSafePackageToStop("com.samsung.android.bixby.agent")) pkgs.add("com.samsung.android.bixby.agent");
         }
         return new RestartPlan(new ArrayList<>(pkgs), needsSystemUi);
     }

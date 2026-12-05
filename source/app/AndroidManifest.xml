@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="uk.localresearch.oneuimodule2"
-    android:versionCode="20"
-    android:versionName="2.18">
+    android:versionCode="21"
+    android:versionName="2.19">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Used strictly for manual on-demand GitHub Releases update checks when the user taps Check for updates. -->
@@ -20,6 +20,11 @@
         <package android:name="com.sec.android.app.soundalive" />
         <package android:name="com.sec.android.gallery3d" />
         <package android:name="com.sec.android.mimage.photoretouching" />
+        <package android:name="com.samsung.android.honeyboard" />
+        <package android:name="com.sec.android.app.voicenote" />
+        <package android:name="com.samsung.android.intellivoiceservice" />
+        <package android:name="com.samsung.android.visual.cloudcore" />
+        <package android:name="com.samsung.android.aicore" />
         <package android:name="com.sec.android.app.camera" />
         <package android:name="com.sec.android.app.clockpackage" />
         <package android:name="com.sec.android.daemonapp" />
@@ -59,7 +64,7 @@
         <uses-native-library android:name="libOpenCL-car.so" android:required="false"/>
         <uses-native-library android:name="libOpenCL-pixel.so" android:required="false"/>
         <meta-data android:name="xposedmodule" android:value="true" />
-        <meta-data android:name="xposeddescription" android:value="Features Unlocker v2.18: Samsung One UI 9 interface with Features and Apps tabs for LSPosed and Vector. Spoofs One UI 10 version values and Samsung AI floating features (AI 20271, DISABLE_NATIVE_AI=false) in chosen apps only, plus opt-in Samsung Headline System UI pill with crash-loop guard, optional Galaxy AI Object Eraser flags for Gallery and Photo Editor, built-in live zero-reboot Torch Fix v2.1, built-in Spoof Check (:spoofcheck), auto-save switches with floating Apply &amp; restart bar, bug report collector, manual GitHub OTA checker, and optional on-device Gemma 4 proactive replies." />
+        <meta-data android:name="xposeddescription" android:value="Features Unlocker v2.19: Samsung One UI 9 interface with Galaxy AI screen-edge glow, Features and Apps tabs for LSPosed and Vector. Adds Writing Assist, Transcript Assist, and Photo Assist floating-feature support with early One UI 3.1+ version-spoof protection, plus One UI 10 and AI 20271 spoofing, opt-in Samsung Headline System UI pill with crash-loop guard, built-in live zero-reboot Torch Fix v2.1, built-in Spoof Check (:spoofcheck), clear real ROM vs spoofed AI display, bug report collector, manual GitHub OTA checker, and optional on-device Gemma 4 proactive replies." />
         <meta-data android:name="xposedminversion" android:value="93" />
         <meta-data android:name="xposedsharedprefs" android:value="true" />
         <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />

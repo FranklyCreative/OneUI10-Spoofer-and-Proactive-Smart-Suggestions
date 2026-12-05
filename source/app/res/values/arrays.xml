@@ -7,5 +7,11 @@
         <item>com.sec.android.app.clockpackage</item>
         <item>com.sec.android.daemonapp</item>
         <item>com.sec.android.mimage.photoretouching</item>
+        <item>com.samsung.android.honeyboard</item>
+        <item>com.sec.android.app.voicenote</item>
+        <item>com.samsung.android.intellivoiceservice</item>
+        <item>com.samsung.android.visual.cloudcore</item>
+        <item>com.samsung.android.aicore</item>
+        <item>com.samsung.android.bixby.agent</item>
     </string-array>
 </resources>

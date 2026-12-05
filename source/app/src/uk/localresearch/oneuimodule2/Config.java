@@ -32,6 +32,7 @@ final class Config {
     static final String K_VERBOSE = "verbose";
     static final String K_SYSUI_HEADLINE = "sysui_headline_v2";
     static final String K_OBJECT_ERASER = "object_eraser";
+    static final String K_AI_ASSIST_SUITE = "ai_assist_suite";
     static final String K_PRESET_PREFIX = "preset_";
 
     // Safe defaults
@@ -50,17 +51,32 @@ final class Config {
     static final boolean D_ANY_SCOPED = false;
     static final boolean D_VERBOSE = false;
     static final boolean D_SYSUI_HEADLINE = false; // opt-in for System UI stability on all builds
-    static final boolean D_OBJECT_ERASER = false; // opt-in for Gallery & Photo Editor
+    static final boolean D_OBJECT_ERASER = false; // opt-in for Gallery, Photo Editor & Visual Cloud Core
+    static final boolean D_AI_ASSIST_SUITE = false; // opt-in for Writing & Transcript Assist
 
     static final String TEST_APP = "uk.localresearch.oneuicheck";
     static final String SELF_TEST_PROCESS_SUFFIX = ":spoofcheck";
     static final String FF_AI_VERSION = "SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION";
+    static final String FF_FRAMEWORK_AI_VERSION = "SEC_FLOATING_FEATURE_FRAMEWORK_CONFIG_AI_VERSION";
     static final String FF_DISABLE_NATIVE_AI = "SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI";
+    static final String FF_COMMON_SUPPORT_GENAI = "SEC_FLOATING_FEATURE_COMMON_SUPPORT_GENAI";
+    static final String FF_GENAI_LLM_VERSION = "SEC_FLOATING_FEATURE_GENAI_CONFIG_LLM_VERSION";
+    static final String FF_GENAI_FOUNDATION_MODEL = "SEC_FLOATING_FEATURE_GENAI_CONFIG_FOUNDATION_MODEL";
+    static final String FF_GENAI_OFFLINE_LLM = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_OFFLINE_LANGUAGEMODEL";
+    static final String FF_COMMON_AI_AGENT = "SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT";
+    static final String FF_COMMON_AWESOME_INTEL = "SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE";
+    static final String FF_COMMON_SEP_CATEGORY = "SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY";
+    static final String FF_BIXBY_LONG_KEY = "SEC_FLOATING_FEATURE_BIXBY_SUPPORT_LONG_KEY_SERVICE";
     static final String FF_GENAI_OBJECT_ERASER = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_OBJECT_ERASER";
     static final String FF_GENAI_SHADOW_ERASER = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_SHADOW_ERASER";
     static final String FF_GENAI_REFLECTION_ERASER = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_REFLECTION_ERASER";
     static final String FF_GENAI_SPOT_FIXER = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_SPOT_FIXER";
     static final String FF_GENAI_SMART_LASSO = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_SMART_LASSO";
+    static final String FF_GENAI_STYLE_TRANSFER = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_STYLE_TRANSFER";
+    static final String FF_GENAI_C2PA = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_C2PA";
+    static final String FF_GENAI_MIDAS_PRO = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_MIDAS_PRO";
+    static final String FF_GALLERY_PBE = "SEC_FLOATING_FEATURE_GALLERY_CONFIG_PBE";
+    static final String FF_GALLERY_BEST_FACE = "SEC_FLOATING_FEATURE_GALLERY_CONFIG_BEST_FACE_MODE";
     static final String PROP_SYSUI_HEADLINE = "persist.debug.sysui.headline";
     static final String PROP_BLOCK_BIXBY_EFFECT = "persist.debug.block_headlin_bixby_automation_effect";
     static final String URL_REPO = "https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions";
@@ -79,6 +95,11 @@ final class Config {
             "com.sec.android.app.soundalive",
             "com.sec.android.gallery3d",
             "com.sec.android.mimage.photoretouching",
+            "com.samsung.android.honeyboard",
+            "com.sec.android.app.voicenote",
+            "com.samsung.android.intellivoiceservice",
+            "com.samsung.android.visual.cloudcore",
+            "com.samsung.android.aicore",
             "com.sec.android.app.camera",
             "com.sec.android.app.clockpackage",
             "com.sec.android.daemonapp",
@@ -108,10 +129,34 @@ final class Config {
         return "com.sec.android.app.camera".equals(pkg);
     }
 
-    /** Gallery and Photo Editor are the only packages that receive optional GenAI Object Eraser flags. */
+    /**
+     * Skip One UI / SEP / SEM_PLATFORM_INT version spoofing inside AI Assist and Photo Assist packages
+     * so older One UI 3.1-9.0 builds never hit missing Android 17 / One UI 10 framework APIs.
+     */
+    static boolean shouldSkipVersionSpoof(String pkg) {
+        return "com.samsung.android.honeyboard".equals(pkg)
+                || "com.sec.android.app.voicenote".equals(pkg)
+                || "com.samsung.android.intellivoiceservice".equals(pkg)
+                || "com.samsung.android.visual.cloudcore".equals(pkg)
+                || "com.samsung.android.aicore".equals(pkg)
+                || "com.sec.android.mimage.photoretouching".equals(pkg)
+                || "com.samsung.android.bixby.agent".equals(pkg);
+    }
+
+    /** Packages that receive optional Writing Assist, Transcript Assist, and Bixby AI floating-feature flags. */
+    static boolean isAiAssistTarget(String pkg) {
+        return "com.samsung.android.honeyboard".equals(pkg)
+                || "com.sec.android.app.voicenote".equals(pkg)
+                || "com.samsung.android.intellivoiceservice".equals(pkg)
+                || "com.samsung.android.bixby.agent".equals(pkg);
+    }
+
+    /** Gallery, Photo Editor, Visual Cloud Core, and AI Core receive optional Photo Assist & Object Eraser flags. */
     static boolean isObjectEraserTarget(String pkg) {
         return "com.sec.android.gallery3d".equals(pkg)
-                || "com.sec.android.mimage.photoretouching".equals(pkg);
+                || "com.sec.android.mimage.photoretouching".equals(pkg)
+                || "com.samsung.android.visual.cloudcore".equals(pkg)
+                || "com.samsung.android.aicore".equals(pkg);
     }
 
     /** Preset id -> packages. Order is the order shown in the settings screen. */
@@ -130,8 +175,17 @@ final class Config {
                 "com.samsung.android.app.tips", "com.samsung.android.app.notes",
                 "com.samsung.android.voc", "com.sec.android.gallery3d",
                 "com.sec.android.app.soundalive");
-        add("photoeditor", "Photo Editor (for Galaxy AI Object Eraser)", false,
-                "com.sec.android.mimage.photoretouching");
+        add("photoeditor", "Photo Assist & Photo Editor (Object Eraser, Visual Cloud Core, AI Core)", false,
+                "com.sec.android.mimage.photoretouching",
+                "com.samsung.android.visual.cloudcore",
+                "com.samsung.android.aicore");
+        add("writing_assist", "Writing Assist (Samsung Keyboard & IntelliVoice)", false,
+                "com.samsung.android.honeyboard",
+                "com.samsung.android.intellivoiceservice");
+        add("transcript_assist", "Transcript Assist (Samsung Voice Recorder)", false,
+                "com.sec.android.app.voicenote");
+        add("bixby", "Bixby Agent (AI Agent & SEP Basic flags - AI-safe mode)", false,
+                "com.samsung.android.bixby.agent");
         add("camera", "Clock and Weather", true,
                 "com.sec.android.app.clockpackage", "com.sec.android.daemonapp");
         add("samsung_camera", "Samsung Camera (experimental - can crash on some phones/ROMs)", false,
@@ -182,15 +236,21 @@ final class Config {
 
     /** Pure-Java resolver for Samsung SemFloatingFeature AI overrides. Returns null when not overridden. */
     static Object resolveFloatingFeature(String methodName, String key, int aiVersion) {
-        return resolveFloatingFeature(methodName, key, aiVersion, true, false, null);
+        return resolveFloatingFeature(methodName, key, aiVersion, true, false, false, null);
     }
 
-    /** Extended pure-Java resolver supporting both AI version and optional Gallery/Photo Editor Object Eraser flags. */
+    /** Extended pure-Java resolver supporting AI version and optional Photo Assist / Object Eraser flags. */
     static Object resolveFloatingFeature(String methodName, String key, int aiVersion,
                                          boolean aiVersionOn, boolean objectEraserOn, String pkg) {
+        return resolveFloatingFeature(methodName, key, aiVersion, aiVersionOn, objectEraserOn, false, pkg);
+    }
+
+    /** Full pure-Java resolver supporting AI version, Photo Assist / Object Eraser, and Writing / Transcript Assist flags. */
+    static Object resolveFloatingFeature(String methodName, String key, int aiVersion,
+                                         boolean aiVersionOn, boolean objectEraserOn, boolean aiAssistOn, String pkg) {
         if (methodName == null || key == null) return null;
         if (aiVersionOn) {
-            if (FF_AI_VERSION.equals(key)) {
+            if (FF_AI_VERSION.equals(key) || FF_FRAMEWORK_AI_VERSION.equals(key)) {
                 if ("getInt".equals(methodName)) return Integer.valueOf(aiVersion);
                 if ("getString".equals(methodName)) return String.valueOf(aiVersion);
                 return null;
@@ -200,16 +260,70 @@ final class Config {
                 if ("getString".equals(methodName)) return "FALSE";
                 return null;
             }
+            if (FF_COMMON_SUPPORT_GENAI.equals(key)) {
+                if ("getBoolean".equals(methodName)) return Boolean.TRUE;
+                if ("getString".equals(methodName)) return "TRUE";
+                return null;
+            }
         }
         if (objectEraserOn && isObjectEraserTarget(pkg)) {
             if (FF_GENAI_OBJECT_ERASER.equals(key)
                     || FF_GENAI_SHADOW_ERASER.equals(key)
                     || FF_GENAI_REFLECTION_ERASER.equals(key)
                     || FF_GENAI_SPOT_FIXER.equals(key)
-                    || FF_GENAI_SMART_LASSO.equals(key)) {
+                    || FF_GENAI_SMART_LASSO.equals(key)
+                    || FF_GENAI_STYLE_TRANSFER.equals(key)
+                    || FF_GENAI_C2PA.equals(key)
+                    || FF_GENAI_MIDAS_PRO.equals(key)
+                    || FF_GALLERY_PBE.equals(key)) {
                 if ("getBoolean".equals(methodName)) return Boolean.TRUE;
                 if ("getString".equals(methodName)) return "TRUE";
                 return null;
+            }
+            if (FF_GALLERY_BEST_FACE.equals(key)) {
+                if ("getString".equals(methodName)) return "GENIMAGE";
+                return null;
+            }
+            if (FF_GENAI_LLM_VERSION.equals(key)) {
+                if ("getString".equals(methodName)) return "0.81";
+                return null;
+            }
+            if (FF_GENAI_FOUNDATION_MODEL.equals(key)) {
+                if ("getString".equals(methodName)) return "3B";
+                return null;
+            }
+        }
+        if (aiAssistOn && isAiAssistTarget(pkg)) {
+            if (FF_GENAI_LLM_VERSION.equals(key)) {
+                if ("getString".equals(methodName)) return "0.81";
+                return null;
+            }
+            if (FF_GENAI_FOUNDATION_MODEL.equals(key)) {
+                if ("getString".equals(methodName)) return "3B";
+                return null;
+            }
+            if (FF_GENAI_OFFLINE_LLM.equals(key)
+                    || FF_COMMON_AI_AGENT.equals(key)
+                    || FF_COMMON_SUPPORT_GENAI.equals(key)) {
+                if ("getBoolean".equals(methodName)) return Boolean.TRUE;
+                if ("getString".equals(methodName)) return "TRUE";
+                return null;
+            }
+            if (FF_COMMON_AWESOME_INTEL.equals(key)) {
+                if ("getString".equals(methodName)) return "";
+                if ("getBoolean".equals(methodName)) return Boolean.FALSE;
+                return null;
+            }
+            if ("com.samsung.android.bixby.agent".equals(pkg)) {
+                if (FF_COMMON_SEP_CATEGORY.equals(key)) {
+                    if ("getString".equals(methodName)) return "sep_basic";
+                    return null;
+                }
+                if (FF_BIXBY_LONG_KEY.equals(key)) {
+                    if ("getBoolean".equals(methodName)) return Boolean.TRUE;
+                    if ("getString".equals(methodName)) return "TRUE";
+                    return null;
+                }
             }
         }
         return null;

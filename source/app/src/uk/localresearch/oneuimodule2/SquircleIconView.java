@@ -20,6 +20,7 @@ final class SquircleIconView extends FrameLayout {
     enum Kind {
         AI_CORE,
         AI_SELECT,
+        WRITING_TRANSCRIPT,
         OBJECT_ERASER,
         SMART_REPLIES,
         TORCH_FIX,
@@ -87,6 +88,9 @@ final class SquircleIconView extends FrameLayout {
             case AI_SELECT:
                 cols = new int[]{0xFF1E88E5, 0xFF00ACC1};
                 break;
+            case WRITING_TRANSCRIPT:
+                cols = new int[]{0xFF4F46E5, 0xFF6366F1, 0xFF8B5CF6};
+                break;
             case OBJECT_ERASER:
                 cols = new int[]{0xFFEC4899, 0xFFF43F5E, 0xFFFB7185};
                 break;
@@ -138,6 +142,9 @@ final class SquircleIconView extends FrameLayout {
             case AI_SELECT:
                 drawAiSelect(c, w, h);
                 break;
+            case WRITING_TRANSCRIPT:
+                drawWritingTranscript(c, w, h);
+                break;
             case OBJECT_ERASER:
                 drawEraser(c, w, h);
                 break;
@@ -175,6 +182,19 @@ final class SquircleIconView extends FrameLayout {
         c.drawLine(w - p, h - p - len, w - p, h - p, strokePaint);
         // Center 4-point star
         drawStar(c, w * 0.5f, h * 0.5f, w * 0.14f, fgPaint);
+    }
+
+    private void drawWritingTranscript(Canvas c, float w, float h) {
+        // Left: crisp diagonal pen/spark; Right: 3 vertical transcript audio bars
+        strokePaint.setColor(Color.WHITE);
+        strokePaint.setStrokeWidth(w * 0.07f);
+        c.drawLine(w * 0.24f, h * 0.68f, w * 0.48f, h * 0.34f, strokePaint);
+        fgPaint.setColor(Color.WHITE);
+        drawStar(c, w * 0.31f, h * 0.31f, w * 0.095f, fgPaint);
+        // 3 waveform bars
+        c.drawLine(w * 0.58f, h * 0.44f, w * 0.58f, h * 0.66f, strokePaint);
+        c.drawLine(w * 0.68f, h * 0.32f, w * 0.68f, h * 0.72f, strokePaint);
+        c.drawLine(w * 0.78f, h * 0.48f, w * 0.78f, h * 0.62f, strokePaint);
     }
 
     private void drawEraser(Canvas c, float w, float h) {

@@ -292,6 +292,82 @@ public class ParseTest {
     java.util.List<Long> cgParsed = SysUiCrashGuard.parse(SysUiCrashGuard.serialize(cg2) + "badline\n");
     check("crashguard: serialize and parse roundtrip ignores junk", cgParsed.equals(cg2));
     check("crashguard: fresh key sysui_headline_v2 prevents upgrade crash loops", "sysui_headline_v2".equals(Config.K_SYSUI_HEADLINE));
+    // v2.19: Writing Assist, Transcript Assist, Photo Assist, Bixby A-series AI-safe mode, and Galaxy AI edge glow
+    check("early-oneui: shouldSkipVersionSpoof protects AI Assist, Photo Assist, and Bixby",
+        Config.shouldSkipVersionSpoof("com.samsung.android.honeyboard")
+        && Config.shouldSkipVersionSpoof("com.sec.android.app.voicenote")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.intellivoiceservice")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.visual.cloudcore")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.aicore")
+        && Config.shouldSkipVersionSpoof("com.sec.android.mimage.photoretouching")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.bixby.agent")
+        && !Config.shouldSkipVersionSpoof("com.samsung.android.app.smartcapture")
+        && !Config.shouldSkipVersionSpoof("uk.localresearch.oneuicheck"));
+    check("ai-assist: writing_assist, transcript_assist, and bixby presets exist and OFF by default",
+        "writing_assist".equals(Config.presetFor("com.samsung.android.honeyboard"))
+        && "writing_assist".equals(Config.presetFor("com.samsung.android.intellivoiceservice"))
+        && "transcript_assist".equals(Config.presetFor("com.sec.android.app.voicenote"))
+        && "bixby".equals(Config.presetFor("com.samsung.android.bixby.agent"))
+        && Boolean.FALSE.equals(Config.PRESET_DEFAULTS.get("writing_assist"))
+        && Boolean.FALSE.equals(Config.PRESET_DEFAULTS.get("transcript_assist"))
+        && Boolean.FALSE.equals(Config.PRESET_DEFAULTS.get("bixby")));
+    check("ai-assist: photoeditor preset includes visual.cloudcore and aicore",
+        "photoeditor".equals(Config.presetFor("com.sec.android.mimage.photoretouching"))
+        && "photoeditor".equals(Config.presetFor("com.samsung.android.visual.cloudcore"))
+        && "photoeditor".equals(Config.presetFor("com.samsung.android.aicore")));
+    check("ai-assist: Writing Assist flags resolved in honeyboard & intellivoiceservice only",
+        "0.81".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_LLM_VERSION, 20271, true, false, true, "com.samsung.android.honeyboard"))
+        && "3B".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_FOUNDATION_MODEL, 20271, true, false, true, "com.samsung.android.intellivoiceservice"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_OFFLINE_LLM, 20271, true, false, true, "com.samsung.android.honeyboard"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_COMMON_AI_AGENT, 20271, true, false, true, "com.samsung.android.honeyboard"))
+        && Config.resolveFloatingFeature("getString", Config.FF_GENAI_LLM_VERSION, 20271, true, false, true, "com.samsung.android.app.smartcapture") == null);
+    check("ai-assist: Transcript Assist clears AWESOME_INTELLIGENCE in voicenote and intellivoiceservice",
+        "".equals(Config.resolveFloatingFeature("getString", Config.FF_COMMON_AWESOME_INTEL, 20271, true, false, true, "com.sec.android.app.voicenote"))
+        && Boolean.FALSE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_COMMON_AWESOME_INTEL, 20271, true, false, true, "com.samsung.android.intellivoiceservice")));
+    check("ai-assist: Bixby sep_basic and long key flags resolved in bixby.agent only",
+        "sep_basic".equals(Config.resolveFloatingFeature("getString", Config.FF_COMMON_SEP_CATEGORY, 20271, true, false, true, "com.samsung.android.bixby.agent"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_BIXBY_LONG_KEY, 20271, true, false, true, "com.samsung.android.bixby.agent"))
+        && Config.resolveFloatingFeature("getString", Config.FF_COMMON_SEP_CATEGORY, 20271, true, false, true, "com.samsung.android.honeyboard") == null);
+    check("ai-assist: Photo Assist flags resolved in visual.cloudcore & gallery3d",
+        Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_MIDAS_PRO, 20271, true, true, false, "com.samsung.android.visual.cloudcore"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_STYLE_TRANSFER, 20271, true, true, false, "com.samsung.android.visual.cloudcore"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_C2PA, 20271, true, true, false, "com.sec.android.gallery3d"))
+        && "TRUE".equals(Config.resolveFloatingFeature("getString", Config.FF_GALLERY_PBE, 20271, true, true, false, "com.sec.android.gallery3d"))
+        && "GENIMAGE".equals(Config.resolveFloatingFeature("getString", Config.FF_GALLERY_BEST_FACE, 20271, true, true, false, "com.sec.android.gallery3d")));
+    check("early-oneui: legacy One UI 6.1 FRAMEWORK_CONFIG_AI_VERSION and SUPPORT_GENAI resolved",
+        Integer.valueOf(20271).equals(Config.resolveFloatingFeature("getInt", Config.FF_FRAMEWORK_AI_VERSION, 20271, true, false, false, "com.samsung.android.honeyboard"))
+        && "20271".equals(Config.resolveFloatingFeature("getString", Config.FF_FRAMEWORK_AI_VERSION, 20271, true, false, false, "com.samsung.android.honeyboard"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_COMMON_SUPPORT_GENAI, 20271, true, false, false, "com.samsung.android.honeyboard")));
+    RestartHelper.PrefsSnapshot snapAssistOn = new RestartHelper.PrefsSnapshot(true, 100000, 190000, true, true, true, 20271, true, false, "SM-S958B", "Galaxy S27 Ultra", "", "", false, pBase, false, true);
+    RestartHelper.RestartPlan planAssist = RestartHelper.computePlan(snapBase, snapAssistOn);
+    check("ai-assist: toggling aiAssistSuite stops keyboard, voicenote, intellivoice, bixby; eraser stops cloudcore & aicore",
+        planAssist.packagesToForceStop.contains("com.samsung.android.honeyboard")
+        && planAssist.packagesToForceStop.contains("com.sec.android.app.voicenote")
+        && planAssist.packagesToForceStop.contains("com.samsung.android.intellivoiceservice")
+        && planAssist.packagesToForceStop.contains("com.samsung.android.bixby.agent")
+        && planEraser.packagesToForceStop.contains("com.samsung.android.visual.cloudcore")
+        && planEraser.packagesToForceStop.contains("com.samsung.android.aicore"));
+    CompatChecker.DeviceSnapshot oui31 = new CompatChecker.DeviceSnapshot(30, 30100, -1, null, null, null, false, null, true, false, false, true, true, "5.2.0", "21.3.0", null, null, null);
+    java.util.Map<String, CompatChecker.FeatureStatus> ev31 = CompatChecker.evaluate(oui31);
+    check("compat: Writing & Transcript Assist evaluated cleanly on One UI 3.1 SDK 30",
+        ev31.get(CompatChecker.CAT_WRITING_TRANSCRIPT).available && ev31.get(CompatChecker.CAT_AI_CORE).available && !ev31.get(CompatChecker.CAT_HEADLINE).available);
+    check("glow: AiEdgeGlowOverlay envelope and durations valid",
+        AiEdgeGlowOverlay.envelope(0f) == 0f
+        && AiEdgeGlowOverlay.envelope(-0.5f) == 0f
+        && AiEdgeGlowOverlay.envelope(0.20f) > 0.9f
+        && AiEdgeGlowOverlay.envelope(1f) == 0f
+        && AiEdgeGlowOverlay.envelope(1.5f) == 0f
+        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.OPEN) > 0L
+        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.SAVE) > 0L
+        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.APPLY) > 0L);
+    java.util.Set<String> diagSet = new java.util.HashSet<>(java.util.Arrays.asList(Config.DIAGNOSTIC_PACKAGES));
+    check("diag: DIAGNOSTIC_PACKAGES includes AI Assist, Photo Assist, and Bixby packages",
+        diagSet.contains("com.samsung.android.honeyboard")
+        && diagSet.contains("com.sec.android.app.voicenote")
+        && diagSet.contains("com.samsung.android.intellivoiceservice")
+        && diagSet.contains("com.samsung.android.visual.cloudcore")
+        && diagSet.contains("com.samsung.android.aicore")
+        && diagSet.contains("com.samsung.android.bixby.agent"));
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }
 }

@@ -17,6 +17,7 @@ final class CompatChecker {
 
     static final String CAT_AI_CORE = "ai_core";
     static final String CAT_AI_SELECT = "ai_select";
+    static final String CAT_WRITING_TRANSCRIPT = "writing_transcript";
     static final String CAT_OBJECT_ERASER = "object_eraser";
     static final String CAT_SMART_REPLIES = "smart_replies";
     static final String CAT_TORCH_FIX = "torch_fix";
@@ -41,12 +42,29 @@ final class CompatChecker {
         final boolean torchBindMounted;
         final boolean worldReadable;
         final boolean moduleActive;
+        final String honeyboardVer;
+        final String voiceNoteVer;
+        final String intelliVoiceVer;
+        final String visualCloudCoreVer;
+        final String aiCoreVer;
 
         DeviceSnapshot(int sdkInt, int realOneUiInt, int realAiInt,
                        String smartCaptureVer, String bixbyVer, String memoryVer,
                        boolean memoryGeminiInstalled, String photoEditorVer,
                        boolean cameraXmlExists, boolean torchFlagPresent, boolean torchBindMounted,
                        boolean worldReadable, boolean moduleActive) {
+            this(sdkInt, realOneUiInt, realAiInt, smartCaptureVer, bixbyVer, memoryVer,
+                    memoryGeminiInstalled, photoEditorVer, cameraXmlExists, torchFlagPresent, torchBindMounted,
+                    worldReadable, moduleActive, null, null, null, null, null);
+        }
+
+        DeviceSnapshot(int sdkInt, int realOneUiInt, int realAiInt,
+                       String smartCaptureVer, String bixbyVer, String memoryVer,
+                       boolean memoryGeminiInstalled, String photoEditorVer,
+                       boolean cameraXmlExists, boolean torchFlagPresent, boolean torchBindMounted,
+                       boolean worldReadable, boolean moduleActive,
+                       String honeyboardVer, String voiceNoteVer, String intelliVoiceVer,
+                       String visualCloudCoreVer, String aiCoreVer) {
             this.sdkInt = sdkInt;
             this.realOneUiInt = realOneUiInt;
             this.realAiInt = realAiInt;
@@ -60,6 +78,11 @@ final class CompatChecker {
             this.torchBindMounted = torchBindMounted;
             this.worldReadable = worldReadable;
             this.moduleActive = moduleActive;
+            this.honeyboardVer = honeyboardVer;
+            this.voiceNoteVer = voiceNoteVer;
+            this.intelliVoiceVer = intelliVoiceVer;
+            this.visualCloudCoreVer = visualCloudCoreVer;
+            this.aiCoreVer = aiCoreVer;
         }
 
         boolean isOneUi95OrNewer() {
@@ -90,7 +113,9 @@ final class CompatChecker {
             {"Galaxy S24, S23, S22, Fold/Flip, A-series (One UI 7.0, Android 15)",
                     "Core spoof, AI 20271, and Gemma 4 work. Capture 6.3.50 meets minSdk 35 (ROM quirks possible). Headline and My Collections require Android 17 / One UI 9.5."},
             {"Galaxy S23, S22, S21 (One UI 6.1, Android 14)",
-                    "Version and AI flag spoofing and local Smart Replies work. Ask Bixby is unavailable because Capture 6.3.50 requires Android 15 (SDK 35)."},
+                    "Version and AI flag spoofing, Writing/Transcript/Photo Assist AI-safe mode, and local Smart Replies work. Ask Bixby is unavailable because Capture 6.3.50 requires Android 15 (SDK 35)."},
+            {"Galaxy S21, S20, Note 20, Fold/Flip, A-series (One UI 3.1 - 5.1, Android 11 - 13)",
+                    "Earliest supported One UI builds (minSdk 30). Core version/AI spoofing, early-One-UI AI-safe mode (skips One UI/SEP spoofing inside Keyboard, Voice Recorder, and Photo Editor), Torch Fix, and local Smart Replies work cleanly. Galaxy AI apps still require Samsung ROM AI packages."},
             {"Unrooted or non-Samsung ROMs",
                     "Spoofing and Torch Fix require root (KernelSU / Magisk) + LSPosed or Vector. Local Proactive Smart Replies (rules + Gemma 4) still work standalone."}
     };
@@ -171,13 +196,28 @@ final class CompatChecker {
             }
         }
 
-        // 3. Galaxy AI Object Eraser (Gallery & Photo Editor)
-        if (d.photoEditorVer != null) {
-            out.put(CAT_OBJECT_ERASER, new FeatureStatus(true, "Photo Editor " + d.photoEditorVer,
-                    "Spoofs Samsung GenAI Object Eraser flags inside Gallery and Photo Editor. Requires ROM AI models / AI Core."));
+        // 2b. Writing & Transcript Assist (Samsung Keyboard, Voice Recorder, IntelliVoice)
+        if (d.honeyboardVer != null || d.voiceNoteVer != null) {
+            String badge = (d.honeyboardVer != null && d.voiceNoteVer != null)
+                    ? "Keyboard & Recorder ready"
+                    : (d.honeyboardVer != null ? "Keyboard ready" : "Voice Recorder ready");
+            out.put(CAT_WRITING_TRANSCRIPT, new FeatureStatus(true, badge,
+                    "Spoofs Galaxy AI Writing and Transcript Assist floating features inside Samsung Keyboard, Voice Recorder, and IntelliVoice. Early-One-UI AI-safe mode automatically skips One UI/SEP spoofing in these apps."));
+        } else {
+            out.put(CAT_WRITING_TRANSCRIPT, new FeatureStatus(false, "Samsung Keyboard/Recorder missing",
+                    "Samsung Keyboard (honeyboard) and Voice Recorder (voicenote) were not detected on this device."));
+        }
+
+        // 3. Photo Assist & Object Eraser (Gallery, Photo Editor, Visual Cloud Core, AI Core)
+        if (d.photoEditorVer != null || d.visualCloudCoreVer != null) {
+            String badge = d.photoEditorVer != null
+                    ? "Photo Editor " + d.photoEditorVer
+                    : "Visual Cloud Core " + d.visualCloudCoreVer;
+            out.put(CAT_OBJECT_ERASER, new FeatureStatus(true, badge,
+                    "Spoofs Galaxy AI Photo Assist and Object Eraser flags inside Gallery, Photo Editor, Visual Cloud Core, and AI Core. Early-One-UI AI-safe mode skips One UI/SEP spoofing inside Photo Editor, Visual Cloud Core, and AI Core."));
         } else {
             out.put(CAT_OBJECT_ERASER, new FeatureStatus(false, "Photo Editor not found",
-                    "Samsung Photo Editor (com.sec.android.mimage.photoretouching) was not detected on this device."));
+                    "Samsung Photo Editor (com.sec.android.mimage.photoretouching) and Visual Cloud Core were not detected on this device."));
         }
 
         // 4. Proactive Smart Replies (Gemma 4 + Rules)
@@ -192,7 +232,7 @@ final class CompatChecker {
                             ? "Torch Fix bind-mount is live on /system/cameradata/camera-feature.xml."
                             : (d.torchFlagPresent
                                     ? "Your ROM already includes SUPPORT_CAMERA_ASSISTANT_FLASHLIGHT=true."
-                                    : "Patches your phone's own camera-feature.xml via KernelSU or Magisk (full restart required).")));
+                                    : "Patches your phone's own camera-feature.xml via live zero-reboot bind-mount (safe for DirtyFrag and temporary root).")));
         } else {
             out.put(CAT_TORCH_FIX, new FeatureStatus(false, "Samsung XML missing",
                     "/system/cameradata/camera-feature.xml was not found on this phone."));
@@ -227,12 +267,18 @@ final class CompatChecker {
         String mem = pkgVersion(ctx, "com.samsung.android.app.memory");
         boolean memGem = pkgVersion(ctx, "com.tjg.memorygemini") != null;
         String pe = pkgVersion(ctx, "com.sec.android.mimage.photoretouching");
+        String hb = pkgVersion(ctx, "com.samsung.android.honeyboard");
+        String vn = pkgVersion(ctx, "com.sec.android.app.voicenote");
+        String iv = pkgVersion(ctx, "com.samsung.android.intellivoiceservice");
+        String vcc = pkgVersion(ctx, "com.samsung.android.visual.cloudcore");
+        String aic = pkgVersion(ctx, "com.samsung.android.aicore");
         TorchFixHelper.TorchStatus torch = TorchFixHelper.probeReadOnly();
         return new DeviceSnapshot(
                 Build.VERSION.SDK_INT, realOneUi, realAi,
                 cap, bix, mem, memGem, pe,
                 torch.xmlExists, torch.flagPresent, torch.bindMounted,
-                worldReadable, moduleActive);
+                worldReadable, moduleActive,
+                hb, vn, iv, vcc, aic);
     }
 
     private static String pkgVersion(Context ctx, String pkg) {

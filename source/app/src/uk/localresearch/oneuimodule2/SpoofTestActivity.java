@@ -17,6 +17,7 @@ import android.provider.Settings;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -37,6 +38,7 @@ public final class SpoofTestActivity extends Activity {
 
     private LinearLayout root;
     private OneUiStyle.Tokens tokens;
+    private AiEdgeGlowOverlay aiGlow;
     private String lastReport = "";
 
     /** Replaced with true by SpoofHooks when LSPosed / Vector hooks uk.localresearch.oneuimodule2:spoofcheck. */
@@ -78,8 +80,22 @@ public final class SpoofTestActivity extends Activity {
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
         outer.addView(scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        setContentView(outer);
+
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(tokens.canvas);
+        frame.setForceDarkAllowed(false);
+        frame.addView(outer, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        aiGlow = new AiEdgeGlowOverlay(this, tokens.dark);
+        frame.addView(aiGlow, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        setContentView(frame);
         render();
+        frame.post(() -> {
+            if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.OPEN);
+        });
     }
 
     @Override
@@ -189,6 +205,7 @@ public final class SpoofTestActivity extends Activity {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(ClipData.newPlainText("Features Unlocker Check", lastReport));
+                if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.SAVE);
                 Toast.makeText(this, "Report copied to clipboard", Toast.LENGTH_SHORT).show();
             }
         });
@@ -198,6 +215,7 @@ public final class SpoofTestActivity extends Activity {
 
         TextView refreshBtn = OneUiStyle.stadiumButton(this, tokens, "Refresh", false, v -> {
             render();
+            if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.SAVE);
             Toast.makeText(this, "Refreshed", Toast.LENGTH_SHORT).show();
         });
         LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);

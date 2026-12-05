@@ -43,6 +43,7 @@ public final class SettingsActivity extends Activity {
         HOME,
         AI_CORE,
         AI_SELECT,
+        WRITING_TRANSCRIPT,
         OBJECT_ERASER,
         TORCH_FIX,
         HEADLINE,
@@ -70,6 +71,7 @@ public final class SettingsActivity extends Activity {
     private LinearLayout pageContainer;
     private LinearLayout applyBarWrap;
     private TextView applyBarBtn;
+    private AiEdgeGlowOverlay aiGlow;
     private int insetTop, insetBottom, insetLeft, insetRight;
 
     /** Replaced with "true" by the module itself when LSPosed / Vector hooks this app. */
@@ -104,6 +106,10 @@ public final class SettingsActivity extends Activity {
 
         buildFloatingApplyBar();
 
+        aiGlow = new AiEdgeGlowOverlay(this, tokens.dark);
+        rootFrame.addView(aiGlow, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
         rootFrame.setOnApplyWindowInsetsListener((v, insets) -> {
             Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
             insetTop = bars.top;
@@ -116,6 +122,17 @@ public final class SettingsActivity extends Activity {
 
         setContentView(rootFrame);
         renderPage();
+        rootFrame.post(() -> {
+            if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.OPEN);
+        });
+    }
+
+    @Override
+    protected void onRestart() {
+        super.onRestart();
+        if (aiGlow != null) {
+            aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.OPEN);
+        }
     }
 
     @Override
@@ -205,6 +222,7 @@ public final class SettingsActivity extends Activity {
     private void onAutoSaved() {
         applyBarDismissed = false;
         syncApplyBar();
+        if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.SAVE);
     }
 
     private void openPage(Page p) {
@@ -218,6 +236,7 @@ public final class SettingsActivity extends Activity {
             case HOME: renderHome(); break;
             case AI_CORE: renderAiCoreDetail(); break;
             case AI_SELECT: renderAiSelectDetail(); break;
+            case WRITING_TRANSCRIPT: renderWritingTranscriptDetail(); break;
             case OBJECT_ERASER: renderObjectEraserDetail(); break;
             case TORCH_FIX: renderTorchFixDetail(); break;
             case HEADLINE: renderHeadlineDetail(); break;
@@ -331,6 +350,7 @@ public final class SettingsActivity extends Activity {
         boolean aiOn = prefs.getBoolean(Config.K_AI_VERSION_ON, Config.D_AI_VERSION_ON);
         int aiVal = prefs.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION);
         boolean aiSelOn = isPresetOn("aiselect");
+        boolean aiAssistOn = prefs.getBoolean(Config.K_AI_ASSIST_SUITE, Config.D_AI_ASSIST_SUITE);
         boolean eraserOn = prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER);
         boolean headlineOn = prefs.getBoolean(Config.K_SYSUI_HEADLINE, Config.D_SYSUI_HEADLINE);
         boolean modelOn = prefs.getBoolean(Config.K_MODEL_ON, Config.D_MODEL_ON);
@@ -356,11 +376,20 @@ public final class SettingsActivity extends Activity {
                         : (aiSelOn ? tokens.textSecondary : tokens.textSecondary),
                 () -> openPage(Page.AI_SELECT), false));
 
+        CompatChecker.FeatureStatus stAssist = compat.get(CompatChecker.CAT_WRITING_TRANSCRIPT);
+        String assistSub = stAssist != null && !stAssist.available ? stAssist.badge
+                : (aiAssistOn ? "Active \u00b7 Writing, Transcript & Bixby (AI-safe)" : "Off (opt-in)");
+        list.add(new CatItem(CompatChecker.CAT_WRITING_TRANSCRIPT, "AI", SquircleIconView.Kind.WRITING_TRANSCRIPT,
+                "Writing, Transcript & Bixby AI", assistSub,
+                (stAssist != null && !stAssist.available) ? tokens.orange
+                        : (aiAssistOn ? tokens.accentText : tokens.textSecondary),
+                () -> openPage(Page.WRITING_TRANSCRIPT), false));
+
         CompatChecker.FeatureStatus stEraser = compat.get(CompatChecker.CAT_OBJECT_ERASER);
         String erSub = stEraser != null && !stEraser.available ? stEraser.badge
-                : (eraserOn ? "1 active \u00b7 Gallery & Photo Editor" : "None active");
+                : (eraserOn ? "Active \u00b7 Gallery, Photo Editor & Cloud Core" : "Off (opt-in)");
         list.add(new CatItem(CompatChecker.CAT_OBJECT_ERASER, "AI", SquircleIconView.Kind.OBJECT_ERASER,
-                "Galaxy AI Object Eraser", erSub,
+                "Photo Assist & Object Eraser", erSub,
                 eraserOn ? tokens.accentText : tokens.textSecondary,
                 () -> openPage(Page.OBJECT_ERASER), false));
 
@@ -411,7 +440,7 @@ public final class SettingsActivity extends Activity {
     private void renderAppsTab(LinearLayout content) {
         content.addView(OneUiStyle.sectionHeader(this, tokens, "Safe app presets (" + countEnabledPresets() + " active)"));
         LinearLayout safeBlock = OneUiStyle.focusBlock(this, tokens);
-        String[] safeIds = {"aiselect", "camera", "goodlock", "samsungapps", "photoeditor", "test"};
+        String[] safeIds = {"aiselect", "writing_assist", "transcript_assist", "bixby", "photoeditor", "camera", "goodlock", "samsungapps", "test"};
         for (int i = 0; i < safeIds.length; i++) {
             final String id = safeIds[i];
             String label = Config.PRESET_LABELS.get(id);
@@ -657,15 +686,80 @@ public final class SettingsActivity extends Activity {
                         + "2. On One UI 9.0 or earlier, installing S26 Ultra SmartCapture 6.3.50 (targetSdk 37) can enable Ask Bixby, but Screen Recorder may force close due to Android 17 framework differences. Uninstall updates to Samsung Capture in Android Settings if you need stock Screen Recorder back.");
     }
 
-    // ==================== DETAIL: GALAXY AI OBJECT ERASER ====================
-    private void renderObjectEraserDetail() {
+    // ==================== DETAIL: WRITING, TRANSCRIPT & BIXBY AI ====================
+    private void renderWritingTranscriptDetail() {
         LinearLayout content = beginScrollablePage(
-                OneUiStyle.detailTopBar(this, tokens, "Galaxy AI Object Eraser", () -> openPage(Page.HOME)));
+                OneUiStyle.detailTopBar(this, tokens, "Writing, Transcript & Bixby AI", () -> openPage(Page.HOME)));
 
         LinearLayout block = OneUiStyle.focusBlock(this, tokens);
         OneUiStyle.switchRow(block, this, tokens,
-                "Spoof Galaxy AI Object Eraser flags",
-                "Sets OBJECT_ERASER, SHADOW_ERASER, REFLECTION_ERASER, SPOT_FIXER, and SMART_LASSO to TRUE inside Gallery and Photo Editor",
+                "Spoof Writing, Transcript & Bixby AI flags",
+                "Sets LLM 0.81, 3B model, offline LLM, AI Agent, clears Awesome Intelligence cap, and sets sep_basic in Bixby. Skips One UI/SEP spoofing for early-One-UI safety.",
+                prefs.getBoolean(Config.K_AI_ASSIST_SUITE, Config.D_AI_ASSIST_SUITE),
+                (btn, checked) -> {
+                    SharedPreferences.Editor ed = prefs.edit().putBoolean(Config.K_AI_ASSIST_SUITE, checked);
+                    if (checked) {
+                        ed.putBoolean(Config.K_PRESET_PREFIX + "writing_assist", true);
+                        ed.putBoolean(Config.K_PRESET_PREFIX + "transcript_assist", true);
+                    }
+                    ed.commit();
+                    onAutoSaved();
+                    renderPage();
+                });
+        block.addView(OneUiStyle.indentedDivider(this, tokens, 20));
+        OneUiStyle.switchRow(block, this, tokens,
+                "Writing Assist preset",
+                "Samsung Keyboard (honeyboard) & IntelliVoice Service",
+                isPresetOn("writing_assist"),
+                (btn, checked) -> { prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "writing_assist", checked).commit(); onAutoSaved(); });
+        block.addView(OneUiStyle.indentedDivider(this, tokens, 20));
+        OneUiStyle.switchRow(block, this, tokens,
+                "Transcript Assist preset",
+                "Samsung Voice Recorder (com.sec.android.app.voicenote)",
+                isPresetOn("transcript_assist"),
+                (btn, checked) -> { prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "transcript_assist", checked).commit(); onAutoSaved(); });
+        block.addView(OneUiStyle.indentedDivider(this, tokens, 20));
+        OneUiStyle.switchRow(block, this, tokens,
+                "Bixby Agent preset (A-series / One UI 9)",
+                "Spoofs sep_basic, AI Agent, and Long Key Service inside com.samsung.android.bixby.agent",
+                isPresetOn("bixby"),
+                (btn, checked) -> { prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "bixby", checked).commit(); onAutoSaved(); });
+        content.addView(block);
+
+        content.addView(OneUiStyle.sectionHeader(this, tokens, "Detected AI Assist apps"));
+        LinearLayout det = OneUiStyle.focusBlock(this, tokens);
+        addPrereqRow(det, "Samsung Keyboard",
+                device.honeyboardVer == null ? "Not installed" : "v" + device.honeyboardVer,
+                device.honeyboardVer != null ? "Installed" : "Missing", device.honeyboardVer != null);
+        det.addView(OneUiStyle.indentedDivider(this, tokens, 20));
+        addPrereqRow(det, "Samsung Voice Recorder",
+                device.voiceNoteVer == null ? "Not installed" : "v" + device.voiceNoteVer,
+                device.voiceNoteVer != null ? "Installed" : "Missing", device.voiceNoteVer != null);
+        det.addView(OneUiStyle.indentedDivider(this, tokens, 20));
+        addPrereqRow(det, "IntelliVoice Service",
+                device.intelliVoiceVer == null ? "Not installed" : "v" + device.intelliVoiceVer,
+                device.intelliVoiceVer != null ? "Installed" : "Missing", device.intelliVoiceVer != null);
+        det.addView(OneUiStyle.indentedDivider(this, tokens, 20));
+        addPrereqRow(det, "Bixby Agent",
+                device.bixbyVer == null ? "Not installed" : "v" + device.bixbyVer,
+                device.bixbyVer != null ? "Installed" : "Missing", device.bixbyVer != null);
+        content.addView(det);
+
+        addNoteCard(content, "Setup notes & early-One-UI safety",
+                "1. Tick Samsung Keyboard, Voice Recorder, IntelliVoice Service (and Bixby if needed) in LSPosed or Vector scope, then tap Apply & restart.\n\n"
+                        + "2. Early-One-UI AI-safe mode: One UI and SEP version spoofing is automatically skipped inside these packages so One UI 3.1 through 9.0 ROMs stay crash-free.\n\n"
+                        + "3. Language packs still download from Samsung servers. On budget A-series phones without preinstalled Bixby (such as Galaxy A16), Bixby also requires mounting as /system/priv-app with privapp-permissions via KernelSU or Magisk.");
+    }
+
+    // ==================== DETAIL: PHOTO ASSIST & OBJECT ERASER ====================
+    private void renderObjectEraserDetail() {
+        LinearLayout content = beginScrollablePage(
+                OneUiStyle.detailTopBar(this, tokens, "Photo Assist & Object Eraser", () -> openPage(Page.HOME)));
+
+        LinearLayout block = OneUiStyle.focusBlock(this, tokens);
+        OneUiStyle.switchRow(block, this, tokens,
+                "Spoof Photo Assist & Object Eraser flags",
+                "Sets OBJECT_ERASER, SHADOW_ERASER, REFLECTION_ERASER, SPOT_FIXER, SMART_LASSO, MIDAS_PRO, STYLE_TRANSFER, C2PA, and Gallery PBE/GENIMAGE flags",
                 prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER),
                 (btn, checked) -> {
                     SharedPreferences.Editor ed = prefs.edit().putBoolean(Config.K_OBJECT_ERASER, checked);
@@ -679,8 +773,8 @@ public final class SettingsActivity extends Activity {
                 });
         block.addView(OneUiStyle.indentedDivider(this, tokens, 20));
         OneUiStyle.switchRow(block, this, tokens,
-                "Photo Editor scope preset",
-                "com.sec.android.mimage.photoretouching" + (device.photoEditorVer != null ? " (v" + device.photoEditorVer + ")" : ""),
+                "Photo Assist scope preset",
+                "Photo Editor, Visual Cloud Core, and AI Core (AI-safe mode: skips One UI/SEP spoof)",
                 isPresetOn("photoeditor"),
                 (btn, checked) -> { prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "photoeditor", checked).commit(); onAutoSaved(); });
         block.addView(OneUiStyle.indentedDivider(this, tokens, 20));
@@ -691,9 +785,24 @@ public final class SettingsActivity extends Activity {
                 (btn, checked) -> { prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "samsungapps", checked).commit(); onAutoSaved(); });
         content.addView(block);
 
+        content.addView(OneUiStyle.sectionHeader(this, tokens, "Detected Photo Assist components"));
+        LinearLayout det = OneUiStyle.focusBlock(this, tokens);
+        addPrereqRow(det, "Samsung Photo Editor",
+                device.photoEditorVer == null ? "Not installed" : "v" + device.photoEditorVer,
+                device.photoEditorVer != null ? "Installed" : "Missing", device.photoEditorVer != null);
+        det.addView(OneUiStyle.indentedDivider(this, tokens, 20));
+        addPrereqRow(det, "Visual Cloud Core",
+                device.visualCloudCoreVer == null ? "Not installed" : "v" + device.visualCloudCoreVer,
+                device.visualCloudCoreVer != null ? "Installed" : "Missing", device.visualCloudCoreVer != null);
+        det.addView(OneUiStyle.indentedDivider(this, tokens, 20));
+        addPrereqRow(det, "Samsung AI Core",
+                device.aiCoreVer == null ? "Not installed" : "v" + device.aiCoreVer,
+                device.aiCoreVer != null ? "Installed" : "Missing", device.aiCoreVer != null);
+        content.addView(det);
+
         addNoteCard(content, "How it works",
-                "Tick Gallery (com.sec.android.gallery3d) and Photo Editor (com.sec.android.mimage.photoretouching) in LSPosed or Vector scope, then tap Apply & restart.\n\n"
-                        + "Honest note: spoofing these flags unlocks the Object Eraser menu on ROMs that already include Samsung Photo Editor AI libraries or AI Core. It cannot supply missing eraser models on stripped ROMs.");
+                "Tick Gallery (com.sec.android.gallery3d), Photo Editor (com.sec.android.mimage.photoretouching), Visual Cloud Core (com.samsung.android.visual.cloudcore), and AI Core (com.samsung.android.aicore) in LSPosed or Vector scope, then tap Apply & restart.\n\n"
+                        + "Hooking Visual Cloud Core refreshes Photo Assist availability in Settings > Galaxy AI without risking hooking Android Settings. Version spoofing is automatically skipped inside Photo Editor, Visual Cloud Core, and AI Core for early-One-UI safety.");
     }
 
     // ==================== DETAIL: CAMERA ASSISTANT TORCH FIX ====================
@@ -754,6 +863,7 @@ public final class SettingsActivity extends Activity {
             final TorchFixHelper.ActionResult r = TorchFixHelper.applyLiveWithRoot();
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
+                if (r.ok && aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.APPLY);
                 new AlertDialog.Builder(this)
                         .setTitle(r.ok ? "Torch Fix active" : "Torch Fix")
                         .setMessage(r.message)
@@ -773,6 +883,7 @@ public final class SettingsActivity extends Activity {
             final TorchFixHelper.ActionResult r = TorchFixHelper.installWithRoot(getApplicationContext());
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
+                if (r.ok && aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.APPLY);
                 new AlertDialog.Builder(this)
                         .setTitle(r.ok ? "Torch Fix installed" : "Torch Fix install")
                         .setMessage(r.message)
@@ -796,6 +907,7 @@ public final class SettingsActivity extends Activity {
                         final TorchFixHelper.ActionResult r = TorchFixHelper.removeWithRoot();
                         runOnUiThread(() -> {
                             if (isFinishing() || isDestroyed()) return;
+                            if (r.ok && aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.APPLY);
                             new AlertDialog.Builder(this)
                                     .setTitle(r.ok ? "Torch Fix removed" : "Remove Torch Fix")
                                     .setMessage(r.message)
@@ -833,6 +945,7 @@ public final class SettingsActivity extends Activity {
                 if (os == null) throw new IllegalStateException("Output stream unavailable");
                 os.write(TorchFixHelper.buildZipFromAssets(this));
                 os.flush();
+                if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.SAVE);
                 toast("Saved " + TorchFixHelper.ZIP_FILENAME);
             } catch (Throwable t) {
                 toast("Save failed: " + t.getMessage());
@@ -971,7 +1084,10 @@ public final class SettingsActivity extends Activity {
                 "Verbose hook log",
                 "Logs first 5 spoofed reads per value (adb logcat -s OneUI10Spoof)",
                 prefs.getBoolean(Config.K_VERBOSE, Config.D_VERBOSE),
-                (btn, checked) -> prefs.edit().putBoolean(Config.K_VERBOSE, checked).commit());
+                (btn, checked) -> {
+                    prefs.edit().putBoolean(Config.K_VERBOSE, checked).commit();
+                    if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.SAVE);
+                });
         content.addView(logBlock);
 
         content.addView(OneUiStyle.sectionHeader(this, tokens, "Phone & One UI Compatibility"));
@@ -986,9 +1102,14 @@ public final class SettingsActivity extends Activity {
 
         content.addView(OneUiStyle.sectionHeader(this, tokens, "Device & module status"));
         LinearLayout statusBlock = OneUiStyle.focusBlock(this, tokens);
-        addPrereqRow(statusBlock, "Phone",
-                Build.MODEL + " \u00b7 One UI " + Config.pretty(device.realOneUiInt) + " (SDK " + device.sdkInt + ")",
-                "AI " + (device.realAiInt > 0 ? String.valueOf(device.realAiInt) : "n/a"), true);
+        boolean spoofAiActive = prefs.getBoolean(Config.K_ENABLED, Config.D_ENABLED)
+                && prefs.getBoolean(Config.K_AI_VERSION_ON, Config.D_AI_VERSION_ON);
+        int spoofAiVal = prefs.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION);
+        addPrereqRow(statusBlock, "Phone (real ROM)",
+                Build.MODEL + " \u00b7 One UI " + Config.pretty(device.realOneUiInt)
+                        + " (SDK " + device.sdkInt + ") \u00b7 Real AI "
+                        + (device.realAiInt > 0 ? String.valueOf(device.realAiInt) : "n/a"),
+                spoofAiActive ? ("Spoof AI " + spoofAiVal) : "AI spoof off", spoofAiActive);
         statusBlock.addView(OneUiStyle.indentedDivider(this, tokens, 20));
         addPrereqRow(statusBlock, "LSPosed / Vector hook",
                 isModuleActive() ? "Module active in this process" : "Enable Features Unlocker in LSPosed or Vector",
@@ -1134,7 +1255,8 @@ public final class SettingsActivity extends Activity {
                 prefs.getString(Config.K_PRODUCT, Config.D_PRODUCT),
                 prefs.getBoolean(Config.K_ANY_SCOPED, Config.D_ANY_SCOPED),
                 presetMap,
-                prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER)
+                prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER),
+                prefs.getBoolean(Config.K_AI_ASSIST_SUITE, Config.D_AI_ASSIST_SUITE)
         );
     }
 
@@ -1151,6 +1273,7 @@ public final class SettingsActivity extends Activity {
                             if (isFinishing() || isDestroyed()) return;
                             if (res.rootAvailable) {
                                 hideApplyBar(true);
+                                if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.APPLY);
                                 toast(res.message);
                             } else {
                                 new AlertDialog.Builder(this)
@@ -1172,7 +1295,7 @@ public final class SettingsActivity extends Activity {
             PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
             if (pi != null) return pi.getLongVersionCode();
         } catch (Throwable ignored) {}
-        return 20L;
+        return 21L;
     }
 
     private String installedVersionName() {
@@ -1182,7 +1305,7 @@ public final class SettingsActivity extends Activity {
                 return pi.versionName.trim();
             }
         } catch (Throwable ignored) {}
-        return "2.18";
+        return "2.19";
     }
 
     private void runBugReport(final String installedVer) {
@@ -1249,6 +1372,7 @@ public final class SettingsActivity extends Activity {
                     return;
                 }
                 final UpdateChecker.ReleaseInfo info = res.info;
+                if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.APPLY);
                 if (UpdateChecker.isNewer(installedVer, info.tagName)) {
                     updateStatusText = "Update available: " + info.tagName;
                     renderPage();

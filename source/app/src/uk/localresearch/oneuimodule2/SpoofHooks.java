@@ -87,6 +87,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             boolean aiVersionOn = p.getBoolean(Config.K_AI_VERSION_ON, Config.D_AI_VERSION_ON);
             int aiVersion = p.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION);
             boolean objectEraserOn = p.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER);
+            boolean aiAssistOn = p.getBoolean(Config.K_AI_ASSIST_SUITE, Config.D_AI_ASSIST_SUITE);
             if (!Config.validAiVersion(aiVersion)) {
                 log("ignoring invalid AI version '" + aiVersion + "', using default " + Config.D_AI_VERSION);
                 aiVersion = Config.D_AI_VERSION;
@@ -127,34 +128,53 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             String realSep = realProp(sysProps, "ro.build.version.sep");
 
             boolean effectiveModelOn = modelOn && !Config.shouldSkipModelSpoof(lp.packageName);
-            overrides.putAll(Config.buildPropertyOverrides(oneui, sep, effectiveModelOn, model, device, marketName, product));
+            boolean skipVersionSpoof = Config.shouldSkipVersionSpoof(lp.packageName);
 
             StringBuilder status = new StringBuilder();
             status.append(saved ? "settings loaded" : "settings not readable or never saved, using safe defaults");
-            status.append("; oneui ").append(realOneui).append("->").append(oneui);
-            status.append(", sep ").append(realSep).append("->").append(sep);
 
-            // 1. Build.VERSION.SEM_PLATFORM_INT (Samsung framework field, same value as ro.build.version.sep)
-            status.append("; SEM_PLATFORM_INT ").append(hookSemField(cl, sep));
+            if (skipVersionSpoof) {
+                status.append("; version spoof skipped (early-One-UI AI-safe mode)");
+                if (effectiveModelOn) {
+                    Map<String, String> allOverrides = Config.buildPropertyOverrides(
+                            oneui, sep, true, model, device, marketName, product);
+                    allOverrides.remove("ro.build.version.oneui");
+                    allOverrides.remove("ro.build.version.sep");
+                    overrides.putAll(allOverrides);
+                    status.append("; SystemProperties ").append(hookProps(sysProps));
+                    Class<?> sem = XposedHelpers.findClassIfExists("android.os.SemSystemProperties", cl);
+                    if (sem == null) sem = XposedHelpers.findClassIfExists("com.samsung.android.os.SemSystemProperties", cl);
+                    status.append("; SemSystemProperties ").append(sem == null ? "absent" : hookProps(sem));
+                }
+            } else {
+                overrides.putAll(Config.buildPropertyOverrides(oneui, sep, effectiveModelOn, model, device, marketName, product));
+                status.append("; oneui ").append(realOneui).append("->").append(oneui);
+                status.append(", sep ").append(realSep).append("->").append(sep);
 
-            // 2. android.os.SystemProperties.get/getInt/getLong
-            status.append("; SystemProperties ").append(hookProps(sysProps));
+                // 1. Build.VERSION.SEM_PLATFORM_INT (Samsung framework field, same value as ro.build.version.sep)
+                status.append("; SEM_PLATFORM_INT ").append(hookSemField(cl, sep));
 
-            // 3. Samsung's SemSystemProperties, if present
-            Class<?> sem = XposedHelpers.findClassIfExists("android.os.SemSystemProperties", cl);
-            if (sem == null) sem = XposedHelpers.findClassIfExists("com.samsung.android.os.SemSystemProperties", cl);
-            status.append("; SemSystemProperties ").append(sem == null ? "absent" : hookProps(sem));
+                // 2. android.os.SystemProperties.get/getInt/getLong
+                status.append("; SystemProperties ").append(hookProps(sysProps));
 
-            // 4. PackageManager.hasSystemFeature("com.samsung.android.oneui.version.N")
-            status.append("; feature flags ").append(features ? hookFeatures(cl, oneui) : "off");
+                // 3. Samsung's SemSystemProperties, if present
+                Class<?> sem = XposedHelpers.findClassIfExists("android.os.SemSystemProperties", cl);
+                if (sem == null) sem = XposedHelpers.findClassIfExists("com.samsung.android.os.SemSystemProperties", cl);
+                status.append("; SemSystemProperties ").append(sem == null ? "absent" : hookProps(sem));
 
-            // 5. getprop run as a subprocess (Runtime.exec / ProcessBuilder)
-            status.append("; getprop ").append(getprop ? hookGetprop() : "off");
+                // 4. PackageManager.hasSystemFeature("com.samsung.android.oneui.version.N")
+                status.append("; feature flags ").append(features ? hookFeatures(cl, oneui) : "off");
 
-            // 5b. Samsung SemFloatingFeature AI version (20271), native AI enable flag, and optional Object Eraser
-            boolean hookFf = aiVersionOn || (objectEraserOn && Config.isObjectEraserTarget(lp.packageName));
+                // 5. getprop run as a subprocess (Runtime.exec / ProcessBuilder)
+                status.append("; getprop ").append(getprop ? hookGetprop() : "off");
+            }
+
+            // 5b. Samsung SemFloatingFeature AI version (20271), native AI enable flag, Photo Assist / Object Eraser, and Writing / Transcript Assist
+            boolean hookFf = aiVersionOn
+                    || (objectEraserOn && Config.isObjectEraserTarget(lp.packageName))
+                    || (aiAssistOn && Config.isAiAssistTarget(lp.packageName));
             status.append("; floating AI ").append(
-                    hookFf ? hookFloatingFeature(cl, aiVersion, aiVersionOn, objectEraserOn, lp.packageName) : "off");
+                    hookFf ? hookFloatingFeature(cl, aiVersion, aiVersionOn, objectEraserOn, aiAssistOn, lp.packageName) : "off");
 
             // 6. Optional identity spoof (skipped in Camera for hardware/sensor safety)
             if (effectiveModelOn) {
@@ -275,7 +295,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
 
     private String hookFloatingFeature(ClassLoader cl, final int aiVersion,
                                        final boolean aiVersionOn, final boolean objectEraserOn,
-                                       final String targetPkg) {
+                                       final boolean aiAssistOn, final String targetPkg) {
         int n = 0;
         XC_MethodHook h = new XC_MethodHook() {
             @Override
@@ -284,7 +304,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                     if (param.args == null || param.args.length == 0 || !(param.args[0] instanceof String)) return;
                     String key = (String) param.args[0];
                     String name = param.method.getName();
-                    Object out = Config.resolveFloatingFeature(name, key, aiVersion, aiVersionOn, objectEraserOn, targetPkg);
+                    Object out = Config.resolveFloatingFeature(name, key, aiVersion, aiVersionOn, objectEraserOn, aiAssistOn, targetPkg);
                     if (out == null) return;
                     hit("SemFloatingFeature." + name + "(" + key + ")", param.getResult(), out);
                     param.setResult(out);
@@ -303,7 +323,8 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             }
         }
         String tag = (aiVersionOn ? String.valueOf(aiVersion) : "ai-off")
-                + (objectEraserOn && Config.isObjectEraserTarget(targetPkg) ? "+eraser" : "");
+                + (objectEraserOn && Config.isObjectEraserTarget(targetPkg) ? "+photo" : "")
+                + (aiAssistOn && Config.isAiAssistTarget(targetPkg) ? "+assist" : "");
         return n > 0 ? "OK (" + tag + ", " + n + " methods)" : "absent";
     }
 

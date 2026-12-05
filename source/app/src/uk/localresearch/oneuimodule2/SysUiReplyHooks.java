@@ -15,6 +15,7 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -255,7 +256,12 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
             }
         };
         // Only senders holding our signature permission (this app, same key) can reach it.
-        app.registerReceiver(r, new IntentFilter(SysUiBridge.ACTION), SysUiBridge.PERM, main, Context.RECEIVER_EXPORTED);
+        IntentFilter filter = new IntentFilter(SysUiBridge.ACTION);
+        if (Build.VERSION.SDK_INT >= 33) {
+            app.registerReceiver(r, filter, SysUiBridge.PERM, main, Context.RECEIVER_EXPORTED);
+        } else {
+            app.registerReceiver(r, filter, SysUiBridge.PERM, main);
+        }
         Log.w(TAG, "bridge registered");
     }
 

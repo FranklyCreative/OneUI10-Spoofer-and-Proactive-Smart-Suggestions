@@ -3,7 +3,7 @@
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, a manual GitHub Releases OTA update checker, and optional on-device Gemma 4 reply suggestions.
 
 - Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "Features Unlocker"; package ID is unchanged so v2.x installs upgrade cleanly in place)
-- Current version: 2.18 (versionCode 20)
+- Current version: 2.19 (versionCode 21)
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
 
@@ -13,9 +13,9 @@ Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector m
 
 1. **Version spoofing.** For apps you scope in Vector, it reports One UI 10 instead of One UI 9.5: `ro.build.version.oneui` 90500 becomes 100000, and SEP / `SEM_PLATFORM_INT` 180500 becomes 190000. It also answers One UI feature checks and `getprop` queries for those values, and spoofs Samsung AI floating features via `SemFloatingFeature` / `FloatingFeature` (`SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION` -> `20271`, `SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI` -> `false`, matching Galaxy Labs, on by default and editable in settings). Only the ticked apps see the change. The system itself is never changed.
 2. **Optional model and identity spoof (off by default).** When switched on, it reports the model as SM-S958B (Galaxy S27 Ultra) across `Build.MODEL`, `ro.product.*.model` (including `system_dlkm`, `vendor_dlkm`, `ro.boot.em.model`, and `ro.product.model_for_attestation`), marketing name properties and Samsung `device_name` settings, plus optional device codename and `Build.PRODUCT`. Leave this off unless you need it.
-3. **Presets.** Test app, AI Select / Samsung Capture (`com.samsung.android.app.smartcapture`, on by default), Good Lock and its modules, Samsung apps (Tips, Notes, Members, Gallery, SoundAlive), and Clock and Weather (on by default). Samsung Camera (`com.sec.android.app.camera`) is now a separate experimental opt-in preset (off by default, with model/device spoofing skipped inside Camera) to prevent Camera crashes on other phones and older One UI builds. Galaxy Store and Settings presets exist but are off, and should stay off.
+3. **Presets.** Test app, AI Select / Samsung Capture (`com.samsung.android.app.smartcapture`, on by default), Writing Assist (`com.samsung.android.honeyboard`, `com.samsung.android.intellivoiceservice`, opt-in), Transcript Assist (`com.sec.android.app.voicenote`, opt-in), Bixby Agent (`com.samsung.android.bixby.agent`, opt-in A-series `sep_basic` & AI Agent flags), Photo Assist & Photo Editor (`com.sec.android.mimage.photoretouching`, `com.samsung.android.visual.cloudcore`, `com.samsung.android.aicore`, opt-in), Good Lock and its modules, Samsung apps (Tips, Notes, Members, Gallery, SoundAlive), and Clock and Weather (on by default). Writing Assist, Transcript Assist, Bixby, Photo Editor, Visual Cloud Core, and AI Core run in **early-One-UI AI-safe mode**, which automatically skips One UI / SEP version spoofing so One UI 3.1 through 9.0 builds stay crash-free. Samsung Camera (`com.sec.android.app.camera`) is a separate experimental opt-in preset (off by default, with model/device spoofing skipped inside Camera). Galaxy Store and Settings presets exist but are off, and should stay off.
 4. **Optional Gemma suggestions.** Gemma 4 E2B runs on the phone through LiteRT-LM (GPU first, CPU fallback) and writes up to three short reply suggestions for chat notifications. With System UI in scope, they appear in Samsung's own Highlights smart-reply pills. Spoofing, notifications, and Gemma suggestions remain 100% on-device with no background network calls, no account, and no analytics; `android.permission.INTERNET` is used strictly when you manually tap **Check for updates (GitHub OTA)** to query GitHub Releases. Nothing is sent without you tapping a suggestion.
-5. **All-in-one Spoof Check, Auto-Restart Prompt & Diagnostics.** Version 2.16 packages a built-in **Spoof Check** screen (`:spoofcheck` process) right inside the main APK so no separate test APK is required, asks **Yes / No** after saving changes to automatically force-stop affected apps and restart System UI via root (`su`), includes an opt-in **Collect bug & APK report** tool (preview before Copy / Share / GitHub Issue, zero PII), and includes a manual **Check for updates (GitHub OTA)** button.
+5. **All-in-one Spoof Check, Galaxy AI Edge Glow, Auto-Restart Prompt & Diagnostics.** Features Unlocker includes a Samsung One UI 9 interface with Features and Apps tabs, a Galaxy AI screen-edge aurora glow when opening the app, saving switches, or applying resets, a clear real ROM vs spoofed AI display in Settings & Updates, a built-in **Spoof Check** screen (`:spoofcheck` process), built-in live zero-reboot **Torch Fix v2.1**, automatic Yes/No force-stops via root (`su`), an opt-in **Collect bug & APK report** tool (zero PII), and a manual **Check for updates (GitHub OTA)** button.
 
 ## What it does not do
 
@@ -33,8 +33,8 @@ A separate KernelSU module that can restore the flashlight is in [extras/torch-f
 
 ## Install
 
-1. Download `oneuimodule2-v2.18.apk` from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
-2. Copy it to the phone and tap it to install, or run `adb install -r oneuimodule2-v2.18.apk`. Allow installs from your file manager if asked.
+1. Download `oneuimodule2-v2.19.apk` from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
+2. Copy it to the phone and tap it to install, or run `adb install -r oneuimodule2-v2.19.apk`. Allow installs from your file manager if asked.
 3. Open **LSPosed** (or **Vector**) > **Modules** and switch on **Features Unlocker**.
 
 If you would rather build it yourself, see [BUILD.md](BUILD.md). A build signed with your own key will not install over the official release without uninstalling the official one first.

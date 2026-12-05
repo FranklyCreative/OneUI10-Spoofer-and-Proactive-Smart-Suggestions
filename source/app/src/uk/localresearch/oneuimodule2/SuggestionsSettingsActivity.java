@@ -21,6 +21,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -51,6 +52,7 @@ public final class SuggestionsSettingsActivity extends Activity {
     private TextView accessNote, modelStatus, progressNote;
     private ProgressBar progress;
     private AuroraBorderLayout gemmaAurora;
+    private AiEdgeGlowOverlay aiGlow;
     private LinearLayout appList;
     private final List<Switch> appSwitches = new ArrayList<>();
 
@@ -86,7 +88,20 @@ public final class SuggestionsSettingsActivity extends Activity {
             return insets;
         });
 
-        setContentView(root);
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(tokens.canvas);
+        frame.setForceDarkAllowed(false);
+        frame.addView(root, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        aiGlow = new AiEdgeGlowOverlay(this, tokens.dark);
+        frame.addView(aiGlow, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        setContentView(frame);
+        frame.post(() -> {
+            if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.OPEN);
+        });
 
         // Master switch block
         LinearLayout master = OneUiStyle.focusBlock(this, tokens);
@@ -96,6 +111,7 @@ public final class SuggestionsSettingsActivity extends Activity {
                 prefs.getBoolean(SuggestionsConfig.K_ENABLED, SuggestionsConfig.D_ENABLED),
                 (btn, checked) -> {
                     prefs.edit().putBoolean(SuggestionsConfig.K_ENABLED, checked).commit();
+                    if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.SAVE);
                     if (checked && !hasListenerAccess()) {
                         toast("Turned on. Grant notification access below to start receiving suggestions.");
                     }
@@ -245,6 +261,7 @@ public final class SuggestionsSettingsActivity extends Activity {
                     modelStatus.setText(GemmaRuntime.status(this));
                     testBtn.setEnabled(true);
                     gemmaAurora.setAuroraActive(false);
+                    if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.APPLY);
                 });
             }, "gemma-test").start();
         });
@@ -294,12 +311,18 @@ public final class SuggestionsSettingsActivity extends Activity {
         quiet = OneUiStyle.switchRow(limBlock, this, tokens,
                 "Quiet hours", "Pause suggestions during selected times",
                 prefs.getBoolean(SuggestionsConfig.K_QUIET, SuggestionsConfig.D_QUIET),
-                (btn, checked) -> prefs.edit().putBoolean(SuggestionsConfig.K_QUIET, checked).commit());
+                (btn, checked) -> {
+                    prefs.edit().putBoolean(SuggestionsConfig.K_QUIET, checked).commit();
+                    if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.SAVE);
+                });
         limBlock.addView(OneUiStyle.indentedDivider(this, tokens, 20));
         onlyCharging = OneUiStyle.switchRow(limBlock, this, tokens,
                 "Only suggest while charging", "Saves battery on older devices",
                 prefs.getBoolean(SuggestionsConfig.K_ONLY_CHARGING, SuggestionsConfig.D_ONLY_CHARGING),
-                (btn, checked) -> prefs.edit().putBoolean(SuggestionsConfig.K_ONLY_CHARGING, checked).commit());
+                (btn, checked) -> {
+                    prefs.edit().putBoolean(SuggestionsConfig.K_ONLY_CHARGING, checked).commit();
+                    if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.SAVE);
+                });
         limBlock.addView(OneUiStyle.indentedDivider(this, tokens, 20));
 
         LinearLayout form = new LinearLayout(this);
@@ -418,6 +441,7 @@ public final class SuggestionsSettingsActivity extends Activity {
             if (s.isChecked() && s.getTag() instanceof String) allow.add((String) s.getTag());
         }
         prefs.edit().putStringSet(SuggestionsConfig.K_ALLOWLIST, allow).commit();
+        if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.SAVE);
     }
 
     private void save() {
@@ -440,6 +464,7 @@ public final class SuggestionsSettingsActivity extends Activity {
                 .putBoolean(SuggestionsConfig.K_ONLY_CHARGING, onlyCharging.isChecked())
                 .putStringSet(SuggestionsConfig.K_ALLOWLIST, allow)
                 .commit();
+        if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.SAVE);
         if (on && !hasListenerAccess()) {
             toast("Saved, but notification access is still off.");
         } else if (on && allow.isEmpty()) {
@@ -497,6 +522,7 @@ public final class SuggestionsSettingsActivity extends Activity {
                     progress.setProgress(100);
                     progressNote.setText("Saved " + file.getName() + " (" + GemmaRuntime.formatSize(file.length()) + ")");
                     modelStatus.setText(GemmaRuntime.status(SuggestionsSettingsActivity.this));
+                    if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.APPLY);
                     toast("Model imported");
                 });
             }
