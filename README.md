@@ -43,7 +43,7 @@ If you would rather build it yourself, see [BUILD.md](BUILD.md). A build signed 
 Still in Vector, tap the module and tick the apps it may act on. Vector's scope list and the module's own preset ticks should match (the module's settings screen lists the packages for each preset).
 
 Recommended scope:
-- The One UI test or check app (`uk.localresearch.oneuicheck`), if you have one. It is not part of this repository.
+- The One UI test or check app (`uk.localresearch.oneuicheck`, source in [extras/oneui-check](extras/oneui-check/), signed `One-UI-version-check-v2.0.apk` on the [Releases](../../releases) page).
 - AI Select / Samsung Capture (`com.samsung.android.app.smartcapture`) is on by default in the module and unlocks the Ask Bixby top pill, the My Collection bottom button (when Bixby and My Collection onboarding are completed), and the top Edit button via the `20271` AI version spoof.
 - Good Lock and its modules (`com.samsung.android.goodlock`, `qstuner`, `app.homestar`, `multistar`, `systemui.lockstar`)
 - Samsung Notes (`com.samsung.android.app.notes`)
