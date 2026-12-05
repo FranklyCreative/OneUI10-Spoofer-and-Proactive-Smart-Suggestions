@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="xposed_scope">
+        <item>uk.localresearch.oneuimodule2</item>
         <item>uk.localresearch.oneuicheck</item>
         <item>com.samsung.android.app.smartcapture</item>
-        <item>com.sec.android.app.camera</item>
         <item>com.sec.android.app.clockpackage</item>
         <item>com.sec.android.daemonapp</item>
     </string-array>

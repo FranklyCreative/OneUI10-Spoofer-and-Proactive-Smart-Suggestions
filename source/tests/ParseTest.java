@@ -191,6 +191,64 @@ public class ParseTest {
     check("headline: floating AI_VERSION null when headline toggle off", Config.resolveHeadlineFloatingFeature("getInt", Config.FF_AI_VERSION, false, 20271) == null);
     check("headline: floating DISABLE_NATIVE_AI untouched in SystemUI", Config.resolveHeadlineFloatingFeature("getBoolean", Config.FF_DISABLE_NATIVE_AI, true, 20271) == null);
     check("headline: unrelated floating feature untouched in SystemUI", Config.resolveHeadlineFloatingFeature("getInt", "SEC_FLOATING_FEATURE_OTHER", true, 20271) == null);
+    // v2.16: manual GitHub Releases OTA update checker
+    check("ota: compareVersions 2.16 > 2.15", UpdateChecker.compareVersions("2.16", "2.15") > 0);
+    check("ota: compareVersions numeric 2.15 > 2.9", UpdateChecker.compareVersions("2.15", "2.9") > 0);
+    check("ota: compareVersions 2.15.1 > 2.15", UpdateChecker.compareVersions("2.15.1", "2.15") > 0);
+    check("ota: compareVersions 3.0 > 2.99", UpdateChecker.compareVersions("3.0", "2.99") > 0);
+    check("ota: compareVersions v2.16 == 2.16", UpdateChecker.compareVersions("v2.16", "2.16") == 0);
+    check("ota: compareVersions strips suffix 2.16-rc1 == 2.16", UpdateChecker.compareVersions("v2.16-rc1", "2.16") == 0);
+    check("ota: compareVersions invalid safe", UpdateChecker.compareVersions("", "2.16") == 0 && UpdateChecker.compareVersions(null, "2.16") == 0 && UpdateChecker.compareVersions("abc", "2.16") == 0);
+    check("ota: isNewer true/false cases", UpdateChecker.isNewer("2.15", "v2.16") && !UpdateChecker.isNewer("2.16", "v2.16") && !UpdateChecker.isNewer("2.16", "v2.15"));
+    String sampleRelJson = "{\"tag_name\":\"v2.16\",\"name\":\"One UI 10 Spoofer v2.16\",\"draft\":false,\"prerelease\":false,"
+        + "\"html_url\":\"https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases/tag/v2.16\","
+        + "\"body\":\"Added manual OTA update checker.\","
+        + "\"assets\":["
+        + "{\"name\":\"oneuimodule2-v2.16.apk\",\"browser_download_url\":\"https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases/download/v2.16/oneuimodule2-v2.16.apk\"},"
+        + "{\"name\":\"One-UI-version-check-v2.0.apk\",\"browser_download_url\":\"https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases/download/v2.16/One-UI-version-check-v2.0.apk\"}"
+        + "]}";
+    UpdateChecker.ReleaseInfo parsedRel = UpdateChecker.parseReleaseJson(sampleRelJson);
+    check("ota: parseReleaseJson extracts tag and htmlUrl", parsedRel != null && "v2.16".equals(parsedRel.tagName) && parsedRel.htmlUrl.endsWith("/tag/v2.16"));
+    check("ota: parseReleaseJson extracts main and test APK urls", parsedRel != null && parsedRel.apkDownloadUrl != null && parsedRel.apkDownloadUrl.endsWith("oneuimodule2-v2.16.apk") && parsedRel.testApkDownloadUrl != null && parsedRel.testApkDownloadUrl.endsWith("One-UI-version-check-v2.0.apk"));
+    check("ota: parseReleaseJson rejects draft release", UpdateChecker.parseReleaseJson("{\"tag_name\":\"v2.17\",\"draft\":true,\"prerelease\":false}") == null);
+    check("ota: parseReleaseJson rejects prerelease", UpdateChecker.parseReleaseJson("{\"tag_name\":\"v2.17-beta1\",\"draft\":false,\"prerelease\":true}") == null);
+    UpdateChecker.ReleaseInfo untrustedAsset = UpdateChecker.parseReleaseJson("{\"tag_name\":\"v2.17\",\"draft\":false,\"prerelease\":false,\"html_url\":\"https://evil.example/r\",\"assets\":[{\"name\":\"oneuimodule2-v2.17.apk\",\"browser_download_url\":\"https://evil.example/a.apk\"}]}");
+    check("ota: parseReleaseJson rejects untrusted asset and html urls", untrustedAsset != null && untrustedAsset.apkDownloadUrl == null && Config.URL_LATEST_RELEASE.equals(untrustedAsset.htmlUrl));
+    check("ota: parseReleaseJson rejects invalid json", UpdateChecker.parseReleaseJson("not json") == null && UpdateChecker.parseReleaseJson("") == null);
+    check("ota: config latest release urls pinned to repo", Config.URL_LATEST_RELEASE_API.startsWith("https://api.github.com/repos/FranklyCreative/") && Config.URL_LATEST_RELEASE.startsWith(Config.ALLOWED_RELEASE_PREFIX));
+    UpdateChecker.ReleaseInfo fuRel = UpdateChecker.parseReleaseJson("{\"tag_name\":\"v2.17\",\"draft\":false,\"prerelease\":false,\"assets\":[{\"name\":\"FeaturesUnlocker-v2.17.apk\",\"browser_download_url\":\"https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases/download/v2.17/FeaturesUnlocker-v2.17.apk\"}]}");
+    check("ota: parseReleaseJson also accepts FeaturesUnlocker APK name", fuRel != null && fuRel.apkDownloadUrl != null && fuRel.apkDownloadUrl.endsWith("FeaturesUnlocker-v2.17.apk"));
+    // v2.16: built-in :spoofcheck process detection
+    check("selftest: matches :spoofcheck only for module pkg", Config.isSelfTestProcess(Config.PKG, Config.PKG + ":spoofcheck") && !Config.isSelfTestProcess(Config.PKG, Config.PKG) && !Config.isSelfTestProcess("com.other", "com.other:spoofcheck"));
+    // v2.16: RestartHelper safety and minimal restart planning
+    check("restart: allows safe target pkg and blocks system/self/injection", RestartHelper.isSafePackageToStop("com.samsung.android.app.smartcapture") && !RestartHelper.isSafePackageToStop("com.android.systemui") && !RestartHelper.isSafePackageToStop("com.android.settings") && !RestartHelper.isSafePackageToStop(Config.PKG) && !RestartHelper.isSafePackageToStop("com.foo;rm -rf /"));
+    java.util.Map<String, Boolean> pBase = new java.util.LinkedHashMap<>();
+    pBase.put("aiselect", true); pBase.put("camera", false); pBase.put("samsung_camera", false); pBase.put("test", false); pBase.put("goodlock", false); pBase.put("samsungapps", false); pBase.put("store", false); pBase.put("settings", false);
+    RestartHelper.PrefsSnapshot snapBase = new RestartHelper.PrefsSnapshot(true, 100000, 190000, true, true, true, 20271, true, false, "SM-S958B", "Galaxy S27 Ultra", "", "", false, pBase);
+    check("restart: no changes means no actions", !RestartHelper.computePlan(snapBase, snapBase).hasActions());
+    RestartHelper.PrefsSnapshot snapHeadlineOff = new RestartHelper.PrefsSnapshot(true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra", "", "", false, pBase);
+    RestartHelper.RestartPlan planHl = RestartHelper.computePlan(snapBase, snapHeadlineOff);
+    check("restart: headline toggle restarts System UI only", planHl.needsSystemUiRestart && planHl.packagesToForceStop.isEmpty());
+    RestartHelper.PrefsSnapshot snapAiChanged = new RestartHelper.PrefsSnapshot(true, 100000, 190000, true, true, true, 20272, true, false, "SM-S958B", "Galaxy S27 Ultra", "", "", false, pBase);
+    RestartHelper.RestartPlan planAi = RestartHelper.computePlan(snapBase, snapAiChanged);
+    check("restart: AI change with headline ON restarts System UI and smartcapture", planAi.needsSystemUiRestart && planAi.packagesToForceStop.contains("com.samsung.android.app.smartcapture"));
+    RestartHelper.PrefsSnapshot snapAiNoHl = new RestartHelper.PrefsSnapshot(true, 100000, 190000, true, true, true, 20272, false, false, "SM-S958B", "Galaxy S27 Ultra", "", "", false, pBase);
+    RestartHelper.RestartPlan planAiNoHl = RestartHelper.computePlan(snapHeadlineOff, snapAiNoHl);
+    check("restart: AI change with headline OFF skips System UI restart", !planAiNoHl.needsSystemUiRestart && planAiNoHl.packagesToForceStop.contains("com.samsung.android.app.smartcapture"));
+    java.util.Map<String, Boolean> pOff = new java.util.LinkedHashMap<>(pBase);
+    pOff.put("aiselect", false);
+    RestartHelper.PrefsSnapshot snapPresetOff = new RestartHelper.PrefsSnapshot(true, 100000, 190000, true, true, true, 20271, true, false, "SM-S958B", "Galaxy S27 Ultra", "", "", false, pOff);
+    check("restart: turning preset OFF stops its package to clear old spoof", RestartHelper.computePlan(snapBase, snapPresetOff).packagesToForceStop.contains("com.samsung.android.app.smartcapture"));
+    // v2.16: BugReportCollector privacy sanitization and GitHub issue URL builder
+    String rawLog = "User sam@example.com at 198.51.100.42 id 123456789012 loaded com.samsung.android.app.smartcapture v2.16";
+    String cleanLog = BugReportCollector.sanitizeLogLine(rawLog);
+    check("bugreport: sanitizeLogLine redacts email, IP, and long numbers", !cleanLog.contains("sam@example.com") && !cleanLog.contains("198.51.100.42") && !cleanLog.contains("123456789012") && cleanLog.contains("com.samsung.android.app.smartcapture"));
+    String issueUrl = BugReportCollector.buildGitHubIssueUrl("Report SM-S948B", "Line 1\nLine 2");
+    check("bugreport: buildGitHubIssueUrl encodes query params", issueUrl.startsWith(Config.URL_NEW_ISSUE + "?title=") && issueUrl.contains("&body="));
+    // v2.16: Samsung Camera crash safety (experimental opt-in preset + skip model spoof in Camera)
+    check("camera: samsung_camera preset is separate and OFF by default", "samsung_camera".equals(Config.presetFor("com.sec.android.app.camera")) && Boolean.FALSE.equals(Config.PRESET_DEFAULTS.get("samsung_camera")));
+    check("camera: clock and weather stay ON by default", "camera".equals(Config.presetFor("com.sec.android.app.clockpackage")) && "camera".equals(Config.presetFor("com.sec.android.daemonapp")) && Boolean.TRUE.equals(Config.PRESET_DEFAULTS.get("camera")));
+    check("camera: shouldSkipModelSpoof protects Samsung Camera", Config.shouldSkipModelSpoof("com.sec.android.app.camera") && !Config.shouldSkipModelSpoof("uk.localresearch.oneuicheck"));
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }
 }

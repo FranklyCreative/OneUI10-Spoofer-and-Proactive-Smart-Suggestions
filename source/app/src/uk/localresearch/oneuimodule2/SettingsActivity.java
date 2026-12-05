@@ -1,9 +1,13 @@
 package uk.localresearch.oneuimodule2;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
@@ -33,6 +37,8 @@ public final class SettingsActivity extends Activity {
     private Switch enabled, sysuiHeadline, modelOn;
     private EditText oneui, sep, aiVersion, model, device, marketName, product;
     private CheckBox features, getprop, aiVersionOn, anyScoped, verbose;
+    private TextView updateStatus;
+    private Button checkUpdatesBtn;
     private final Map<String, CheckBox> presetBoxes = new LinkedHashMap<>();
 
     /** Replaced with "true" by the module itself when Vector hooks this app. */
@@ -58,7 +64,8 @@ public final class SettingsActivity extends Activity {
         sv.addView(l);
         setContentView(sv);
 
-        title(l, "One UI 10 spoof v2.15");
+        String installedVer = installedVersionName();
+        title(l, "Features Unlocker v" + installedVer);
         note(l, "Real phone: " + Build.MODEL + " · One UI " + prop("ro.build.version.oneui")
                 + " (" + Config.pretty(parse(prop("ro.build.version.oneui"))) + ") · SEP "
                 + prop("ro.build.version.sep") + " · SEM_PLATFORM_INT " + semPlatformInt()
@@ -119,24 +126,53 @@ public final class SettingsActivity extends Activity {
         save.setOnClickListener(v -> save());
         l.addView(save);
 
+        Button applyRestart = new Button(this);
+        applyRestart.setText("Apply & restart scoped apps now");
+        applyRestart.setOnClickListener(v -> {
+            RestartHelper.RestartPlan plan = RestartHelper.computePlan(null, readSnapshot());
+            if (!plan.hasActions()) {
+                toast("No scoped apps or System UI toggles are enabled.");
+            } else {
+                promptRestart(plan);
+            }
+        });
+        l.addView(applyRestart);
+
         Button reset = new Button(this);
         reset.setText("Reset to safe defaults");
         reset.setOnClickListener(v -> { prefs.edit().clear().commit(); recreate(); });
         l.addView(reset);
 
         Button open = new Button(this);
-        open.setText("Open the test app");
-        open.setOnClickListener(v -> {
-            Intent i = getPackageManager().getLaunchIntentForPackage(Config.TEST_APP);
-            if (i == null) toast("Test app not installed");
-            else startActivity(i);
-        });
+        open.setText("Open built-in spoof check");
+        open.setOnClickListener(v -> startActivity(new Intent(this, SpoofTestActivity.class)));
         l.addView(open);
 
-        header(l, "Setup guide and links");
-        note(l, "Links open in your browser. This app has no network permission and never connects online.");
+        header(l, "Updates, diagnostics and GitHub links");
+        note(l, "No background network calls, no accounts, and no analytics. Network access is used only when you tap Check for updates to query GitHub Releases.");
+        updateStatus = new TextView(this);
+        updateStatus.setText("Installed version: v" + installedVer);
+        updateStatus.setTextSize(13);
+        updateStatus.setPadding(0, dp(4), 0, dp(4));
+        l.addView(updateStatus);
+
+        checkUpdatesBtn = new Button(this);
+        checkUpdatesBtn.setText("Check for updates (GitHub OTA)");
+        checkUpdatesBtn.setOnClickListener(v -> runUpdateCheck(installedVer));
+        l.addView(checkUpdatesBtn);
+
+        Button bugReportBtn = new Button(this);
+        bugReportBtn.setText("Collect bug & APK report");
+        bugReportBtn.setOnClickListener(v -> runBugReport(installedVer));
+        l.addView(bugReportBtn);
+
+        Button latestLink = new Button(this);
+        latestLink.setText("Open GitHub Releases (latest)");
+        latestLink.setOnClickListener(v -> openUrl(Config.URL_LATEST_RELEASE));
+        l.addView(latestLink);
+
         Button guide = new Button(this);
-        guide.setText("Open GitHub setup guide and releases");
+        guide.setText("Open GitHub setup guide");
         guide.setOnClickListener(v -> openUrl(Config.URL_REPO));
         l.addView(guide);
 
@@ -174,6 +210,7 @@ public final class SettingsActivity extends Activity {
             toast("Product name not saved: use lowercase letters, numbers and _ only, or leave it blank.");
             return;
         }
+        RestartHelper.PrefsSnapshot before = readSnapshot();
         SharedPreferences.Editor e = prefs.edit()
                 .putBoolean(Config.K_ENABLED, enabled.isChecked())
                 .putInt(Config.K_ONEUI, o)
@@ -194,7 +231,114 @@ public final class SettingsActivity extends Activity {
             e.putBoolean(Config.K_PRESET_PREFIX + c.getKey(), c.getValue().isChecked());
         }
         e.commit();
-        toast("Saved. Force stop the ticked apps and reopen them.");
+        RestartHelper.RestartPlan plan = RestartHelper.computePlan(before, readSnapshot());
+        if (plan.hasActions()) {
+            promptRestart(plan);
+        } else {
+            toast("Saved.");
+        }
+    }
+
+    private RestartHelper.PrefsSnapshot readSnapshot() {
+        Map<String, Boolean> presetMap = new LinkedHashMap<>();
+        for (Map.Entry<String, Boolean> e : Config.PRESET_DEFAULTS.entrySet()) {
+            presetMap.put(e.getKey(), prefs.getBoolean(Config.K_PRESET_PREFIX + e.getKey(), Boolean.TRUE.equals(e.getValue())));
+        }
+        return new RestartHelper.PrefsSnapshot(
+                prefs.getBoolean(Config.K_ENABLED, Config.D_ENABLED),
+                prefs.getInt(Config.K_ONEUI, Config.D_ONEUI),
+                prefs.getInt(Config.K_SEP, Config.D_SEP),
+                prefs.getBoolean(Config.K_FEATURES, Config.D_FEATURES),
+                prefs.getBoolean(Config.K_GETPROP, Config.D_GETPROP),
+                prefs.getBoolean(Config.K_AI_VERSION_ON, Config.D_AI_VERSION_ON),
+                prefs.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION),
+                prefs.getBoolean(Config.K_SYSUI_HEADLINE, Config.D_SYSUI_HEADLINE),
+                prefs.getBoolean(Config.K_MODEL_ON, Config.D_MODEL_ON),
+                prefs.getString(Config.K_MODEL, Config.D_MODEL),
+                prefs.getString(Config.K_MARKETNAME, Config.D_MARKETNAME),
+                prefs.getString(Config.K_DEVICE, Config.D_DEVICE),
+                prefs.getString(Config.K_PRODUCT, Config.D_PRODUCT),
+                prefs.getBoolean(Config.K_ANY_SCOPED, Config.D_ANY_SCOPED),
+                presetMap
+        );
+    }
+
+    private void promptRestart(final RestartHelper.RestartPlan plan) {
+        new AlertDialog.Builder(this)
+                .setTitle("Restart to apply changes?")
+                .setMessage(plan.describeForUser()
+                        + "\n\nGrant root (KernelSU / Magisk) if prompted. Apply these resets automatically now?")
+                .setPositiveButton("Yes, restart now", (d, w) -> {
+                    toast("Applying resets...");
+                    new Thread(() -> {
+                        final RestartHelper.ExecResult res = RestartHelper.executeWithRoot(plan);
+                        runOnUiThread(() -> {
+                            if (isFinishing() || isDestroyed()) return;
+                            if (res.rootAvailable) {
+                                toast(res.message);
+                            } else {
+                                new AlertDialog.Builder(this)
+                                        .setTitle("Root permission needed")
+                                        .setMessage(res.message)
+                                        .setPositiveButton("OK", null)
+                                        .show();
+                            }
+                        });
+                    }, "auto-restart").start();
+                })
+                .setNegativeButton("No, later", (d, w) ->
+                        toast("Saved. Force-stop ticked apps (and restart System UI if changed) to apply."))
+                .show();
+    }
+
+    private long installedVersionCode() {
+        try {
+            PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (pi != null) return pi.getLongVersionCode();
+        } catch (Throwable ignored) {}
+        return 18L;
+    }
+
+    private void runBugReport(final String installedVer) {
+        toast("Collecting diagnostic and APK report...");
+        final long code = installedVersionCode();
+        new Thread(() -> {
+            final String report = BugReportCollector.collect(
+                    getApplicationContext(), installedVer, code, worldReadable, isModuleActive(), prefs);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                ScrollView sv = new ScrollView(this);
+                TextView tv = new TextView(this);
+                tv.setText(report);
+                tv.setTextSize(12);
+                tv.setTypeface(Typeface.MONOSPACE);
+                tv.setTextIsSelectable(true);
+                tv.setPadding(dp(16), dp(12), dp(16), dp(12));
+                sv.addView(tv);
+                new AlertDialog.Builder(this)
+                        .setTitle("Bug & APK Report (review before sharing)")
+                        .setView(sv)
+                        .setPositiveButton("Copy", (d, w) -> {
+                            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                            if (cm != null) {
+                                cm.setPrimaryClip(ClipData.newPlainText("Features Unlocker Report", report));
+                                toast("Report copied to clipboard");
+                            }
+                        })
+                        .setNeutralButton("Share...", (d, w) -> {
+                            Intent send = new Intent(Intent.ACTION_SEND);
+                            send.setType("text/plain");
+                            send.putExtra(Intent.EXTRA_SUBJECT, "Features Unlocker v" + installedVer + " diagnostic report");
+                            send.putExtra(Intent.EXTRA_TEXT, report);
+                            startActivity(Intent.createChooser(send, "Share diagnostic report"));
+                        })
+                        .setNegativeButton("GitHub Issue", (d, w) -> {
+                            String issueTitle = "Report: " + Build.MODEL + " (v" + installedVer + ")";
+                            openUrl(BugReportCollector.buildGitHubIssueUrl(issueTitle, report));
+                        })
+                        .show();
+            });
+        }, "bug-report-collect").start();
     }
 
     // ---- helpers ----
@@ -222,6 +366,63 @@ public final class SettingsActivity extends Activity {
         } catch (Throwable t) {
             return "n/a";
         }
+    }
+
+    private String installedVersionName() {
+        try {
+            PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (pi != null && pi.versionName != null && !pi.versionName.trim().isEmpty()) {
+                return pi.versionName.trim();
+            }
+        } catch (Throwable ignored) {}
+        return "2.16";
+    }
+
+    private void runUpdateCheck(final String installedVer) {
+        if (checkUpdatesBtn != null) checkUpdatesBtn.setEnabled(false);
+        if (updateStatus != null) updateStatus.setText("Checking GitHub Releases...");
+        new Thread(() -> {
+            final UpdateChecker.CheckResult res = UpdateChecker.fetchLatestRelease();
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (checkUpdatesBtn != null) checkUpdatesBtn.setEnabled(true);
+                if (res.info == null) {
+                    String err = res.error != null ? res.error : "Unknown update error";
+                    if (updateStatus != null) updateStatus.setText(err);
+                    new AlertDialog.Builder(this)
+                            .setTitle("Update check failed")
+                            .setMessage(err + "\n\nYou can still open GitHub Releases in your browser.")
+                            .setPositiveButton("Open GitHub Releases", (d, w) -> openUrl(Config.URL_LATEST_RELEASE))
+                            .setNegativeButton("Close", null)
+                            .show();
+                    return;
+                }
+                final UpdateChecker.ReleaseInfo info = res.info;
+                if (UpdateChecker.isNewer(installedVer, info.tagName)) {
+                    if (updateStatus != null) updateStatus.setText("Update available: " + info.tagName);
+                    StringBuilder msg = new StringBuilder();
+                    msg.append("Installed: v").append(installedVer).append("\n");
+                    msg.append("Latest: ").append(info.tagName).append("\n\n");
+                    if (info.notes != null && !info.notes.isEmpty()) {
+                        msg.append(info.notes).append("\n\n");
+                    }
+                    msg.append("Remember: restart System UI once after updating if System UI is scoped in Vector.");
+                    final String dlUrl = info.apkDownloadUrl != null ? info.apkDownloadUrl : info.htmlUrl;
+                    new AlertDialog.Builder(this)
+                            .setTitle("Update available: " + info.tagName)
+                            .setMessage(msg.toString())
+                            .setPositiveButton("Download APK", (d, w) -> openUrl(dlUrl))
+                            .setNeutralButton("Release page", (d, w) -> openUrl(info.htmlUrl))
+                            .setNegativeButton("Later", null)
+                            .show();
+                } else {
+                    if (updateStatus != null) {
+                        updateStatus.setText("Up to date (installed v" + installedVer + ", latest " + info.tagName + ").");
+                    }
+                    toast("You are on the latest version (" + info.tagName + ").");
+                }
+            });
+        }, "ota-update-check").start();
     }
 
     private void openUrl(String url) {

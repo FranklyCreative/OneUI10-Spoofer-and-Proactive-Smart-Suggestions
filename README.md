@@ -1,9 +1,9 @@
-# One UI 10 Spoofer and Proactive Smart Suggestions
+# Features Unlocker
 
-An Xposed/Vector module for rooted Samsung phones. It makes chosen apps see a newer One UI version, and it can optionally add on-device Gemma 4 reply suggestions to notifications.
+Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, a manual GitHub Releases OTA update checker, and optional on-device Gemma 4 reply suggestions.
 
-- Package: `uk.localresearch.oneuimodule2` (app label "Suggestions", launcher name "One UI 10 spoof v2.15")
-- Current version: 2.15 (versionCode 17)
+- Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "Features Unlocker"; package ID is unchanged so v2.x installs upgrade cleanly in place)
+- Current version: 2.16 (versionCode 18)
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
 
@@ -13,8 +13,9 @@ An Xposed/Vector module for rooted Samsung phones. It makes chosen apps see a ne
 
 1. **Version spoofing.** For apps you scope in Vector, it reports One UI 10 instead of One UI 9.5: `ro.build.version.oneui` 90500 becomes 100000, and SEP / `SEM_PLATFORM_INT` 180500 becomes 190000. It also answers One UI feature checks and `getprop` queries for those values, and spoofs Samsung AI floating features via `SemFloatingFeature` / `FloatingFeature` (`SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION` -> `20271`, `SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI` -> `false`, matching Galaxy Labs, on by default and editable in settings). Only the ticked apps see the change. The system itself is never changed.
 2. **Optional model and identity spoof (off by default).** When switched on, it reports the model as SM-S958B (Galaxy S27 Ultra) across `Build.MODEL`, `ro.product.*.model` (including `system_dlkm`, `vendor_dlkm`, `ro.boot.em.model`, and `ro.product.model_for_attestation`), marketing name properties and Samsung `device_name` settings, plus optional device codename and `Build.PRODUCT`. Leave this off unless you need it.
-3. **Presets.** Test app, AI Select / Samsung Capture (`com.samsung.android.app.smartcapture`, on by default), Good Lock and its modules, Samsung apps (Tips, Notes, Members, Gallery, SoundAlive), and Camera, Clock and Weather. Galaxy Store and Settings presets exist but are off, and should stay off.
-4. **Optional Gemma suggestions.** Gemma 4 E2B runs on the phone through LiteRT-LM (GPU first, CPU fallback) and writes up to three short reply suggestions for chat notifications. With System UI in scope, they appear in Samsung's own Highlights smart-reply pills. Nothing is sent anywhere: there is no network permission, no account and no analytics. Nothing is sent without you tapping a suggestion.
+3. **Presets.** Test app, AI Select / Samsung Capture (`com.samsung.android.app.smartcapture`, on by default), Good Lock and its modules, Samsung apps (Tips, Notes, Members, Gallery, SoundAlive), and Clock and Weather (on by default). Samsung Camera (`com.sec.android.app.camera`) is now a separate experimental opt-in preset (off by default, with model/device spoofing skipped inside Camera) to prevent Camera crashes on other phones and older One UI builds. Galaxy Store and Settings presets exist but are off, and should stay off.
+4. **Optional Gemma suggestions.** Gemma 4 E2B runs on the phone through LiteRT-LM (GPU first, CPU fallback) and writes up to three short reply suggestions for chat notifications. With System UI in scope, they appear in Samsung's own Highlights smart-reply pills. Spoofing, notifications, and Gemma suggestions remain 100% on-device with no background network calls, no account, and no analytics; `android.permission.INTERNET` is used strictly when you manually tap **Check for updates (GitHub OTA)** to query GitHub Releases. Nothing is sent without you tapping a suggestion.
+5. **All-in-one Spoof Check, Auto-Restart Prompt & Diagnostics.** Version 2.16 packages a built-in **Spoof Check** screen (`:spoofcheck` process) right inside the main APK so no separate test APK is required, asks **Yes / No** after saving changes to automatically force-stop affected apps and restart System UI via root (`su`), includes an opt-in **Collect bug & APK report** tool (preview before Copy / Share / GitHub Issue, zero PII), and includes a manual **Check for updates (GitHub OTA)** button.
 
 ## What it does not do
 
@@ -32,9 +33,9 @@ A separate KernelSU module that can restore the flashlight is in [extras/torch-f
 
 ## Install
 
-1. Download `oneuimodule2-v2.15.apk` from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
-2. Copy it to the phone and tap it to install, or run `adb install -r oneuimodule2-v2.15.apk`. Allow installs from your file manager if asked.
-3. Open **Vector** (or LSPosed) > **Modules** and switch on **One UI 10 spoof v2.15** (shown as "Suggestions" in some lists).
+1. Download `oneuimodule2-v2.16.apk` from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
+2. Copy it to the phone and tap it to install, or run `adb install -r oneuimodule2-v2.16.apk`. Allow installs from your file manager if asked.
+3. Open **Vector** (or LSPosed) > **Modules** and switch on **Features Unlocker**.
 
 If you would rather build it yourself, see [BUILD.md](BUILD.md). A build signed with your own key will not install over the official release without uninstalling the official one first.
 
@@ -48,7 +49,7 @@ Recommended scope:
 - Good Lock and its modules (`com.samsung.android.goodlock`, `qstuner`, `app.homestar`, `multistar`, `systemui.lockstar`)
 - Samsung Notes (`com.samsung.android.app.notes`)
 - Gallery (`com.sec.android.gallery3d`) and SoundAlive (`com.sec.android.app.soundalive`)
-- Camera, Clock and Weather (`com.sec.android.app.camera`, `com.sec.android.app.clockpackage`, `com.sec.android.daemonapp`) are on by default in the module.
+- Clock and Weather (`com.sec.android.app.clockpackage`, `com.sec.android.daemonapp`) are on by default in the module. Samsung Camera (`com.sec.android.app.camera`) is off by default in a separate experimental preset because spoofing One UI 10 or AI 20271 inside Camera can crash on non-S26 devices and older One UI builds.
 
 Optional: **System UI** (`com.android.systemui`). Tick it if you want native **Samsung Headline** status bar live-activity pills (via `persist.debug.sysui.headline=true` and AI version `20271` inside System UI only, without running terminal `setprop`) and/or Gemma suggestions inside notifications. The version and model spoof never runs in System UI.
 
@@ -98,7 +99,7 @@ Gemma suggestions run in the background, so set the app to **Unrestricted**: Set
 1. In Vector, untick the module (or untick System UI and the other scoped apps).
 2. Force stop each scoped app. If System UI was ticked, restart System UI.
 3. Remove the notification access grant if you gave it.
-4. Uninstall the app: Settings > Apps > Suggestions (One UI 10 spoof v2.15) > Uninstall, or `adb uninstall uk.localresearch.oneuimodule2`.
+4. Uninstall the app: Settings > Apps > Features Unlocker > Uninstall, or `adb uninstall uk.localresearch.oneuimodule2`.
 5. Delete any copy of the Gemma model you no longer want.
 
 The module does not modify any system files, so removing it returns everything to normal.
@@ -109,6 +110,7 @@ If the flashlight or torch does not work, install the KernelSU module in [extras
 
 ## Changelog
 
+- **2.16 (code 18)**: Renamed app and launcher display name to **Features Unlocker** (keeping package ID `uk.localresearch.oneuimodule2` for seamless in-place upgrades). Fixed Samsung Camera crashes on non-S26 devices and older One UI builds by moving `com.sec.android.app.camera` out of default `xposed_scope` and into a separate opt-in **Samsung Camera (experimental)** preset (off by default, with model/device spoofing skipped inside Camera for hardware safety). Added an all-in-one built-in **Spoof Check** screen (`SpoofTestActivity` in the isolated `:spoofcheck` process) so no separate test APK is required, plus `uk.localresearch.oneuimodule2` in default `xposed_scope`. Added an automatic **Yes / No** restart prompt after saving changes (plus an **Apply & restart scoped apps now** button) that force-stops affected scoped apps and restarts System UI via root (`su`) when confirmed, without ever doing a soft reboot. Added an opt-in **Collect bug & APK report** tool that inventories installed target Samsung/module APK versions and sanitized module logs with a full preview before Copy, Share, or GitHub Issue. Added a manual on-demand **Check for updates (GitHub OTA)** button and direct latest-release links (`android.permission.INTERNET` is used strictly on user tap to query GitHub Releases; spoofing, notifications, and Gemma remain 100% on-device). Added 28 new JVM unit tests (177 total).
 - **2.15 (code 17)**: Added a native **Enable Samsung Headline in System UI** toggle (on by default). When System UI is ticked in Vector, the module hooks `persist.debug.sysui.headline=true`, `persist.debug.block_headlin_bixby_automation_effect=false`, and `SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION=20271` (plus `StatusBarHeadline`) inside `com.android.systemui` only—turning on Samsung's Headline status bar pills and 20271/Bixby visuals without root `setprop` commands or spoofing One UI version or device model in System UI. Added live Headline property display in Settings and 12 new JVM unit tests (149 total).
 - **2.14 (code 16)**: Added AI Select / Samsung Capture (`com.samsung.android.app.smartcapture`) as a dedicated default-on preset and default `xposed_scope` entry so the `20271` Samsung AI spoof unlocks Ask Bixby, My Collection, and the top Edit button inside AI Select without enabling "Allow any other app I scope in Vector" (once Bixby and My Collection onboarding are complete).
 - **2.13 (code 15)**: Added built-in Samsung AI floating-feature spoofing (`SemFloatingFeature` / `FloatingFeature`: `SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION` -> `20271` and `SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI` -> `false`, on by default and editable in settings). Added `com.sec.android.app.soundalive` to the Samsung apps preset to expose `20271`-gated Audio Eraser settings UI. Added offline-safe browser buttons (`Intent.ACTION_VIEW`, no `INTERNET` permission) for the GitHub setup guide and Hugging Face Gemma 4 E2B download page.

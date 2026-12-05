@@ -51,13 +51,54 @@ final class Config {
     static final boolean D_SYSUI_HEADLINE = true;
 
     static final String TEST_APP = "uk.localresearch.oneuicheck";
+    static final String SELF_TEST_PROCESS_SUFFIX = ":spoofcheck";
     static final String FF_AI_VERSION = "SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION";
     static final String FF_DISABLE_NATIVE_AI = "SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI";
     static final String PROP_SYSUI_HEADLINE = "persist.debug.sysui.headline";
     static final String PROP_BLOCK_BIXBY_EFFECT = "persist.debug.block_headlin_bixby_automation_effect";
     static final String URL_REPO = "https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions";
     static final String URL_RELEASES = "https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases";
+    static final String URL_LATEST_RELEASE = "https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases/latest";
+    static final String URL_LATEST_RELEASE_API = "https://api.github.com/repos/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases/latest";
+    static final String ALLOWED_RELEASE_PREFIX = "https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases/";
+    static final String URL_NEW_ISSUE = "https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/issues/new";
     static final String URL_GEMMA_MODEL = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/tree/main";
+
+    static final String[] DIAGNOSTIC_PACKAGES = {
+            "com.android.systemui",
+            "com.samsung.android.app.smartcapture",
+            "com.samsung.android.app.memory",
+            "com.samsung.android.bixby.agent",
+            "com.sec.android.app.soundalive",
+            "com.sec.android.gallery3d",
+            "com.sec.android.app.camera",
+            "com.sec.android.app.clockpackage",
+            "com.sec.android.daemonapp",
+            "com.samsung.android.goodlock",
+            "com.samsung.android.qstuner",
+            "com.samsung.android.app.homestar",
+            "com.samsung.android.multistar",
+            "com.samsung.systemui.lockstar",
+            "com.samsung.android.app.tips",
+            "com.samsung.android.app.notes",
+            "com.samsung.android.voc",
+            "com.samsung.android.motionphoto.app",
+            "com.samsung.android.liveeffectservice",
+            "com.samsung.android.audioaiservice",
+            "com.samsung.android.smartsuggestions",
+            "uk.localresearch.oneuicheck",
+            "com.tjg.memorygemini",
+            "com.eddie.galaxylabs"
+    };
+
+    static boolean isSelfTestProcess(String pkg, String process) {
+        return PKG.equals(pkg) && process != null && process.endsWith(SELF_TEST_PROCESS_SUFFIX);
+    }
+
+    /** Model/device spoofing breaks Camera hardware/sensor profile lookups on other phones. */
+    static boolean shouldSkipModelSpoof(String pkg) {
+        return "com.sec.android.app.camera".equals(pkg);
+    }
 
     /** Preset id -> packages. Order is the order shown in the settings screen. */
     static final Map<String, String[]> PRESETS = new LinkedHashMap<>();
@@ -75,9 +116,10 @@ final class Config {
                 "com.samsung.android.app.tips", "com.samsung.android.app.notes",
                 "com.samsung.android.voc", "com.sec.android.gallery3d",
                 "com.sec.android.app.soundalive");
-        add("camera", "Camera, Clock and Weather", true,
-                "com.sec.android.app.camera", "com.sec.android.app.clockpackage",
-                "com.sec.android.daemonapp");
+        add("camera", "Clock and Weather", true,
+                "com.sec.android.app.clockpackage", "com.sec.android.daemonapp");
+        add("samsung_camera", "Samsung Camera (experimental - can crash on some phones/ROMs)", false,
+                "com.sec.android.app.camera");
         add("store", "Galaxy Store - may offer apps that won't run", false,
                 "com.sec.android.app.samsungapps");
         add("settings", "Settings - RISKY, can crash Settings", false,

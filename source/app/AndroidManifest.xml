@@ -1,17 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="uk.localresearch.oneuimodule2"
-    android:versionCode="17"
-    android:versionName="2.15">
+    android:versionCode="18"
+    android:versionName="2.16">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Used strictly for manual on-demand GitHub Releases update checks when the user taps Check for updates. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <permission android:name="uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE"
         android:protectionLevel="signature"
         android:label="Send reply suggestions to System UI" />
     <uses-permission android:name="uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE" />
     <queries>
         <package android:name="uk.localresearch.oneuicheck" />
+        <package android:name="com.android.systemui" />
+        <package android:name="com.samsung.android.app.smartcapture" />
+        <package android:name="com.samsung.android.app.memory" />
+        <package android:name="com.samsung.android.bixby.agent" />
+        <package android:name="com.sec.android.app.soundalive" />
+        <package android:name="com.sec.android.gallery3d" />
+        <package android:name="com.sec.android.app.camera" />
         <package android:name="com.sec.android.app.clockpackage" />
+        <package android:name="com.sec.android.daemonapp" />
+        <package android:name="com.samsung.android.goodlock" />
+        <package android:name="com.samsung.android.qstuner" />
+        <package android:name="com.samsung.android.app.homestar" />
+        <package android:name="com.samsung.android.multistar" />
+        <package android:name="com.samsung.systemui.lockstar" />
+        <package android:name="com.samsung.android.app.tips" />
+        <package android:name="com.samsung.android.app.notes" />
+        <package android:name="com.samsung.android.voc" />
+        <package android:name="com.samsung.android.motionphoto.app" />
+        <package android:name="com.samsung.android.liveeffectservice" />
+        <package android:name="com.samsung.android.audioaiservice" />
+        <package android:name="com.samsung.android.smartsuggestions" />
+        <package android:name="com.tjg.memorygemini" />
+        <package android:name="com.eddie.galaxylabs" />
         <intent>
             <action android:name="android.intent.action.INSERT" />
             <data android:mimeType="vnd.android.cursor.dir/event" />
@@ -34,11 +58,11 @@
         <uses-native-library android:name="libOpenCL-car.so" android:required="false"/>
         <uses-native-library android:name="libOpenCL-pixel.so" android:required="false"/>
         <meta-data android:name="xposedmodule" android:value="true" />
-        <meta-data android:name="xposeddescription" android:value="v2.15: spoofs One UI 10 version values (SEM_PLATFORM_INT, ro.build.version.oneui/sep, getprop, One UI feature flags) and Samsung AI floating features (AI version 20271, DISABLE_NATIVE_AI=false) in chosen apps only, plus optional Samsung Headline status bar pill support inside System UI. Default scope adds AI Select / Samsung Capture (Ask Bixby &amp; My Collection), Camera, Clock and Weather. Optional expanded S27 model and marketing name spoof, off by default. Optional local proactive suggestions with on-device Gemma 4, off by default. Optional: tick System UI in scope for Samsung Headline (persist.debug.sysui.headline=true &amp; AI 20271 inside System UI only) and Gemma reply pills inside notifications; version and model spoofing never runs in System UI. Never runs in Android System, System UI, Pay/Wallet, Knox or Google services." />
+        <meta-data android:name="xposeddescription" android:value="Features Unlocker v2.16: spoofs One UI 10 version values (SEM_PLATFORM_INT, ro.build.version.oneui/sep, getprop, One UI feature flags) and Samsung AI floating features (AI version 20271, DISABLE_NATIVE_AI=false) in chosen apps only, plus optional Samsung Headline status bar pill support inside System UI, a built-in Spoof Check screen, automatic Yes/No app and System UI restart helper, opt-in bug and APK report collector, and manual GitHub Releases OTA update checker. Optional expanded S27 model spoof and on-device Gemma 4 proactive suggestions, both off by default. Never spoofs One UI version or model in Android System, System UI, Pay/Wallet, Knox or Google services." />
         <meta-data android:name="xposedminversion" android:value="93" />
         <meta-data android:name="xposedsharedprefs" android:value="true" />
         <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />
-        <activity android:name=".SettingsActivity" android:exported="true" android:label="One UI 10 spoof v2.15">
+        <activity android:name=".SettingsActivity" android:exported="true" android:label="Features Unlocker">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -48,6 +72,7 @@
                 <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
             </intent-filter>
         </activity>
+        <activity android:name=".SpoofTestActivity" android:process=":spoofcheck" android:exported="false" android:label="Features Unlocker Check" />
         <activity android:name=".SuggestionsSettingsActivity" android:exported="false" android:label="Proactive suggestions" />
         <activity
             android:name=".SuggestionSheetActivity"

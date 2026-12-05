@@ -49,13 +49,20 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lp) {
         try {
             pkg = lp.packageName;
-            if (Config.PKG.equals(lp.packageName)) {
-                // Lets the settings screen show "active" if Vector also hooks the module itself.
+            boolean isSelfTest = Config.isSelfTestProcess(lp.packageName, lp.processName);
+            if (Config.PKG.equals(lp.packageName) && !isSelfTest) {
+                // Main settings process: only hook isModuleActive() so Settings always displays real firmware values.
                 try {
                     XposedHelpers.findAndHookMethod(Config.PKG + ".SettingsActivity", lp.classLoader,
                             "isModuleActive", XC_MethodReplacement.returnConstant(true));
                 } catch (Throwable ignored) {}
                 return;
+            }
+            if (isSelfTest) {
+                try {
+                    XposedHelpers.findAndHookMethod(Config.PKG + ".SpoofTestActivity", lp.classLoader,
+                            "isSelfHooked", XC_MethodReplacement.returnConstant(true));
+                } catch (Throwable ignored) {}
             }
             if (Config.isBlocked(lp.packageName, lp.processName)) {
                 if ("com.android.systemui".equals(lp.packageName)) {
@@ -104,8 +111,8 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                 return;
             }
             String preset = Config.presetFor(lp.packageName);
-            boolean presetOn = preset != null
-                    && p.getBoolean(Config.K_PRESET_PREFIX + preset, Config.PRESET_DEFAULTS.get(preset));
+            boolean presetOn = isSelfTest || (preset != null
+                    && p.getBoolean(Config.K_PRESET_PREFIX + preset, Config.PRESET_DEFAULTS.get(preset)));
             if (!presetOn && !anyScoped) {
                 log("scoped in Vector but not ticked in the module's app list"
                         + (preset == null ? " (not in any preset)" : " (preset '" + preset + "' is off)")
@@ -118,7 +125,8 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             String realOneui = realProp(sysProps, "ro.build.version.oneui");
             String realSep = realProp(sysProps, "ro.build.version.sep");
 
-            overrides.putAll(Config.buildPropertyOverrides(oneui, sep, modelOn, model, device, marketName, product));
+            boolean effectiveModelOn = modelOn && !Config.shouldSkipModelSpoof(lp.packageName);
+            overrides.putAll(Config.buildPropertyOverrides(oneui, sep, effectiveModelOn, model, device, marketName, product));
 
             StringBuilder status = new StringBuilder();
             status.append(saved ? "settings loaded" : "settings not readable or never saved, using safe defaults");
@@ -145,12 +153,14 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             // 5b. Samsung SemFloatingFeature AI version (20271) and native AI enable flag
             status.append("; floating AI ").append(aiVersionOn ? hookFloatingFeature(cl, aiVersion) : "off");
 
-            // 6. Optional identity spoof
-            if (modelOn) {
+            // 6. Optional identity spoof (skipped in Camera for hardware/sensor safety)
+            if (effectiveModelOn) {
                 status.append("; model ").append(hookModel(cl, model, device, product));
                 if (marketName != null && marketName.trim().length() > 0) {
                     status.append("; device_name ").append(hookDeviceName(cl, marketName.trim()));
                 }
+            } else if (modelOn) {
+                status.append("; model spoof skipped in Camera for hardware safety");
             } else {
                 status.append("; model spoof off");
             }
