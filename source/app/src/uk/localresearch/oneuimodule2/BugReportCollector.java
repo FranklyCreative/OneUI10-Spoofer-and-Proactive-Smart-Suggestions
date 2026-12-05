@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Opt-in, zero-PII diagnostic and installed-APK version collector to help troubleshoot
+ * Opt-in diagnostic and installed-APK version collector to help troubleshoot
  * device differences and plan module updates. Never runs or uploads automatically.
  */
 final class BugReportCollector {
@@ -60,18 +60,22 @@ final class BugReportCollector {
         sb.append("=== Features Unlocker Diagnostic & APK Report ===\n");
         sb.append("Module: ").append(Config.PKG).append(" v").append(installedVer)
                 .append(" (code ").append(installedCode).append(")\n");
-        sb.append("Settings sharing (XSharedPreferences): ").append(worldReadable ? "OK" : "NOT_AVAILABLE").append("\n");
-        sb.append("Self isModuleActive(): ").append(moduleActive).append("\n\n");
+        sb.append("Settings sharing check: ").append(worldReadable ? "available" : "unavailable").append(" (does not verify access in target processes)\n");
+        sb.append("Module hook in this process: ").append(moduleActive).append(" (does not verify target scope)\n\n");
 
         sb.append("[Device & Firmware]\n");
         sb.append("Manufacturer / Model: ").append(safe(Build.MANUFACTURER)).append(" / ").append(safe(Build.MODEL)).append("\n");
         sb.append("Device / Product: ").append(safe(Build.DEVICE)).append(" / ").append(safe(Build.PRODUCT)).append("\n");
         sb.append("Build Display: ").append(safe(Build.DISPLAY)).append("\n");
         sb.append("Android: ").append(safe(Build.VERSION.RELEASE)).append(" (SDK ").append(Build.VERSION.SDK_INT).append(")\n");
+        sb.append("System properties release / SDK: ").append(prop("ro.build.version.release"))
+                .append(" / ").append(prop("ro.build.version.sdk"))
+                .append(" (values can be changed by other modules)\n");
         sb.append("Real One UI / SEP: ").append(prop("ro.build.version.oneui"))
                 .append(" / ").append(prop("ro.build.version.sep"))
                 .append(" (SEM_PLATFORM_INT=").append(semPlatformInt()).append(")\n");
-        sb.append("Real SemFloatingFeature AI_VERSION: ").append(realAiVersion()).append("\n");
+        sb.append("SemFloatingFeature COMMON AI_VERSION: ").append(realAiVersion(Config.FF_AI_VERSION)).append("\n");
+        sb.append("SemFloatingFeature FRAMEWORK AI_VERSION: ").append(realAiVersion(Config.FF_FRAMEWORK_AI_VERSION)).append("\n");
         sb.append("Real persist.debug.sysui.headline: ").append(prop(Config.PROP_SYSUI_HEADLINE)).append("\n\n");
 
         sb.append("[Saved Module Settings]\n");
@@ -87,6 +91,8 @@ final class BugReportCollector {
                     .append(", modelOn=").append(prefs.getBoolean(Config.K_MODEL_ON, Config.D_MODEL_ON))
                     .append(", anyScoped=").append(prefs.getBoolean(Config.K_ANY_SCOPED, Config.D_ANY_SCOPED))
                     .append(", verbose=").append(prefs.getBoolean(Config.K_VERBOSE, Config.D_VERBOSE)).append("\n");
+            sb.append("writingTranscriptBixby=").append(prefs.getBoolean(Config.K_AI_ASSIST_SUITE, Config.D_AI_ASSIST_SUITE))
+                    .append(", photoAssist=").append(prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER)).append("\n");
             List<String> enabledPresets = new ArrayList<>();
             for (Map.Entry<String, Boolean> e : Config.PRESET_DEFAULTS.entrySet()) {
                 if (prefs.getBoolean(Config.K_PRESET_PREFIX + e.getKey(), Boolean.TRUE.equals(e.getValue()))) {
@@ -108,12 +114,16 @@ final class BugReportCollector {
                     sb.append(pkg).append(": v").append(safe(pi.versionName))
                             .append(" (code ").append(pi.getLongVersionCode())
                             .append(", targetSdk ").append(tSdk).append(")\n");
-                } catch (Throwable t) {
+                } catch (PackageManager.NameNotFoundException t) {
                     sb.append(pkg).append(": not installed\n");
+                } catch (Throwable t) {
+                    sb.append(pkg).append(": lookup failed (installation unknown)\n");
                 }
             }
         }
         sb.append("\n[Recent Sanitized Module Logs]\n");
+        sb.append("These are module log lines visible to this app, not target-app crash traces. ")
+                .append("An empty list does not prove that no crash occurred.\n");
         List<String> logs = readRecentModuleLogs();
         if (logs.isEmpty()) {
             sb.append("(no recent module log lines in app logcat buffer)\n");
@@ -171,12 +181,16 @@ final class BugReportCollector {
         catch (Throwable t) { return "n/a"; }
     }
 
-    private static String realAiVersion() {
+    static String formatAiVersion(int value) {
+        return value < 0 ? "unavailable or unset" : String.valueOf(value);
+    }
+
+    private static String realAiVersion(String key) {
         try {
             Class<?> cls = Class.forName("com.samsung.android.feature.SemFloatingFeature");
             Object inst = cls.getMethod("getInstance").invoke(null);
-            Object v = cls.getMethod("getInt", String.class).invoke(inst, Config.FF_AI_VERSION);
-            return String.valueOf(v);
+            Object v = cls.getMethod("getInt", String.class, int.class).invoke(inst, key, -1);
+            return v instanceof Integer ? formatAiVersion((Integer) v) : "unavailable";
         } catch (Throwable t) {
             return "n/a";
         }

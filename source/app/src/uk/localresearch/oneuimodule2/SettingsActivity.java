@@ -747,7 +747,7 @@ public final class SettingsActivity extends Activity {
 
         addNoteCard(content, "Setup notes & early-One-UI safety",
                 "1. Tick Samsung Keyboard, Voice Recorder, IntelliVoice Service (and Bixby if needed) in LSPosed or Vector scope, then tap Apply & restart.\n\n"
-                        + "2. Early-One-UI AI-safe mode: One UI and SEP version spoofing is automatically skipped inside these packages so One UI 3.1 through 9.0 ROMs stay crash-free.\n\n"
+                        + "2. Early-One-UI AI-safe mode skips One UI and SEP version spoofing inside these packages to reduce compatibility risks. It cannot guarantee the features will work or prevent every crash.\n\n"
                         + "3. Language packs still download from Samsung servers. On budget A-series phones without preinstalled Bixby (such as Galaxy A16), Bixby also requires mounting as /system/priv-app with privapp-permissions via KernelSU or Magisk.");
     }
 
@@ -1295,7 +1295,7 @@ public final class SettingsActivity extends Activity {
             PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
             if (pi != null) return pi.getLongVersionCode();
         } catch (Throwable ignored) {}
-        return 21L;
+        return 22L;
     }
 
     private String installedVersionName() {
@@ -1305,7 +1305,7 @@ public final class SettingsActivity extends Activity {
                 return pi.versionName.trim();
             }
         } catch (Throwable ignored) {}
-        return "2.19";
+        return "2.20";
     }
 
     private void runBugReport(final String installedVer) {

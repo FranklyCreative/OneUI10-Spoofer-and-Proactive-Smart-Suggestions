@@ -243,6 +243,9 @@ public class ParseTest {
     String rawLog = "User sam@example.com at 198.51.100.42 id 123456789012 loaded com.samsung.android.app.smartcapture v2.16";
     String cleanLog = BugReportCollector.sanitizeLogLine(rawLog);
     check("bugreport: sanitizeLogLine redacts email, IP, and long numbers", !cleanLog.contains("sam@example.com") && !cleanLog.contains("198.51.100.42") && !cleanLog.contains("123456789012") && cleanLog.contains("com.samsung.android.app.smartcapture"));
+    check("bugreport: unavailable AI sentinel is not displayed as a version",
+        "unavailable or unset".equals(BugReportCollector.formatAiVersion(-1))
+        && "20263".equals(BugReportCollector.formatAiVersion(20263)));
     String issueUrl = BugReportCollector.buildGitHubIssueUrl("Report SM-S948B", "Line 1\nLine 2");
     check("bugreport: buildGitHubIssueUrl encodes query params", issueUrl.startsWith(Config.URL_NEW_ISSUE + "?title=") && issueUrl.contains("&body="));
     // v2.16: Samsung Camera crash safety (experimental opt-in preset + skip model spoof in Camera)

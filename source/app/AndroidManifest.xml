@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="uk.localresearch.oneuimodule2"
-    android:versionCode="21"
-    android:versionName="2.19">
+    android:versionCode="22"
+    android:versionName="2.20">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Used strictly for manual on-demand GitHub Releases update checks when the user taps Check for updates. -->
@@ -64,7 +64,7 @@
         <uses-native-library android:name="libOpenCL-car.so" android:required="false"/>
         <uses-native-library android:name="libOpenCL-pixel.so" android:required="false"/>
         <meta-data android:name="xposedmodule" android:value="true" />
-        <meta-data android:name="xposeddescription" android:value="Features Unlocker v2.19: Samsung One UI 9 interface with Galaxy AI screen-edge glow, Features and Apps tabs for LSPosed and Vector. Adds Writing Assist, Transcript Assist, and Photo Assist floating-feature support with early One UI 3.1+ version-spoof protection, plus One UI 10 and AI 20271 spoofing, opt-in Samsung Headline System UI pill with crash-loop guard, built-in live zero-reboot Torch Fix v2.1, built-in Spoof Check (:spoofcheck), clear real ROM vs spoofed AI display, bug report collector, manual GitHub OTA checker, and optional on-device Gemma 4 proactive replies." />
+        <meta-data android:name="xposeddescription" android:value="Features Unlocker v2.20: Samsung One UI 9 interface with Galaxy AI screen-edge glow, Features and Apps tabs for LSPosed and Vector. Adds Writing Assist, Transcript Assist, and Photo Assist floating-feature support with early One UI 3.1+ version-spoof protection, plus One UI 10 and AI 20271 spoofing, opt-in Samsung Headline System UI pill with crash-loop guard, built-in live zero-reboot Torch Fix v2.1, built-in Spoof Check (:spoofcheck), clear real ROM vs spoofed AI display, bug report collector, manual GitHub OTA checker, and optional on-device Gemma 4 proactive replies." />
         <meta-data android:name="xposedminversion" android:value="93" />
         <meta-data android:name="xposedsharedprefs" android:value="true" />
         <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />

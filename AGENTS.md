@@ -4,7 +4,7 @@ For AI coding agents (Codex, Cursor and similar). Humans can start with the [REA
 
 ## What this is
 
-An Xposed / LSPosed / Vector module (**Features Unlocker**, formerly One UI 10 Spoofer) for rooted Samsung phones. For apps the user scopes, it reports One UI 10 (and optionally the SM-S958B / Galaxy S27 Ultra identity). It features a Samsung One UI 9 interface with Features and Apps tabs, real extracted One UI 9.5 sparkles, a Galaxy AI screen-edge aurora glow on app open/save/apply, Writing Assist / Transcript Assist / Photo Assist / Bixby A-series floating-feature flags with early One UI 3.1+ AI-safe version-spoof skipping, built-in live zero-reboot Torch Fix v2.1 manager, optional Samsung Headline in System UI with crash-loop guard, a built-in Spoof Check screen (`:spoofcheck`), auto-save switches with a floating Apply & restart bar, clear real ROM vs spoofed AI display, opt-in bug and installed-APK diagnostic reports, manual GitHub Releases OTA checks, and on-device Gemma 4 reply suggestions inside Samsung Highlights pills. Package: `uk.localresearch.oneuimodule2`. Current release: 2.19 (versionCode 21). Licence: Apache 2.0.
+An Xposed / LSPosed / Vector module (**Features Unlocker**, formerly One UI 10 Spoofer) for rooted Samsung phones. For apps the user scopes, it reports One UI 10 (and optionally the SM-S958B / Galaxy S27 Ultra identity). It features a Samsung One UI 9 interface with Features and Apps tabs, real extracted One UI 9.5 sparkles, a Galaxy AI screen-edge aurora glow on app open/save/apply, Writing Assist / Transcript Assist / Photo Assist / Bixby A-series floating-feature flags with early One UI 3.1+ AI-safe version-spoof skipping, built-in live zero-reboot Torch Fix v2.1 manager, optional Samsung Headline in System UI with crash-loop guard, a built-in Spoof Check screen (`:spoofcheck`), auto-save switches with a floating Apply & restart bar, clear real ROM vs spoofed AI display, opt-in bug and installed-APK diagnostic reports, manual GitHub Releases OTA checks, and on-device Gemma 4 reply suggestions inside Samsung Highlights pills. Package: `uk.localresearch.oneuimodule2`. Current release: 2.20 (versionCode 22). Licence: Apache 2.0.
 
 It does not install One UI 10, does not modify system files, and does not unlock features that need newer APKs. A separate KernelSU module for the flashlight lives in [extras/torch-fix](extras/torch-fix/); leave it alone unless the task is about that module.
 
@@ -15,7 +15,7 @@ README.md, BUILD.md, CONTRIBUTING.md, AGENTS.md, LICENSE
 source/
   app/            manifest, resources, Java (uk.localresearch.oneuimodule2)
   libs/           Xposed API, compile-time only
-  tests/          ParseTest.java (206 unit checks)
+  tests/          ParseTest.java (207 unit checks)
   build.sh        compile, dex, package, align, sign
   test.sh         run the unit checks
   fetch-tools.sh  download JDK, SDK pieces and libraries (not committed)
@@ -52,7 +52,7 @@ cd source
 ./test.sh
 ```
 
-This runs 206 checks in `tests/ParseTest.java` on the JVM. No phone is required. **All 206 must pass.** New logic should add a check in that file.
+This runs 207 checks in `tests/ParseTest.java` on the JVM. No phone is required. **All 207 must pass.** New logic should add a check in that file.
 
 ## Code style
 
