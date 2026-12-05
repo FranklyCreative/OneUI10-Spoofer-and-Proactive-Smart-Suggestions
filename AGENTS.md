@@ -4,7 +4,7 @@ For AI coding agents (Codex, Cursor and similar). Humans can start with the [REA
 
 ## What this is
 
-An Xposed / Vector module (**Features Unlocker**, formerly One UI 10 Spoofer) for rooted Samsung phones. For apps the user scopes, it reports One UI 10 (and optionally the SM-S958B / Galaxy S27 Ultra identity). It can also enable Samsung Headline in System UI, run a built-in Spoof Check screen (`:spoofcheck`), prompt Yes/No to auto-restart affected apps and System UI via root, collect opt-in bug and installed-APK diagnostic reports, check GitHub Releases manually on user tap, and run Gemma 4 on the device to offer short reply suggestions, including inside Samsung Highlights pills. Package: `uk.localresearch.oneuimodule2`. Current release: 2.16 (versionCode 18). Licence: Apache 2.0.
+An Xposed / LSPosed / Vector module (**Features Unlocker**, formerly One UI 10 Spoofer) for rooted Samsung phones. For apps the user scopes, it reports One UI 10 (and optionally the SM-S958B / Galaxy S27 Ultra identity). It features a Samsung One UI 9 Galaxy Labs interface with real extracted One UI 9.5 sparkles, device-aware Available/Unavailable compatibility checks, built-in Torch Fix v2.1 KernelSU/Magisk manager, optional Galaxy AI Object Eraser flags for Gallery and Photo Editor, optional Samsung Headline in System UI, a built-in Spoof Check screen (`:spoofcheck`), auto-save switches with a floating Apply & restart bar, opt-in bug and installed-APK diagnostic reports, manual GitHub Releases OTA checks, and on-device Gemma 4 reply suggestions inside Samsung Highlights pills. Package: `uk.localresearch.oneuimodule2`. Current release: 2.17 (versionCode 19). Licence: Apache 2.0.
 
 It does not install One UI 10, does not modify system files, and does not unlock features that need newer APKs. A separate KernelSU module for the flashlight lives in [extras/torch-fix](extras/torch-fix/); leave it alone unless the task is about that module.
 
@@ -15,7 +15,7 @@ README.md, BUILD.md, CONTRIBUTING.md, AGENTS.md, LICENSE
 source/
   app/            manifest, resources, Java (uk.localresearch.oneuimodule2)
   libs/           Xposed API, compile-time only
-  tests/          ParseTest.java (177 unit checks)
+  tests/          ParseTest.java (194 unit checks)
   build.sh        compile, dex, package, align, sign
   test.sh         run the unit checks
   fetch-tools.sh  download JDK, SDK pieces and libraries (not committed)
@@ -52,7 +52,7 @@ cd source
 ./test.sh
 ```
 
-This runs 177 checks in `tests/ParseTest.java` on the JVM. No phone is required. **All 177 must pass.** New logic should add a check in that file.
+This runs 194 checks in `tests/ParseTest.java` on the JVM. No phone is required. **All 194 must pass.** New logic should add a check in that file.
 
 ## Code style
 

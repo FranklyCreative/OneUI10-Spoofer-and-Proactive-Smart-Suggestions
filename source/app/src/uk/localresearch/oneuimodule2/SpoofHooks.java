@@ -86,6 +86,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             boolean getprop = p.getBoolean(Config.K_GETPROP, Config.D_GETPROP);
             boolean aiVersionOn = p.getBoolean(Config.K_AI_VERSION_ON, Config.D_AI_VERSION_ON);
             int aiVersion = p.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION);
+            boolean objectEraserOn = p.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER);
             if (!Config.validAiVersion(aiVersion)) {
                 log("ignoring invalid AI version '" + aiVersion + "', using default " + Config.D_AI_VERSION);
                 aiVersion = Config.D_AI_VERSION;
@@ -150,8 +151,10 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             // 5. getprop run as a subprocess (Runtime.exec / ProcessBuilder)
             status.append("; getprop ").append(getprop ? hookGetprop() : "off");
 
-            // 5b. Samsung SemFloatingFeature AI version (20271) and native AI enable flag
-            status.append("; floating AI ").append(aiVersionOn ? hookFloatingFeature(cl, aiVersion) : "off");
+            // 5b. Samsung SemFloatingFeature AI version (20271), native AI enable flag, and optional Object Eraser
+            boolean hookFf = aiVersionOn || (objectEraserOn && Config.isObjectEraserTarget(lp.packageName));
+            status.append("; floating AI ").append(
+                    hookFf ? hookFloatingFeature(cl, aiVersion, aiVersionOn, objectEraserOn, lp.packageName) : "off");
 
             // 6. Optional identity spoof (skipped in Camera for hardware/sensor safety)
             if (effectiveModelOn) {
@@ -270,7 +273,9 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
         }
     }
 
-    private String hookFloatingFeature(ClassLoader cl, final int aiVersion) {
+    private String hookFloatingFeature(ClassLoader cl, final int aiVersion,
+                                       final boolean aiVersionOn, final boolean objectEraserOn,
+                                       final String targetPkg) {
         int n = 0;
         XC_MethodHook h = new XC_MethodHook() {
             @Override
@@ -279,7 +284,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                     if (param.args == null || param.args.length == 0 || !(param.args[0] instanceof String)) return;
                     String key = (String) param.args[0];
                     String name = param.method.getName();
-                    Object out = Config.resolveFloatingFeature(name, key, aiVersion);
+                    Object out = Config.resolveFloatingFeature(name, key, aiVersion, aiVersionOn, objectEraserOn, targetPkg);
                     if (out == null) return;
                     hit("SemFloatingFeature." + name + "(" + key + ")", param.getResult(), out);
                     param.setResult(out);
@@ -297,7 +302,9 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                 try { n += XposedBridge.hookAllMethods(cls, m, h).size(); } catch (Throwable ignored) {}
             }
         }
-        return n > 0 ? "OK (" + aiVersion + ", " + n + " methods)" : "absent";
+        String tag = (aiVersionOn ? String.valueOf(aiVersion) : "ai-off")
+                + (objectEraserOn && Config.isObjectEraserTarget(targetPkg) ? "+eraser" : "");
+        return n > 0 ? "OK (" + tag + ", " + n + " methods)" : "absent";
     }
 
     private String hookModel(ClassLoader cl, String model, String device, String product) {

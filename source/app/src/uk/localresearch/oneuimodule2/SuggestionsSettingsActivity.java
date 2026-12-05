@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
@@ -15,9 +16,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.text.InputType;
+import android.view.Gravity;
 import android.view.View;
-import android.widget.Button;
-import android.widget.CheckBox;
+import android.view.WindowInsets;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -33,119 +35,205 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Settings for local proactive suggestions. Off by default. Does not change spoofing. */
+/**
+ * Samsung One UI 9 styled settings screen for local on-device Proactive Smart Replies.
+ * Uses the extracted One UI 9.5 sparkle animation and ScreenRig aurora border while Gemma runs.
+ */
 public final class SuggestionsSettingsActivity extends Activity {
 
     private static final int REQ_MODEL = 42;
     private static final int REQ_POST = 43;
 
     private SharedPreferences prefs;
+    private OneUiStyle.Tokens tokens;
     private Switch enabled, quiet, onlyCharging;
     private EditText quietStart, quietEnd, maxPerHour, debounceSec;
     private TextView accessNote, modelStatus, progressNote;
     private ProgressBar progress;
+    private AuroraBorderLayout gemmaAurora;
     private LinearLayout appList;
-    private final List<CheckBox> appBoxes = new ArrayList<>();
+    private final List<Switch> appSwitches = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = SuggestionsConfig.prefs(this);
+        tokens = OneUiStyle.tokens(this);
+        OneUiStyle.applyEdgeToEdge(this, tokens);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(tokens.canvas);
+        root.setForceDarkAllowed(false);
+
+        root.addView(OneUiStyle.detailTopBar(this, tokens, "Proactive Smart Replies", this::finish));
 
         ScrollView sv = new ScrollView(this);
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(18);
-        l.setPadding(pad, dp(32), pad, dp(32));
-        sv.addView(l);
-        setContentView(sv);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.setClipToPadding(false);
+        final LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(14), dp(6), dp(14), dp(36));
+        sv.addView(content, new ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+        root.addView(sv, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        title(l, "Proactive suggestions");
-        note(l, "Local only. Notification text stays on this phone. Nothing is sent to Google, Gemma servers or anywhere else. This does not change One UI spoofing.");
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+            root.setPadding(bars.left, bars.top, bars.right, 0);
+            content.setPadding(dp(14), dp(6), dp(14), dp(36) + bars.bottom);
+            return insets;
+        });
 
-        enabled = sw(l, "Enable proactive suggestions", prefs.getBoolean(SuggestionsConfig.K_ENABLED, SuggestionsConfig.D_ENABLED));
-        note(l, "Off by default. Turn this on, grant notification access, then tick the apps that may be read.");
+        setContentView(root);
 
-        header(l, "Notification access");
-        accessNote = note(l, accessLabel());
-        Button grant = new Button(this);
-        grant.setText("Open notification access settings");
-        grant.setOnClickListener(v -> {
+        // Master switch block
+        LinearLayout master = OneUiStyle.focusBlock(this, tokens);
+        enabled = OneUiStyle.switchRow(master, this, tokens,
+                "Enable proactive suggestions",
+                "Local on-device reply and action chips. Does not change One UI spoofing.",
+                prefs.getBoolean(SuggestionsConfig.K_ENABLED, SuggestionsConfig.D_ENABLED),
+                (btn, checked) -> {
+                    prefs.edit().putBoolean(SuggestionsConfig.K_ENABLED, checked).commit();
+                    if (checked && !hasListenerAccess()) {
+                        toast("Turned on. Grant notification access below to start receiving suggestions.");
+                    }
+                });
+        content.addView(master);
+
+        // Notification access block
+        content.addView(OneUiStyle.sectionHeader(this, tokens, "Notification access"));
+        LinearLayout accessBlock = OneUiStyle.focusBlock(this, tokens);
+        LinearLayout accPad = new LinearLayout(this);
+        accPad.setOrientation(LinearLayout.VERTICAL);
+        accPad.setPadding(dp(20), dp(14), dp(20), dp(16));
+
+        accessNote = new TextView(this);
+        accessNote.setText(accessLabel());
+        accessNote.setTextSize(13.5f);
+        accessNote.setTextColor(hasListenerAccess() ? tokens.green : tokens.orange);
+        accPad.addView(accessNote);
+
+        TextView grant = OneUiStyle.stadiumButton(this, tokens, "Open notification access settings", true, v -> {
             try {
                 startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
             } catch (Throwable t) {
                 toast("Could not open notification access settings");
             }
         });
-        l.addView(grant);
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        glp.topMargin = dp(12);
+        accPad.addView(grant, glp);
+
         if (Build.VERSION.SDK_INT >= 33) {
-            Button post = new Button(this);
-            post.setText("Allow suggestion notifications");
-            post.setOnClickListener(v -> requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_POST));
-            l.addView(post);
+            TextView post = OneUiStyle.stadiumButton(this, tokens, "Allow suggestion notifications", false, v ->
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_POST));
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            plp.topMargin = dp(8);
+            accPad.addView(post, plp);
         }
+        accessBlock.addView(accPad);
+        content.addView(accessBlock);
 
-        header(l, "Apps that may share notifications");
-        note(l, "Only ticked apps are read. The list fills with apps that have posted a notification after access is granted. Unticked means ignored.");
-        appList = new LinearLayout(this);
-        appList.setOrientation(LinearLayout.VERTICAL);
-        l.addView(appList);
-        fillAppList();
+        // Gemma 4 model block with One UI 9.5 sparkle & ScreenRig aurora border
+        content.addView(OneUiStyle.sectionHeader(this, tokens, "Gemma 4 on-device model"));
+        gemmaAurora = new AuroraBorderLayout(this, 26f, 2f);
+        LinearLayout.LayoutParams aLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        aLp.bottomMargin = dp(14);
 
-        header(l, "Quiet hours and limits");
-        quiet = sw(l, "Quiet hours", prefs.getBoolean(SuggestionsConfig.K_QUIET, SuggestionsConfig.D_QUIET));
-        quietStart = text(l, "Quiet hours start (HH:MM)",
-                SuggestionsConfig.formatMinutes(prefs.getInt(SuggestionsConfig.K_QUIET_START, SuggestionsConfig.D_QUIET_START)));
-        quietEnd = text(l, "Quiet hours end (HH:MM)",
-                SuggestionsConfig.formatMinutes(prefs.getInt(SuggestionsConfig.K_QUIET_END, SuggestionsConfig.D_QUIET_END)));
-        maxPerHour = text(l, "Maximum suggestions per hour",
-                String.valueOf(prefs.getInt(SuggestionsConfig.K_MAX_PER_HOUR, SuggestionsConfig.D_MAX_PER_HOUR)));
-        maxPerHour.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        debounceSec = text(l, "Ignore repeats from the same app and type for this many seconds",
-                String.valueOf(prefs.getInt(SuggestionsConfig.K_DEBOUNCE_SEC, SuggestionsConfig.D_DEBOUNCE_SEC)));
-        debounceSec.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        onlyCharging = sw(l, "Only suggest while charging",
-                prefs.getBoolean(SuggestionsConfig.K_ONLY_CHARGING, SuggestionsConfig.D_ONLY_CHARGING));
+        LinearLayout gemmaBlock = OneUiStyle.focusBlock(this, tokens);
+        LinearLayout.LayoutParams innerLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        innerLp.bottomMargin = 0;
+        gemmaBlock.setLayoutParams(innerLp);
+        gemmaBlock.setPadding(dp(20), dp(16), dp(20), dp(18));
 
-        header(l, "Gemma 4 model (optional)");
-        modelStatus = note(l, GemmaRuntime.status(this));
+        LinearLayout gemmaHead = new LinearLayout(this);
+        gemmaHead.setOrientation(LinearLayout.HORIZONTAL);
+        gemmaHead.setGravity(Gravity.CENTER_VERTICAL);
+        OneUiSparkleView sparkle = new OneUiSparkleView(this, OneUiSparkleView.Mode.FULL_COLOR);
+        LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(dp(30), dp(30));
+        spLp.setMarginEnd(dp(12));
+        gemmaHead.addView(sparkle, spLp);
+
+        LinearLayout ghText = new LinearLayout(this);
+        ghText.setOrientation(LinearLayout.VERTICAL);
+        TextView ghTitle = new TextView(this);
+        ghTitle.setText("Gemma 4 E2B (LiteRT-LM)");
+        ghTitle.setTextSize(16f);
+        ghTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        ghTitle.setTextColor(tokens.textPrimary);
+        ghText.addView(ghTitle);
+
+        modelStatus = new TextView(this);
+        modelStatus.setText(GemmaRuntime.status(this));
+        modelStatus.setTextSize(12.5f);
+        modelStatus.setTextColor(tokens.textSecondary);
+        ghText.addView(modelStatus);
+        gemmaHead.addView(ghText, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        gemmaBlock.addView(gemmaHead);
+
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
         progress.setVisibility(View.GONE);
-        l.addView(progress);
-        progressNote = note(l, "");
+        LinearLayout.LayoutParams prLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        prLp.topMargin = dp(10);
+        gemmaBlock.addView(progress, prLp);
+
+        progressNote = new TextView(this);
+        progressNote.setTextSize(12.5f);
+        progressNote.setTextColor(tokens.accentText);
         progressNote.setVisibility(View.GONE);
-        Button dl = new Button(this);
-        dl.setText("Download Gemma 4 E2B model (opens browser)");
-        dl.setOnClickListener(v -> {
+        progressNote.setPadding(0, dp(4), 0, 0);
+        gemmaBlock.addView(progressNote);
+
+        LinearLayout btnRow1 = new LinearLayout(this);
+        btnRow1.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams r1Lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        r1Lp.topMargin = dp(14);
+        TextView pick = OneUiStyle.stadiumButton(this, tokens, "Import .litertlm", true, v -> pickModel());
+        LinearLayout.LayoutParams halfL = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        halfL.setMarginEnd(dp(6));
+        btnRow1.addView(pick, halfL);
+
+        TextView dl = OneUiStyle.stadiumButton(this, tokens, "Download model", false, v -> {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Config.URL_GEMMA_MODEL)));
             } catch (Throwable t) {
                 toast("Could not open browser");
             }
         });
-        l.addView(dl);
-        Button pick = new Button(this);
-        pick.setText("Import Gemma .litertlm model from storage");
-        pick.setOnClickListener(v -> pickModel());
-        l.addView(pick);
-        Button del = new Button(this);
-        del.setText("Remove imported model");
-        del.setOnClickListener(v -> {
-            ModelStore.clear(this);
-            modelStatus.setText(GemmaRuntime.status(this));
-            toast("Model removed");
-        });
-        l.addView(del);
-        note(l, "Use gemma-4-E2B-it.litertlm (about 2.58 GB). Pick it from Downloads; it is copied into app storage. Files over about 5 GB (such as the 12B) are refused. Runs on the GPU first, then CPU. If Gemma fails or takes over 8 seconds, the rules engine is used instead.");
-        Button test = new Button(this);
-        test.setText("Test Gemma");
-        final TextView testOut = note(l, "");
+        LinearLayout.LayoutParams halfR = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        halfR.setMarginStart(dp(6));
+        btnRow1.addView(dl, halfR);
+        gemmaBlock.addView(btnRow1, r1Lp);
+
+        final TextView testOut = new TextView(this);
+        testOut.setTextSize(12f);
+        testOut.setTextColor(tokens.textBody);
         testOut.setTextIsSelectable(true);
         testOut.setTypeface(Typeface.MONOSPACE);
-        test.setOnClickListener(v -> {
-            test.setEnabled(false);
-            testOut.setText("Loading Gemma and running one sample prompt. The first load can take 10 to 60 seconds…");
+        testOut.setPadding(0, dp(8), 0, 0);
+        testOut.setVisibility(View.GONE);
+
+        LinearLayout btnRow2 = new LinearLayout(this);
+        btnRow2.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams r2Lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        r2Lp.topMargin = dp(8);
+
+        final TextView testBtn = OneUiStyle.stadiumButton(this, tokens, "Test Gemma", false, null);
+        testBtn.setOnClickListener(v -> {
+            testBtn.setEnabled(false);
+            gemmaAurora.setAuroraActive(true);
+            testOut.setVisibility(View.VISIBLE);
+            testOut.setText("Loading Gemma and running one sample prompt (first load can take 10 to 60 seconds)...");
             final Handler h = new Handler(Looper.getMainLooper());
             new Thread(() -> {
                 String r;
@@ -155,53 +243,149 @@ public final class SuggestionsSettingsActivity extends Activity {
                 h.post(() -> {
                     testOut.setText(res);
                     modelStatus.setText(GemmaRuntime.status(this));
-                    test.setEnabled(true);
+                    testBtn.setEnabled(true);
+                    gemmaAurora.setAuroraActive(false);
                 });
             }, "gemma-test").start();
         });
-        l.addView(test, l.indexOfChild(testOut));
-        Button free = new Button(this);
-        free.setText("Unload Gemma now (free memory)");
-        free.setOnClickListener(v -> { GemmaRuntime.release(); modelStatus.setText(GemmaRuntime.status(this)); toast("Gemma unloaded"); });
-        l.addView(free);
+        btnRow2.addView(testBtn, halfL);
 
-        header(l, "Privacy");
-        final TextView hookNote = note(l, SysUiBridge.statusText());
+        TextView freeBtn = OneUiStyle.stadiumButton(this, tokens, "Unload RAM", false, v -> {
+            GemmaRuntime.release();
+            modelStatus.setText(GemmaRuntime.status(this));
+            toast("Gemma unloaded");
+        });
+        btnRow2.addView(freeBtn, halfR);
+        gemmaBlock.addView(btnRow2, r2Lp);
+
+        TextView delBtn = OneUiStyle.stadiumButton(this, tokens, "Remove imported model", false, v -> {
+            ModelStore.clear(this);
+            modelStatus.setText(GemmaRuntime.status(this));
+            toast("Model removed");
+        });
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        dlp.topMargin = dp(8);
+        gemmaBlock.addView(delBtn, dlp);
+        gemmaBlock.addView(testOut);
+
+        TextView gemmaNote = new TextView(this);
+        gemmaNote.setText("Use gemma-4-E2B-it.litertlm (~2.58 GB). Runs on GPU first, then CPU. Rules are used automatically if Gemma is absent or slow.");
+        gemmaNote.setTextSize(12.5f);
+        gemmaNote.setTextColor(tokens.textSecondary);
+        gemmaNote.setPadding(0, dp(10), 0, 0);
+        gemmaBlock.addView(gemmaNote);
+
+        gemmaAurora.addView(gemmaBlock);
+        content.addView(gemmaAurora, aLp);
+
+        // Allowed apps block
+        content.addView(OneUiStyle.sectionHeader(this, tokens, "Apps that may share notifications"));
+        LinearLayout appsBlock = OneUiStyle.focusBlock(this, tokens);
+        appList = new LinearLayout(this);
+        appList.setOrientation(LinearLayout.VERTICAL);
+        appsBlock.addView(appList);
+        fillAppList();
+        content.addView(appsBlock);
+
+        // Quiet hours and limits block
+        content.addView(OneUiStyle.sectionHeader(this, tokens, "Quiet hours & limits"));
+        LinearLayout limBlock = OneUiStyle.focusBlock(this, tokens);
+        quiet = OneUiStyle.switchRow(limBlock, this, tokens,
+                "Quiet hours", "Pause suggestions during selected times",
+                prefs.getBoolean(SuggestionsConfig.K_QUIET, SuggestionsConfig.D_QUIET),
+                (btn, checked) -> prefs.edit().putBoolean(SuggestionsConfig.K_QUIET, checked).commit());
+        limBlock.addView(OneUiStyle.indentedDivider(this, tokens, 20));
+        onlyCharging = OneUiStyle.switchRow(limBlock, this, tokens,
+                "Only suggest while charging", "Saves battery on older devices",
+                prefs.getBoolean(SuggestionsConfig.K_ONLY_CHARGING, SuggestionsConfig.D_ONLY_CHARGING),
+                (btn, checked) -> prefs.edit().putBoolean(SuggestionsConfig.K_ONLY_CHARGING, checked).commit());
+        limBlock.addView(OneUiStyle.indentedDivider(this, tokens, 20));
+
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(20), dp(12), dp(20), dp(18));
+
+        addFieldLabel(form, "Quiet hours start (HH:MM)");
+        quietStart = OneUiStyle.styledEditText(this, tokens,
+                SuggestionsConfig.formatMinutes(prefs.getInt(SuggestionsConfig.K_QUIET_START, SuggestionsConfig.D_QUIET_START)),
+                "22:00", InputType.TYPE_CLASS_TEXT);
+        form.addView(quietStart);
+
+        addFieldLabel(form, "Quiet hours end (HH:MM)");
+        quietEnd = OneUiStyle.styledEditText(this, tokens,
+                SuggestionsConfig.formatMinutes(prefs.getInt(SuggestionsConfig.K_QUIET_END, SuggestionsConfig.D_QUIET_END)),
+                "07:00", InputType.TYPE_CLASS_TEXT);
+        form.addView(quietEnd);
+
+        addFieldLabel(form, "Maximum suggestions per hour");
+        maxPerHour = OneUiStyle.styledEditText(this, tokens,
+                String.valueOf(prefs.getInt(SuggestionsConfig.K_MAX_PER_HOUR, SuggestionsConfig.D_MAX_PER_HOUR)),
+                "6", InputType.TYPE_CLASS_NUMBER);
+        form.addView(maxPerHour);
+
+        addFieldLabel(form, "Ignore repeats from same app (seconds)");
+        debounceSec = OneUiStyle.styledEditText(this, tokens,
+                String.valueOf(prefs.getInt(SuggestionsConfig.K_DEBOUNCE_SEC, SuggestionsConfig.D_DEBOUNCE_SEC)),
+                "300", InputType.TYPE_CLASS_NUMBER);
+        form.addView(debounceSec);
+
+        TextView saveBtn = OneUiStyle.stadiumButton(this, tokens, "Save limits & app list", true, v -> save());
+        LinearLayout.LayoutParams svLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        svLp.topMargin = dp(14);
+        form.addView(saveBtn, svLp);
+        limBlock.addView(form);
+        content.addView(limBlock);
+
+        // Privacy & System UI bridge block
+        content.addView(OneUiStyle.sectionHeader(this, tokens, "Privacy & System UI bridge"));
+        LinearLayout privBlock = OneUiStyle.focusBlock(this, tokens);
+        privBlock.setPadding(dp(20), dp(16), dp(20), dp(16));
+        final TextView hookNote = new TextView(this);
+        hookNote.setText(SysUiBridge.statusText());
+        hookNote.setTextSize(13.5f);
+        hookNote.setTextColor(tokens.textPrimary);
+        privBlock.addView(hookNote);
         new Thread(() -> {
             SysUiBridge.push(this, null, SysUiPayload.STATE_PING, null, 1500);
             runOnUiThread(() -> hookNote.setText(SysUiBridge.statusText()));
         }).start();
-        note(l, "Local only: on. No analytics, no account, no network permission. The model is not downloaded for you and Gemma runs fully on this phone. Screen-reading accessibility is not included.");
-        note(l, "Recent suggestion cards stored on this phone: " + SuggestionLog.size(this)
-                + " (auto-deleted after "
-                + prefs.getInt(SuggestionsConfig.K_RETENTION_DAYS, SuggestionsConfig.D_RETENTION_DAYS)
-                + " days).");
 
-        Button save = new Button(this);
-        save.setText("Save suggestion settings");
-        save.setOnClickListener(v -> save());
-        l.addView(save);
+        TextView privText = new TextView(this);
+        privText.setText("Notifications and Gemma 4 run 100% locally on this phone with zero analytics or accounts. Network access is used strictly if you tap Check for updates in Settings.\n\nRecent local suggestion cards: "
+                + SuggestionLog.size(this) + " (auto-deleted after "
+                + prefs.getInt(SuggestionsConfig.K_RETENTION_DAYS, SuggestionsConfig.D_RETENTION_DAYS) + " days).");
+        privText.setTextSize(12.5f);
+        privText.setTextColor(tokens.textSecondary);
+        privText.setPadding(0, dp(8), 0, 0);
+        privBlock.addView(privText);
+        content.addView(privBlock);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (accessNote != null) accessNote.setText(accessLabel());
+        if (accessNote != null) {
+            accessNote.setText(accessLabel());
+            accessNote.setTextColor(hasListenerAccess() ? tokens.green : tokens.orange);
+        }
         fillAppList();
     }
 
     private void fillAppList() {
         if (appList == null) return;
         appList.removeAllViews();
-        appBoxes.clear();
+        appSwitches.clear();
         Set<String> allow = SuggestionsConfig.allowlist(this);
         Set<String> pkgs = SuggestionsConfig.seenApps(this);
-        // Also include anything already on the allowlist, even if not seen this session.
         pkgs.addAll(allow);
         if (pkgs.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("No apps yet. Grant notification access, then use the phone as normal. Apps will appear here.");
-            empty.setTextSize(13);
+            empty.setText("No apps yet. Grant notification access, then use your phone as normal. Messaging apps will appear here.");
+            empty.setTextSize(13f);
+            empty.setTextColor(tokens.textSecondary);
+            empty.setPadding(dp(20), dp(16), dp(20), dp(16));
             appList.addView(empty);
             return;
         }
@@ -217,14 +401,23 @@ public final class SuggestionsSettingsActivity extends Activity {
             rows.add(new String[]{label, pkg});
         }
         Collections.sort(rows, (a, b) -> a[0].compareToIgnoreCase(b[0]));
-        for (String[] row : rows) {
-            CheckBox c = new CheckBox(this);
-            c.setText(row[0] + "\n" + row[1]);
-            c.setTag(row[1]);
-            c.setChecked(allow.contains(row[1]));
-            appList.addView(c);
-            appBoxes.add(c);
+        for (int i = 0; i < rows.size(); i++) {
+            String[] row = rows.get(i);
+            Switch s = OneUiStyle.switchRow(appList, this, tokens,
+                    row[0], row[1], allow.contains(row[1]),
+                    (btn, checked) -> saveAllowlistImmediate());
+            s.setTag(row[1]);
+            appSwitches.add(s);
+            if (i < rows.size() - 1) appList.addView(OneUiStyle.indentedDivider(this, tokens, 20));
         }
+    }
+
+    private void saveAllowlistImmediate() {
+        Set<String> allow = new HashSet<>();
+        for (Switch s : appSwitches) {
+            if (s.isChecked() && s.getTag() instanceof String) allow.add((String) s.getTag());
+        }
+        prefs.edit().putStringSet(SuggestionsConfig.K_ALLOWLIST, allow).commit();
     }
 
     private void save() {
@@ -233,8 +426,8 @@ public final class SuggestionsSettingsActivity extends Activity {
         int max = parsePositive(maxPerHour.getText().toString(), SuggestionsConfig.D_MAX_PER_HOUR);
         int deb = parsePositive(debounceSec.getText().toString(), SuggestionsConfig.D_DEBOUNCE_SEC);
         Set<String> allow = new HashSet<>();
-        for (CheckBox c : appBoxes) {
-            if (c.isChecked() && c.getTag() instanceof String) allow.add((String) c.getTag());
+        for (Switch s : appSwitches) {
+            if (s.isChecked() && s.getTag() instanceof String) allow.add((String) s.getTag());
         }
         boolean on = enabled.isChecked();
         prefs.edit()
@@ -248,9 +441,9 @@ public final class SuggestionsSettingsActivity extends Activity {
                 .putStringSet(SuggestionsConfig.K_ALLOWLIST, allow)
                 .commit();
         if (on && !hasListenerAccess()) {
-            toast("Saved, but notification access is still off. Open the access settings to grant it.");
+            toast("Saved, but notification access is still off.");
         } else if (on && allow.isEmpty()) {
-            toast("Saved. Tick at least one app, or no suggestions will appear.");
+            toast("Saved. Enable at least one app for suggestions to appear.");
         } else {
             toast("Saved.");
         }
@@ -276,10 +469,11 @@ public final class SuggestionsSettingsActivity extends Activity {
         try {
             getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
         } catch (Throwable ignored) {}
+        gemmaAurora.setAuroraActive(true);
         progress.setVisibility(View.VISIBLE);
         progress.setProgress(0);
         progressNote.setVisibility(View.VISIBLE);
-        progressNote.setText("Copying model into app storage…");
+        progressNote.setText("Copying model into app storage...");
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(() -> ModelStore.importUri(this, uri, new ModelStore.Progress() {
             @Override public void onProgress(long copied, long total) {
@@ -292,12 +486,13 @@ public final class SuggestionsSettingsActivity extends Activity {
                                 + " of " + GemmaRuntime.formatSize(total) + " (" + pct + "%)");
                     } else {
                         progress.setIndeterminate(true);
-                        progressNote.setText("Copying " + GemmaRuntime.formatSize(copied) + "…");
+                        progressNote.setText("Copying " + GemmaRuntime.formatSize(copied) + "...");
                     }
                 });
             }
             @Override public void onDone(File file) {
                 main.post(() -> {
+                    gemmaAurora.setAuroraActive(false);
                     progress.setIndeterminate(false);
                     progress.setProgress(100);
                     progressNote.setText("Saved " + file.getName() + " (" + GemmaRuntime.formatSize(file.length()) + ")");
@@ -307,6 +502,7 @@ public final class SuggestionsSettingsActivity extends Activity {
             }
             @Override public void onError(String message) {
                 main.post(() -> {
+                    gemmaAurora.setAuroraActive(false);
                     progress.setVisibility(View.GONE);
                     progressNote.setText("Import failed: " + message);
                     toast("Import failed");
@@ -319,7 +515,6 @@ public final class SuggestionsSettingsActivity extends Activity {
         try {
             ComponentName cn = new ComponentName(this, SuggestionsListenerService.class);
             if (Build.VERSION.SDK_INT >= 27) {
-                // NotificationManager#isNotificationListenerAccessGranted is API 27+
                 NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
                 if (nm != null) return nm.isNotificationListenerAccessGranted(cn);
             }
@@ -333,8 +528,17 @@ public final class SuggestionsSettingsActivity extends Activity {
 
     private String accessLabel() {
         return hasListenerAccess()
-                ? "Notification access: granted."
-                : "Notification access: not granted. Suggestions cannot run until you grant it.";
+                ? "Notification access: granted"
+                : "Notification access: not granted yet";
+    }
+
+    private void addFieldLabel(LinearLayout parent, String label) {
+        TextView tv = new TextView(this);
+        tv.setText(label);
+        tv.setTextSize(13f);
+        tv.setTextColor(tokens.textSecondary);
+        tv.setPadding(dp(4), dp(10), dp(4), dp(6));
+        parent.addView(tv);
     }
 
     private static int parsePositive(String s, int fallback) {
@@ -346,42 +550,7 @@ public final class SuggestionsSettingsActivity extends Activity {
         }
     }
 
-    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+    private int dp(int v) { return OneUiStyle.dp(this, v); }
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
-
-    private void title(LinearLayout l, String s) {
-        TextView t = new TextView(this);
-        t.setText(s); t.setTextSize(24); t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        l.addView(t);
-    }
-
-    private void header(LinearLayout l, String s) {
-        TextView t = new TextView(this);
-        t.setText(s); t.setTextSize(17); t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        t.setPadding(0, dp(20), 0, dp(4));
-        l.addView(t);
-    }
-
-    private TextView note(LinearLayout l, String s) {
-        TextView t = new TextView(this);
-        t.setText(s); t.setTextSize(13); t.setPadding(0, dp(4), 0, dp(4));
-        l.addView(t);
-        return t;
-    }
-
-    private Switch sw(LinearLayout l, String s, boolean on) {
-        Switch w = new Switch(this);
-        w.setText(s); w.setChecked(on); w.setPadding(0, dp(8), 0, dp(8));
-        l.addView(w);
-        return w;
-    }
-
-    private EditText text(LinearLayout l, String label, String v) {
-        note(l, label);
-        EditText e = new EditText(this);
-        e.setText(v);
-        l.addView(e);
-        return e;
-    }
 }

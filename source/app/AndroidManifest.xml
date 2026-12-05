@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="uk.localresearch.oneuimodule2"
-    android:versionCode="18"
-    android:versionName="2.16">
+    android:versionCode="19"
+    android:versionName="2.17">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Used strictly for manual on-demand GitHub Releases update checks when the user taps Check for updates. -->
@@ -19,6 +19,7 @@
         <package android:name="com.samsung.android.bixby.agent" />
         <package android:name="com.sec.android.app.soundalive" />
         <package android:name="com.sec.android.gallery3d" />
+        <package android:name="com.sec.android.mimage.photoretouching" />
         <package android:name="com.sec.android.app.camera" />
         <package android:name="com.sec.android.app.clockpackage" />
         <package android:name="com.sec.android.daemonapp" />
@@ -58,11 +59,11 @@
         <uses-native-library android:name="libOpenCL-car.so" android:required="false"/>
         <uses-native-library android:name="libOpenCL-pixel.so" android:required="false"/>
         <meta-data android:name="xposedmodule" android:value="true" />
-        <meta-data android:name="xposeddescription" android:value="Features Unlocker v2.16: spoofs One UI 10 version values (SEM_PLATFORM_INT, ro.build.version.oneui/sep, getprop, One UI feature flags) and Samsung AI floating features (AI version 20271, DISABLE_NATIVE_AI=false) in chosen apps only, plus optional Samsung Headline status bar pill support inside System UI, a built-in Spoof Check screen, automatic Yes/No app and System UI restart helper, opt-in bug and APK report collector, and manual GitHub Releases OTA update checker. Optional expanded S27 model spoof and on-device Gemma 4 proactive suggestions, both off by default. Never spoofs One UI version or model in Android System, System UI, Pay/Wallet, Knox or Google services." />
+        <meta-data android:name="xposeddescription" android:value="Features Unlocker v2.17: Samsung One UI 9 Galaxy Labs interface for LSPosed and Vector. Spoofs One UI 10 version values and Samsung AI floating features (AI 20271, DISABLE_NATIVE_AI=false) in chosen apps only, plus optional Samsung Headline System UI pill, optional Galaxy AI Object Eraser flags for Gallery and Photo Editor, built-in Torch Fix v2.1 KernelSU/Magisk manager, device-aware compatibility checks, built-in Spoof Check (:spoofcheck), automatic Yes/No app and System UI restart helper, opt-in bug report collector, manual GitHub OTA checker, and optional on-device Gemma 4 proactive replies." />
         <meta-data android:name="xposedminversion" android:value="93" />
         <meta-data android:name="xposedsharedprefs" android:value="true" />
         <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />
-        <activity android:name=".SettingsActivity" android:exported="true" android:label="Features Unlocker">
+        <activity android:name=".SettingsActivity" android:exported="true" android:label="Features Unlocker" android:theme="@style/Theme.OneUiNoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -72,8 +73,8 @@
                 <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
             </intent-filter>
         </activity>
-        <activity android:name=".SpoofTestActivity" android:process=":spoofcheck" android:exported="false" android:label="Features Unlocker Check" />
-        <activity android:name=".SuggestionsSettingsActivity" android:exported="false" android:label="Proactive suggestions" />
+        <activity android:name=".SpoofTestActivity" android:process=":spoofcheck" android:exported="false" android:label="Features Unlocker Check" android:theme="@style/Theme.OneUiNoActionBar" />
+        <activity android:name=".SuggestionsSettingsActivity" android:exported="false" android:label="Proactive suggestions" android:theme="@style/Theme.OneUiNoActionBar" />
         <activity
             android:name=".SuggestionSheetActivity"
             android:exported="false"

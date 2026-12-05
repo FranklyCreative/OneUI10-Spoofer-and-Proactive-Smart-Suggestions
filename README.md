@@ -3,7 +3,7 @@
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, a manual GitHub Releases OTA update checker, and optional on-device Gemma 4 reply suggestions.
 
 - Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "Features Unlocker"; package ID is unchanged so v2.x installs upgrade cleanly in place)
-- Current version: 2.16 (versionCode 18)
+- Current version: 2.17 (versionCode 19)
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
 
@@ -33,9 +33,9 @@ A separate KernelSU module that can restore the flashlight is in [extras/torch-f
 
 ## Install
 
-1. Download `oneuimodule2-v2.16.apk` from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
-2. Copy it to the phone and tap it to install, or run `adb install -r oneuimodule2-v2.16.apk`. Allow installs from your file manager if asked.
-3. Open **Vector** (or LSPosed) > **Modules** and switch on **Features Unlocker**.
+1. Download `oneuimodule2-v2.17.apk` from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
+2. Copy it to the phone and tap it to install, or run `adb install -r oneuimodule2-v2.17.apk`. Allow installs from your file manager if asked.
+3. Open **LSPosed** (or **Vector**) > **Modules** and switch on **Features Unlocker**.
 
 If you would rather build it yourself, see [BUILD.md](BUILD.md). A build signed with your own key will not install over the official release without uninstalling the official one first.
 
@@ -106,10 +106,22 @@ The module does not modify any system files, so removing it returns everything t
 
 ## Optional flashlight / torch fix
 
-If the flashlight or torch does not work, install the KernelSU module in [extras/torch-fix](extras/torch-fix/). It sets one Camera Assistant flag on your phone's own `camera-feature.xml` and bind-mounts the result. That folder has the zip, the source, and the install steps. Removing the spoof APK does not remove this module; disable it in KernelSU or Magisk and do a full restart.
+Version 2.17 includes a built-in **Camera Assistant Torch Fix** manager right inside the app (`Camera Assistant Torch Fix` card). It checks your phone's `/system/cameradata/camera-feature.xml` read-only (no surprise root prompt on launch) and lets you **apply or remove the bind-mount live with zero reboot** in the global mount namespace, keeping DirtyFrag and temporary root intact. Permanent-root users can also install the persistent KernelSU/Magisk boot module or save the zip to flash manually. The standalone source and zip remain in [extras/torch-fix](extras/torch-fix/).
+
+## Galaxy Phone & One UI Compatibility
+
+Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelSU or Magisk, Zygisk, and a maintained LSPosed fork (such as JingMatrix LSPosed) or Vector.
+
+| Device & One UI | Core Spoof & AI 20271 | Ask Bixby (AI Select) | My Collections | Samsung Headline | Gemma 4 Replies |
+| --- | --- | --- | --- | --- | --- |
+| Galaxy S26 series (One UI 9.5 Beta, Android 17) | Works | Works | Works with Samsung Memory APK + Memory Gemini | Works | Works |
+| Galaxy S26, S25, S24, S23, Z Fold/Flip (One UI 9.0, Android 16) | Works | Needs Capture 6.3.50 + Bixby 5.0.10.86 (note: S26U Capture 6.3.50 can crash Screen Recorder on One UI 9.0) | Needs Android 17 (SDK 37) | Needs One UI 9.5 System UI | Works (8 GB+ RAM) |
+| Galaxy S25, S24, S23, Fold/Flip, A-series (One UI 8 / 8.5 / 7.0) | Works | Capture 6.3.50 meets minSdk 35 (ROM quirks / Screen Recorder crash possible) | Needs Android 17 | Needs One UI 9.5 | Works (8 GB+ RAM) / rules fallback |
+| Galaxy S23, S22, S21 (One UI 6.1, Android 14) | Works | Unavailable (Capture 6.3.50 requires Android 15 / SDK 35) | Needs Android 17 | Needs One UI 9.5 | Rules fallback / Gemma if 8 GB+ RAM |
 
 ## Changelog
 
+- **2.17 (code 19)**: Complete Samsung One UI 9 Galaxy Labs inspired redesign with automatic Light and Dark AMOLED themes, 26dp Focus Blocks, Samsung squircle category icons, a new soft-3D One UI 9.5 adaptive launcher icon, the extracted 45-frame One UI 9.5 Galaxy AI sparkle animation (`sparkle_anim`), and an ocean-wave AGSL aurora border on active AI cards. Switches now auto-save immediately with a floating Samsung blue **Apply & restart** bar whenever a restart is needed. Fixed System UI flashing/crash loops reported on v2.15/v2.16 by making **Samsung Headline** opt-in (off by default under a fresh preference key), removing premature `StatusBarHeadline` static initialization, and adding an automatic **System UI crash-loop circuit breaker** (`SysUiCrashGuard`) that auto-pauses Headline if System UI restarts 3 times within 30 seconds. Added a built-in **Camera Assistant Torch Fix v2.1** manager that applies and removes the bind-mount **live with zero reboot** (keeping DirtyFrag and temporary root intact), plus optional persistent boot module install and Save zip export. Added an optional **Galaxy AI Object Eraser** toggle (spoofing Samsung's `SEC_FLOATING_FEATURE_GENAI_SUPPORT_OBJECT_ERASER` and companion eraser flags in Gallery and Photo Editor) plus a Photo Editor preset. Added live device-aware **Available / Unavailable** tabs, an in-app Phone & One UI Compatibility Matrix, and updated copy for both **LSPosed** and **Vector**. Added 17 new JVM unit tests (194 total).
 - **2.16 (code 18)**: Renamed app and launcher display name to **Features Unlocker** (keeping package ID `uk.localresearch.oneuimodule2` for seamless in-place upgrades). Fixed Samsung Camera crashes on non-S26 devices and older One UI builds by moving `com.sec.android.app.camera` out of default `xposed_scope` and into a separate opt-in **Samsung Camera (experimental)** preset (off by default, with model/device spoofing skipped inside Camera for hardware safety). Added an all-in-one built-in **Spoof Check** screen (`SpoofTestActivity` in the isolated `:spoofcheck` process) so no separate test APK is required, plus `uk.localresearch.oneuimodule2` in default `xposed_scope`. Added an automatic **Yes / No** restart prompt after saving changes (plus an **Apply & restart scoped apps now** button) that force-stops affected scoped apps and restarts System UI via root (`su`) when confirmed, without ever doing a soft reboot. Added an opt-in **Collect bug & APK report** tool that inventories installed target Samsung/module APK versions and sanitized module logs with a full preview before Copy, Share, or GitHub Issue. Added a manual on-demand **Check for updates (GitHub OTA)** button and direct latest-release links (`android.permission.INTERNET` is used strictly on user tap to query GitHub Releases; spoofing, notifications, and Gemma remain 100% on-device). Added 28 new JVM unit tests (177 total).
 - **2.15 (code 17)**: Added a native **Enable Samsung Headline in System UI** toggle (on by default). When System UI is ticked in Vector, the module hooks `persist.debug.sysui.headline=true`, `persist.debug.block_headlin_bixby_automation_effect=false`, and `SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION=20271` (plus `StatusBarHeadline`) inside `com.android.systemui` only—turning on Samsung's Headline status bar pills and 20271/Bixby visuals without root `setprop` commands or spoofing One UI version or device model in System UI. Added live Headline property display in Settings and 12 new JVM unit tests (149 total).
 - **2.14 (code 16)**: Added AI Select / Samsung Capture (`com.samsung.android.app.smartcapture`) as a dedicated default-on preset and default `xposed_scope` entry so the `20271` Samsung AI spoof unlocks Ask Bixby, My Collection, and the top Edit button inside AI Select without enabling "Allow any other app I scope in Vector" (once Bixby and My Collection onboarding are complete).

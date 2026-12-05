@@ -6,5 +6,6 @@
         <item>com.samsung.android.app.smartcapture</item>
         <item>com.sec.android.app.clockpackage</item>
         <item>com.sec.android.daemonapp</item>
+        <item>com.sec.android.mimage.photoretouching</item>
     </string-array>
 </resources>

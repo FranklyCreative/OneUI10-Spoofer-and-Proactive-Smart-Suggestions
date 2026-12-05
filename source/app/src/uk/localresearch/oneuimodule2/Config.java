@@ -30,7 +30,8 @@ final class Config {
     static final String K_PRODUCT = "product";
     static final String K_ANY_SCOPED = "any_scoped";
     static final String K_VERBOSE = "verbose";
-    static final String K_SYSUI_HEADLINE = "sysui_headline";
+    static final String K_SYSUI_HEADLINE = "sysui_headline_v2";
+    static final String K_OBJECT_ERASER = "object_eraser";
     static final String K_PRESET_PREFIX = "preset_";
 
     // Safe defaults
@@ -48,12 +49,18 @@ final class Config {
     static final String D_PRODUCT = "";       // blank = keep real product name
     static final boolean D_ANY_SCOPED = false;
     static final boolean D_VERBOSE = false;
-    static final boolean D_SYSUI_HEADLINE = true;
+    static final boolean D_SYSUI_HEADLINE = false; // opt-in for System UI stability on all builds
+    static final boolean D_OBJECT_ERASER = false; // opt-in for Gallery & Photo Editor
 
     static final String TEST_APP = "uk.localresearch.oneuicheck";
     static final String SELF_TEST_PROCESS_SUFFIX = ":spoofcheck";
     static final String FF_AI_VERSION = "SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION";
     static final String FF_DISABLE_NATIVE_AI = "SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI";
+    static final String FF_GENAI_OBJECT_ERASER = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_OBJECT_ERASER";
+    static final String FF_GENAI_SHADOW_ERASER = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_SHADOW_ERASER";
+    static final String FF_GENAI_REFLECTION_ERASER = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_REFLECTION_ERASER";
+    static final String FF_GENAI_SPOT_FIXER = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_SPOT_FIXER";
+    static final String FF_GENAI_SMART_LASSO = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_SMART_LASSO";
     static final String PROP_SYSUI_HEADLINE = "persist.debug.sysui.headline";
     static final String PROP_BLOCK_BIXBY_EFFECT = "persist.debug.block_headlin_bixby_automation_effect";
     static final String URL_REPO = "https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions";
@@ -71,6 +78,7 @@ final class Config {
             "com.samsung.android.bixby.agent",
             "com.sec.android.app.soundalive",
             "com.sec.android.gallery3d",
+            "com.sec.android.mimage.photoretouching",
             "com.sec.android.app.camera",
             "com.sec.android.app.clockpackage",
             "com.sec.android.daemonapp",
@@ -100,6 +108,12 @@ final class Config {
         return "com.sec.android.app.camera".equals(pkg);
     }
 
+    /** Gallery and Photo Editor are the only packages that receive optional GenAI Object Eraser flags. */
+    static boolean isObjectEraserTarget(String pkg) {
+        return "com.sec.android.gallery3d".equals(pkg)
+                || "com.sec.android.mimage.photoretouching".equals(pkg);
+    }
+
     /** Preset id -> packages. Order is the order shown in the settings screen. */
     static final Map<String, String[]> PRESETS = new LinkedHashMap<>();
     static final Map<String, String> PRESET_LABELS = new LinkedHashMap<>();
@@ -116,6 +130,8 @@ final class Config {
                 "com.samsung.android.app.tips", "com.samsung.android.app.notes",
                 "com.samsung.android.voc", "com.sec.android.gallery3d",
                 "com.sec.android.app.soundalive");
+        add("photoeditor", "Photo Editor (for Galaxy AI Object Eraser)", false,
+                "com.sec.android.mimage.photoretouching");
         add("camera", "Clock and Weather", true,
                 "com.sec.android.app.clockpackage", "com.sec.android.daemonapp");
         add("samsung_camera", "Samsung Camera (experimental - can crash on some phones/ROMs)", false,
@@ -166,16 +182,35 @@ final class Config {
 
     /** Pure-Java resolver for Samsung SemFloatingFeature AI overrides. Returns null when not overridden. */
     static Object resolveFloatingFeature(String methodName, String key, int aiVersion) {
+        return resolveFloatingFeature(methodName, key, aiVersion, true, false, null);
+    }
+
+    /** Extended pure-Java resolver supporting both AI version and optional Gallery/Photo Editor Object Eraser flags. */
+    static Object resolveFloatingFeature(String methodName, String key, int aiVersion,
+                                         boolean aiVersionOn, boolean objectEraserOn, String pkg) {
         if (methodName == null || key == null) return null;
-        if (FF_AI_VERSION.equals(key)) {
-            if ("getInt".equals(methodName)) return Integer.valueOf(aiVersion);
-            if ("getString".equals(methodName)) return String.valueOf(aiVersion);
-            return null;
+        if (aiVersionOn) {
+            if (FF_AI_VERSION.equals(key)) {
+                if ("getInt".equals(methodName)) return Integer.valueOf(aiVersion);
+                if ("getString".equals(methodName)) return String.valueOf(aiVersion);
+                return null;
+            }
+            if (FF_DISABLE_NATIVE_AI.equals(key)) {
+                if ("getBoolean".equals(methodName)) return Boolean.FALSE;
+                if ("getString".equals(methodName)) return "FALSE";
+                return null;
+            }
         }
-        if (FF_DISABLE_NATIVE_AI.equals(key)) {
-            if ("getBoolean".equals(methodName)) return Boolean.FALSE;
-            if ("getString".equals(methodName)) return "FALSE";
-            return null;
+        if (objectEraserOn && isObjectEraserTarget(pkg)) {
+            if (FF_GENAI_OBJECT_ERASER.equals(key)
+                    || FF_GENAI_SHADOW_ERASER.equals(key)
+                    || FF_GENAI_REFLECTION_ERASER.equals(key)
+                    || FF_GENAI_SPOT_FIXER.equals(key)
+                    || FF_GENAI_SMART_LASSO.equals(key)) {
+                if ("getBoolean".equals(methodName)) return Boolean.TRUE;
+                if ("getString".equals(methodName)) return "TRUE";
+                return null;
+            }
         }
         return null;
     }

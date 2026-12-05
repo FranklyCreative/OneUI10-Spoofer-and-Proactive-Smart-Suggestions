@@ -178,8 +178,8 @@ public class ParseTest {
     check("preset: soundalive included in samsungapps", "samsungapps".equals(Config.presetFor("com.sec.android.app.soundalive")));
     check("links: official repo and huggingface urls", Config.URL_REPO.startsWith("https://github.com/") && Config.URL_GEMMA_MODEL.startsWith("https://huggingface.co/"));
     check("preset: smartcapture in default-on aiselect preset", "aiselect".equals(Config.presetFor("com.samsung.android.app.smartcapture")) && Boolean.TRUE.equals(Config.PRESET_DEFAULTS.get("aiselect")));
-    // v2.15: Samsung Headline System UI overrides
-    check("headline: default enabled", Config.D_SYSUI_HEADLINE);
+    // v2.15/v2.17: Samsung Headline System UI overrides (opt-in default off since v2.17 for System UI stability)
+    check("headline: default off for System UI safety", !Config.D_SYSUI_HEADLINE);
     check("headline: getBoolean persist.debug.sysui.headline true", Boolean.TRUE.equals(Config.resolveHeadlineProp("getBoolean", Config.PROP_SYSUI_HEADLINE, true)));
     check("headline: get persist.debug.sysui.headline 'true'", "true".equals(Config.resolveHeadlineProp("get", Config.PROP_SYSUI_HEADLINE, true)));
     check("headline: getInt persist.debug.sysui.headline null", Config.resolveHeadlineProp("getInt", Config.PROP_SYSUI_HEADLINE, true) == null);
@@ -249,6 +249,49 @@ public class ParseTest {
     check("camera: samsung_camera preset is separate and OFF by default", "samsung_camera".equals(Config.presetFor("com.sec.android.app.camera")) && Boolean.FALSE.equals(Config.PRESET_DEFAULTS.get("samsung_camera")));
     check("camera: clock and weather stay ON by default", "camera".equals(Config.presetFor("com.sec.android.app.clockpackage")) && "camera".equals(Config.presetFor("com.sec.android.daemonapp")) && Boolean.TRUE.equals(Config.PRESET_DEFAULTS.get("camera")));
     check("camera: shouldSkipModelSpoof protects Samsung Camera", Config.shouldSkipModelSpoof("com.sec.android.app.camera") && !Config.shouldSkipModelSpoof("uk.localresearch.oneuicheck"));
+    // v2.17: Optional Galaxy AI Object Eraser floating feature flags & Photo Editor preset
+    check("eraser: photoeditor preset OFF by default", "photoeditor".equals(Config.presetFor("com.sec.android.mimage.photoretouching")) && Boolean.FALSE.equals(Config.PRESET_DEFAULTS.get("photoeditor")));
+    check("eraser: enabled in Gallery & PhotoEditor only", Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_OBJECT_ERASER, 20271, true, true, "com.sec.android.gallery3d")) && "TRUE".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_SHADOW_ERASER, 20271, true, true, "com.sec.android.mimage.photoretouching")) && Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_OBJECT_ERASER, 20271, true, true, "com.samsung.android.app.smartcapture") == null);
+    check("eraser: disabled returns null even in Gallery", Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_OBJECT_ERASER, 20271, true, false, "com.sec.android.gallery3d") == null);
+    RestartHelper.PrefsSnapshot snapEraserOn = new RestartHelper.PrefsSnapshot(true, 100000, 190000, true, true, true, 20271, true, false, "SM-S958B", "Galaxy S27 Ultra", "", "", false, pBase, true);
+    RestartHelper.RestartPlan planEraser = RestartHelper.computePlan(snapBase, snapEraserOn);
+    check("eraser: toggling Object Eraser stops Gallery and Photo Editor", planEraser.packagesToForceStop.contains("com.sec.android.gallery3d") && planEraser.packagesToForceStop.contains("com.sec.android.mimage.photoretouching"));
+    // v2.17: CompatChecker version compare & device profiles
+    check("compat: dotted version comparison", CompatChecker.compareDottedVersion("6.3.50", "6.3.50") == 0 && CompatChecker.compareDottedVersion("6.3.50", "6.3.49") > 0 && CompatChecker.compareDottedVersion("6.3.49", "6.3.50") < 0 && CompatChecker.compareDottedVersion("5.0.10.86-beta", "5.0.9.99") > 0 && CompatChecker.compareDottedVersion(null, "6.3.50") < 0);
+    CompatChecker.DeviceSnapshot s26u = new CompatChecker.DeviceSnapshot(37, 90500, 20263, "6.3.50", "5.0.10.86", "1.0.00.52", true, "4.0.11.26", true, true, true, true, true);
+    java.util.Map<String, CompatChecker.FeatureStatus> evS26 = CompatChecker.evaluate(s26u);
+    check("compat: S26U One UI 9.5 Beta has AI Select, Headline, Object Eraser, Torch available", evS26.get(CompatChecker.CAT_AI_SELECT).available && evS26.get(CompatChecker.CAT_HEADLINE).available && evS26.get(CompatChecker.CAT_OBJECT_ERASER).available && evS26.get(CompatChecker.CAT_TORCH_FIX).available);
+    CompatChecker.DeviceSnapshot oui9Stock = new CompatChecker.DeviceSnapshot(36, 90000, 20261, "6.1.20", "4.9.0", null, false, "3.9.10", true, false, false, true, true);
+    java.util.Map<String, CompatChecker.FeatureStatus> ev9 = CompatChecker.evaluate(oui9Stock);
+    check("compat: One UI 9.0 stock marks Headline and AI Select unavailable", !ev9.get(CompatChecker.CAT_HEADLINE).available && !ev9.get(CompatChecker.CAT_AI_SELECT).available && ev9.get(CompatChecker.CAT_AI_CORE).available);
+    CompatChecker.DeviceSnapshot oui9Updated = new CompatChecker.DeviceSnapshot(36, 90000, 20261, "6.3.50", "5.0.10.86", null, false, "3.9.10", true, false, false, true, true);
+    check("compat: One UI 9.0 with Capture 6.3.50 + Bixby 5.0.10.86 enables AI Select", CompatChecker.evaluate(oui9Updated).get(CompatChecker.CAT_AI_SELECT).available && !CompatChecker.evaluate(oui9Updated).get(CompatChecker.CAT_HEADLINE).available);
+    CompatChecker.DeviceSnapshot oui61 = new CompatChecker.DeviceSnapshot(34, 60101, 20241, "5.9.0", "5.0.10.86", null, false, null, true, false, false, true, true);
+    check("compat: One UI 6.1 Android 14 marks AI Select and Photo Editor unavailable", !CompatChecker.evaluate(oui61).get(CompatChecker.CAT_AI_SELECT).available && !CompatChecker.evaluate(oui61).get(CompatChecker.CAT_OBJECT_ERASER).available && CompatChecker.evaluate(oui61).get(CompatChecker.CAT_AI_CORE).available);
+    // v2.17: TorchFixHelper pure-Java XML, mount, and ZIP builder checks
+    check("torch: hasFlashlightFlag true and false", TorchFixHelper.hasFlashlightFlag("<resources>\n    <local name=\"SUPPORT_CAMERA_ASSISTANT_FLASHLIGHT\" value=\"true\"/>\n</resources>") && !TorchFixHelper.hasFlashlightFlag("<resources><local name=\"OTHER\" value=\"true\"/></resources>"));
+    String patchedXml = TorchFixHelper.patchCameraFeatureXml("<resources>\n    <local name=\"FOO\" value=\"1\"/>\n</resources>\n");
+    check("torch: patchCameraFeatureXml inserts flag before </resources>", patchedXml != null && TorchFixHelper.hasFlashlightFlag(patchedXml) && patchedXml.contains("</resources>"));
+    check("torch: isCameraFeatureBindMounted detects mount", TorchFixHelper.isCameraFeatureBindMounted("/dev/block/dm-0 /system/cameradata/camera-feature.xml ext4 ro 0 0\n") && !TorchFixHelper.isCameraFeatureBindMounted("/dev/block/dm-0 /system ext4 ro 0 0\n"));
+    boolean zipOk = false;
+    try {
+      byte[] zb = TorchFixHelper.buildModuleZipBytes("id=camera_feature_flashlight\n".getBytes("UTF-8"), "#!/system/bin/sh\n".getBytes("UTF-8"), "#!/system/bin/sh\nFLAG='SUPPORT_CAMERA_ASSISTANT_FLASHLIGHT'\n".getBytes("UTF-8"));
+      java.util.Set<String> names = new java.util.HashSet<>();
+      try (java.util.zip.ZipInputStream zis = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zb))) {
+        java.util.zip.ZipEntry ze;
+        while ((ze = zis.getNextEntry()) != null) names.add(ze.getName());
+      }
+      zipOk = names.contains("module.prop") && names.contains("customize.sh") && names.contains("post-fs-data.sh") && names.size() == 3;
+    } catch (Throwable ignored) {}
+    check("torch: buildModuleZipBytes emits exact 3 KernelSU/Magisk entries", zipOk);
+    // v2.17: SysUiCrashGuard circuit breaker prevents System UI crash loops
+    java.util.List<Long> cg1 = SysUiCrashGuard.pruneAndAppend(java.util.Arrays.asList(1000L, 5000L), 40000L, 30000L, 8);
+    check("crashguard: prunes timestamps outside 30s window", cg1.size() == 1 && cg1.get(0) == 40000L && !SysUiCrashGuard.isCrashLoop(cg1, 40000L, 30000L, 3));
+    java.util.List<Long> cg2 = SysUiCrashGuard.pruneAndAppend(java.util.Arrays.asList(10000L, 18000L), 25000L, 30000L, 8);
+    check("crashguard: triggers safe mode on 3 starts within 30s", cg2.size() == 3 && SysUiCrashGuard.isCrashLoop(cg2, 25000L, 30000L, 3));
+    java.util.List<Long> cgParsed = SysUiCrashGuard.parse(SysUiCrashGuard.serialize(cg2) + "badline\n");
+    check("crashguard: serialize and parse roundtrip ignores junk", cgParsed.equals(cg2));
+    check("crashguard: fresh key sysui_headline_v2 prevents upgrade crash loops", "sysui_headline_v2".equals(Config.K_SYSUI_HEADLINE));
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }
 }

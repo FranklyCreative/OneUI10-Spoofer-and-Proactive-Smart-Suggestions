@@ -147,6 +147,10 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
                 Log.w(TAG, "Samsung Headline hook off in settings.");
                 return;
             }
+            if (SysUiCrashGuard.recordAndCheckBypass(new java.io.File(SysUiCrashGuard.STATE_PATH), System.currentTimeMillis())) {
+                Log.w(TAG, "Samsung Headline auto-paused after repeated System UI restarts (safe mode).");
+                return;
+            }
             int aiVersion = p.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION);
             if (!Config.validAiVersion(aiVersion) || aiVersion < Config.D_AI_VERSION) {
                 aiVersion = Config.D_AI_VERSION;
@@ -216,7 +220,6 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
                         }
                     });
                 }
-                try { XposedHelpers.setStaticBooleanField(sbh, "STATUS_BAR_HEADLINE", true); } catch (Throwable ignored) {}
             });
 
             Log.w(TAG, "Samsung Headline active in System UI (prop=" + Config.PROP_SYSUI_HEADLINE

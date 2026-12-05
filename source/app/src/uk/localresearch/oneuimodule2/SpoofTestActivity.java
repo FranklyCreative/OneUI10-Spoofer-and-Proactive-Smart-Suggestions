@@ -36,10 +36,10 @@ public final class SpoofTestActivity extends Activity {
     private static final String FEATURE_ONEUI_10 = "com.samsung.android.oneui.version.100000";
 
     private LinearLayout root;
-    private boolean dark;
+    private OneUiStyle.Tokens tokens;
     private String lastReport = "";
 
-    /** Replaced with true by SpoofHooks when Vector hooks uk.localresearch.oneuimodule2:spoofcheck. */
+    /** Replaced with true by SpoofHooks when LSPosed / Vector hooks uk.localresearch.oneuimodule2:spoofcheck. */
     static boolean isSelfHooked() {
         return false;
     }
@@ -47,27 +47,38 @@ public final class SpoofTestActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                == Configuration.UI_MODE_NIGHT_YES;
+        tokens = OneUiStyle.tokens(this);
+        OneUiStyle.applyEdgeToEdge(this, tokens);
+
+        LinearLayout outer = new LinearLayout(this);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setBackgroundColor(tokens.canvas);
+        outer.setForceDarkAllowed(false);
+
+        outer.addView(OneUiStyle.detailTopBar(this, tokens, "Built-in Spoof Check", this::finish));
 
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(dark ? 0xFF0F141C : 0xFFF4F6FA);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setClipToPadding(false);
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        final int padH = dp(18);
-        final int padV = dp(20);
-        root.setPadding(padH, padV, padH, padV);
+        final int padH = dp(14);
+        final int padV = dp(8);
+        root.setPadding(padH, padV, padH, dp(36));
 
-        scroll.setOnApplyWindowInsetsListener((v, insets) -> {
+        outer.setOnApplyWindowInsetsListener((v, insets) -> {
             Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
-            root.setPadding(padH + bars.left, padV + bars.top, padH + bars.right, padV + bars.bottom);
+            outer.setPadding(bars.left, bars.top, bars.right, 0);
+            root.setPadding(padH, padV, padH, dp(36) + bars.bottom);
             return insets;
         });
 
         scroll.addView(root, new ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
-        setContentView(scroll);
+        outer.addView(scroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        setContentView(outer);
         render();
     }
 
@@ -165,18 +176,16 @@ public final class SpoofTestActivity extends Activity {
         rpt.append("ro.product.model_for_attestation = ").append(attestModel).append("\n");
         lastReport = rpt.toString();
 
-        addText(root, "Features Unlocker Check", 24, true, textPrimary(), 0);
-        addText(root, "Built-in spoof verifier (:spoofcheck) \u00b7 All-in-one", 13, false, textMuted(), 4);
+        addText(root, "Isolated :spoofcheck verifier \u00b7 All-in-one", 13, false, textMuted(), 2);
 
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams actLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        actLp.topMargin = dp(14);
+        actLp.topMargin = dp(12);
         root.addView(actions, actLp);
 
-        Button copyBtn = makeButton("Copy report", true);
-        copyBtn.setOnClickListener(v -> {
+        TextView copyBtn = OneUiStyle.stadiumButton(this, tokens, "Copy report", true, v -> {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(ClipData.newPlainText("Features Unlocker Check", lastReport));
@@ -184,22 +193,21 @@ public final class SpoofTestActivity extends Activity {
             }
         });
         LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        b1.rightMargin = dp(8);
+        b1.rightMargin = dp(6);
         actions.addView(copyBtn, b1);
 
-        Button refreshBtn = makeButton("Refresh", false);
-        refreshBtn.setOnClickListener(v -> {
+        TextView refreshBtn = OneUiStyle.stadiumButton(this, tokens, "Refresh", false, v -> {
             render();
             Toast.makeText(this, "Refreshed", Toast.LENGTH_SHORT).show();
         });
         LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        b2.leftMargin = dp(8);
+        b2.leftMargin = dp(6);
         actions.addView(refreshBtn, b2);
 
         Intent standaloneIntent = getPackageManager().getLaunchIntentForPackage(Config.TEST_APP);
         if (standaloneIntent != null) {
-            Button extBtn = makeButton("Open standalone check app", false);
-            extBtn.setOnClickListener(v -> startActivity(standaloneIntent));
+            TextView extBtn = OneUiStyle.stadiumButton(this, tokens, "Open standalone check app", false,
+                    v -> startActivity(standaloneIntent));
             LinearLayout.LayoutParams extLp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             extLp.topMargin = dp(10);
@@ -212,8 +220,8 @@ public final class SpoofTestActivity extends Activity {
                 selfHooked ? statusOkBg() : statusWarnBg(),
                 selfHooked ? statusOkFg() : statusWarnFg(),
                 selfHooked
-                        ? "Vector hooked Features Unlocker's built-in :spoofcheck process."
-                        : "To test inside this app, tick Features Unlocker in Vector scope (enable Show modules if hidden), then reopen this screen.");
+                        ? "LSPosed / Vector hooked Features Unlocker's built-in :spoofcheck process."
+                        : "To test inside this app, tick Features Unlocker in LSPosed or Vector scope (enable Show modules if hidden), then reopen this screen.");
 
         addStatusRow(summary, "One UI 10 Spoof",
                 oneUiPass ? "PASS" : "BELOW THRESHOLD",
@@ -269,14 +277,8 @@ public final class SpoofTestActivity extends Activity {
     }
 
     private LinearLayout addCard(String title) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(dark ? 0xFF171E29 : 0xFFFFFFFF);
-        bg.setCornerRadius(dp(14));
-        bg.setStroke(dp(1), dark ? 0xFF2A3444 : 0xFFDFE5EE);
-        card.setBackground(bg);
-        card.setPadding(dp(16), dp(14), dp(16), dp(14));
+        LinearLayout card = OneUiStyle.focusBlock(this, tokens);
+        card.setPadding(dp(20), dp(16), dp(20), dp(16));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(14);
@@ -333,29 +335,15 @@ public final class SpoofTestActivity extends Activity {
         parent.addView(tv, lp);
     }
 
-    private Button makeButton(String label, boolean primary) {
-        Button b = new Button(this);
-        b.setText(label);
-        b.setAllCaps(false);
-        b.setTextSize(14);
-        b.setTextColor(primary ? 0xFFFFFFFF : textPrimary());
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(10));
-        bg.setColor(primary ? (dark ? 0xFF3374F0 : 0xFF1D63EB) : (dark ? 0xFF222B3A : 0xFFE8EEF6));
-        b.setBackground(bg);
-        b.setPadding(dp(12), dp(10), dp(12), dp(10));
-        return b;
-    }
-
-    private int dp(int v) { return Math.round(getResources().getDisplayMetrics().density * v); }
-    private int textPrimary() { return dark ? 0xFFEEF2F8 : 0xFF151C28; }
-    private int textMuted() { return dark ? 0xFFA2B0C4 : 0xFF526075; }
-    private int statusOkBg() { return dark ? 0xFF162E20 : 0xFFE6F4EA; }
-    private int statusOkFg() { return dark ? 0xFF6DD58C : 0xFF137333; }
-    private int statusWarnBg() { return dark ? 0xFF332411 : 0xFFFFF4E5; }
-    private int statusWarnFg() { return dark ? 0xFFFFB74D : 0xFFB05A00; }
-    private int statusNeutralBg() { return dark ? 0xFF222B3A : 0xFFEAF1FF; }
-    private int statusNeutralFg() { return dark ? 0xFF8BB7FF : 0xFF1D63EB; }
+    private int dp(int v) { return OneUiStyle.dp(this, v); }
+    private int textPrimary() { return tokens.textPrimary; }
+    private int textMuted() { return tokens.textSecondary; }
+    private int statusOkBg() { return tokens.greenSoft; }
+    private int statusOkFg() { return tokens.green; }
+    private int statusWarnBg() { return tokens.orangeSoft; }
+    private int statusWarnFg() { return tokens.orange; }
+    private int statusNeutralBg() { return tokens.pillActive; }
+    private int statusNeutralFg() { return tokens.accentText; }
 
     private static boolean isEmptyOrUnset(String s) {
         return s == null || s.trim().isEmpty() || "unset".equals(s) || "unavailable".equals(s);

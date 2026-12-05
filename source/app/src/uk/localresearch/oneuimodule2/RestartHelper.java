@@ -35,11 +35,20 @@ final class RestartHelper {
         final String product;
         final boolean anyScoped;
         final Map<String, Boolean> presets;
+        final boolean objectEraser;
 
         PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
                       boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
                       boolean modelOn, String model, String marketName, String device, String product,
                       boolean anyScoped, Map<String, Boolean> presets) {
+            this(enabled, oneui, sep, features, getprop, aiVersionOn, aiVersion, sysuiHeadline,
+                    modelOn, model, marketName, device, product, anyScoped, presets, Config.D_OBJECT_ERASER);
+        }
+
+        PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
+                      boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
+                      boolean modelOn, String model, String marketName, String device, String product,
+                      boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser) {
             this.enabled = enabled;
             this.oneui = oneui;
             this.sep = sep;
@@ -55,6 +64,7 @@ final class RestartHelper {
             this.product = product == null ? "" : product;
             this.anyScoped = anyScoped;
             this.presets = presets == null ? Collections.emptyMap() : new LinkedHashMap<>(presets);
+            this.objectEraser = objectEraser;
         }
     }
 
@@ -159,6 +169,12 @@ final class RestartHelper {
             for (String p : e.getValue()) {
                 if (isSafePackageToStop(p)) pkgs.add(p);
             }
+        }
+        boolean eraserChanged = (before == null && after.objectEraser)
+                || (before != null && before.objectEraser != after.objectEraser);
+        if (eraserChanged) {
+            if (isSafePackageToStop("com.sec.android.gallery3d")) pkgs.add("com.sec.android.gallery3d");
+            if (isSafePackageToStop("com.sec.android.mimage.photoretouching")) pkgs.add("com.sec.android.mimage.photoretouching");
         }
         return new RestartPlan(new ArrayList<>(pkgs), needsSystemUi);
     }

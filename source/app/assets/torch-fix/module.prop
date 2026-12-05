@@ -1,0 +1,6 @@
+id=camera_feature_flashlight
+name=Camera Assistant flashlight flag
+version=v2.1
+versionCode=3
+author=FranklyCreative
+description=Patches SUPPORT_CAMERA_ASSISTANT_FLASHLIGHT=true into the device's own /system/cameradata/camera-feature.xml and bind-mounts it (no magic-mount)
