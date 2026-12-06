@@ -82,7 +82,7 @@ All under `source/app/src/uk/localresearch/oneuimodule2/`:
 
 - **Never commit keys, passwords, tokens, models, APKs or personal data** (serial numbers, account names, emails, IP addresses, local Windows user-folder paths). Use **Sam** in sample or test text, not a real name.
 - Do not advise a KernelSU soft reboot. It can drop the home screen if Galaxy Labs "Full folders" is on. Prefer a full restart; the user then reloads Dirty Frag and Vector.
-- Changes on a rooted device are at the user's risk. Do not install to a phone, or change anything on one, unless the user clearly asked for that.
+- Changes on a rooted device are at the user's risk. Do not install to a phone, or change anything on one, unless the user clearly asked for that. When installing over ADB, always use `adb install --no-incremental -r` (never plain `adb install -r`): default ADB incremental installs mount the APK on `incremental-fs` (IncFS), which Vector's daemon cannot see from its isolated mount namespace.
 
 ## Pull requests
 

@@ -64,8 +64,10 @@ Edit `app/AndroidManifest.xml`: raise `android:versionCode` (v3.2 is 25, so use 
 ## Install on a phone
 
 ```bash
-adb install -r release/oneuimodule2-v3.2.apk
+adb install --no-incremental -r release/oneuimodule2-v3.2.apk
 ```
+
+Always pass `--no-incremental` when installing over ADB. Default ADB incremental installs mount the APK on `incremental-fs` (IncFS), which Vector's daemon cannot read from its isolated mount namespace ("the framework could not find its APK to load").
 
 Then follow the Install, Scope and Restart steps in the [README](README.md).
 

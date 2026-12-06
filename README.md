@@ -59,7 +59,7 @@ A separate KernelSU module that can restore the flashlight is in [extras/torch-f
 ## Install
 
 1. Download `oneuimodule2-v3.2.apk` from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
-2. Copy it to the phone and tap it to install, or run `adb install -r oneuimodule2-v3.2.apk`. Allow installs from your file manager if asked.
+2. Copy it to the phone and tap it to install, or run `adb install --no-incremental -r oneuimodule2-v3.2.apk`. Allow installs from your file manager if asked. Always include `--no-incremental` when installing over ADB: default ADB incremental installs mount the APK on `incremental-fs` (IncFS), which Vector's daemon cannot see from its isolated mount namespace ("the framework could not find its APK to load").
 3. Open **LSPosed** (or **Vector**) > **Modules** and switch on **Features Unlocker**.
 
 If you would rather build it yourself, see [BUILD.md](BUILD.md). A build signed with your own key will not install over the official release without uninstalling the official one first.
