@@ -13,5 +13,18 @@
         <item>com.samsung.android.visual.cloudcore</item>
         <item>com.samsung.android.aicore</item>
         <item>com.samsung.android.bixby.agent</item>
+        <item>com.samsung.android.bixby.wakeup</item>
+        <item>com.samsung.android.scs</item>
+        <item>com.samsung.android.app.sketchbook</item>
+        <item>com.samsung.android.photoremasterservice</item>
+        <item>com.sec.android.app.shealth</item>
+        <item>com.samsung.android.smartsuggestions</item>
+        <item>com.samsung.android.app.dressroom</item>
+        <item>com.sec.android.app.sbrowser</item>
+        <item>com.samsung.android.app.telephonyui</item>
+        <item>com.samsung.android.app.interpreter</item>
+        <item>com.sec.android.app.vepreload</item>
+        <item>com.samsung.android.video</item>
+        <item>com.samsung.android.audioaiservice</item>
     </string-array>
 </resources>

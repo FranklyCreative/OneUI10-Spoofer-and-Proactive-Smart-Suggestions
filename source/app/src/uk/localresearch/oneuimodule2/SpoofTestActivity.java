@@ -4,7 +4,9 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ContentResolver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.graphics.Typeface;
@@ -27,6 +29,10 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Built-in spoof verifier running in the isolated :spoofcheck process inside Features Unlocker.
@@ -40,6 +46,12 @@ public final class SpoofTestActivity extends Activity {
     private OneUiStyle.Tokens tokens;
     private AiEdgeGlowOverlay aiGlow;
     private String lastReport = "";
+    private final ExecutorService bgExec = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "spoofcheck-bg");
+        t.setDaemon(true);
+        return t;
+    });
+    private final AtomicBoolean isBusy = new AtomicBoolean(false);
 
     /** Replaced with true by SpoofHooks when LSPosed / Vector hooks uk.localresearch.oneuimodule2:spoofcheck. */
     static boolean isSelfHooked() {
@@ -65,14 +77,16 @@ public final class SpoofTestActivity extends Activity {
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        root.setClipToPadding(false);
         final int padH = dp(14);
         final int padV = dp(8);
-        root.setPadding(padH, padV, padH, dp(36));
+        root.setPadding(padH, padV, padH, dp(40));
 
         outer.setOnApplyWindowInsetsListener((v, insets) -> {
             Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
             outer.setPadding(bars.left, bars.top, bars.right, 0);
-            root.setPadding(padH, padV, padH, dp(36) + bars.bottom);
+            scroll.setPadding(0, 0, 0, dp(36) + bars.bottom);
+            root.setPadding(padH, padV, padH, dp(12));
             return insets;
         });
 
@@ -92,14 +106,31 @@ public final class SpoofTestActivity extends Activity {
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
         setContentView(frame);
-        render();
+        refreshAsync(false);
         frame.post(() -> {
-            if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.OPEN);
+            if (isFinishing() || isDestroyed()) return;
+            if (aiGlow != null) aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.OPEN, isEdgeGlowEnabled());
         });
+    }
+
+    @SuppressWarnings("deprecation")
+    private boolean isEdgeGlowEnabled() {
+        try {
+            SharedPreferences sp;
+            try {
+                sp = getSharedPreferences(Config.PREFS, Context.MODE_WORLD_READABLE);
+            } catch (SecurityException e) {
+                sp = getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
+            }
+            return sp.getBoolean(Config.K_EDGE_GLOW, Config.D_EDGE_GLOW);
+        } catch (Throwable ignored) {
+            return Config.D_EDGE_GLOW;
+        }
     }
 
     @Override
     protected void onDestroy() {
+        bgExec.shutdownNow();
         super.onDestroy();
         if (isFinishing()) {
             // End the isolated :spoofcheck process so the next open reloads fresh saved prefs.
@@ -108,7 +139,35 @@ public final class SpoofTestActivity extends Activity {
         }
     }
 
-    private void render() {
+    private void refreshAsync(final boolean showToast) {
+        if (!isBusy.compareAndSet(false, true)) return;
+        try {
+            bgExec.execute(() -> {
+                final String gpOneUiStr;
+                final String gpSepStr;
+                final String gpModel;
+                try {
+                    gpOneUiStr = getprop("ro.build.version.oneui");
+                    gpSepStr = getprop("ro.build.version.sep");
+                    gpModel = getprop("ro.product.model");
+                } finally {
+                    isBusy.set(false);
+                }
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    renderWithGetprop(gpOneUiStr, gpSepStr, gpModel);
+                    if (showToast) {
+                        if (aiGlow != null) aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.SAVE, isEdgeGlowEnabled());
+                        Toast.makeText(this, "Refreshed", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            });
+        } catch (Throwable rejected) {
+            isBusy.set(false);
+        }
+    }
+
+    private void renderWithGetprop(String gpOneUiStr, String gpSepStr, String gpModel) {
         root.removeAllViews();
 
         boolean selfHooked = isSelfHooked();
@@ -123,8 +182,6 @@ public final class SpoofTestActivity extends Activity {
         String semSepStr = semPropClass == null ? "absent" : sysPropGet(semPropClass, "ro.build.version.sep");
 
         int semPlatformInt = readSemPlatformInt();
-        String gpOneUiStr = getprop("ro.build.version.oneui");
-        String gpSepStr = getprop("ro.build.version.sep");
 
         boolean hasOneUi10Feature = false;
         try {
@@ -139,7 +196,6 @@ public final class SpoofTestActivity extends Activity {
 
         String buildModel = safeStr(Build.MODEL);
         String spModel = sysPropGet("android.os.SystemProperties", "ro.product.model");
-        String gpModel = getprop("ro.product.model");
         String spMarket = sysPropGet("android.os.SystemProperties", "ro.product.marketname");
         String spMarketing = sysPropGet("android.os.SystemProperties", "ro.config.marketing_name");
         String globalDeviceName = readSettingGlobal("device_name");
@@ -177,7 +233,16 @@ public final class SpoofTestActivity extends Activity {
         rpt.append("Class = ").append(ff.className).append("\n");
         rpt.append(Config.FF_AI_VERSION).append(" (getInt) = ").append(ff.present ? String.valueOf(ff.aiVersionInt) : "absent").append("\n");
         rpt.append(Config.FF_AI_VERSION).append(" (getString) = ").append(ff.present ? ff.aiVersionStr : "absent").append("\n");
-        rpt.append(Config.FF_DISABLE_NATIVE_AI).append(" (getBoolean) = ").append(ff.present ? String.valueOf(ff.disableNativeAi) : "absent").append("\n\n");
+        rpt.append(Config.FF_FRAMEWORK_AI_VERSION).append(" (getInt / getString) = ")
+                .append(ff.present ? (ff.frameworkAiVersionInt + " / " + ff.frameworkAiVersionStr) : "absent").append("\n");
+        rpt.append(Config.FF_DISABLE_NATIVE_AI).append(" (getBoolean) = ").append(ff.present ? String.valueOf(ff.disableNativeAi) : "absent").append("\n");
+        rpt.append(Config.FF_COMMON_SUPPORT_GENAI).append(" (getBoolean / getString) = ")
+                .append(ff.present ? (ff.supportGenAi + " / " + ff.supportGenAiStr) : "absent").append("\n");
+        rpt.append(Config.FF_COMMON_SUPPORT_BIXBY).append(" (getBoolean / getString) = ")
+                .append(ff.present ? (ff.supportBixby + " / " + ff.supportBixbyStr) : "absent").append("\n");
+        rpt.append(Config.FF_GENAI_LLM_VERSION).append(" (getString) = ").append(ff.present ? ff.llmVersionStr : "absent").append("\n");
+        rpt.append(Config.FF_FRAMEWORK_NOW_NUDGE).append(" (getInt / getString) = ")
+                .append(ff.present ? (ff.nowNudgeVersionInt + " / " + ff.nowNudgeVersionStr) : "absent").append("\n\n");
         rpt.append("[Device Identity & Optional Model Spoof]\n");
         rpt.append("Build.MODEL = ").append(buildModel).append("\n");
         rpt.append("SystemProperties.ro.product.model = ").append(spModel).append("\n");
@@ -192,20 +257,50 @@ public final class SpoofTestActivity extends Activity {
         rpt.append("ro.product.model_for_attestation = ").append(attestModel).append("\n");
         lastReport = rpt.toString();
 
-        addText(root, "Isolated :spoofcheck verifier \u00b7 All-in-one", 13, false, textMuted(), 2);
+        // Plain-English beginner top banner
+        String bannerTitle;
+        String bannerBody;
+        int bannerBg;
+        int bannerFg;
+        if (!selfHooked) {
+            bannerTitle = "Not active yet \u2014 1 quick step needed";
+            bannerBody = "Open LSPosed or Vector, enable Features Unlocker, and tick Features Unlocker in its app list (tap the menu and turn on Show modules if hidden). Then reopen this screen.";
+            bannerBg = statusWarnBg();
+            bannerFg = statusWarnFg();
+        } else if (oneUiPass && (!ff.present || aiPass)) {
+            bannerTitle = "Everything looks good!";
+            bannerBody = "Your module is active and reporting One UI " + Config.pretty(spOneUi)
+                    + (ff.present ? (" with Galaxy AI " + ff.aiVersionInt) : "")
+                    + ". Any Samsung apps you enabled will now receive your selected features.";
+            bannerBg = statusOkBg();
+            bannerFg = statusOkFg();
+        } else if (!oneUiPass) {
+            bannerTitle = "Almost there \u2014 check your master switch";
+            bannerBody = "The module is hooked, but One UI 10 spoofing is off. Go back to Galaxy AI & One UI 10, turn on the Master switch, and tap Apply & restart.";
+            bannerBg = statusWarnBg();
+            bannerFg = statusWarnFg();
+        } else {
+            bannerTitle = "One UI is active, but Galaxy AI is off";
+            bannerBody = "Go back to Galaxy AI & One UI 10, turn on Samsung AI features (20271), and tap Apply & restart.";
+            bannerBg = statusWarnBg();
+            bannerFg = statusWarnFg();
+        }
+        root.addView(OneUiStyle.bannerCard(this, tokens, bannerBg, bannerFg, bannerTitle, bannerBody));
+
+        addText(root, "Isolated :spoofcheck verifier \u00b7 All-in-one", 13, false, textMuted(), 0);
 
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams actLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        actLp.topMargin = dp(12);
+        actLp.topMargin = dp(10);
         root.addView(actions, actLp);
 
         TextView copyBtn = OneUiStyle.stadiumButton(this, tokens, "Copy report", true, v -> {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(ClipData.newPlainText("Features Unlocker Check", lastReport));
-                if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.SAVE);
+                if (aiGlow != null) aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.SAVE, isEdgeGlowEnabled());
                 Toast.makeText(this, "Report copied to clipboard", Toast.LENGTH_SHORT).show();
             }
         });
@@ -213,11 +308,7 @@ public final class SpoofTestActivity extends Activity {
         b1.rightMargin = dp(6);
         actions.addView(copyBtn, b1);
 
-        TextView refreshBtn = OneUiStyle.stadiumButton(this, tokens, "Refresh", false, v -> {
-            render();
-            if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.SAVE);
-            Toast.makeText(this, "Refreshed", Toast.LENGTH_SHORT).show();
-        });
+        TextView refreshBtn = OneUiStyle.stadiumButton(this, tokens, "Refresh", false, v -> refreshAsync(true));
         LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         b2.leftMargin = dp(6);
         actions.addView(refreshBtn, b2);
@@ -276,9 +367,20 @@ public final class SpoofTestActivity extends Activity {
 
         LinearLayout sec2 = addCard("Samsung Galaxy AI Floating Features");
         addKv(sec2, "FloatingFeature class", ff.className);
-        addKv(sec2, "AI_VERSION (getInt)", ff.present ? String.valueOf(ff.aiVersionInt) : "absent");
-        addKv(sec2, "AI_VERSION (getString)", ff.present ? ff.aiVersionStr : "absent");
-        addKv(sec2, "DISABLE_NATIVE_AI (getBoolean)", ff.present ? String.valueOf(ff.disableNativeAi) : "absent");
+        addKv(sec2, "COMMON_CONFIG_AI_VERSION (getInt / getString)",
+                ff.present ? (ff.aiVersionInt + " / " + ff.aiVersionStr) : "absent");
+        addKv(sec2, "FRAMEWORK_CONFIG_AI_VERSION (getInt / getString)",
+                ff.present ? (ff.frameworkAiVersionInt + " / " + ff.frameworkAiVersionStr) : "absent");
+        addKv(sec2, "DISABLE_NATIVE_AI (getBoolean)",
+                ff.present ? String.valueOf(ff.disableNativeAi) : "absent");
+        addKv(sec2, "COMMON_SUPPORT_GENAI (getBoolean / getString)",
+                ff.present ? (ff.supportGenAi + " / " + ff.supportGenAiStr) : "absent");
+        addKv(sec2, "COMMON_SUPPORT_BIXBY (getBoolean / getString)",
+                ff.present ? (ff.supportBixby + " / " + ff.supportBixbyStr) : "absent");
+        addKv(sec2, "LLM_VERSION (getString)",
+                ff.present ? ff.llmVersionStr : "absent");
+        addKv(sec2, "NOW_NUDGE_VERSION (getInt / getString)",
+                ff.present ? (ff.nowNudgeVersionInt + " / " + ff.nowNudgeVersionStr) : "absent");
 
         LinearLayout sec3 = addCard("Device Identity & Optional Model Spoof");
         addKv(sec3, "Build.MODEL", buildModel);
@@ -408,15 +510,22 @@ public final class SpoofTestActivity extends Activity {
         Process p = null;
         try {
             p = new ProcessBuilder("/system/bin/getprop", key).start();
+            String s = "";
             try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
                 String line = br.readLine();
-                String s = line == null ? "" : line.trim();
-                return s.isEmpty() ? "unset" : s;
+                s = line == null ? "" : line.trim();
             }
+            if (!p.waitFor(3, TimeUnit.SECONDS)) {
+                p.destroyForcibly();
+                return "unavailable";
+            }
+            return s.isEmpty() ? "unset" : s;
         } catch (Throwable t) {
             return "unavailable";
         } finally {
-            if (p != null) { try { p.destroy(); } catch (Throwable ignored) {} }
+            if (p != null) {
+                try { p.destroyForcibly(); } catch (Throwable ignored) {}
+            }
         }
     }
 
@@ -445,7 +554,52 @@ public final class SpoofTestActivity extends Activity {
         String className = "absent";
         int aiVersionInt = -1;
         String aiVersionStr = "absent";
+        int frameworkAiVersionInt = -1;
+        String frameworkAiVersionStr = "absent";
         boolean disableNativeAi = true;
+        boolean supportGenAi = false;
+        String supportGenAiStr = "absent";
+        boolean supportBixby = false;
+        String supportBixbyStr = "absent";
+        String llmVersionStr = "absent";
+        int nowNudgeVersionInt = -1;
+        String nowNudgeVersionStr = "absent";
+    }
+
+    private static int readFfInt(Class<?> cls, Object inst, String key) {
+        try {
+            Object v = cls.getMethod("getInt", String.class, int.class).invoke(inst, key, -1);
+            if (v instanceof Integer) return (Integer) v;
+        } catch (NoSuchMethodException e) {
+            try {
+                Object v = cls.getMethod("getInt", String.class).invoke(inst, key);
+                if (v instanceof Integer) return (Integer) v;
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+        return -1;
+    }
+
+    private static boolean readFfBool(Class<?> cls, Object inst, String key, boolean def) {
+        try {
+            Object v = cls.getMethod("getBoolean", String.class, boolean.class).invoke(inst, key, def);
+            if (v instanceof Boolean) return (Boolean) v;
+        } catch (NoSuchMethodException e) {
+            try {
+                Object v = cls.getMethod("getBoolean", String.class).invoke(inst, key);
+                if (v instanceof Boolean) return (Boolean) v;
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+        return def;
+    }
+
+    private static String readFfStr(Class<?> cls, Object inst, String key) {
+        try {
+            Object v = cls.getMethod("getString", String.class).invoke(inst, key);
+            String s = v == null ? "" : v.toString().trim();
+            return s.isEmpty() ? "unset" : s;
+        } catch (Throwable ignored) {
+            return "unavailable";
+        }
     }
 
     private static FloatingInfo readFloatingFeatures() {
@@ -461,33 +615,18 @@ public final class SpoofTestActivity extends Activity {
             Object inst = cls.getMethod("getInstance").invoke(null);
             if (inst == null) return info;
             info.present = true;
-            try {
-                Object v = cls.getMethod("getInt", String.class, int.class).invoke(inst, Config.FF_AI_VERSION, -1);
-                if (v instanceof Integer) info.aiVersionInt = (Integer) v;
-            } catch (NoSuchMethodException e) {
-                try {
-                    Object v = cls.getMethod("getInt", String.class).invoke(inst, Config.FF_AI_VERSION);
-                    if (v instanceof Integer) info.aiVersionInt = (Integer) v;
-                } catch (Throwable ignored) {}
-            } catch (Throwable ignored) {}
-
-            try {
-                Object v = cls.getMethod("getString", String.class).invoke(inst, Config.FF_AI_VERSION);
-                String s = v == null ? "" : v.toString().trim();
-                info.aiVersionStr = s.isEmpty() ? "unset" : s;
-            } catch (Throwable ignored) {
-                info.aiVersionStr = "unavailable";
-            }
-
-            try {
-                Object v = cls.getMethod("getBoolean", String.class, boolean.class).invoke(inst, Config.FF_DISABLE_NATIVE_AI, true);
-                if (v instanceof Boolean) info.disableNativeAi = (Boolean) v;
-            } catch (NoSuchMethodException e) {
-                try {
-                    Object v = cls.getMethod("getBoolean", String.class).invoke(inst, Config.FF_DISABLE_NATIVE_AI);
-                    if (v instanceof Boolean) info.disableNativeAi = (Boolean) v;
-                } catch (Throwable ignored) {}
-            } catch (Throwable ignored) {}
+            info.aiVersionInt = readFfInt(cls, inst, Config.FF_AI_VERSION);
+            info.aiVersionStr = readFfStr(cls, inst, Config.FF_AI_VERSION);
+            info.frameworkAiVersionInt = readFfInt(cls, inst, Config.FF_FRAMEWORK_AI_VERSION);
+            info.frameworkAiVersionStr = readFfStr(cls, inst, Config.FF_FRAMEWORK_AI_VERSION);
+            info.disableNativeAi = readFfBool(cls, inst, Config.FF_DISABLE_NATIVE_AI, true);
+            info.supportGenAi = readFfBool(cls, inst, Config.FF_COMMON_SUPPORT_GENAI, false);
+            info.supportGenAiStr = readFfStr(cls, inst, Config.FF_COMMON_SUPPORT_GENAI);
+            info.supportBixby = readFfBool(cls, inst, Config.FF_COMMON_SUPPORT_BIXBY, false);
+            info.supportBixbyStr = readFfStr(cls, inst, Config.FF_COMMON_SUPPORT_BIXBY);
+            info.llmVersionStr = readFfStr(cls, inst, Config.FF_GENAI_LLM_VERSION);
+            info.nowNudgeVersionInt = readFfInt(cls, inst, Config.FF_FRAMEWORK_NOW_NUDGE);
+            info.nowNudgeVersionStr = readFfStr(cls, inst, Config.FF_FRAMEWORK_NOW_NUDGE);
         } catch (Throwable ignored) {}
         return info;
     }

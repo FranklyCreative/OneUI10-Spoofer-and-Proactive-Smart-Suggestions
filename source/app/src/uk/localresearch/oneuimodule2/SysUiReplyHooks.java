@@ -17,6 +17,7 @@ import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.service.notification.NotificationListenerService;
@@ -29,9 +30,12 @@ import android.widget.TextView;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.WeakHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 import de.robv.android.xposed.IXposedHookLoadPackage;
 import de.robv.android.xposed.XC_MethodHook;
@@ -66,34 +70,71 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
     }
 
     static final ConcurrentHashMap<String, St> MAP = new ConcurrentHashMap<>();
+    static final int MAX_MAP_ENTRIES = 24;
+    static final long INVALIDATE_DEBOUNCE_MS = 150L;
+    static final long INVALIDATE_MIN_INTERVAL_MS = 500L;
+    private static final int MAX_SPARKLE_FRAMES = 6;
     private static volatile Object prepCoord;
     private static volatile Handler main;
-    private static volatile boolean registered;
+    private static volatile Handler rxHandler;
+    private static final AtomicBoolean REGISTERED = new AtomicBoolean(false);
+    private static final AtomicLong LAST_INVALIDATE_MS = new AtomicLong(0L);
+    private static volatile boolean sysuiSummaryLogged;
     private static volatile Bitmap[] frames;
+    private static volatile int cachedAndroidTextId = Integer.MIN_VALUE;
 
     @Override
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lp) {
         // v2.8: Vector instantiates this class in every scoped process (Good Lock, Lockstar, ...). Do nothing there.
         if (!ConversationGate.isSystemUiProcess(lp.packageName, lp.processName)) return;
         final ClassLoader cl = lp.classLoader;
-        Log.w(TAG, "loading in System UI pid " + android.os.Process.myPid());
 
-        setupHeadline(cl);
+        XSharedPreferences p = new XSharedPreferences(Config.PKG, Config.PREFS);
+        try { p.reload(); } catch (Throwable ignored) {}
+        boolean enabled = p.getBoolean(Config.K_ENABLED, Config.D_ENABLED);
+        if (!enabled) {
+            Log.i(TAG, "master switch off; installing zero System UI hooks.");
+            return;
+        }
+        boolean headlineOn = p.getBoolean(Config.K_SYSUI_HEADLINE, Config.D_SYSUI_HEADLINE);
+        boolean nowSuiteOn = p.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE)
+                || p.getBoolean(Config.K_PRESET_PREFIX + "now_suite",
+                        Boolean.TRUE.equals(Config.PRESET_DEFAULTS.get("now_suite")));
+        boolean inlineRepliesOn = p.getBoolean(Config.K_SYSUI_INLINE_REPLIES, Config.D_SYSUI_INLINE_REPLIES);
+        boolean verbose = p.getBoolean(Config.K_VERBOSE, Config.D_VERBOSE);
+
+        if (!headlineOn && !nowSuiteOn && !inlineRepliesOn) {
+            Log.i(TAG, "no System UI features enabled; installing zero System UI hooks.");
+            return;
+        }
+        if (SysUiCrashGuard.recordAndCheckBypass(new java.io.File(SysUiCrashGuard.STATE_PATH), System.currentTimeMillis())) {
+            Log.w(TAG, "System UI hooks auto-paused after repeated System UI restarts (safe mode).");
+            return;
+        }
+
+        Log.w(TAG, "loading in System UI pid " + android.os.Process.myPid()
+                + " (headline=" + headlineOn + ", nowBrief=" + nowSuiteOn + ", inlineReplies=" + inlineRepliesOn + ")");
+
+        if (headlineOn || nowSuiteOn) {
+            setupHeadline(cl, p, headlineOn, nowSuiteOn, verbose);
+        }
+
+        if (!inlineRepliesOn) return;
 
         safe("appOnCreate", () -> XposedHelpers.findAndHookMethod(Instrumentation.class, "callApplicationOnCreate",
                 Application.class, new XC_MethodHook() {
-                    @Override protected void afterHookedMethod(MethodHookParam p) {
-                        try { register((Application) p.args[0]); } catch (Throwable t) { Log.w(TAG, "register: " + t); }
+                    @Override protected void afterHookedMethod(MethodHookParam p2) {
+                        try { register((Application) p2.args[0]); } catch (Throwable t) { Log.w(TAG, "register: " + t); }
                     }
                 }));
 
         safe("getSmartReplies", () -> XposedHelpers.findAndHookMethod(NotificationListenerService.Ranking.class,
                 "getSmartReplies", new XC_MethodHook() {
-                    @Override protected void afterHookedMethod(MethodHookParam p) {
+                    @Override protected void afterHookedMethod(MethodHookParam p2) {
                         try {
-                            St s = live(((NotificationListenerService.Ranking) p.thisObject).getKey());
+                            St s = live(((NotificationListenerService.Ranking) p2.thisObject).getKey());
                             if (s != null && s.status == SysUiPayload.NUDGE_READY && !s.replies.isEmpty()) {
-                                p.setResult(new ArrayList<>(s.replies));
+                                p2.setResult(new ArrayList<>(s.replies));
                             }
                         } catch (Throwable ignored) {}
                     }
@@ -102,10 +143,10 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
         // Samsung-only method; skipped quietly if this build doesn't have it.
         safe("getNotificationNudgeStatus", () -> XposedBridge.hookAllMethods(NotificationListenerService.Ranking.class,
                 "getNotificationNudgeStatus", new XC_MethodHook() {
-                    @Override protected void afterHookedMethod(MethodHookParam p) {
+                    @Override protected void afterHookedMethod(MethodHookParam p2) {
                         try {
-                            St s = live(((NotificationListenerService.Ranking) p.thisObject).getKey());
-                            if (s != null) p.setResult(s.status);
+                            St s = live(((NotificationListenerService.Ranking) p2.thisObject).getKey());
+                            if (s != null) p2.setResult(s.status);
                         } catch (Throwable ignored) {}
                     }
                 }));
@@ -114,15 +155,15 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
             Class<?> c = XposedHelpers.findClassIfExists(
                     "com.android.systemui.statusbar.notification.collection.coordinator.PreparationCoordinator", cl);
             if (c != null) XposedBridge.hookAllMethods(c, "attach", new XC_MethodHook() {
-                @Override protected void afterHookedMethod(MethodHookParam p) { prepCoord = p.thisObject; }
+                @Override protected void afterHookedMethod(MethodHookParam p2) { prepCoord = p2.thisObject; }
             });
         });
 
         safe("inflateSmartReplyViewHolder", () -> {
             Class<?> c = XposedHelpers.findClassIfExists("com.android.systemui.statusbar.policy.SmartReplyStateInflaterImpl", cl);
             if (c != null) XposedBridge.hookAllMethods(c, "inflateSmartReplyViewHolder", new XC_MethodHook() {
-                @Override protected void afterHookedMethod(MethodHookParam p) {
-                    try { decorate(p.args.length > 2 ? p.args[2] : null, p.getResult()); } catch (Throwable ignored) {}
+                @Override protected void afterHookedMethod(MethodHookParam p2) {
+                    try { decorate(p2.args.length > 2 ? p2.args[2] : null, p2.getResult()); } catch (Throwable ignored) {}
                 }
             });
         });
@@ -135,48 +176,61 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
     }
 
     /**
-     * Enables Samsung Headline and its 20271 Ongoing Activity look inside System UI when opted in via settings.
-     * Hooks only headline-specific keys and never spoofs One UI version, SEP, or Build.MODEL inside System UI.
+     * Hardened pure-Java argument guard for 1-arg and 2-arg SemFloatingFeature / FloatingFeature
+     * calls inside System UI. Rejects null/empty keys without disturbing defaults.
      */
-    private static void setupHeadline(ClassLoader cl) {
+    static Object resolveSysUiFloatingFeatureArgs(String methodName, Object[] args,
+                                                  boolean headlineEnabled, boolean nowSuiteEnabled,
+                                                  int aiVersion) {
+        if (methodName == null || methodName.isEmpty()) return null;
+        if (args == null || args.length < 1 || args.length > 2) return null;
+        if (!(args[0] instanceof String)) return null;
+        String key = (String) args[0];
+        if (key.isEmpty()) return null;
+        return Config.resolveHeadlineFloatingFeature(methodName, key, headlineEnabled, nowSuiteEnabled, aiVersion);
+    }
+
+    /**
+     * Enables Samsung Headline (20271 Ongoing Activity look) and/or Now Brief notification floating-feature
+     * flag inside System UI when opted in via settings.
+     * Hooks only targeted keys and never spoofs One UI version, SEP, or Build.MODEL inside System UI.
+     */
+    private static void setupHeadline(ClassLoader cl, XSharedPreferences p,
+                                      boolean headlineOn, boolean nowSuiteOn, boolean verbose) {
         try {
-            XSharedPreferences p = new XSharedPreferences(Config.PKG, Config.PREFS);
-            try { p.reload(); } catch (Throwable ignored) {}
-            boolean enabled = p.getBoolean(Config.K_ENABLED, Config.D_ENABLED);
-            boolean headlineOn = enabled && p.getBoolean(Config.K_SYSUI_HEADLINE, Config.D_SYSUI_HEADLINE);
-            if (!headlineOn) {
-                Log.w(TAG, "Samsung Headline hook off in settings.");
-                return;
-            }
-            if (SysUiCrashGuard.recordAndCheckBypass(new java.io.File(SysUiCrashGuard.STATE_PATH), System.currentTimeMillis())) {
-                Log.w(TAG, "Samsung Headline auto-paused after repeated System UI restarts (safe mode).");
-                return;
-            }
             int aiVersion = p.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION);
             if (!Config.validAiVersion(aiVersion) || aiVersion < Config.D_AI_VERSION) {
                 aiVersion = Config.D_AI_VERSION;
             }
             final int finalAi = aiVersion;
+            final boolean finalHeadlineOn = headlineOn;
+            final boolean finalNowSuiteOn = nowSuiteOn;
 
             int pn = 0;
-            XC_MethodHook propHook = new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
-                    try {
-                        if (param.args == null || param.args.length == 0 || !(param.args[0] instanceof String)) return;
-                        Object out = Config.resolveHeadlineProp(param.method.getName(), (String) param.args[0], true);
-                        if (out != null) param.setResult(out);
-                    } catch (Throwable ignored) {}
-                }
-            };
-            for (String clsName : new String[]{
-                    "android.os.SystemProperties",
-                    "android.os.SemSystemProperties",
-                    "com.samsung.android.os.SemSystemProperties"}) {
-                Class<?> cls = XposedHelpers.findClassIfExists(clsName, cl);
-                if (cls == null) continue;
-                for (String m : new String[]{"get", "getBoolean"}) {
-                    try { pn += XposedBridge.hookAllMethods(cls, m, propHook).size(); } catch (Throwable ignored) {}
+            if (finalHeadlineOn) {
+                XC_MethodHook propHook = new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        try {
+                            if (param == null || param.hasThrowable() || param.method == null) return;
+                            if (param.args == null || param.args.length < 1 || param.args.length > 2) return;
+                            if (!(param.args[0] instanceof String)) return;
+                            String key = (String) param.args[0];
+                            if (key.isEmpty()) return;
+                            Object out = Config.resolveHeadlineProp(param.method.getName(), key, true);
+                            if (out != null) param.setResult(out);
+                        } catch (Throwable ignored) {}
+                    }
+                };
+                for (String clsName : new String[]{
+                        "android.os.SystemProperties",
+                        "android.os.SemSystemProperties",
+                        "com.samsung.android.os.SemSystemProperties"}) {
+                    Class<?> cls = XposedHelpers.findClassIfExists(clsName, cl);
+                    if (cls == null) continue;
+                    for (String m : new String[]{"get", "getBoolean"}) {
+                        try { pn += XposedBridge.hookAllMethods(cls, m, propHook).size(); } catch (Throwable ignored) {}
+                    }
                 }
             }
 
@@ -185,8 +239,10 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
                     try {
-                        if (param.args == null || param.args.length == 0 || !(param.args[0] instanceof String)) return;
-                        Object out = Config.resolveHeadlineFloatingFeature(param.method.getName(), (String) param.args[0], true, finalAi);
+                        if (param == null || param.hasThrowable() || param.method == null) return;
+                        Object out = resolveSysUiFloatingFeatureArgs(
+                                param.method.getName(), param.args,
+                                finalHeadlineOn, finalNowSuiteOn, finalAi);
                         if (out != null) param.setResult(out);
                     } catch (Throwable ignored) {}
                 }
@@ -196,37 +252,46 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
                     "com.samsung.android.feature.FloatingFeature"}) {
                 Class<?> cls = XposedHelpers.findClassIfExists(clsName, cl);
                 if (cls == null) continue;
-                for (String m : new String[]{"getInt", "getString"}) {
+                for (String m : new String[]{"getInt", "getString", "getBoolean"}) {
                     try { fn += XposedBridge.hookAllMethods(cls, m, ffHook).size(); } catch (Throwable ignored) {}
                 }
             }
 
-            safe("StatusBarHeadline", () -> {
-                Class<?> sbh = XposedHelpers.findClassIfExists("com.android.systemui.headline.shared.StatusBarHeadline", cl);
-                if (sbh == null) return;
-                try {
-                    XposedBridge.hookAllMethods(sbh, "isEnabled", new XC_MethodHook() {
-                        @Override
-                        protected void afterHookedMethod(MethodHookParam param) {
-                            param.setResult(Boolean.TRUE);
-                        }
-                    });
-                } catch (Throwable ignored) {}
-                Class<?> factory = XposedHelpers.findClassIfExists("com.android.systemui.SystemUIAppComponentFactoryBase", cl);
-                if (factory != null) {
-                    XposedBridge.hookAllMethods(factory, "instantiateApplicationCompat", new XC_MethodHook() {
-                        @Override
-                        protected void afterHookedMethod(MethodHookParam param) {
-                            try { XposedHelpers.setStaticBooleanField(sbh, "STATUS_BAR_HEADLINE", true); } catch (Throwable ignored) {}
-                        }
-                    });
-                }
-            });
+            if (finalHeadlineOn) {
+                safe("StatusBarHeadline", () -> {
+                    Class<?> sbh = XposedHelpers.findClassIfExists("com.android.systemui.headline.shared.StatusBarHeadline", cl);
+                    if (sbh == null) return;
+                    try {
+                        XposedBridge.hookAllMethods(sbh, "isEnabled", new XC_MethodHook() {
+                            @Override
+                            protected void afterHookedMethod(MethodHookParam param) {
+                                param.setResult(Boolean.TRUE);
+                            }
+                        });
+                    } catch (Throwable ignored) {}
+                    Class<?> factory = XposedHelpers.findClassIfExists("com.android.systemui.SystemUIAppComponentFactoryBase", cl);
+                    if (factory != null) {
+                        XposedBridge.hookAllMethods(factory, "instantiateApplicationCompat", new XC_MethodHook() {
+                            @Override
+                            protected void afterHookedMethod(MethodHookParam param) {
+                                try { XposedHelpers.setStaticBooleanField(sbh, "STATUS_BAR_HEADLINE", true); } catch (Throwable ignored) {}
+                            }
+                        });
+                    }
+                });
+            }
 
-            Log.w(TAG, "Samsung Headline active in System UI (prop=" + Config.PROP_SYSUI_HEADLINE
-                    + "=true, AI=" + finalAi + ", propHooks=" + pn + ", ffHooks=" + fn + ")");
+            Log.w(TAG, "System UI AI hooks active (headline=" + finalHeadlineOn
+                    + ", nowBrief=" + finalNowSuiteOn
+                    + ", AI=" + finalAi + ", propHooks=" + pn + ", ffHooks=" + fn + ")");
+            if (verbose && !sysuiSummaryLogged) {
+                sysuiSummaryLogged = true;
+                Log.i(TAG, SpoofHooks.TELEMETRY_PREFIX + "summary pkg=com.android.systemui mode=sysui-safe"
+                        + " headline=" + finalHeadlineOn + " now_suite=" + finalNowSuiteOn
+                        + " ai=" + finalAi + " propHooks=" + pn + " ffHooks=" + fn);
+            }
         } catch (Throwable t) {
-            Log.w(TAG, "headline setup skipped: " + t.getClass().getSimpleName());
+            Log.e(TAG, SpoofHooks.TELEMETRY_PREFIX + "com.android.systemui: ERROR headline setup skipped: " + t.getClass().getSimpleName());
         }
     }
 
@@ -241,10 +306,44 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
         return s;
     }
 
+    /** Lazily prunes expired entries and enforces MAX_MAP_ENTRIES cap before storing a new key. */
+    static void putBounded(String key, St entry, long nowMs) {
+        if (key == null || entry == null) return;
+        pruneMap(nowMs);
+        while (MAP.size() >= MAX_MAP_ENTRIES && !MAP.containsKey(key)) {
+            String oldestKey = null;
+            long earliestUntil = Long.MAX_VALUE;
+            for (Map.Entry<String, St> e : MAP.entrySet()) {
+                if (e.getValue().until < earliestUntil) {
+                    earliestUntil = e.getValue().until;
+                    oldestKey = e.getKey();
+                }
+            }
+            if (oldestKey == null) break;
+            MAP.remove(oldestKey);
+        }
+        MAP.put(key, entry);
+    }
+
+    static void pruneMap(long nowMs) {
+        Iterator<Map.Entry<String, St>> it = MAP.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<String, St> e = it.next();
+            if (SysUiPayload.expired(e.getValue().until, nowMs)) it.remove();
+        }
+    }
+
     private static void register(Application app) {
-        if (registered || app == null || !SYSUI.equals(app.getPackageName())) return;
-        registered = true;
+        if (app == null || !SYSUI.equals(app.getPackageName())) return;
+        if (!REGISTERED.compareAndSet(false, true)) return;
         main = new Handler(Looper.getMainLooper());
+        HandlerThread ht = new HandlerThread("oneui10-sysui-rx", android.os.Process.THREAD_PRIORITY_BACKGROUND);
+        ht.setDaemon(true);
+        ht.start();
+        Handler rx = new Handler(ht.getLooper());
+        rxHandler = rx;
+        final Context appCtx = app.getApplicationContext() != null ? app.getApplicationContext() : app;
+        rx.post(() -> preloadFramesAsync(appCtx));
         BroadcastReceiver r = new BroadcastReceiver() {
             @Override public void onReceive(Context ctx, Intent in) {
                 try {
@@ -256,13 +355,14 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
             }
         };
         // Only senders holding our signature permission (this app, same key) can reach it.
+        // Deliver off the main thread on oneui10-sysui-rx so onReceive can never trigger a broadcast ANR.
         IntentFilter filter = new IntentFilter(SysUiBridge.ACTION);
         if (Build.VERSION.SDK_INT >= 33) {
-            app.registerReceiver(r, filter, SysUiBridge.PERM, main, Context.RECEIVER_EXPORTED);
+            app.registerReceiver(r, filter, SysUiBridge.PERM, rx, Context.RECEIVER_EXPORTED);
         } else {
-            app.registerReceiver(r, filter, SysUiBridge.PERM, main);
+            app.registerReceiver(r, filter, SysUiBridge.PERM, rx);
         }
-        Log.w(TAG, "bridge registered");
+        Log.w(TAG, "bridge registered on background thread");
     }
 
     private static void handle(Intent in) {
@@ -273,32 +373,45 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
         long now = System.currentTimeMillis();
         if (SysUiPayload.STATE_CLEAR.equals(state)) {
             MAP.remove(key);
+            pruneMap(now);
         } else if (SysUiPayload.STATE_THINKING.equals(state)) {
-            MAP.put(key, new St(SysUiPayload.NUDGE_LOADING, new ArrayList<>(), now + SysUiPayload.THINKING_TTL_MS));
-            if (main != null) main.postDelayed(SysUiReplyHooks::invalidate, SysUiPayload.THINKING_TTL_MS + 500);
+            putBounded(key, new St(SysUiPayload.NUDGE_LOADING, new ArrayList<>(), now + SysUiPayload.THINKING_TTL_MS), now);
         } else {
             List<String> r = SysUiPayload.forPills(SysUiPayload.clean(in.getStringArrayExtra(SysUiBridge.EXTRA_REPLIES)));
-            if (r.isEmpty()) MAP.remove(key);
-            else MAP.put(key, new St(SysUiPayload.NUDGE_READY, r, now + SysUiPayload.READY_TTL_MS));
-            if (main != null) main.postDelayed(SysUiReplyHooks::invalidate, SysUiPayload.READY_TTL_MS + 500);
+            if (r.isEmpty()) {
+                MAP.remove(key);
+                pruneMap(now);
+            } else {
+                putBounded(key, new St(SysUiPayload.NUDGE_READY, r, now + SysUiPayload.READY_TTL_MS), now);
+            }
         }
         invalidate();
     }
 
-    /** Asks the notification pipeline to re-check adjustments, so the row re-inflates its reply pills. */
+    private static final Runnable INVALIDATE_RUNNABLE = () -> {
+        LAST_INVALIDATE_MS.set(SystemClock.elapsedRealtime());
+        try {
+            Object pc = prepCoord;
+            if (pc == null) return;
+            Object filter = XposedHelpers.getObjectField(pc, "mNotifInflatingFilter");
+            if (filter != null) {
+                XposedHelpers.callMethod(filter, "invalidateList", "oneui10-gemma-replies");
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "invalidate: " + t.getClass().getSimpleName());
+        }
+    };
+
+    /** Coalesced, throttled notification-list invalidation (150ms debounce, 500ms min interval). */
     private static void invalidate() {
         Handler h = main;
         if (h == null) return;
-        h.post(() -> {
-            try {
-                Object pc = prepCoord;
-                if (pc == null) return;
-                Object filter = XposedHelpers.getObjectField(pc, "mNotifInflatingFilter");
-                XposedHelpers.callMethod(filter, "invalidateList", "oneui10-gemma-replies");
-            } catch (Throwable t) {
-                Log.w(TAG, "invalidate: " + t.getClass().getSimpleName());
-            }
-        });
+        h.removeCallbacks(INVALIDATE_RUNNABLE);
+        long now = SystemClock.elapsedRealtime();
+        long sinceLast = now - LAST_INVALIDATE_MS.get();
+        long waitForInterval = sinceLast < INVALIDATE_MIN_INTERVAL_MS ? (INVALIDATE_MIN_INTERVAL_MS - sinceLast) : 0L;
+        long delay = Math.max(INVALIDATE_DEBOUNCE_MS, waitForInterval);
+        h.postDelayed(INVALIDATE_RUNNABLE, delay);
     }
 
     // ---- sparkle on our pills ----
@@ -385,38 +498,36 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
         }
     }
 
-    private static final WeakHashMap<View, Boolean> ALIGN_WATCHED = new WeakHashMap<>();
-
     /**
-     * InflatedSmartReplyViewHolder returns buttons BEFORE System UI adds them to SmartReplyView,
-     * so parent lookup and unclipping MUST wait until window attachment and layout.
+     * Runs at most ONE lightweight bounded post-attach alignment pass.
+     * Never registers persistent layout-change listeners on recycled System UI notification rows.
      */
     private static void scheduleAlign(final View holderContainer, final List<Button> pills) {
         final Button first = pills.get(0);
         final View watch = holderContainer != null ? holderContainer : first;
-        final Runnable bindAndAlign = () -> {
+        final AtomicBoolean scheduled = new AtomicBoolean(false);
+        final Runnable alignOnce = () -> {
             try {
                 View target = resolveContainer(holderContainer, pills);
                 if (target == null) return;
                 View row = findNotificationRow(target);
                 unclipUpTo(target, row);
-                synchronized (ALIGN_WATCHED) {
-                    if (ALIGN_WATCHED.put(target, Boolean.TRUE) == null) {
-                        View.OnLayoutChangeListener l = (v, a, b, c, d, e, f, g, h) -> {
-                            try { applyAlign(target, pills); } catch (Throwable ignored) {}
-                        };
-                        target.addOnLayoutChangeListener(l);
-                        if (row != null && row != target) row.addOnLayoutChangeListener(l);
-                    }
-                }
                 applyAlign(target, pills);
             } catch (Throwable ignored) {}
         };
+        if (watch.isAttachedToWindow()) {
+            if (scheduled.compareAndSet(false, true)) watch.post(alignOnce);
+            return;
+        }
         watch.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override public void onViewAttachedToWindow(View v) { v.post(bindAndAlign); }
-            @Override public void onViewDetachedFromWindow(View v) {}
+            @Override public void onViewAttachedToWindow(View v) {
+                v.removeOnAttachStateChangeListener(this);
+                if (scheduled.compareAndSet(false, true)) v.post(alignOnce);
+            }
+            @Override public void onViewDetachedFromWindow(View v) {
+                v.removeOnAttachStateChangeListener(this);
+            }
         });
-        if (watch.isAttachedToWindow()) watch.post(bindAndAlign);
     }
 
     private static void applyAlign(View container, List<Button> pills) {
@@ -554,7 +665,7 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
             String n = v.getClass().getName();
             if (n.contains("ExpandableNotificationRow")) return v;
             if (withText == null && (hasDescendantId(v, android.R.id.title)
-                    || hasDescendantId(v, androidId(v, "text"))
+                    || hasDescendantId(v, cachedTextId(v))
                     || hasDescendantId(v, android.R.id.text1)
                     || hasDescendantId(v, android.R.id.message))) {
                 withText = v;
@@ -575,53 +686,44 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
         View root = row != null ? row : (start.getRootView() != null ? start.getRootView() : start);
         View title = findVisibleById(root, android.R.id.title, exclude);
         if (title != null) return title;
-        int textId = androidId(root, "text");
+        int textId = cachedTextId(root);
         if (textId != 0) {
             View text = findVisibleById(root, textId, exclude);
             if (text != null) return text;
         }
         View text1 = findVisibleById(root, android.R.id.text1, exclude);
         if (text1 != null) return text1;
-        View msg = findVisibleById(root, android.R.id.message, exclude);
-        if (msg != null) return msg;
-        return findVisibleByName(root, exclude, "title", "header_text", "notification_title", "text", "text1", "message");
+        return findVisibleById(root, android.R.id.message, exclude);
     }
 
-    private static int androidId(View v, String name) {
+    private static int cachedTextId(View v) {
+        int id = cachedAndroidTextId;
+        if (id != Integer.MIN_VALUE) return id;
         if (v == null) return 0;
         try {
-            return v.getResources().getIdentifier(name, "id", "android");
+            id = v.getResources().getIdentifier("text", "id", "android");
         } catch (Throwable t) {
-            return 0;
+            id = 0;
         }
+        cachedAndroidTextId = id;
+        return id;
     }
 
     private static View findVisibleById(View root, int id, View exclude) {
-        return walkVisible(root, exclude, v -> v.getId() == id);
-    }
-
-    private static View findVisibleByName(View root, View exclude, String... names) {
-        return walkVisible(root, exclude, v -> {
-            if (v.getId() == View.NO_ID) return false;
-            try {
-                String n = v.getResources().getResourceEntryName(v.getId());
-                if (n == null) return false;
-                for (String want : names) if (want.equals(n)) return true;
-            } catch (Throwable ignored) {}
-            return false;
-        });
+        return walkVisible(root, exclude, v -> v.getId() == id, new int[]{64});
     }
 
     private interface ViewPred { boolean test(View v); }
 
-    private static View walkVisible(View v, View exclude, ViewPred pred) {
-        if (v == null || v == exclude) return null;
+    private static View walkVisible(View v, View exclude, ViewPred pred, int[] budget) {
+        if (v == null || v == exclude || budget[0] <= 0) return null;
+        budget[0]--;
         if (!visible(v)) return null;
         if (pred.test(v)) return v;
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) {
-                View r = walkVisible(g.getChildAt(i), exclude, pred);
+            for (int i = 0; i < g.getChildCount() && budget[0] > 0; i++) {
+                View r = walkVisible(g.getChildAt(i), exclude, pred, budget);
                 if (r != null) return r;
             }
         }
@@ -636,33 +738,33 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
         }
     }
 
-    private static Bitmap[] frames(Context sys) {
-        Bitmap[] f = frames;
-        if (f != null) return f;
+    /** Pre-loads at most 6 lightweight sparkle frames off the UI thread on oneui10-sysui-rx. */
+    private static void preloadFramesAsync(Context sys) {
+        if (frames != null || sys == null) return;
         try {
             Context pc = sys.createPackageContext(Config.PKG, Context.CONTEXT_IGNORE_SECURITY);
             Resources r = pc.getResources();
-            List<Bitmap> list = new ArrayList<>();
+            List<Bitmap> list = new ArrayList<>(MAX_SPARKLE_FRAMES);
             BitmapFactory.Options o = new BitmapFactory.Options();
-            o.inSampleSize = 2; // 72 px, plenty for a 16 dp icon
-            for (int i = 0; i < 45; i += 3) {
+            o.inSampleSize = 4; // 36 px, lightweight for a 16 dp icon
+            for (int i = 0; i < 45 && list.size() < MAX_SPARKLE_FRAMES; i += 6) {
                 int id = r.getIdentifier(String.format(java.util.Locale.ROOT, "sparkle_f%02d", i), "drawable", Config.PKG);
                 if (id == 0) continue;
                 Bitmap b = BitmapFactory.decodeResource(r, id, o);
                 if (b != null) list.add(b);
             }
-            if (!list.isEmpty()) frames = f = list.toArray(new Bitmap[0]);
+            if (!list.isEmpty()) frames = list.toArray(new Bitmap[0]);
         } catch (Throwable t) {
-            Log.w(TAG, "frames: " + t.getClass().getSimpleName());
+            Log.w(TAG, "preloadFramesAsync: " + t.getClass().getSimpleName());
         }
-        return f;
     }
 
     private static void sparkle(final TextView b) {
-        Bitmap[] f = frames(b.getContext());
+        // Never decode bitmaps on System UI's UI/inflation thread; skip gracefully if async preload isn't ready yet.
+        Bitmap[] f = frames;
         if (f == null || f.length == 0) return;
         final AnimationDrawable ad = new AnimationDrawable();
-        for (Bitmap bm : f) ad.addFrame(new BitmapDrawable(b.getResources(), bm), 100);
+        for (Bitmap bm : f) ad.addFrame(new BitmapDrawable(b.getResources(), bm), 120);
         ad.setOneShot(false);
         int px = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 16, b.getResources().getDisplayMetrics());
         ad.setBounds(0, 0, px, px);
@@ -671,12 +773,8 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
         if (b.getCompoundDrawablePadding() == 0) {
             b.setCompoundDrawablePadding((int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 6, b.getResources().getDisplayMetrics()));
         }
-        int targetStartPad = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 12, b.getResources().getDisplayMetrics()));
-        if (b.getPaddingStart() > targetStartPad) {
-            b.setPaddingRelative(targetStartPad, b.getPaddingTop(), b.getPaddingEnd(), b.getPaddingBottom());
-        }
-        // Subtle: two passes of the Galaxy AI sparkle, then rest on a still frame.
+        // Subtle: short Galaxy AI sparkle pass, then rest on a still frame.
         b.post(() -> { try { ad.start(); } catch (Throwable ignored) {} });
-        b.postDelayed(() -> { try { ad.stop(); ad.selectDrawable(Math.min(2, f.length - 1)); b.invalidate(); } catch (Throwable ignored) {} }, 3000);
+        b.postDelayed(() -> { try { ad.stop(); ad.selectDrawable(Math.min(2, f.length - 1)); b.invalidate(); } catch (Throwable ignored) {} }, 2500);
     }
 }

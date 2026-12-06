@@ -35,6 +35,9 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Samsung One UI 9 styled settings screen for local on-device Proactive Smart Replies.
@@ -49,12 +52,19 @@ public final class SuggestionsSettingsActivity extends Activity {
     private OneUiStyle.Tokens tokens;
     private Switch enabled, quiet, onlyCharging;
     private EditText quietStart, quietEnd, maxPerHour, debounceSec;
-    private TextView accessNote, modelStatus, progressNote;
+    private TextView accessNote, modelStatus, progressNote, hookNote, circuitNote;
+    private LinearLayout backendWrap, circuitBox;
     private ProgressBar progress;
     private AuroraBorderLayout gemmaAurora;
     private AiEdgeGlowOverlay aiGlow;
     private LinearLayout appList;
     private final List<Switch> appSwitches = new ArrayList<>();
+    private final ExecutorService bgExec = Executors.newFixedThreadPool(2, r -> {
+        Thread t = new Thread(r, "suggestions-ui-bg");
+        t.setDaemon(true);
+        return t;
+    });
+    private final AtomicBoolean isBusy = new AtomicBoolean(false);
 
     @Override
     protected void onCreate(Bundle b) {
@@ -75,7 +85,8 @@ public final class SuggestionsSettingsActivity extends Activity {
         sv.setClipToPadding(false);
         final LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(14), dp(6), dp(14), dp(36));
+        content.setClipToPadding(false);
+        content.setPadding(dp(14), dp(6), dp(14), dp(44));
         sv.addView(content, new ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
         root.addView(sv, new LinearLayout.LayoutParams(
@@ -84,7 +95,8 @@ public final class SuggestionsSettingsActivity extends Activity {
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
             root.setPadding(bars.left, bars.top, bars.right, 0);
-            content.setPadding(dp(14), dp(6), dp(14), dp(36) + bars.bottom);
+            sv.setPadding(0, 0, 0, dp(36) + bars.bottom);
+            content.setPadding(dp(14), dp(6), dp(14), dp(12));
             return insets;
         });
 
@@ -100,7 +112,7 @@ public final class SuggestionsSettingsActivity extends Activity {
 
         setContentView(frame);
         frame.post(() -> {
-            if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.OPEN);
+            if (aiGlow != null) aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.OPEN, isEdgeGlowEnabled());
         });
 
         // Master switch block
@@ -111,9 +123,31 @@ public final class SuggestionsSettingsActivity extends Activity {
                 prefs.getBoolean(SuggestionsConfig.K_ENABLED, SuggestionsConfig.D_ENABLED),
                 (btn, checked) -> {
                     prefs.edit().putBoolean(SuggestionsConfig.K_ENABLED, checked).commit();
-                    if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.SAVE);
+                    if (aiGlow != null) aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.SAVE, isEdgeGlowEnabled());
                     if (checked && !hasListenerAccess()) {
                         toast("Turned on. Grant notification access below to start receiving suggestions.");
+                    }
+                });
+        master.addView(OneUiStyle.indentedDivider(this, tokens, 20));
+        OneUiStyle.switchRow(master, this, tokens,
+                "Show replies inside the notification (System UI hook)",
+                "Off by default: uses safe standalone suggestion cards with zero System UI hooks (prevents System UI, screenshot, and keyboard freezes). Turn on only for inline Galaxy AI pills inside notifications.",
+                SysUiBridge.inlineEnabled(this),
+                (btn, checked) -> {
+                    SuggestionsConfig.setInlineRepliesPref(this, checked);
+                    if (aiGlow != null) aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.SAVE, isEdgeGlowEnabled());
+                    if (hookNote != null) hookNote.setText(SysUiBridge.statusText());
+                    if (checked) {
+                        toast("Inline replies enabled. Tick System UI in Vector or LSPosed and restart System UI once.");
+                        runBg(() -> {
+                            SysUiBridge.push(getApplicationContext(), null, SysUiPayload.STATE_PING, null, 1500);
+                            runOnUiThread(() -> {
+                                if (isFinishing() || isDestroyed()) return;
+                                if (hookNote != null) hookNote.setText(SysUiBridge.statusText());
+                            });
+                        });
+                    } else {
+                        toast("Switched to safe standalone cards (zero System UI hooks).");
                     }
                 });
         content.addView(master);
@@ -246,24 +280,41 @@ public final class SuggestionsSettingsActivity extends Activity {
 
         final TextView testBtn = OneUiStyle.stadiumButton(this, tokens, "Test Gemma", false, null);
         testBtn.setOnClickListener(v -> {
+            if (!isBusy.compareAndSet(false, true)) {
+                toast("A model task is already running. Please wait a moment.");
+                return;
+            }
             testBtn.setEnabled(false);
             gemmaAurora.setAuroraActive(true);
             testOut.setVisibility(View.VISIBLE);
             testOut.setText("Loading Gemma and running one sample prompt (first load can take 10 to 60 seconds)...");
             final Handler h = new Handler(Looper.getMainLooper());
-            new Thread(() -> {
-                String r;
-                try { r = GemmaRuntime.test(getApplicationContext()); }
-                catch (Throwable t) { r = "Test crashed: " + t; }
-                final String res = r;
-                h.post(() -> {
-                    testOut.setText(res);
-                    modelStatus.setText(GemmaRuntime.status(this));
-                    testBtn.setEnabled(true);
-                    gemmaAurora.setAuroraActive(false);
-                    if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.APPLY);
+            try {
+                bgExec.execute(() -> {
+                    String r;
+                    try {
+                        r = GemmaRuntime.test(getApplicationContext());
+                    } catch (Throwable t) {
+                        r = "Test crashed: " + t;
+                    } finally {
+                        isBusy.set(false);
+                    }
+                    final String res = r;
+                    h.post(() -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        testOut.setText(res);
+                        modelStatus.setText(GemmaRuntime.status(this));
+                        refreshCircuitBanner();
+                        testBtn.setEnabled(true);
+                        gemmaAurora.setAuroraActive(false);
+                        if (aiGlow != null) aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.APPLY, isEdgeGlowEnabled());
+                    });
                 });
-            }, "gemma-test").start();
+            } catch (Throwable rejected) {
+                isBusy.set(false);
+                testBtn.setEnabled(true);
+                gemmaAurora.setAuroraActive(false);
+            }
         });
         btnRow2.addView(testBtn, halfL);
 
@@ -286,8 +337,50 @@ public final class SuggestionsSettingsActivity extends Activity {
         gemmaBlock.addView(delBtn, dlp);
         gemmaBlock.addView(testOut);
 
+        // Gemma backend selector chips (Auto / CPU Safe Mode / GPU)
+        TextView backendLabel = new TextView(this);
+        backendLabel.setText("Gemma hardware mode");
+        backendLabel.setTextSize(13f);
+        backendLabel.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        backendLabel.setTextColor(tokens.textSecondary);
+        backendLabel.setPadding(0, dp(14), 0, dp(6));
+        gemmaBlock.addView(backendLabel);
+
+        backendWrap = new LinearLayout(this);
+        backendWrap.setOrientation(LinearLayout.VERTICAL);
+        gemmaBlock.addView(backendWrap);
+        renderBackendChips();
+
+        // Circuit-breaker safety pause notice (shown only when tripped)
+        circuitBox = new LinearLayout(this);
+        circuitBox.setOrientation(LinearLayout.VERTICAL);
+        circuitBox.setBackground(OneUiStyle.roundedBg(this, tokens.orangeSoft, 18));
+        circuitBox.setPadding(dp(14), dp(12), dp(14), dp(12));
+        LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        cbLp.topMargin = dp(12);
+
+        circuitNote = new TextView(this);
+        circuitNote.setTextSize(12.5f);
+        circuitNote.setTextColor(tokens.orange);
+        circuitBox.addView(circuitNote);
+
+        TextView resetPauseBtn = OneUiStyle.stadiumButton(this, tokens, "Reset safety pause", false, v -> {
+            GemmaRuntime.resetCircuitBreaker();
+            refreshCircuitBanner();
+            modelStatus.setText(GemmaRuntime.status(this));
+            if (aiGlow != null) aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.SAVE, isEdgeGlowEnabled());
+            toast("Safety pause cleared.");
+        });
+        LinearLayout.LayoutParams rpLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rpLp.topMargin = dp(8);
+        circuitBox.addView(resetPauseBtn, rpLp);
+        gemmaBlock.addView(circuitBox, cbLp);
+        refreshCircuitBanner();
+
         TextView gemmaNote = new TextView(this);
-        gemmaNote.setText("Use gemma-4-E2B-it.litertlm (~2.58 GB). Runs on GPU first, then CPU. Rules are used automatically if Gemma is absent or slow.");
+        gemmaNote.setText("Use gemma-4-E2B-it.litertlm (~2.58 GB). Auto mode tries GPU and falls back to CPU safely. Unloads after 60s idle or low free RAM so System UI and keyboard stay smooth.");
         gemmaNote.setTextSize(12.5f);
         gemmaNote.setTextColor(tokens.textSecondary);
         gemmaNote.setPadding(0, dp(10), 0, 0);
@@ -313,7 +406,7 @@ public final class SuggestionsSettingsActivity extends Activity {
                 prefs.getBoolean(SuggestionsConfig.K_QUIET, SuggestionsConfig.D_QUIET),
                 (btn, checked) -> {
                     prefs.edit().putBoolean(SuggestionsConfig.K_QUIET, checked).commit();
-                    if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.SAVE);
+                    if (aiGlow != null) aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.SAVE, isEdgeGlowEnabled());
                 });
         limBlock.addView(OneUiStyle.indentedDivider(this, tokens, 20));
         onlyCharging = OneUiStyle.switchRow(limBlock, this, tokens,
@@ -321,7 +414,7 @@ public final class SuggestionsSettingsActivity extends Activity {
                 prefs.getBoolean(SuggestionsConfig.K_ONLY_CHARGING, SuggestionsConfig.D_ONLY_CHARGING),
                 (btn, checked) -> {
                     prefs.edit().putBoolean(SuggestionsConfig.K_ONLY_CHARGING, checked).commit();
-                    if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.SAVE);
+                    if (aiGlow != null) aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.SAVE, isEdgeGlowEnabled());
                 });
         limBlock.addView(OneUiStyle.indentedDivider(this, tokens, 20));
 
@@ -365,15 +458,20 @@ public final class SuggestionsSettingsActivity extends Activity {
         content.addView(OneUiStyle.sectionHeader(this, tokens, "Privacy & System UI bridge"));
         LinearLayout privBlock = OneUiStyle.focusBlock(this, tokens);
         privBlock.setPadding(dp(20), dp(16), dp(20), dp(16));
-        final TextView hookNote = new TextView(this);
+        hookNote = new TextView(this);
         hookNote.setText(SysUiBridge.statusText());
         hookNote.setTextSize(13.5f);
         hookNote.setTextColor(tokens.textPrimary);
         privBlock.addView(hookNote);
-        new Thread(() -> {
-            SysUiBridge.push(this, null, SysUiPayload.STATE_PING, null, 1500);
-            runOnUiThread(() -> hookNote.setText(SysUiBridge.statusText()));
-        }).start();
+        if (SysUiBridge.inlineEnabled(this)) {
+            runBg(() -> {
+                SysUiBridge.push(getApplicationContext(), null, SysUiPayload.STATE_PING, null, 1500);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (hookNote != null) hookNote.setText(SysUiBridge.statusText());
+                });
+            });
+        }
 
         TextView privText = new TextView(this);
         privText.setText("Notifications and Gemma 4 run 100% locally on this phone with zero analytics or accounts. Network access is used strictly if you tap Check for updates in Settings.\n\nRecent local suggestion cards: "
@@ -387,13 +485,81 @@ public final class SuggestionsSettingsActivity extends Activity {
     }
 
     @Override
+    protected void onDestroy() {
+        bgExec.shutdownNow();
+        super.onDestroy();
+    }
+
+    private void runBg(Runnable r) {
+        try {
+            bgExec.execute(r);
+        } catch (Throwable ignored) {}
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         if (accessNote != null) {
             accessNote.setText(accessLabel());
             accessNote.setTextColor(hasListenerAccess() ? tokens.green : tokens.orange);
         }
+        if (modelStatus != null) {
+            modelStatus.setText(GemmaRuntime.status(this));
+        }
+        refreshCircuitBanner();
         fillAppList();
+    }
+
+    private void renderBackendChips() {
+        if (backendWrap == null) return;
+        backendWrap.removeAllViews();
+        String current = SuggestionsConfig.gemmaBackend(this);
+
+        TextView autoChip = OneUiStyle.filterChip(this, tokens, "Auto (GPU \u2192 CPU fallback)",
+                "auto".equals(current), v -> selectGemmaBackend("auto", "Auto (GPU -> CPU fallback)"));
+        backendWrap.addView(autoChip, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout row2 = new LinearLayout(this);
+        row2.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams r2Lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        r2Lp.topMargin = dp(8);
+
+        TextView cpuChip = OneUiStyle.filterChip(this, tokens, "CPU Safe Mode",
+                "cpu".equals(current), v -> selectGemmaBackend("cpu", "CPU Safe Mode"));
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        cLp.setMarginEnd(dp(4));
+        row2.addView(cpuChip, cLp);
+
+        TextView gpuChip = OneUiStyle.filterChip(this, tokens, "GPU",
+                "gpu".equals(current), v -> selectGemmaBackend("gpu", "GPU"));
+        LinearLayout.LayoutParams gLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        gLp.setMarginStart(dp(4));
+        row2.addView(gpuChip, gLp);
+
+        backendWrap.addView(row2, r2Lp);
+    }
+
+    private void selectGemmaBackend(String mode, String label) {
+        SuggestionsConfig.setGemmaBackend(this, mode);
+        renderBackendChips();
+        if (modelStatus != null) modelStatus.setText(GemmaRuntime.status(this));
+        refreshCircuitBanner();
+        if (aiGlow != null) aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.SAVE, isEdgeGlowEnabled());
+        toast("Gemma hardware mode set to " + label + ".");
+    }
+
+    private void refreshCircuitBanner() {
+        if (circuitBox == null || circuitNote == null) return;
+        if (GemmaRuntime.isCircuitOpen()) {
+            long secs = GemmaRuntime.circuitCooldownSec();
+            long mins = Math.max(1L, (secs + 59L) / 60L);
+            circuitNote.setText("Safety pause active (" + mins + " min left): Gemma timed out or errored twice, so instant rules are running instead to keep your phone smooth.");
+            circuitBox.setVisibility(View.VISIBLE);
+        } else {
+            circuitBox.setVisibility(View.GONE);
+        }
     }
 
     private void fillAppList() {
@@ -441,7 +607,7 @@ public final class SuggestionsSettingsActivity extends Activity {
             if (s.isChecked() && s.getTag() instanceof String) allow.add((String) s.getTag());
         }
         prefs.edit().putStringSet(SuggestionsConfig.K_ALLOWLIST, allow).commit();
-        if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.SAVE);
+        if (aiGlow != null) aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.SAVE, isEdgeGlowEnabled());
     }
 
     private void save() {
@@ -464,7 +630,7 @@ public final class SuggestionsSettingsActivity extends Activity {
                 .putBoolean(SuggestionsConfig.K_ONLY_CHARGING, onlyCharging.isChecked())
                 .putStringSet(SuggestionsConfig.K_ALLOWLIST, allow)
                 .commit();
-        if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.SAVE);
+        if (aiGlow != null) aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.SAVE, isEdgeGlowEnabled());
         if (on && !hasListenerAccess()) {
             toast("Saved, but notification access is still off.");
         } else if (on && allow.isEmpty()) {
@@ -491,6 +657,10 @@ public final class SuggestionsSettingsActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != REQ_MODEL || resultCode != RESULT_OK || data == null || data.getData() == null) return;
         final Uri uri = data.getData();
+        if (!isBusy.compareAndSet(false, true)) {
+            toast("A model task is already running. Please wait a moment.");
+            return;
+        }
         try {
             getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
         } catch (Throwable ignored) {}
@@ -500,41 +670,56 @@ public final class SuggestionsSettingsActivity extends Activity {
         progressNote.setVisibility(View.VISIBLE);
         progressNote.setText("Copying model into app storage...");
         final Handler main = new Handler(Looper.getMainLooper());
-        new Thread(() -> ModelStore.importUri(this, uri, new ModelStore.Progress() {
-            @Override public void onProgress(long copied, long total) {
-                main.post(() -> {
-                    if (total > 0) {
-                        int pct = (int) Math.min(100, (copied * 100) / total);
-                        progress.setIndeterminate(false);
-                        progress.setProgress(pct);
-                        progressNote.setText("Copying " + GemmaRuntime.formatSize(copied)
-                                + " of " + GemmaRuntime.formatSize(total) + " (" + pct + "%)");
-                    } else {
-                        progress.setIndeterminate(true);
-                        progressNote.setText("Copying " + GemmaRuntime.formatSize(copied) + "...");
-                    }
-                });
-            }
-            @Override public void onDone(File file) {
-                main.post(() -> {
-                    gemmaAurora.setAuroraActive(false);
-                    progress.setIndeterminate(false);
-                    progress.setProgress(100);
-                    progressNote.setText("Saved " + file.getName() + " (" + GemmaRuntime.formatSize(file.length()) + ")");
-                    modelStatus.setText(GemmaRuntime.status(SuggestionsSettingsActivity.this));
-                    if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.APPLY);
-                    toast("Model imported");
-                });
-            }
-            @Override public void onError(String message) {
-                main.post(() -> {
-                    gemmaAurora.setAuroraActive(false);
-                    progress.setVisibility(View.GONE);
-                    progressNote.setText("Import failed: " + message);
-                    toast("Import failed");
-                });
-            }
-        }), "model-import").start();
+        try {
+            bgExec.execute(() -> {
+                try {
+                    ModelStore.importUri(getApplicationContext(), uri, new ModelStore.Progress() {
+                        @Override public void onProgress(long copied, long total) {
+                            main.post(() -> {
+                                if (isFinishing() || isDestroyed()) return;
+                                if (total > 0) {
+                                    int pct = (int) Math.min(100, (copied * 100) / total);
+                                    progress.setIndeterminate(false);
+                                    progress.setProgress(pct);
+                                    progressNote.setText("Copying " + GemmaRuntime.formatSize(copied)
+                                            + " of " + GemmaRuntime.formatSize(total) + " (" + pct + "%)");
+                                } else {
+                                    progress.setIndeterminate(true);
+                                    progressNote.setText("Copying " + GemmaRuntime.formatSize(copied) + "...");
+                                }
+                            });
+                        }
+                        @Override public void onDone(File file) {
+                            main.post(() -> {
+                                if (isFinishing() || isDestroyed()) return;
+                                gemmaAurora.setAuroraActive(false);
+                                progress.setIndeterminate(false);
+                                progress.setProgress(100);
+                                progressNote.setText("Saved " + file.getName() + " (" + GemmaRuntime.formatSize(file.length()) + ")");
+                                modelStatus.setText(GemmaRuntime.status(SuggestionsSettingsActivity.this));
+                                if (aiGlow != null) aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.APPLY, isEdgeGlowEnabled());
+                                toast("Model imported");
+                            });
+                        }
+                        @Override public void onError(String message) {
+                            main.post(() -> {
+                                if (isFinishing() || isDestroyed()) return;
+                                gemmaAurora.setAuroraActive(false);
+                                progress.setVisibility(View.GONE);
+                                progressNote.setText("Import failed: " + message);
+                                toast("Import failed");
+                            });
+                        }
+                    });
+                } finally {
+                    isBusy.set(false);
+                }
+            });
+        } catch (Throwable rejected) {
+            isBusy.set(false);
+            gemmaAurora.setAuroraActive(false);
+            progress.setVisibility(View.GONE);
+        }
     }
 
     private boolean hasListenerAccess() {
@@ -573,6 +758,21 @@ public final class SuggestionsSettingsActivity extends Activity {
             return v < 0 ? fallback : v;
         } catch (Throwable t) {
             return fallback;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private boolean isEdgeGlowEnabled() {
+        try {
+            SharedPreferences sp;
+            try {
+                sp = getSharedPreferences(Config.PREFS, Context.MODE_WORLD_READABLE);
+            } catch (SecurityException e) {
+                sp = getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
+            }
+            return sp.getBoolean(Config.K_EDGE_GLOW, Config.D_EDGE_GLOW);
+        } catch (Throwable ignored) {
+            return Config.D_EDGE_GLOW;
         }
     }
 

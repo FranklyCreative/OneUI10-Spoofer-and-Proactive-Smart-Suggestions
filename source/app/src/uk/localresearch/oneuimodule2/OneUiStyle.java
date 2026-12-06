@@ -6,19 +6,26 @@ import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewOutlineProvider;
 import android.view.Window;
 import android.view.WindowInsetsController;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -68,7 +75,7 @@ final class OneUiStyle {
                 textBody = 0xFFCCCCCE;
                 textSecondary = 0xFFA3A3A7;
                 accent = 0xFF387AFF;
-                accentText = 0xFF598FFF;
+                accentText = 0xFF6FA0FF;
                 green = 0xFF58DB9C;
                 greenSoft = 0xFF143125;
                 orange = 0xFFFC864C;
@@ -121,6 +128,70 @@ final class OneUiStyle {
         return Math.round(dp * ctx.getResources().getDisplayMetrics().density);
     }
 
+    static boolean isReduceMotion(Context ctx) {
+        if (ctx == null) return false;
+        try {
+            return Settings.Global.getFloat(
+                    ctx.getContentResolver(),
+                    Settings.Global.ANIMATOR_DURATION_SCALE,
+                    1f) == 0f;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Subtle tactile press scale (0.985f -> 1.0f) and optional haptic tick without consuming clicks. */
+    static void applyPressFeedback(final View v, final boolean haptic) {
+        if (v == null) return;
+        v.setOnTouchListener((view, event) -> {
+            if (event == null || !view.isEnabled()) return false;
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                if (!isReduceMotion(view.getContext())) {
+                    view.animate().cancel();
+                    view.animate().scaleX(0.985f).scaleY(0.985f)
+                            .setDuration(90L)
+                            .setInterpolator(new DecelerateInterpolator(1.6f))
+                            .start();
+                }
+                if (haptic) {
+                    try {
+                        view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+                    } catch (Throwable ignored) {}
+                }
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                if (!isReduceMotion(view.getContext())) {
+                    view.animate().cancel();
+                    view.animate().scaleX(1.0f).scaleY(1.0f)
+                            .setDuration(140L)
+                            .setInterpolator(new DecelerateInterpolator(2.0f))
+                            .start();
+                }
+            }
+            return false;
+        });
+    }
+
+    /** Crisp One UI 9.5 rounded emblem ImageView with hardware-clipped squircle outline. */
+    static ImageView heroEmblem(Context ctx, int resId, int sizeDp, int cornerRadiusDp, String contentDesc) {
+        ImageView iv = new ImageView(ctx);
+        iv.setImageResource(resId);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setForceDarkAllowed(false);
+        if (contentDesc != null) iv.setContentDescription(contentDesc);
+        int sizePx = dp(ctx, sizeDp);
+        final float radiusPx = dp(ctx, cornerRadiusDp);
+        iv.setLayoutParams(new LinearLayout.LayoutParams(sizePx, sizePx));
+        iv.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radiusPx);
+            }
+        });
+        iv.setClipToOutline(true);
+        return iv;
+    }
+
     static void applyEdgeToEdge(Activity act, Tokens t) {
         Window w = act.getWindow();
         if (w == null) return;
@@ -163,7 +234,10 @@ final class OneUiStyle {
     static LinearLayout focusBlock(Context ctx, Tokens t) {
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(roundedBg(ctx, t.focusBlock, 26));
+        GradientDrawable bg = roundedBg(ctx, t.focusBlock, 26);
+        int strokePx = Math.max(1, Math.round(ctx.getResources().getDisplayMetrics().density * 0.75f));
+        bg.setStroke(strokePx, t.dark ? 0x1AFFFFFF : 0x12000000);
+        box.setBackground(bg);
         box.setClipToOutline(true);
         box.setForceDarkAllowed(false);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -206,6 +280,65 @@ final class OneUiStyle {
         return tv;
     }
 
+    static TextView mutedPill(Context ctx, Tokens t, String text) {
+        return statusPill(ctx, text, t.textSecondary, t.pill);
+    }
+
+    static TextView filterChip(Context ctx, Tokens t, String label, boolean selected, View.OnClickListener onClick) {
+        TextView tv = new TextView(ctx);
+        tv.setText(label);
+        tv.setTextSize(13f);
+        tv.setTypeface(Typeface.create(selected ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
+        tv.setTextColor(selected ? t.accentText : t.textSecondary);
+        tv.setBackground(rippleBg(ctx, selected ? t.pillActive : t.pill, t.ripple, 99));
+        tv.setGravity(Gravity.CENTER);
+        tv.setMinHeight(dp(ctx, 40));
+        tv.setPadding(dp(ctx, 14), dp(ctx, 8), dp(ctx, 14), dp(ctx, 8));
+        tv.setSingleLine(true);
+        tv.setClickable(true);
+        tv.setFocusable(true);
+        tv.setContentDescription(label + (selected ? ", selected" : ""));
+        tv.setOnClickListener(onClick);
+        applyPressFeedback(tv, true);
+        return tv;
+    }
+
+    static EditText searchBar(Context ctx, Tokens t, String hint, String initialText) {
+        EditText et = new EditText(ctx);
+        et.setText(initialText == null ? "" : initialText);
+        et.setHint(hint);
+        et.setContentDescription(hint);
+        et.setTextSize(14.5f);
+        et.setTextColor(t.textPrimary);
+        et.setHintTextColor(t.textSecondary);
+        et.setBackground(roundedStrokeBg(ctx, t.focusBlock, t.divider, 24, 1));
+        et.setPadding(dp(ctx, 16), dp(ctx, 11), dp(ctx, 16), dp(ctx, 11));
+        et.setMinHeight(dp(ctx, 48));
+        et.setSingleLine(true);
+        return et;
+    }
+
+    static LinearLayout bannerCard(Context ctx, Tokens t, int bgColor, int titleColor, String title, String body) {
+        LinearLayout card = focusBlock(ctx, t);
+        card.setBackground(roundedBg(ctx, bgColor, 24));
+        card.setPadding(dp(ctx, 18), dp(ctx, 14), dp(ctx, 18), dp(ctx, 14));
+        TextView wt = new TextView(ctx);
+        wt.setText(title);
+        wt.setTextSize(14.5f);
+        wt.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        wt.setTextColor(titleColor);
+        card.addView(wt);
+        if (body != null && !body.isEmpty()) {
+            TextView ws = new TextView(ctx);
+            ws.setText(body);
+            ws.setTextSize(12.5f);
+            ws.setTextColor(t.textBody);
+            ws.setPadding(0, dp(ctx, 4), 0, 0);
+            card.addView(ws);
+        }
+        return card;
+    }
+
     static TextView stadiumButton(Context ctx, Tokens t, String label, boolean primary, View.OnClickListener onClick) {
         TextView btn = new TextView(ctx);
         btn.setText(label);
@@ -219,6 +352,24 @@ final class OneUiStyle {
         btn.setClickable(true);
         btn.setFocusable(true);
         btn.setOnClickListener(onClick);
+        applyPressFeedback(btn, true);
+        return btn;
+    }
+
+    static TextView softAccentButton(Context ctx, Tokens t, String label, View.OnClickListener onClick) {
+        TextView btn = new TextView(ctx);
+        btn.setText(label);
+        btn.setTextSize(14.5f);
+        btn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        btn.setGravity(Gravity.CENTER);
+        btn.setMinHeight(dp(ctx, 48));
+        btn.setPadding(dp(ctx, 16), dp(ctx, 12), dp(ctx, 16), dp(ctx, 12));
+        btn.setTextColor(t.accentText);
+        btn.setBackground(rippleBg(ctx, t.pillActive, t.ripple, 99));
+        btn.setClickable(true);
+        btn.setFocusable(true);
+        btn.setOnClickListener(onClick);
+        applyPressFeedback(btn, true);
         return btn;
     }
 
@@ -239,14 +390,17 @@ final class OneUiStyle {
 
     static View iconButton(Context ctx, Tokens t, IconType type, String contentDesc, View.OnClickListener onClick) {
         FrameLayout wrap = new FrameLayout(ctx);
-        int size = dp(ctx, 44);
+        int size = dp(ctx, 48);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
         wrap.setLayoutParams(lp);
+        wrap.setMinimumWidth(size);
+        wrap.setMinimumHeight(size);
         wrap.setContentDescription(contentDesc);
         wrap.setClickable(true);
         wrap.setFocusable(true);
         wrap.setBackground(rippleBg(ctx, Color.TRANSPARENT, t.ripple, 99));
         wrap.setOnClickListener(onClick);
+        applyPressFeedback(wrap, true);
 
         VectorIconView icon = new VectorIconView(ctx, type, t.textPrimary);
         int icoSize = dp(ctx, 22);
@@ -258,6 +412,18 @@ final class OneUiStyle {
     static LinearLayout categoryRow(Context ctx, Tokens t, SquircleIconView.Kind iconKind,
                                     String title, String subtitle, int subtitleColor,
                                     View.OnClickListener onClick) {
+        return categoryRow(ctx, t, iconKind, title, subtitle, subtitleColor, false, null, onClick);
+    }
+
+    static LinearLayout categoryRow(Context ctx, Tokens t, SquircleIconView.Kind iconKind,
+                                    String title, String subtitle, int subtitleColor,
+                                    boolean dimmed, View.OnClickListener onClick) {
+        return categoryRow(ctx, t, iconKind, title, subtitle, subtitleColor, dimmed, null, onClick);
+    }
+
+    static LinearLayout categoryRow(Context ctx, Tokens t, SquircleIconView.Kind iconKind,
+                                    String title, String subtitle, int subtitleColor,
+                                    boolean dimmed, String trailingBadge, View.OnClickListener onClick) {
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -267,14 +433,19 @@ final class OneUiStyle {
         row.setClickable(true);
         row.setFocusable(true);
         row.setOnClickListener(onClick);
+        applyPressFeedback(row, true);
+
+        float contentAlpha = dimmed ? 0.56f : 1f;
 
         SquircleIconView badge = new SquircleIconView(ctx, iconKind, t.dark);
+        badge.setAlpha(contentAlpha);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(ctx, 40), dp(ctx, 40));
         blp.setMarginEnd(dp(ctx, 14));
         row.addView(badge, blp);
 
         LinearLayout textCol = new LinearLayout(ctx);
         textCol.setOrientation(LinearLayout.VERTICAL);
+        textCol.setAlpha(contentAlpha);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         tlp.setMarginEnd(dp(ctx, 10));
 
@@ -290,7 +461,7 @@ final class OneUiStyle {
         TextView tvSub = new TextView(ctx);
         tvSub.setText(subtitle);
         tvSub.setTextSize(13f);
-        tvSub.setTextColor(subtitleColor);
+        tvSub.setTextColor(dimmed ? t.textBody : subtitleColor);
         tvSub.setMaxLines(2);
         tvSub.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
@@ -300,7 +471,17 @@ final class OneUiStyle {
 
         row.addView(textCol, tlp);
 
+        if (trailingBadge != null && !trailingBadge.isEmpty()) {
+            TextView pill = mutedPill(ctx, t, trailingBadge);
+            pill.setAlpha(dimmed ? 0.78f : 1f);
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            plp.setMarginEnd(dp(ctx, 8));
+            row.addView(pill, plp);
+        }
+
         VectorIconView chev = new VectorIconView(ctx, IconType.CHEVRON, t.textSecondary);
+        chev.setAlpha(contentAlpha);
         row.addView(chev, new LinearLayout.LayoutParams(dp(ctx, 18), dp(ctx, 18)));
         return row;
     }
@@ -317,6 +498,7 @@ final class OneUiStyle {
         row.setClickable(true);
         row.setFocusable(true);
         row.setOnClickListener(onClick);
+        applyPressFeedback(row, true);
 
         LinearLayout textCol = new LinearLayout(ctx);
         textCol.setOrientation(LinearLayout.VERTICAL);
@@ -357,6 +539,12 @@ final class OneUiStyle {
     static Switch switchRow(LinearLayout parent, Context ctx, Tokens t,
                             String title, String subtitle, boolean checked,
                             Switch.OnCheckedChangeListener listener) {
+        return switchRow(parent, ctx, t, title, subtitle, checked, true, listener);
+    }
+
+    static Switch switchRow(LinearLayout parent, Context ctx, Tokens t,
+                            String title, String subtitle, boolean checked,
+                            boolean enabled, Switch.OnCheckedChangeListener listener) {
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -389,11 +577,24 @@ final class OneUiStyle {
 
         Switch sw = new Switch(ctx);
         sw.setChecked(checked);
+        sw.setEnabled(enabled);
         styleSwitch(sw, t);
-        if (listener != null) sw.setOnCheckedChangeListener(listener);
+        sw.setOnCheckedChangeListener((btn, isChecked) -> {
+            try {
+                btn.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            } catch (Throwable ignored) {}
+            if (listener != null) listener.onCheckedChanged(btn, isChecked);
+        });
         row.addView(sw);
 
-        row.setOnClickListener(v -> sw.toggle());
+        if (enabled) {
+            row.setOnClickListener(v -> sw.toggle());
+            applyPressFeedback(row, false);
+        } else {
+            row.setAlpha(0.48f);
+            row.setClickable(false);
+            row.setFocusable(false);
+        }
         parent.addView(row);
         return sw;
     }
@@ -426,6 +627,7 @@ final class OneUiStyle {
         left.setTextColor(leftSelected ? t.textPrimary : t.textSecondary);
         left.setBackground(leftSelected ? roundedBg(ctx, t.segSelected, 99) : null);
         left.setOnClickListener(v -> onLeft.run());
+        applyPressFeedback(left, true);
 
         TextView right = new TextView(ctx);
         right.setText(rightLabel);
@@ -436,6 +638,7 @@ final class OneUiStyle {
         right.setTextColor(!leftSelected ? t.textPrimary : t.textSecondary);
         right.setBackground(!leftSelected ? roundedBg(ctx, t.segSelected, 99) : null);
         right.setOnClickListener(v -> onRight.run());
+        applyPressFeedback(right, true);
 
         track.addView(left, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         track.addView(right, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -448,7 +651,7 @@ final class OneUiStyle {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(ctx, 8), dp(ctx, 8), dp(ctx, 18), dp(ctx, 8));
 
-        bar.addView(iconButton(ctx, t, IconType.BACK, "Back", v -> onBack.run()));
+        bar.addView(iconButton(ctx, t, IconType.BACK, "Navigate back", v -> onBack.run()));
 
         TextView tv = new TextView(ctx);
         tv.setText(title);

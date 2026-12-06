@@ -16,6 +16,9 @@ import android.os.Build;
 import android.provider.CalendarContract;
 import android.widget.Toast;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 /** Handles suggestion notification buttons. Everything stays on device. */
 public final class SuggestionActionReceiver extends BroadcastReceiver {
 
@@ -50,26 +53,41 @@ public final class SuggestionActionReceiver extends BroadcastReceiver {
         return PendingIntent.getBroadcast(c, req, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /** Sends on a background thread and reports back on the main thread. User tap only. */
+    private static final ExecutorService SEND_EXEC = Executors.newFixedThreadPool(2, r -> {
+        Thread t = new Thread(r, "suggest-send");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /** Sends on a bounded daemon background pool and reports back on the main thread. User tap only. */
     static void sendAsync(final Context c, final SuggestionStore.Entry e, final String sourceKey, final String text,
                           final Runnable done) {
         final Context app = c.getApplicationContext();
-        new Thread(() -> {
-            ReplySender.Result r = ReplySender.send(app, sourceKey != null ? sourceKey : (e == null ? null : e.sourceKey),
-                    e == null ? null : e.replyIntent, e == null ? null : e.remoteInputs, text);
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-                if (r == ReplySender.Result.CONFIRMED) {
-                    toast(app, "Sent");
-                } else {
-                    ClipboardManager cm = (ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Reply", text));
-                    toast(app, r == ReplySender.Result.UNCONFIRMED
-                            ? "Passed to the app but not confirmed, so it's copied too"
-                            : "Couldn't send directly, copied instead");
-                }
-                if (done != null) done.run();
-            });
-        }, "suggest-send").start();
+        SEND_EXEC.execute(() -> {
+            ReplySender.Result res = ReplySender.Result.FAILED;
+            try {
+                res = ReplySender.send(app, sourceKey != null ? sourceKey : (e == null ? null : e.sourceKey),
+                        e == null ? null : e.replyIntent, e == null ? null : e.remoteInputs, text);
+            } catch (Throwable ignored) {
+            } finally {
+                final ReplySender.Result finalRes = res;
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    try {
+                        if (finalRes == ReplySender.Result.CONFIRMED) {
+                            toast(app, "Sent");
+                        } else {
+                            ClipboardManager cm = (ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE);
+                            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Reply", text));
+                            toast(app, finalRes == ReplySender.Result.UNCONFIRMED
+                                    ? "Passed to the app but not confirmed, so it's copied too"
+                                    : "Couldn't send directly, copied instead");
+                        }
+                    } finally {
+                        if (done != null) done.run();
+                    }
+                });
+            }
+        });
     }
 
     static PendingIntent pending(Context c, int nid, String kind, String data) {

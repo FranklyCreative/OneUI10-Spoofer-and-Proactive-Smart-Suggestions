@@ -3,8 +3,10 @@ package uk.localresearch.oneuimodule2;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.SystemClock;
 
 import java.util.List;
 import java.util.Set;
@@ -13,8 +15,9 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * App side of the in-notification replies. Sends reply text for one notification key to System UI only
- * (explicit package, receiver guarded by our signature permission). System UI answers ACK when our hook is loaded.
+ * App side of the optional in-notification replies. Sends reply text for one notification key to System UI only
+ * (explicit package, receiver guarded by our signature permission). Uses rate-limited non-foreground ping
+ * and non-blocking sendBroadcast once confirmed so System UI never hits a foreground broadcast ANR.
  */
 final class SysUiBridge {
     private SysUiBridge() {}
@@ -24,50 +27,104 @@ final class SysUiBridge {
     static final String SYSUI = "com.android.systemui";
     static final String EXTRA_KEY = "key", EXTRA_STATE = "state", EXTRA_REPLIES = "replies";
     static final int ACK = 0x5A1;
+    static final long PING_MIN_INTERVAL_MS = 30_000L;
 
     static volatile long lastAckAt;
     static volatile long lastNoAckAt;
+    static volatile boolean bridgeConfirmed;
+    private static volatile long lastPingAtMs;
     private static final Set<String> PUSHED = ConcurrentHashMap.newKeySet();
     private static Handler resultHandler;
 
     private static synchronized Handler handler() {
         if (resultHandler == null) {
             HandlerThread t = new HandlerThread("sysui-bridge");
+            t.setDaemon(true);
             t.start();
             resultHandler = new Handler(t.getLooper());
         }
         return resultHandler;
     }
 
-    /** Blocks up to waitMs. True when System UI's hook took it. */
+    /** True only when the user explicitly opted into inline System UI reply pills. */
+    @SuppressWarnings("deprecation")
+    static boolean inlineEnabled(Context c) {
+        if (c == null) return Config.D_SYSUI_INLINE_REPLIES;
+        try {
+            SharedPreferences p;
+            try {
+                p = c.getSharedPreferences(Config.PREFS, Context.MODE_WORLD_READABLE);
+            } catch (SecurityException se) {
+                p = c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
+            }
+            return p.getBoolean(Config.K_SYSUI_INLINE_REPLIES, Config.D_SYSUI_INLINE_REPLIES);
+        } catch (Throwable t) {
+            return Config.D_SYSUI_INLINE_REPLIES;
+        }
+    }
+
+    static void resetConfirmation() {
+        bridgeConfirmed = false;
+        lastPingAtMs = 0L;
+    }
+
+    /**
+     * Pushes reply state to System UI.
+     * STATE_PING uses a rate-limited background ordered broadcast once per 30s;
+     * once confirmed, STATE_THINKING / STATE_READY / STATE_CLEAR use non-blocking sendBroadcast().
+     */
     static boolean push(Context c, String key, String state, List<String> replies, long waitMs) {
-        if (!SysUiPayload.validState(state)) return false;
+        if (c == null || !SysUiPayload.validState(state)) return false;
         if (!SysUiPayload.STATE_PING.equals(state) && !SysUiPayload.validKey(key)) return false;
+        if (!SysUiPayload.STATE_CLEAR.equals(state) && !inlineEnabled(c)) return false;
         try {
             Intent i = new Intent(ACTION).setPackage(SYSUI)
-                    .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
                     .putExtra(EXTRA_KEY, key == null ? "" : key)
                     .putExtra(EXTRA_STATE, state);
             if (replies != null) i.putExtra(EXTRA_REPLIES, replies.toArray(new String[0]));
-            final CountDownLatch latch = new CountDownLatch(1);
-            final int[] code = {0};
-            BroadcastReceiver result = new BroadcastReceiver() {
-                @Override public void onReceive(Context ctx, Intent in) {
-                    code[0] = getResultCode();
-                    latch.countDown();
+
+            if (SysUiPayload.STATE_PING.equals(state)) {
+                long now = SystemClock.elapsedRealtime();
+                if (lastPingAtMs > 0L && (now - lastPingAtMs) < PING_MIN_INTERVAL_MS) {
+                    return bridgeConfirmed;
                 }
-            };
-            c.sendOrderedBroadcast(i, null, result, handler(), 0, null, null);
-            latch.await(waitMs, TimeUnit.MILLISECONDS);
-            boolean ok = code[0] == ACK;
-            if (ok) {
-                lastAckAt = System.currentTimeMillis();
-                if (SysUiPayload.STATE_CLEAR.equals(state)) PUSHED.remove(key);
-                else if (!SysUiPayload.STATE_PING.equals(state)) PUSHED.add(key);
-            } else {
-                lastNoAckAt = System.currentTimeMillis();
+                lastPingAtMs = now;
+                final CountDownLatch latch = new CountDownLatch(1);
+                final int[] code = {0};
+                BroadcastReceiver result = new BroadcastReceiver() {
+                    @Override public void onReceive(Context ctx, Intent in) {
+                        code[0] = getResultCode();
+                        latch.countDown();
+                    }
+                };
+                long boundedWait = Math.min(Math.max(waitMs, 100L), 1500L);
+                c.sendOrderedBroadcast(i, null, result, handler(), 0, null, null);
+                latch.await(boundedWait, TimeUnit.MILLISECONDS);
+                boolean ok = code[0] == ACK;
+                bridgeConfirmed = ok;
+                if (ok) {
+                    lastAckAt = System.currentTimeMillis();
+                } else {
+                    lastNoAckAt = System.currentTimeMillis();
+                }
+                return ok;
             }
-            return ok;
+
+            if (SysUiPayload.STATE_CLEAR.equals(state)) {
+                PUSHED.remove(key);
+                if (!bridgeConfirmed) return false;
+                c.sendBroadcast(i);
+                return true;
+            }
+
+            if (!bridgeConfirmed) {
+                if (!push(c, null, SysUiPayload.STATE_PING, null, Math.min(Math.max(waitMs, 200L), 1000L))) {
+                    return false;
+                }
+            }
+            c.sendBroadcast(i);
+            PUSHED.add(key);
+            return true;
         } catch (Throwable t) {
             return false;
         }
@@ -79,8 +136,12 @@ final class SysUiBridge {
     }
 
     static String statusText() {
-        if (lastAckAt == 0 && lastNoAckAt == 0) return "System UI replies hook: not checked yet.";
-        if (lastAckAt >= lastNoAckAt) return "System UI replies hook: active. Replies appear inside the app's own notification.";
-        return "System UI replies hook: not active. Using the separate Suggestions card. Enable System UI in the module's Vector scope, then restart System UI.";
+        if (lastAckAt == 0 && lastNoAckAt == 0) {
+            return "System UI inline replies: off or not checked yet (using safe standalone cards).";
+        }
+        if (bridgeConfirmed && lastAckAt >= lastNoAckAt) {
+            return "System UI inline replies: active. Replies appear inside the app's own notification.";
+        }
+        return "System UI inline replies: not active. Using the separate Suggestions card. Enable inline replies here, tick System UI in Vector scope, then restart System UI.";
     }
 }

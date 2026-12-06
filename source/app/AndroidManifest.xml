@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="uk.localresearch.oneuimodule2"
-    android:versionCode="22"
-    android:versionName="2.20">
+    android:versionCode="23"
+    android:versionName="3.0">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Used strictly for manual on-demand GitHub Releases update checks when the user taps Check for updates. -->
@@ -40,6 +40,24 @@
         <package android:name="com.samsung.android.liveeffectservice" />
         <package android:name="com.samsung.android.audioaiservice" />
         <package android:name="com.samsung.android.smartsuggestions" />
+        <package android:name="com.sec.android.app.shealth" />
+        <package android:name="com.samsung.android.scs" />
+        <package android:name="com.samsung.android.bixby.wakeup" />
+        <package android:name="com.samsung.android.app.sketchbook" />
+        <package android:name="com.samsung.android.photoremasterservice" />
+        <package android:name="com.samsung.android.app.dressroom" />
+        <package android:name="com.sec.android.app.sbrowser" />
+        <package android:name="com.samsung.android.app.telephonyui" />
+        <package android:name="com.samsung.android.app.interpreter" />
+        <package android:name="com.sec.android.app.vepreload" />
+        <package android:name="com.samsung.android.video" />
+        <package android:name="org.lsposed.manager" />
+        <package android:name="io.github.jingmatrix.lsposed" />
+        <package android:name="org.lsposed.vector" />
+        <package android:name="me.weishu.kernelsu" />
+        <package android:name="com.rifsxd.ksunext" />
+        <package android:name="com.topjohnwu.magisk" />
+        <package android:name="com.samsung.android.settings" />
         <package android:name="com.tjg.memorygemini" />
         <package android:name="com.eddie.galaxylabs" />
         <intent>
@@ -64,7 +82,7 @@
         <uses-native-library android:name="libOpenCL-car.so" android:required="false"/>
         <uses-native-library android:name="libOpenCL-pixel.so" android:required="false"/>
         <meta-data android:name="xposedmodule" android:value="true" />
-        <meta-data android:name="xposeddescription" android:value="Features Unlocker v2.20: Samsung One UI 9 interface with Galaxy AI screen-edge glow, Features and Apps tabs for LSPosed and Vector. Adds Writing Assist, Transcript Assist, and Photo Assist floating-feature support with early One UI 3.1+ version-spoof protection, plus One UI 10 and AI 20271 spoofing, opt-in Samsung Headline System UI pill with crash-loop guard, built-in live zero-reboot Torch Fix v2.1, built-in Spoof Check (:spoofcheck), clear real ROM vs spoofed AI display, bug report collector, manual GitHub OTA checker, and optional on-device Gemma 4 proactive replies." />
+        <meta-data android:name="xposeddescription" android:value="Features Unlocker v3.0: One UI 9.5 interface with Galaxy AI screen-edge glow, 1-tap auto-setup, dimmed unsupported features with opt-in manual override, and live zero-reboot floating_feature.xml AI patcher. Adds Health Assist, Now Brief &amp; Now Nudge, Samsung Core Services (SCS), Creative Studio &amp; Photo Remaster, Ask Bixby A-series fix, Writing/Transcript/Photo Assist with early One UI 3.1+ version-spoof protection, One UI 10 &amp; AI 20271 spoofing, opt-in Samsung Headline System UI pill with crash-loop guard, built-in Torch Fix, Spoof Check (:spoofcheck), settings JSON backup/restore, diagnostics &amp; bug report collector, manual GitHub OTA checker, and optional on-device Gemma 4 proactive replies." />
         <meta-data android:name="xposedminversion" android:value="93" />
         <meta-data android:name="xposedsharedprefs" android:value="true" />
         <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />

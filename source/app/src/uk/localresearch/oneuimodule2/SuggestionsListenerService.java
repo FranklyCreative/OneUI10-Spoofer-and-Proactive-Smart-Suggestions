@@ -2,7 +2,6 @@ package uk.localresearch.oneuimodule2;
 
 import android.app.Notification;
 import android.os.Handler;
-import android.os.BatteryManager;
 import android.os.HandlerThread;
 import android.os.SystemClock;
 import android.service.notification.NotificationListenerService;
@@ -53,6 +52,7 @@ public final class SuggestionsListenerService extends NotificationListenerServic
     public void onCreate() {
         super.onCreate();
         HandlerThread t = new HandlerThread("suggest-worker");
+        t.setDaemon(true);
         t.start();
         worker = new Handler(t.getLooper());
     }
@@ -67,7 +67,7 @@ public final class SuggestionsListenerService extends NotificationListenerServic
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
-        if (level >= TRIM_MEMORY_RUNNING_LOW) GemmaRuntime.release();
+        if (level >= TRIM_MEMORY_UI_HIDDEN) GemmaRuntime.release();
     }
 
     @Override
@@ -90,14 +90,9 @@ public final class SuggestionsListenerService extends NotificationListenerServic
             StatusBarNotification[] act = getActiveNotifications();
             if (act != null) for (StatusBarNotification a : act) if (a != null) LIVE.add(a.getKey());
         } catch (Throwable ignored) {}
-        if (worker != null) worker.post(() -> SysUiBridge.push(this, null, SysUiPayload.STATE_PING, null, 1500));
-        // Warm up Gemma only when it costs nothing noticeable: feature on and phone charging.
-        try {
-            BatteryManager bm = (BatteryManager) getSystemService(BATTERY_SERVICE);
-            if (SuggestionsConfig.enabled(this) && bm != null && bm.isCharging() && GemmaRuntime.usable(this)) {
-                GemmaRuntime.ensureStarted(this);
-            }
-        } catch (Throwable ignored) {}
+        if (worker != null && SuggestionsConfig.enabled(this) && SysUiBridge.inlineEnabled(this)) {
+            worker.post(() -> SysUiBridge.push(this, null, SysUiPayload.STATE_PING, null, 1500));
+        }
     }
 
     @Override
@@ -125,7 +120,9 @@ public final class SuggestionsListenerService extends NotificationListenerServic
         LIVE.remove(sbn.getKey());
         if (Config.PKG.equals(sbn.getPackageName())) CardDedupe.forget(sbn.getId());
         final String key = sbn.getKey();
-        if (worker != null) worker.post(() -> SysUiBridge.clearIfPushed(this, key));
+        if (worker != null && SuggestionsConfig.enabled(this) && SysUiBridge.inlineEnabled(this)) {
+            worker.post(() -> SysUiBridge.clearIfPushed(this, key));
+        }
     }
 
     private void handle(NotifContext x) {
@@ -160,28 +157,31 @@ public final class SuggestionsListenerService extends NotificationListenerServic
         if (x.title.isEmpty() && x.text.isEmpty() && x.messages.isEmpty()) return;
         if (ConversationGate.skipSelfLast(x.lastIsMine(), x.updateOfLive)) {
             skip("self-last", x);
-            SysUiBridge.clearIfPushed(this, x.key); // I've replied: old suggestions no longer fit
+            if (SuggestionsConfig.enabled(this) && SysUiBridge.inlineEnabled(this)) {
+                SysUiBridge.clearIfPushed(this, x.key); // I've replied: old suggestions no longer fit
+            }
             return;
         }
         // v2.8: chats only debounce; they no longer share the hourly card cap that alerts used to fill up.
         if (!RateLimiter.allowChat(this, "reply|" + x.convKey(), 4)) { skip("debounce", x); return; }
-        if (GemmaRuntime.usable(this)) {
+        if (GemmaRuntime.usable(this) && !GemmaRuntime.isCircuitOpen()) {
             long t0 = SystemClock.elapsedRealtime();
-            // In-notification first: System UI shows Samsung's own Galaxy AI loading chip while Gemma works.
-            boolean inNotif = x.canDirectReply() && x.key != null
+            boolean allowInline = SuggestionsConfig.enabled(this) && SysUiBridge.inlineEnabled(this);
+            // In-notification only when user explicitly opted in; otherwise safe standalone suggestion card.
+            boolean inNotif = allowInline && x.canDirectReply() && x.key != null
                     && SysUiBridge.push(this, x.key, SysUiPayload.STATE_THINKING, null, 700);
             SuggestionStore.Entry e = inNotif ? SuggestionNotifier.newEntry(x) : SuggestionNotifier.postThinking(this, x);
             GemmaRuntime.ensureStarted(this);
             List<String> replies = GemmaRuntime.inferReplies(this, x, 25_000);
             if (replies != null && !replies.isEmpty()) {
-                if (inNotif && SysUiBridge.push(this, x.key, SysUiPayload.STATE_READY, replies, 1000)) {
+                if (inNotif && allowInline && SysUiBridge.push(this, x.key, SysUiPayload.STATE_READY, replies, 1000)) {
                     SuggestionNotifier.markInline(this, e, x, replies, SystemClock.elapsedRealtime() - t0);
                     return;
                 }
                 SuggestionNotifier.postReplies(this, e, x, replies, "gemma", SystemClock.elapsedRealtime() - t0);
                 return;
             }
-            if (inNotif) SysUiBridge.push(this, x.key, SysUiPayload.STATE_CLEAR, null, 300);
+            if (inNotif && allowInline) SysUiBridge.push(this, x.key, SysUiPayload.STATE_CLEAR, null, 300);
             List<Suggestion> rules = SuggestionRules.fromNotification(x.pkg, x.title, x.text);
             if (!rules.isEmpty()) SuggestionNotifier.postActions(this, e, x, rules, "rules", SystemClock.elapsedRealtime() - t0);
             else SuggestionNotifier.cancel(this, e);
@@ -211,7 +211,7 @@ public final class SuggestionsListenerService extends NotificationListenerServic
         SuggestionStore.Entry e = null;
         List<Suggestion> list = null;
         String source = "rules";
-        if (GemmaRuntime.usable(this)) {
+        if (GemmaRuntime.usable(this) && !GemmaRuntime.isCircuitOpen()) {
             e = SuggestionNotifier.postThinking(this, x);
             GemmaRuntime.waitReady(this, 15_000);
             list = GemmaRuntime.infer(this, x.pkg, x.title, x.text);

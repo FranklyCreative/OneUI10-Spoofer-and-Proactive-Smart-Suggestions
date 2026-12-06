@@ -3,7 +3,7 @@ import java.util.List;
 public class ParseTest {
   static int fails = 0;
   static void check(String name, boolean ok){ System.out.println((ok?"PASS ":"FAIL ")+name); if(!ok) fails++; }
-  public static void main(String[] a){
+  public static void main(String[] a) throws Exception {
     String src = "Your parcel RR123456785GB arrives 13:00. Track https://www.royalmail.com/track/RR123456785GB code 482913";
     List<Suggestion> r = GemmaRuntime.parse("```json\n{\"suggestions\":[{\"type\":\"parcel\",\"label\":\"Track parcel\",\"payload\":\"https://www.royalmail.com/track/RR123456785GB\"},{\"type\":\"otp\",\"label\":\"Copy\",\"payload\":\"482913\"}]}\n```", "com.royalmail.app", src);
     check("valid fenced JSON -> 2 suggestions", r != null && r.size()==2 && r.get(0).actionKind.equals("view_url") && r.get(1).actionData.equals("482913"));
@@ -318,10 +318,13 @@ public class ParseTest {
         "photoeditor".equals(Config.presetFor("com.sec.android.mimage.photoretouching"))
         && "photoeditor".equals(Config.presetFor("com.samsung.android.visual.cloudcore"))
         && "photoeditor".equals(Config.presetFor("com.samsung.android.aicore")));
-    check("ai-assist: Writing Assist flags resolved in honeyboard & intellivoiceservice only",
+    check("ai-assist: Writing Assist flags resolved safely (honeyboard cloud-safe, intellivoiceservice/scs full)",
         "0.81".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_LLM_VERSION, 20271, true, false, true, "com.samsung.android.honeyboard"))
+        && Config.resolveFloatingFeature("getString", Config.FF_GENAI_FOUNDATION_MODEL, 20271, true, false, true, "com.samsung.android.honeyboard") == null
+        && Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_OFFLINE_LLM, 20271, true, false, true, "com.samsung.android.honeyboard") == null
         && "3B".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_FOUNDATION_MODEL, 20271, true, false, true, "com.samsung.android.intellivoiceservice"))
-        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_OFFLINE_LLM, 20271, true, false, true, "com.samsung.android.honeyboard"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_OFFLINE_LLM, 20271, true, false, true, "com.samsung.android.intellivoiceservice"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_OFFLINE_LLM, 20271, true, false, true, "com.samsung.android.scs"))
         && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_COMMON_AI_AGENT, 20271, true, false, true, "com.samsung.android.honeyboard"))
         && Config.resolveFloatingFeature("getString", Config.FF_GENAI_LLM_VERSION, 20271, true, false, true, "com.samsung.android.app.smartcapture") == null);
     check("ai-assist: Transcript Assist clears AWESOME_INTELLIGENCE in voicenote and intellivoiceservice",
@@ -371,6 +374,563 @@ public class ParseTest {
         && diagSet.contains("com.samsung.android.visual.cloudcore")
         && diagSet.contains("com.samsung.android.aicore")
         && diagSet.contains("com.samsung.android.bixby.agent"));
+
+    // ==================== v3.0 COMPREHENSIVE CHECKS ====================
+    // 1. Config v3.0 keys, defaults, URLs, matchers & presets
+    check("v3.0 config: new keys and safe defaults",
+        "health_assist".equals(Config.K_HEALTH_ASSIST) && !Config.D_HEALTH_ASSIST
+        && "now_suite".equals(Config.K_NOW_SUITE) && !Config.D_NOW_SUITE
+        && "edge_glow".equals(Config.K_EDGE_GLOW) && Config.D_EDGE_GLOW
+        && "setup_guide_dismissed".equals(Config.K_SETUP_GUIDE_DISMISSED) && !Config.D_SETUP_GUIDE_DISMISSED
+        && "ff_sep_basic_boost".equals(Config.K_FF_SEP_BASIC_BOOST) && !Config.D_FF_SEP_BASIC_BOOST
+        && "manual_override_".equals(Config.K_OVERRIDE_PREFIX)
+        && "sysui_inline_replies".equals(Config.K_SYSUI_INLINE_REPLIES) && !Config.D_SYSUI_INLINE_REPLIES);
+    check("v3.0 config: official setup & creator URLs verified",
+        "https://github.com/tiann/KernelSU/releases".equals(Config.URL_KERNELSU)
+        && "https://github.com/topjohnwu/Magisk/releases".equals(Config.URL_MAGISK)
+        && "https://github.com/Dr-TSNG/ZygiskNext/releases".equals(Config.URL_ZYGISKNEXT)
+        && "https://github.com/JingMatrix/Vector/releases".equals(Config.URL_VECTOR)
+        && "https://github.com/JingMatrix/LSPosed/releases".equals(Config.URL_LSPOSED)
+        && "https://github.com/sponsors/FranklyCreative".equals(Config.URL_SPONSORS)
+        && "https://x.com/frankonedigital".equals(Config.URL_X_PROFILE)
+        && "https://frankonedigital.com".equals(Config.URL_WEBSITE));
+    check("v3.0 config: expanded presets exist, OFF by default, and Camera never leaks into AI presets",
+        "writing_assist".equals(Config.presetFor("com.samsung.android.scs"))
+        && "bixby".equals(Config.presetFor("com.samsung.android.bixby.wakeup"))
+        && "photoeditor".equals(Config.presetFor("com.samsung.android.photoremasterservice"))
+        && "photoeditor".equals(Config.presetFor("com.samsung.android.app.sketchbook"))
+        && "health_assist".equals(Config.presetFor("com.sec.android.app.shealth"))
+        && "now_suite".equals(Config.presetFor("com.samsung.android.smartsuggestions"))
+        && "now_suite".equals(Config.presetFor("com.samsung.android.app.dressroom"))
+        && "galaxy_ai_more".equals(Config.presetFor("com.sec.android.app.sbrowser"))
+        && "galaxy_ai_more".equals(Config.presetFor("com.samsung.android.audioaiservice"))
+        && Boolean.FALSE.equals(Config.PRESET_DEFAULTS.get("health_assist"))
+        && Boolean.FALSE.equals(Config.PRESET_DEFAULTS.get("now_suite"))
+        && Boolean.FALSE.equals(Config.PRESET_DEFAULTS.get("galaxy_ai_more"))
+        && "samsung_camera".equals(Config.presetFor("com.sec.android.app.camera")));
+    check("v3.0 config: target matchers match exact v3.0 package families",
+        Config.isBixbyOrCaptureTarget("com.samsung.android.app.smartcapture")
+        && Config.isBixbyOrCaptureTarget("com.samsung.android.bixby.wakeup")
+        && !Config.isBixbyOrCaptureTarget("com.sec.android.gallery3d")
+        && Config.isAiAssistTarget("com.samsung.android.scs")
+        && Config.isAiAssistTarget("com.samsung.android.bixby.wakeup")
+        && Config.isObjectEraserTarget("com.samsung.android.app.sketchbook")
+        && Config.isObjectEraserTarget("com.samsung.android.photoremasterservice")
+        && Config.isHealthAssistTarget("com.sec.android.app.shealth")
+        && !Config.isHealthAssistTarget("com.sec.android.gallery3d")
+        && Config.isNowSuiteTarget("com.samsung.android.smartsuggestions")
+        && Config.isNowSuiteTarget("com.samsung.android.app.dressroom")
+        && Config.isMoreAiTarget("com.samsung.android.app.interpreter")
+        && Config.isMoreAiTarget("com.sec.android.app.vepreload")
+        && Config.isMoreAiTarget("com.samsung.android.video"));
+    check("v3.0 config: shouldSkipVersionSpoof SDK-aware protects SmartCapture on SDK < 37",
+        Config.shouldSkipVersionSpoof("com.samsung.android.scs")
+        && Config.shouldSkipVersionSpoof("com.sec.android.app.shealth")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.smartsuggestions")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.app.dressroom")
+        && Config.shouldSkipVersionSpoof("com.sec.android.app.sbrowser")
+        && !Config.shouldSkipVersionSpoof("com.samsung.android.app.smartcapture")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.app.smartcapture", 35)
+        && Config.shouldSkipVersionSpoof("com.samsung.android.app.smartcapture", 36)
+        && !Config.shouldSkipVersionSpoof("com.samsung.android.app.smartcapture", 37)
+        && !Config.shouldSkipVersionSpoof("com.samsung.android.app.smartcapture", 0));
+    check("v3.0 config: DIAGNOSTIC_PACKAGES includes all new v3.0 Samsung AI packages",
+        diagSet.contains("com.sec.android.app.shealth")
+        && diagSet.contains("com.samsung.android.scs")
+        && diagSet.contains("com.samsung.android.bixby.wakeup")
+        && diagSet.contains("com.samsung.android.app.sketchbook")
+        && diagSet.contains("com.samsung.android.photoremasterservice")
+        && diagSet.contains("com.samsung.android.app.dressroom")
+        && diagSet.contains("com.sec.android.app.sbrowser")
+        && diagSet.contains("com.samsung.android.app.telephonyui")
+        && diagSet.contains("com.samsung.android.app.interpreter")
+        && diagSet.contains("com.sec.android.app.vepreload")
+        && diagSet.contains("com.samsung.android.video")
+        && diagSet.contains("com.samsung.android.audioaiservice")
+        && diagSet.contains("com.samsung.android.smartsuggestions"));
+
+    // 2. Config 9-arg resolveFloatingFeature & 5-arg resolveHeadlineFloatingFeature
+    check("v3.0 ff: Ask Bixby COMMON_SUPPORT_BIXBY enabled on SmartCapture and Bixby only",
+        Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_COMMON_SUPPORT_BIXBY, 20271, true, false, false, false, false, "com.samsung.android.app.smartcapture"))
+        && "TRUE".equals(Config.resolveFloatingFeature("getString", Config.FF_COMMON_SUPPORT_BIXBY, 20271, true, false, false, false, false, "com.samsung.android.bixby.wakeup"))
+        && Config.resolveFloatingFeature("getBoolean", Config.FF_COMMON_SUPPORT_BIXBY, 20271, true, false, false, false, false, "com.sec.android.gallery3d") == null);
+    check("v3.0 ff: Honeyboard cloud-safe Writing Assist omits OFFLINE_LLM & FOUNDATION_MODEL",
+        "0.81".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_LLM_VERSION, 20271, true, false, true, false, false, "com.samsung.android.honeyboard"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_COMMON_AI_AGENT, 20271, true, false, true, false, false, "com.samsung.android.honeyboard"))
+        && "".equals(Config.resolveFloatingFeature("getString", Config.FF_COMMON_AWESOME_INTEL, 20271, true, false, true, false, false, "com.samsung.android.honeyboard"))
+        && Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_OFFLINE_LLM, 20271, true, false, true, false, false, "com.samsung.android.honeyboard") == null
+        && Config.resolveFloatingFeature("getString", Config.FF_GENAI_FOUNDATION_MODEL, 20271, true, false, true, false, false, "com.samsung.android.honeyboard") == null
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_OFFLINE_LLM, 20271, true, false, true, false, false, "com.sec.android.app.voicenote"))
+        && "3B".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_FOUNDATION_MODEL, 20271, true, false, true, false, false, "com.samsung.android.scs")));
+    check("v3.0 ff: Bixby Agent & Wakeup resolve barge-in, PDC, long-key, sep_basic",
+        Integer.valueOf(2).equals(Config.resolveFloatingFeature("getInt", Config.FF_BIXBY_BARGEIN_FUNC, 20271, true, false, true, false, false, "com.samsung.android.bixby.agent"))
+        && "2".equals(Config.resolveFloatingFeature("getString", Config.FF_BIXBY_BARGEIN_FUNC, 20271, true, false, true, false, false, "com.samsung.android.bixby.wakeup"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_FRAMEWORK_PDC, 20271, true, false, true, false, false, "com.samsung.android.bixby.wakeup"))
+        && "sep_basic".equals(Config.resolveFloatingFeature("getString", Config.FF_COMMON_SEP_CATEGORY, 20271, true, false, true, false, false, "com.samsung.android.bixby.wakeup")));
+    check("v3.0 ff: Health Assist resolves flags in shealth only when enabled",
+        "0.81".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_LLM_VERSION, 20271, true, false, false, true, false, "com.sec.android.app.shealth"))
+        && "3B".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_FOUNDATION_MODEL, 20271, true, false, false, true, false, "com.sec.android.app.shealth"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_FRAMEWORK_PDC, 20271, true, false, false, true, false, "com.sec.android.app.shealth"))
+        && "".equals(Config.resolveFloatingFeature("getString", Config.FF_COMMON_AWESOME_INTEL, 20271, true, false, false, true, false, "com.sec.android.app.shealth"))
+        && Config.resolveFloatingFeature("getBoolean", Config.FF_FRAMEWORK_PDC, 20271, true, false, false, false, false, "com.sec.android.app.shealth") == null
+        && Config.resolveFloatingFeature("getBoolean", Config.FF_FRAMEWORK_PDC, 20271, true, false, false, true, false, "com.sec.android.gallery3d") == null);
+    check("v3.0 ff: Now Suite resolves Now Nudge, PDC, Brief Notif, Ambient Wallpaper in targets only",
+        Integer.valueOf(2).equals(Config.resolveFloatingFeature("getInt", Config.FF_FRAMEWORK_NOW_NUDGE, 20271, true, false, false, false, true, "com.samsung.android.smartsuggestions"))
+        && "2".equals(Config.resolveFloatingFeature("getString", Config.FF_FRAMEWORK_NOW_NUDGE, 20271, true, false, false, false, true, "com.samsung.android.app.dressroom"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_SYSUI_BRIEF_NOTIF, 20271, true, false, false, false, true, "com.samsung.android.smartsuggestions"))
+        && "V7".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_TIME_WEATHER_WALLPAPER, 20271, true, false, false, false, true, "com.samsung.android.app.dressroom"))
+        && Boolean.FALSE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_COMMON_AWESOME_INTEL, 20271, true, false, false, false, true, "com.samsung.android.smartsuggestions"))
+        && Config.resolveFloatingFeature("getInt", Config.FF_FRAMEWORK_NOW_NUDGE, 20271, true, false, false, false, false, "com.samsung.android.smartsuggestions") == null);
+    check("v3.0 ff: More AI targets resolve AUDIO_INTERPRETER and clear AWESOME_INTEL",
+        Integer.valueOf(1).equals(Config.resolveFloatingFeature("getInt", Config.FF_AUDIO_INTERPRETER, 20271, true, false, false, false, false, "com.samsung.android.app.interpreter"))
+        && "1".equals(Config.resolveFloatingFeature("getString", Config.FF_AUDIO_INTERPRETER, 20271, true, false, false, false, false, "com.sec.android.app.sbrowser"))
+        && "".equals(Config.resolveFloatingFeature("getString", Config.FF_COMMON_AWESOME_INTEL, 20271, true, false, false, false, false, "com.samsung.android.video"))
+        && Config.resolveFloatingFeature("getInt", Config.FF_AUDIO_INTERPRETER, 20271, false, false, false, false, false, "com.samsung.android.app.interpreter") == null);
+    check("v3.0 ff: Photo Assist expanded targets (Sketchbook & Photo Remaster) resolve flags",
+        Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_OBJECT_ERASER, 20271, true, true, false, false, false, "com.samsung.android.app.sketchbook"))
+        && "3B".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_FOUNDATION_MODEL, 20271, true, true, false, false, false, "com.samsung.android.photoremasterservice")));
+    check("v3.0 sysui ff: 5-arg resolveHeadlineFloatingFeature handles Now Brief & Headline independently",
+        Boolean.TRUE.equals(Config.resolveHeadlineFloatingFeature("getBoolean", Config.FF_SYSUI_BRIEF_NOTIF, false, true, 20271))
+        && "TRUE".equals(Config.resolveHeadlineFloatingFeature("getString", Config.FF_SYSUI_BRIEF_NOTIF, false, true, 20271))
+        && Config.resolveHeadlineFloatingFeature("getInt", Config.FF_AI_VERSION, false, true, 20271) == null
+        && Integer.valueOf(20271).equals(Config.resolveHeadlineFloatingFeature("getInt", Config.FF_AI_VERSION, true, false, 20263))
+        && Boolean.TRUE.equals(Config.resolveHeadlineFloatingFeature("getBoolean", Config.FF_SYSUI_BRIEF_NOTIF, true, false, 20271))
+        && Config.resolveHeadlineFloatingFeature("getBoolean", Config.FF_SYSUI_BRIEF_NOTIF, false, false, 20271) == null);
+    check("v3.0 ff: null/empty method or key returns null safely",
+        Config.resolveFloatingFeature(null, Config.FF_AI_VERSION, 20271, true, true, true, true, true, "com.sec.android.app.shealth") == null
+        && Config.resolveFloatingFeature("getString", null, 20271, true, true, true, true, true, "com.sec.android.app.shealth") == null
+        && Config.resolveHeadlineFloatingFeature(null, Config.FF_SYSUI_BRIEF_NOTIF, true, true, 20271) == null);
+
+    // 3. SpoofHooks & SysUiReplyHooks Round 2/#19 hardening
+    check("v3.0 spoofhooks: resolveFloatingFeatureArgs handles 1-arg & 2-arg and rejects malformed args",
+        Integer.valueOf(20271).equals(SpoofHooks.resolveFloatingFeatureArgs("getInt", new Object[]{Config.FF_AI_VERSION}, 20271, true, false, false, false, false, "com.sec.android.gallery3d"))
+        && Integer.valueOf(20271).equals(SpoofHooks.resolveFloatingFeatureArgs("getInt", new Object[]{Config.FF_AI_VERSION, -1}, 20271, true, false, false, false, false, "com.sec.android.gallery3d"))
+        && SpoofHooks.resolveFloatingFeatureArgs("getInt", null, 20271, true, true, true, true, true, "com.sec.android.gallery3d") == null
+        && SpoofHooks.resolveFloatingFeatureArgs("getInt", new Object[0], 20271, true, true, true, true, true, "com.sec.android.gallery3d") == null
+        && SpoofHooks.resolveFloatingFeatureArgs("getInt", new Object[]{""}, 20271, true, true, true, true, true, "com.sec.android.gallery3d") == null
+        && SpoofHooks.resolveFloatingFeatureArgs("getInt", new Object[]{null}, 20271, true, true, true, true, true, "com.sec.android.gallery3d") == null
+        && SpoofHooks.resolveFloatingFeatureArgs("getInt", new Object[]{Integer.valueOf(123)}, 20271, true, true, true, true, true, "com.sec.android.gallery3d") == null
+        && SpoofHooks.resolveFloatingFeatureArgs("getInt", new Object[]{Config.FF_AI_VERSION, 1, 2}, 20271, true, true, true, true, true, "com.sec.android.gallery3d") == null);
+    java.util.List<String> suitesShealth = SpoofHooks.activeAiSuites("com.sec.android.app.shealth", true, false, false, true, false);
+    String summaryLine = SpoofHooks.formatActiveSuitesSummary("com.sec.android.app.shealth", "com.sec.android.app.shealth", true, true, 20271, false, false, true, false);
+    check("v3.0 spoofhooks: structured verbose telemetry lists active AI-safe suites",
+        suitesShealth.contains("ai_core") && suitesShealth.contains("health_assist") && !suitesShealth.contains("photo_assist")
+        && summaryLine.startsWith(SpoofHooks.TELEMETRY_PREFIX + "summary")
+        && summaryLine.contains("mode=ai-safe") && summaryLine.contains("health_assist"));
+    check("v3.0 sysui: resolveSysUiFloatingFeatureArgs guards 1/2-arg calls cleanly",
+        Boolean.TRUE.equals(SysUiReplyHooks.resolveSysUiFloatingFeatureArgs("getBoolean", new Object[]{Config.FF_SYSUI_BRIEF_NOTIF, Boolean.FALSE}, false, true, 20271))
+        && Integer.valueOf(20271).equals(SysUiReplyHooks.resolveSysUiFloatingFeatureArgs("getInt", new Object[]{Config.FF_AI_VERSION}, true, false, 20271))
+        && SysUiReplyHooks.resolveSysUiFloatingFeatureArgs("getBoolean", new Object[]{""}, true, true, 20271) == null
+        && SysUiReplyHooks.resolveSysUiFloatingFeatureArgs("getBoolean", new Object[]{null, Boolean.FALSE}, true, true, 20271) == null
+        && SysUiReplyHooks.resolveSysUiFloatingFeatureArgs("getBoolean", new Object[]{"a", "b", "c"}, true, true, 20271) == null);
+    SysUiReplyHooks.MAP.clear();
+    long mapNow = 100_000L;
+    for (int mi = 0; mi < 30; mi++) {
+      SysUiReplyHooks.putBounded("k" + mi, new SysUiReplyHooks.St(SysUiPayload.NUDGE_READY, java.util.Collections.singletonList("Hi"), mapNow + 10_000L + mi * 100L), mapNow);
+    }
+    int cappedSize = SysUiReplyHooks.MAP.size();
+    boolean evictedOldest = !SysUiReplyHooks.MAP.containsKey("k0") && SysUiReplyHooks.MAP.containsKey("k29");
+    SysUiReplyHooks.pruneMap(mapNow + 50_000L);
+    int afterPrune = SysUiReplyHooks.MAP.size();
+    SysUiReplyHooks.MAP.clear();
+    check("v3.0 sysui: MAP capped to 24 entries, evicts oldest, and prunes expired",
+        SysUiReplyHooks.MAX_MAP_ENTRIES == 24 && cappedSize == 24 && evictedOldest && afterPrune == 0);
+    check("v3.0 sysui: debounce/throttle & bridge constants prevent broadcast ANR",
+        SysUiReplyHooks.INVALIDATE_DEBOUNCE_MS == 150L
+        && SysUiReplyHooks.INVALIDATE_MIN_INTERVAL_MS == 500L
+        && SysUiBridge.PING_MIN_INTERVAL_MS == 30_000L);
+    java.io.File cgTmp = java.io.File.createTempFile("cg_v30_", ".txt");
+    try {
+      boolean p0 = SysUiCrashGuard.isPausedFile(cgTmp);
+      SysUiCrashGuard.recordAndCheckBypass(cgTmp, 10_000L);
+      SysUiCrashGuard.recordAndCheckBypass(cgTmp, 15_000L);
+      boolean tripped = SysUiCrashGuard.recordAndCheckBypass(cgTmp, 20_000L);
+      boolean p1 = SysUiCrashGuard.isPausedFile(cgTmp);
+      boolean cleared = SysUiCrashGuard.clearPauseFile(cgTmp);
+      boolean p2 = SysUiCrashGuard.isPausedFile(cgTmp);
+      check("v3.0 crashguard: isPausedFile detects 3-start loop and clearPauseFile resets cleanly",
+          !p0 && tripped && p1 && cleared && !p2);
+    } finally {
+      cgTmp.delete();
+    }
+
+    // 4. GemmaRuntime & SuggestionsConfig #19 RAM/timeout/circuit-breaker guards
+    check("v3.0 gemma: RAM threshold 2.2 GB and 60s idle release constants",
+        GemmaRuntime.MIN_AVAIL_RAM_BYTES == 2_200_000_000L
+        && GemmaRuntime.IDLE_RELEASE_MS == 60_000L);
+    check("v3.0 gemma: hasEnoughMemory blocks low RAM and Android lowMemory flag",
+        GemmaRuntime.hasEnoughMemory(2_500_000_000L, false)
+        && GemmaRuntime.hasEnoughMemory(2_200_000_000L, false)
+        && !GemmaRuntime.hasEnoughMemory(1_800_000_000L, false)
+        && !GemmaRuntime.hasEnoughMemory(8_000_000_000L, true));
+    GemmaRuntime.CircuitBreaker cb = new GemmaRuntime.CircuitBreaker();
+    cb.recordFailure(1_000L);
+    boolean cbAfter1 = cb.isOpen(1_000L);
+    cb.recordFailure(2_000L);
+    boolean cbAfter2 = cb.isOpen(2_000L);
+    long cbRem = cb.remainingCooldownMs(2_000L);
+    boolean cbAfterCooldown = cb.isOpen(2_000L + GemmaRuntime.CircuitBreaker.COOLDOWN_MS + 1L);
+    cb.reset();
+    check("v3.0 gemma: CircuitBreaker opens for 15 min after 2 consecutive failures and resets cleanly",
+        !cbAfter1 && cbAfter2 && cbRem == GemmaRuntime.CircuitBreaker.COOLDOWN_MS
+        && !cbAfterCooldown && !cb.isOpen(2_000L));
+    GemmaRuntime.CircuitBreaker cb2 = new GemmaRuntime.CircuitBreaker();
+    cb2.recordFailure(1_000L);
+    cb2.recordSuccess();
+    cb2.recordFailure(2_000L);
+    check("v3.0 gemma: CircuitBreaker success clears failure streak", !cb2.isOpen(2_000L));
+    check("v3.0 suggestions: normalizeBackend handles auto/cpu/gpu and invalid fallback",
+        "auto".equals(SuggestionsConfig.D_GEMMA_BACKEND)
+        && "auto".equals(SuggestionsConfig.normalizeBackend("auto"))
+        && "cpu".equals(SuggestionsConfig.normalizeBackend(" CPU "))
+        && "gpu".equals(SuggestionsConfig.normalizeBackend("GPU"))
+        && "auto".equals(SuggestionsConfig.normalizeBackend("tpu"))
+        && "auto".equals(SuggestionsConfig.normalizeBackend(null)));
+
+    // 5. FloatingFeaturePatchHelper (25 Safe Galaxy AI tags + sep_basic + zip + LF scripts)
+    check("v3.0 ffpatch: SAFE_AI_TAGS contains exact 25 verified Galaxy AI flags",
+        FloatingFeaturePatchHelper.SAFE_AI_TAGS.size() == 25
+        && "20271".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION"))
+        && "FALSE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI"))
+        && "".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE"))
+        && "TRUE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_SUPPORT_BIXBY"))
+        && "2".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_FRAMEWORK_CONFIG_NOW_NUDGE_VERSION"))
+        && "1".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_AUDIO_CONFIG_INTERPRETER")));
+    check("v3.0 ffpatch: malformed or null XML rejected cleanly",
+        FloatingFeaturePatchHelper.patchFloatingFeatureXml(null, false) == null
+        && FloatingFeaturePatchHelper.patchFloatingFeatureXml("", false) == null
+        && FloatingFeaturePatchHelper.patchFloatingFeatureXml("<resources></resources>", false) == null);
+    String stockFfXml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        + "<SecFloatingFeatureSet>\n"
+        + "    <!-- <SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION>10000</SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION> -->\n"
+        + "    <SEC_FLOATING_FEATURE_CAMERA_CONFIG_HW_SENSOR>IMX999</SEC_FLOATING_FEATURE_CAMERA_CONFIG_HW_SENSOR>\n"
+        + "    <SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION>20250</SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION>\n"
+        + "    <SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE>TRUE</SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE>\n"
+        + "    <SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY>sep_lite</SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY>\n"
+        + "</SecFloatingFeatureSet>\n";
+    String patchedSafe = FloatingFeaturePatchHelper.patchFloatingFeatureXml(stockFfXml, false);
+    String patchedBoost = FloatingFeaturePatchHelper.patchFloatingFeatureXml(stockFfXml, true);
+    check("v3.0 ffpatch: safe mode updates AI tags, preserves hardware tags & sep_lite, ignores comments",
+        patchedSafe != null
+        && FloatingFeaturePatchHelper.hasPatchedAiFlags(patchedSafe)
+        && !FloatingFeaturePatchHelper.hasPatchedAiFlags(stockFfXml)
+        && "IMX999".equals(FloatingFeaturePatchHelper.readTagValue(patchedSafe, "SEC_FLOATING_FEATURE_CAMERA_CONFIG_HW_SENSOR"))
+        && "20271".equals(FloatingFeaturePatchHelper.readTagValue(patchedSafe, "SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION"))
+        && "".equals(FloatingFeaturePatchHelper.readTagValue(patchedSafe, "SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE"))
+        && "sep_lite".equals(FloatingFeaturePatchHelper.readTagValue(patchedSafe, FloatingFeaturePatchHelper.SEP_CATEGORY_KEY))
+        && !FloatingFeaturePatchHelper.hasSepBasicFlag(patchedSafe)
+        && patchedSafe.contains("<!-- <SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION>10000"));
+    check("v3.0 ffpatch: includeSepBasic=true adds sep_basic boost while preserving hardware tags",
+        patchedBoost != null
+        && FloatingFeaturePatchHelper.hasPatchedAiFlags(patchedBoost)
+        && FloatingFeaturePatchHelper.hasSepBasicFlag(patchedBoost)
+        && "sep_basic".equals(FloatingFeaturePatchHelper.readTagValue(patchedBoost, FloatingFeaturePatchHelper.SEP_CATEGORY_KEY))
+        && "IMX999".equals(FloatingFeaturePatchHelper.readTagValue(patchedBoost, "SEC_FLOATING_FEATURE_CAMERA_CONFIG_HW_SENSOR")));
+    check("v3.0 ffpatch: isFloatingFeatureBindMounted parses /proc/mounts accurately",
+        FloatingFeaturePatchHelper.isFloatingFeatureBindMounted("/dev/block/dm-0 /system/etc/floating_feature.xml ext4 ro 0 0\n")
+        && !FloatingFeaturePatchHelper.isFloatingFeatureBindMounted("/dev/block/dm-0 /system/etc/other.xml ext4 ro 0 0\n")
+        && !FloatingFeaturePatchHelper.isFloatingFeatureBindMounted(null));
+    check("v3.0 ffpatch: PatchStatus shortLabel covers all states",
+        new FloatingFeaturePatchHelper.PatchStatus(true, true, true, true, true).shortLabel().contains("sep_basic")
+        && new FloatingFeaturePatchHelper.PatchStatus(true, true, false, true, false).shortLabel().contains("live bind-mounted")
+        && new FloatingFeaturePatchHelper.PatchStatus(true, true, false, false, false).shortLabel().contains("Active in ROM")
+        && new FloatingFeaturePatchHelper.PatchStatus(true, false, false, false, true).shortLabel().contains("Boot module")
+        && new FloatingFeaturePatchHelper.PatchStatus(true, false, false, false, false).shortLabel().contains("Ready")
+        && new FloatingFeaturePatchHelper.PatchStatus(false, false, false, false, false).shortLabel().contains("not found"));
+    byte[] ffZip = FloatingFeaturePatchHelper.buildModuleZipBytes(
+        "id=galaxy_ai_floating_feature\n".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+        "#!/system/bin/sh\n".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+        "#!/system/bin/sh\nINCLUDE_SEP_BASIC=0\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    java.util.List<String> ffZipEntries = new java.util.ArrayList<>();
+    try (java.util.zip.ZipInputStream zis = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(ffZip))) {
+      java.util.zip.ZipEntry ze;
+      while ((ze = zis.getNextEntry()) != null) ffZipEntries.add(ze.getName());
+    }
+    check("v3.0 ffpatch: buildModuleZipBytes emits exact 3 KernelSU/Magisk entries",
+        ffZipEntries.equals(java.util.Arrays.asList("module.prop", "customize.sh", "post-fs-data.sh")));
+
+    // 6. CompatChecker v3.0 (Port ROM detection, new categories, diagnostics, auto-setup, summary, companions, scope checklist)
+    check("v3.0 compat: expectedAndroidMajorForSdk maps API 30-37 accurately",
+        CompatChecker.expectedAndroidMajorForSdk(30) == 11
+        && CompatChecker.expectedAndroidMajorForSdk(31) == 12
+        && CompatChecker.expectedAndroidMajorForSdk(32) == 12
+        && CompatChecker.expectedAndroidMajorForSdk(33) == 13
+        && CompatChecker.expectedAndroidMajorForSdk(34) == 14
+        && CompatChecker.expectedAndroidMajorForSdk(35) == 15
+        && CompatChecker.expectedAndroidMajorForSdk(36) == 16
+        && CompatChecker.expectedAndroidMajorForSdk(37) == 17);
+    CompatChecker.DeviceSnapshot s26uFull = new CompatChecker.DeviceSnapshot(
+        37, 90500, 20263, "6.3.50", "5.0.10.86", "1.0", true, "3.9.10.15",
+        true, false, false, true, true,
+        "5.9.50.10", "21.5.91.33", "1.3.10.25", "3.0.02.16", "2.1.09.57",
+        "6.30.0", "4.1.0", "2.3.10", "1.2.0", "7.4.02.1", "1.5.0",
+        null, 37, "17", true, false, false);
+    CompatChecker.DeviceSnapshot portRomSnap = new CompatChecker.DeviceSnapshot(
+        35, 90500, 20250, "6.3.50", "5.0.10.86", null, false, "3.6.23.22",
+        true, false, false, false, false,
+        "5.9.11.38", "21.5.91.33", null, "2.1.09.19", null,
+        null, null, null, null, null, null,
+        "2.5.0", 35, "17", true, false, false);
+    CompatChecker.DeviceSnapshot oneUi90Snap = new CompatChecker.DeviceSnapshot(
+        36, 90000, 20261, "6.2.10", "4.0.0", null, false, "3.6.23.22",
+        true, false, false, true, true,
+        "5.9.11.38", "21.5.91.33", "1.3.10.25", "2.1.09.19", null,
+        "6.30.0", "4.0.1", "2.3.0", null, "7.4.02.1", null,
+        null, 36, "16", true, true, true);
+    check("v3.0 compat: isOneUi95OrNewer and isPortRomMismatch distinguish genuine 9.5, 9.0, and Port ROMs",
+        s26uFull.isOneUi95OrNewer() && !s26uFull.isPortRomMismatch()
+        && !oneUi90Snap.isOneUi95OrNewer() && !oneUi90Snap.isPortRomMismatch()
+        && !portRomSnap.isOneUi95OrNewer() && portRomSnap.isPortRomMismatch());
+    java.util.Map<String, CompatChecker.FeatureStatus> evS26V3 = CompatChecker.evaluate(s26uFull);
+    java.util.Map<String, CompatChecker.FeatureStatus> evPortV3 = CompatChecker.evaluate(portRomSnap);
+    check("v3.0 compat: evaluate covers Health, Now Suite, More AI, AI XML Patch and blocks Headline on Port ROM",
+        evS26V3.get(CompatChecker.CAT_HEALTH_ASSIST).available
+        && evS26V3.get(CompatChecker.CAT_NOW_SUITE).available
+        && evS26V3.get(CompatChecker.CAT_MORE_AI).available
+        && evS26V3.get(CompatChecker.CAT_AI_XML_PATCH).available
+        && evS26V3.get(CompatChecker.CAT_HEADLINE).available
+        && !evPortV3.get(CompatChecker.CAT_HEADLINE).available
+        && !evPortV3.get(CompatChecker.CAT_HEALTH_ASSIST).available
+        && !evPortV3.get(CompatChecker.CAT_NOW_SUITE).available);
+    java.util.Map<String, Boolean> riskyMap = new java.util.LinkedHashMap<>();
+    riskyMap.put("samsung_camera", Boolean.TRUE);
+    riskyMap.put("store", Boolean.TRUE);
+    riskyMap.put("writing_assist", Boolean.TRUE);
+    java.util.List<CompatChecker.DiagnosticTip> diagTips = CompatChecker.diagnoseIssues(
+        portRomSnap, true, true, false, false, false, riskyMap, true);
+    boolean hasInactiveTip = false, hasPortTip = false, hasLabsTip = false, hasRiskyFix = false, hasMissingComp = false;
+    for (CompatChecker.DiagnosticTip tip : diagTips) {
+      if (tip.title.contains("inactive")) hasInactiveTip = true;
+      if (tip.title.contains("Port ROM")) hasPortTip = true;
+      if (tip.title.contains("Galaxy Labs")) hasLabsTip = true;
+      if ("fix_risky".equals(tip.actionId)) hasRiskyFix = true;
+      if (tip.title.contains("companion")) hasMissingComp = true;
+    }
+    check("v3.0 compat: diagnoseIssues catches inactive, Port ROM, Galaxy Labs, risky presets (fix_risky), missing companions",
+        hasInactiveTip && hasPortTip && hasLabsTip && hasRiskyFix && hasMissingComp);
+    java.util.Map<String, Object> autoS26 = CompatChecker.computeAutoSetupPrefs(s26uFull);
+    java.util.Map<String, Object> autoPort = CompatChecker.computeAutoSetupPrefs(portRomSnap);
+    check("v3.0 compat: computeAutoSetupPrefs enables safe installed features only and never risky/unsupported",
+        Boolean.TRUE.equals(autoS26.get(Config.K_ENABLED))
+        && Boolean.TRUE.equals(autoS26.get(Config.K_SYSUI_HEADLINE))
+        && Boolean.TRUE.equals(autoS26.get(Config.K_HEALTH_ASSIST))
+        && Boolean.TRUE.equals(autoS26.get(Config.K_NOW_SUITE))
+        && Boolean.FALSE.equals(autoS26.get(Config.K_MODEL_ON))
+        && Boolean.FALSE.equals(autoS26.get(Config.K_ANY_SCOPED))
+        && Boolean.FALSE.equals(autoS26.get(Config.K_PRESET_PREFIX + "samsung_camera"))
+        && Boolean.FALSE.equals(autoS26.get(Config.K_PRESET_PREFIX + "store"))
+        && Boolean.FALSE.equals(autoS26.get(Config.K_PRESET_PREFIX + "settings"))
+        && Boolean.FALSE.equals(autoPort.get(Config.K_SYSUI_HEADLINE))
+        && Boolean.FALSE.equals(autoPort.get(Config.K_HEALTH_ASSIST))
+        && Boolean.FALSE.equals(autoPort.get(Config.K_NOW_SUITE)));
+    CompatChecker.DeviceSummary sumS26 = CompatChecker.summarizeForDevice(s26uFull);
+    CompatChecker.DeviceSummary sumPort = CompatChecker.summarizeForDevice(portRomSnap);
+    CompatChecker.DeviceSummary sum90 = CompatChecker.summarizeForDevice(oneUi90Snap);
+    CompatChecker.DeviceSummary sum31 = CompatChecker.summarizeForDevice(oui31);
+    check("v3.0 compat: summarizeForDevice covers One UI 9.5, One UI 9.0, Port ROM, and SDK 30",
+        !sumS26.portRom && sumS26.headline.contains("9.5")
+        && sumPort.portRom && sumPort.headline.contains("Port ROM")
+        && !sum90.portRom && sum90.headline.contains("9.0")
+        && !sum31.portRom && sum31.headline.contains("SDK 30"));
+    java.util.List<CompatChecker.CompanionRequirement> compS26 = CompatChecker.companionRequirements(s26uFull);
+    java.util.List<CompatChecker.CompanionRequirement> comp90 = CompatChecker.companionRequirements(oneUi90Snap);
+    String hbRecS26 = null, hbRec90 = null;
+    boolean aiCoreOkS26 = false, aiCoreOk90 = true;
+    for (CompatChecker.CompanionRequirement cr : compS26) {
+      if ("com.samsung.android.honeyboard".equals(cr.packageName)) hbRecS26 = cr.recommendedVersion;
+      if ("com.samsung.android.aicore".equals(cr.packageName)) aiCoreOkS26 = cr.compatibleWithDevice;
+    }
+    for (CompatChecker.CompanionRequirement cr : comp90) {
+      if ("com.samsung.android.honeyboard".equals(cr.packageName)) hbRec90 = cr.recommendedVersion;
+      if ("com.samsung.android.aicore".equals(cr.packageName)) aiCoreOk90 = cr.compatibleWithDevice;
+    }
+    check("v3.0 compat: companionRequirements returns 12 SDK-tailored Samsung companion entries",
+        compS26.size() == 12 && "5.9.50.10".equals(hbRecS26) && "5.9.11.38+".equals(hbRec90)
+        && aiCoreOkS26 && !aiCoreOk90);
+    java.util.Set<String> instSet = new java.util.HashSet<>(java.util.Arrays.asList(
+        Config.PKG, "com.samsung.android.honeyboard", "com.sec.android.app.shealth"));
+    java.util.Set<String> presetSet = new java.util.HashSet<>(java.util.Arrays.asList(
+        "writing_assist", "health_assist", "samsung_camera", "settings", "store"));
+    java.util.List<CompatChecker.ScopeEntry> scopeList = CompatChecker.buildScopeChecklist(
+        instSet, presetSet, true, false, true, false, false, false);
+    boolean seenMissing = false, sortedOk = true, hasRiskyInScope = false;
+    for (CompatChecker.ScopeEntry se : scopeList) {
+      if (!se.installed) seenMissing = true;
+      else if (seenMissing) sortedOk = false;
+      if ("com.sec.android.app.camera".equals(se.packageName)
+          || "com.android.settings".equals(se.packageName)
+          || "com.sec.android.app.samsungapps".equals(se.packageName)) {
+        hasRiskyInScope = true;
+      }
+    }
+    String scopeTxt = CompatChecker.formatScopeChecklistText(scopeList);
+    check("v3.0 compat: buildScopeChecklist sorts installed first, excludes risky apps, and formats copy text",
+        !scopeList.isEmpty() && sortedOk && !hasRiskyInScope
+        && scopeTxt.contains("[x]") && scopeTxt.contains("[ ]")
+        && scopeTxt.contains("com.sec.android.app.shealth"));
+
+    // 7. SettingsBackupHelper JSON backup/restore
+    java.util.Map<String, Object> bkIn = new java.util.LinkedHashMap<>();
+    bkIn.put(Config.K_ENABLED, Boolean.TRUE);
+    bkIn.put(Config.K_ONEUI, Integer.valueOf(100000));
+    bkIn.put(Config.K_SEP, Integer.valueOf(190000));
+    bkIn.put(Config.K_AI_VERSION, Integer.valueOf(20271));
+    bkIn.put(Config.K_HEALTH_ASSIST, Boolean.TRUE);
+    bkIn.put(Config.K_NOW_SUITE, Boolean.TRUE);
+    bkIn.put(Config.K_EDGE_GLOW, Boolean.FALSE);
+    bkIn.put(Config.K_FF_SEP_BASIC_BOOST, Boolean.TRUE);
+    bkIn.put(Config.K_SYSUI_INLINE_REPLIES, Boolean.TRUE);
+    bkIn.put(Config.K_OVERRIDE_PREFIX + CompatChecker.CAT_HEADLINE, Boolean.TRUE);
+    bkIn.put(Config.K_PRESET_PREFIX + "health_assist", Boolean.TRUE);
+    bkIn.put(Config.K_MODEL, "SM-S958B");
+    bkIn.put(Config.K_DEVICE, "m3q");
+    bkIn.put("unknown_evil_key", "drop_me");
+    String bkJson = SettingsBackupHelper.exportJson(bkIn);
+    java.util.Map<String, Object> bkOut = SettingsBackupHelper.parseJson(bkJson);
+    check("v3.0 backup: exportJson and parseJson roundtrip all v3.0 keys incl. K_SYSUI_INLINE_REPLIES",
+        bkOut != null
+        && Boolean.TRUE.equals(bkOut.get(Config.K_HEALTH_ASSIST))
+        && Boolean.TRUE.equals(bkOut.get(Config.K_NOW_SUITE))
+        && Boolean.FALSE.equals(bkOut.get(Config.K_EDGE_GLOW))
+        && Boolean.TRUE.equals(bkOut.get(Config.K_FF_SEP_BASIC_BOOST))
+        && Boolean.TRUE.equals(bkOut.get(Config.K_SYSUI_INLINE_REPLIES))
+        && Boolean.TRUE.equals(bkOut.get(Config.K_OVERRIDE_PREFIX + CompatChecker.CAT_HEADLINE))
+        && Integer.valueOf(20271).equals(bkOut.get(Config.K_AI_VERSION))
+        && "m3q".equals(bkOut.get(Config.K_DEVICE))
+        && !bkOut.containsKey("unknown_evil_key"));
+    java.util.Map<String, Object> dirtyOut = SettingsBackupHelper.parseJson(
+        "{\"enabled\":\"notbool\",\"ai_version\":99,\"oneui\":5,\"device\":\"BAD DEV!\",\"model\":\"SM-S958B\",\"health_assist\":true,\"evil\":1}");
+    check("v3.0 backup: parseJson drops wrong types, out-of-range values, and unknown keys",
+        dirtyOut != null && dirtyOut.size() == 2
+        && "SM-S958B".equals(dirtyOut.get(Config.K_MODEL))
+        && Boolean.TRUE.equals(dirtyOut.get(Config.K_HEALTH_ASSIST)));
+    check("v3.0 backup: parseJson rejects malformed JSON, wrong app, and unsupported formatVersion",
+        SettingsBackupHelper.parseJson(null) == null
+        && SettingsBackupHelper.parseJson("{bad json") == null
+        && SettingsBackupHelper.parseJson("{\"app\":\"com.evil.app\",\"formatVersion\":1,\"settings\":{}}") == null
+        && SettingsBackupHelper.parseJson("{\"app\":\"" + Config.PKG + "\",\"formatVersion\":99,\"settings\":{}}") == null);
+
+    // 8. BugReportCollector v3.0 redaction & log filtering
+    String sanV3 = BugReportCollector.sanitizeLogLine(
+        "call +44 7700 900123 mac AA:BB:CC:DD:EE:FF win C:\\Users\\sam\\file.txt macpath /Users/sam/a.txt ro.serialno=ABCD123456 ai=20271");
+    check("v3.0 bugreport: sanitizeLogLine redacts intl phones, MACs, Win/macOS user paths, and serials while keeping 20271",
+        !sanV3.contains("7700") && !sanV3.contains("AA:BB:CC") && !sanV3.contains("Users\\sam")
+        && !sanV3.contains("/Users/sam") && !sanV3.contains("ABCD123456") && sanV3.contains("20271"));
+    java.util.List<String> rawSample = java.util.Arrays.asList(
+        "--------- beginning of main",
+        "I/OneUI10Spoof: [FeaturesUnlocker] summary pkg=com.sec.android.app.shealth mode=ai-safe",
+        "E/AndroidRuntime: FATAL EXCEPTION: main",
+        "I/SomeOtherApp: unrelated noise");
+    java.util.List<String> fAll = BugReportCollector.filterLogLines(rawSample, "all");
+    java.util.List<String> fSpoof = BugReportCollector.filterLogLines(rawSample, "spoof");
+    java.util.List<String> fErr = BugReportCollector.filterLogLines(rawSample, "errors");
+    check("v3.0 bugreport: filterLogLines supports all, spoof, and errors and strips logcat header",
+        fAll.size() == 3 && fSpoof.size() == 1 && fSpoof.get(0).contains("[FeaturesUnlocker]")
+        && fErr.size() == 1 && fErr.get(0).contains("FATAL EXCEPTION"));
+    java.util.List<String> manyLines = new java.util.ArrayList<>();
+    for (int li = 0; li < 260; li++) manyLines.add("I/OneUI10Spoof: line " + li);
+    check("v3.0 bugreport: filterLogLines caps output at 200 lines",
+        BugReportCollector.filterLogLines(manyLines, "all").size() == 200);
+
+    // 9. RestartHelper v3.0 (19-arg PrefsSnapshot & planForPackages)
+    RestartHelper.PrefsSnapshot snapV3Base = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, false,
+        false, "SM-S958B", "Galaxy S27 Ultra", "", "", false, pBase,
+        false, false, false, false);
+    RestartHelper.PrefsSnapshot snapV3All = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, false,
+        false, "SM-S958B", "Galaxy S27 Ultra", "", "", false, pBase,
+        true, true, true, true);
+    RestartHelper.RestartPlan planV3 = RestartHelper.computePlan(snapV3Base, snapV3All);
+    check("v3.0 restart: 19-arg snapshot stops scs, bixby.wakeup, sketchbook, photoremasterservice, shealth, smartsuggestions, dressroom",
+        planV3.packagesToForceStop.contains("com.samsung.android.scs")
+        && planV3.packagesToForceStop.contains("com.samsung.android.bixby.wakeup")
+        && planV3.packagesToForceStop.contains("com.samsung.android.app.sketchbook")
+        && planV3.packagesToForceStop.contains("com.samsung.android.photoremasterservice")
+        && planV3.packagesToForceStop.contains("com.sec.android.app.shealth")
+        && planV3.packagesToForceStop.contains("com.samsung.android.smartsuggestions")
+        && planV3.packagesToForceStop.contains("com.samsung.android.app.dressroom")
+        && !planV3.needsSystemUiRestart);
+    RestartHelper.RestartPlan pfp1 = RestartHelper.planForPackages(java.util.Arrays.asList(
+        " com.sec.android.app.shealth ", "com.sec.android.app.shealth", "", null,
+        "com.android.systemui", "com.android.settings", Config.PKG, "com.samsung.android.scs"));
+    RestartHelper.RestartPlan pfp2 = RestartHelper.planForPackages(
+        java.util.Collections.singletonList("com.samsung.android.smartsuggestions"), true);
+    check("v3.0 restart: planForPackages deduplicates, filters unsafe/blanks, and honors includeSystemUi",
+        pfp1.packagesToForceStop.equals(java.util.Arrays.asList("com.sec.android.app.shealth", "com.samsung.android.scs"))
+        && !pfp1.needsSystemUiRestart
+        && pfp2.packagesToForceStop.equals(java.util.Collections.singletonList("com.samsung.android.smartsuggestions"))
+        && pfp2.needsSystemUiRestart);
+
+    // 10. OneUiStyle Light & Dark palette tokens sanity
+    OneUiStyle.Tokens tLight = new OneUiStyle.Tokens(false);
+    OneUiStyle.Tokens tDark = new OneUiStyle.Tokens(true);
+    check("v3.0 theme: Light and OLED Dark tokens have distinct canvas and readable primary contrast",
+        !tLight.dark && tDark.dark && tLight.canvas != tDark.canvas
+        && tLight.textPrimary != tLight.canvas && tDark.textPrimary != tDark.canvas);
+
+    // 11. Extra edge-case & idempotency coverage (bringing suite to 269 checks)
+    String repatchedSafe = FloatingFeaturePatchHelper.patchFloatingFeatureXml(patchedSafe, false);
+    String repatchedNoComments = repatchedSafe.replaceAll("(?s)<!--.*?-->", "");
+    int aiVerCount = repatchedNoComments.split("<SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION>", -1).length - 1;
+    check("v3.0 ffpatch: patching twice is byte-for-byte idempotent with zero duplicate active tags",
+        repatchedSafe != null && repatchedSafe.equals(patchedSafe)
+        && FloatingFeaturePatchHelper.hasPatchedAiFlags(repatchedSafe) && aiVerCount == 1);
+    String selfCloseXml = "<SecFloatingFeatureSet>\n<SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION/>\n</SecFloatingFeatureSet>";
+    String selfClosePatched = FloatingFeaturePatchHelper.patchFloatingFeatureXml(selfCloseXml, false);
+    check("v3.0 ffpatch: self-closing AI tag is replaced cleanly in-place",
+        selfClosePatched != null && "20271".equals(FloatingFeaturePatchHelper.readTagValue(selfClosePatched, "SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION")));
+    java.util.Map<String, Object> autoNull = CompatChecker.computeAutoSetupPrefs(null);
+    check("v3.0 compat: computeAutoSetupPrefs(null) returns safe minimal defaults",
+        Boolean.TRUE.equals(autoNull.get(Config.K_ENABLED))
+        && Boolean.FALSE.equals(autoNull.get(Config.K_SYSUI_HEADLINE))
+        && Boolean.FALSE.equals(autoNull.get(Config.K_PRESET_PREFIX + "samsung_camera")));
+    CompatChecker.DeviceSummary sumNull = CompatChecker.summarizeForDevice(null);
+    check("v3.0 compat: summarizeForDevice(null) handles null safely",
+        sumNull != null && !sumNull.portRom && sumNull.availableCount == 0);
+    java.util.List<CompatChecker.ScopeEntry> scopeHl = CompatChecker.buildScopeChecklist(
+        new java.util.HashSet<>(java.util.Arrays.asList(Config.PKG, "com.android.systemui")),
+        java.util.Collections.emptySet(), false, false, false, false, false, true);
+    boolean hasSysUiScope = false;
+    for (CompatChecker.ScopeEntry se : scopeHl) if ("com.android.systemui".equals(se.packageName) && se.installed) hasSysUiScope = true;
+    check("v3.0 compat: buildScopeChecklist includes System UI when Headline is enabled", hasSysUiScope);
+    CompatChecker.DeviceSnapshot lagSysUi = new CompatChecker.DeviceSnapshot(
+        36, 90000, 20261, null, null, null, false, null,
+        true, false, false, true, true,
+        null, null, null, null, null,
+        null, null, null, null, null, null,
+        null, 34, "16", true, false, false);
+    check("v3.0 compat: isPortRomMismatch detects systemUiTargetSdk lag (SDK 34 on SDK 36)",
+        lagSysUi.isPortRomMismatch());
+    String emptyBk = SettingsBackupHelper.exportJson(null);
+    check("v3.0 backup: exportJson(null) returns valid parseable empty backup",
+        emptyBk != null && SettingsBackupHelper.parseJson(emptyBk) != null && SettingsBackupHelper.parseJson(emptyBk).isEmpty());
+    java.util.Map<String, Object> flatBk = SettingsBackupHelper.parseJson("{\"enabled\":false,\"now_suite\":true,\"ai_version\":20271}");
+    check("v3.0 backup: parseJson accepts flat settings JSON without wrapper",
+        flatBk != null && Boolean.FALSE.equals(flatBk.get(Config.K_ENABLED))
+        && Boolean.TRUE.equals(flatBk.get(Config.K_NOW_SUITE))
+        && Integer.valueOf(20271).equals(flatBk.get(Config.K_AI_VERSION)));
+    check("v3.0 bugreport: sanitizeLogLine handles null safely and preserves version tokens",
+        "".equals(BugReportCollector.sanitizeLogLine(null))
+        && "OneUI 9.5 AI 20271".equals(BugReportCollector.sanitizeLogLine("OneUI 9.5 AI 20271")));
+    GemmaRuntime.CloseGuard cgV3 = new GemmaRuntime.CloseGuard();
+    boolean bgOk = cgV3.beginGenerate();
+    boolean relDuring = cgV3.requestRelease();
+    boolean relBeforeEnd = cgV3.consumeDeferredRelease();
+    cgV3.endGenerate();
+    boolean relAfterEnd = cgV3.consumeDeferredRelease();
+    check("v3.0 gemma: CloseGuard defers release during active generation and consumes after endGenerate",
+        bgOk && !relDuring && !relBeforeEnd && relAfterEnd && !cgV3.consumeDeferredRelease());
+    check("v3.0 spoofhooks: activeAiSuites covers all 7 suite identifiers across targets",
+        SpoofHooks.activeAiSuites("com.samsung.android.app.smartcapture", true, false, false, false, false).contains("ai_select")
+        && SpoofHooks.activeAiSuites("com.samsung.android.scs", true, false, true, false, false).contains("writing_transcript")
+        && SpoofHooks.activeAiSuites("com.samsung.android.app.sketchbook", true, true, false, false, false).contains("photo_assist")
+        && SpoofHooks.activeAiSuites("com.samsung.android.smartsuggestions", true, false, false, false, true).contains("now_suite")
+        && SpoofHooks.activeAiSuites("com.samsung.android.app.interpreter", true, false, false, false, false).contains("more_ai"));
+    check("v3.0 restart: planForPackages handles null and empty collections cleanly",
+        !RestartHelper.planForPackages(null).hasActions()
+        && !RestartHelper.planForPackages(java.util.Collections.emptyList()).hasActions());
+
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }
 }

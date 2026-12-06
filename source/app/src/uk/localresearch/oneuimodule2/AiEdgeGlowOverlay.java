@@ -158,6 +158,14 @@ final class AiEdgeGlowOverlay extends View {
         return 0.5f * (1f + (float) Math.cos(t * Math.PI));
     }
 
+    void pulseIfEnabled(PulseKind kind, boolean enabled) {
+        if (!enabled) {
+            stopImmediately();
+            return;
+        }
+        pulse(kind);
+    }
+
     void pulse(PulseKind kind) {
         if (OneUiSparkleView.isReduceMotion(getContext())) return;
         PulseKind effective = kind == null ? PulseKind.SAVE : kind;

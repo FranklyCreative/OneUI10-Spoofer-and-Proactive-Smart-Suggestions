@@ -27,7 +27,11 @@ final class SquircleIconView extends FrameLayout {
         HEADLINE,
         APPS,
         IDENTITY,
-        CAMERA_EXP
+        CAMERA_EXP,
+        HEALTH_ASSIST,
+        NOW_SUITE,
+        MORE_AI,
+        AI_XML_PATCH
     }
 
     private final Kind kind;
@@ -109,6 +113,18 @@ final class SquircleIconView extends FrameLayout {
             case CAMERA_EXP:
                 cols = new int[]{0xFFD4D4D8, 0xFFA1A1AA};
                 break;
+            case HEALTH_ASSIST:
+                cols = new int[]{0xFF10B981, 0xFF14B8A6, 0xFF0D9488};
+                break;
+            case NOW_SUITE:
+                cols = new int[]{0xFF4F46E5, 0xFF3B82F6, 0xFF06B6D4};
+                break;
+            case MORE_AI:
+                cols = new int[]{0xFF0D9488, 0xFF0284C7, 0xFF2563EB};
+                break;
+            case AI_XML_PATCH:
+                cols = new int[]{0xFF2563EB, 0xFF4F46E5, 0xFF6366F1};
+                break;
             case IDENTITY:
             default:
                 cols = new int[]{0xFF4B5563, 0xFF27272A};
@@ -162,6 +178,18 @@ final class SquircleIconView extends FrameLayout {
                 break;
             case IDENTITY:
                 drawPhoneChip(c, w, h);
+                break;
+            case HEALTH_ASSIST:
+                drawHealthAssist(c, w, h);
+                break;
+            case NOW_SUITE:
+                drawNowSuite(c, w, h);
+                break;
+            case MORE_AI:
+                drawMoreAi(c, w, h);
+                break;
+            case AI_XML_PATCH:
+                drawAiXmlPatch(c, w, h);
                 break;
         }
     }
@@ -274,6 +302,81 @@ final class SquircleIconView extends FrameLayout {
         c.drawRoundRect(phone, w * 0.09f, w * 0.09f, strokePaint);
         fgPaint.setColor(Color.WHITE);
         c.drawCircle(w * 0.5f, h * 0.29f, w * 0.032f, fgPaint);
+    }
+
+    private void drawHealthAssist(Canvas c, float w, float h) {
+        // Crisp white heart + top-right AI sparkle
+        fgPaint.setColor(Color.WHITE);
+        Path heart = new Path();
+        float hx = w * 0.45f;
+        float hy = h * 0.55f;
+        float s = w * 0.23f;
+        heart.moveTo(hx, hy + s * 0.92f);
+        heart.cubicTo(hx - s * 1.15f, hy + s * 0.18f, hx - s * 1.10f, hy - s * 0.88f, hx - s * 0.42f, hy - s * 0.88f);
+        heart.cubicTo(hx - s * 0.12f, hy - s * 0.88f, hx, hy - s * 0.56f, hx, hy - s * 0.40f);
+        heart.cubicTo(hx, hy - s * 0.56f, hx + s * 0.12f, hy - s * 0.88f, hx + s * 0.42f, hy - s * 0.88f);
+        heart.cubicTo(hx + s * 1.10f, hy - s * 0.88f, hx + s * 1.15f, hy + s * 0.18f, hx, hy + s * 0.92f);
+        heart.close();
+        c.drawPath(heart, fgPaint);
+        drawStar(c, w * 0.74f, h * 0.28f, w * 0.11f, fgPaint);
+    }
+
+    private void drawNowSuite(Canvas c, float w, float h) {
+        // Horizon line, rising sun dome, subtle shimmer line, and AI sparkle
+        strokePaint.setColor(Color.WHITE);
+        strokePaint.setStrokeWidth(w * 0.065f);
+        float hy = h * 0.64f;
+        c.drawLine(w * 0.20f, hy, w * 0.80f, hy, strokePaint);
+        strokePaint.setColor(0xAAFFFFFF);
+        strokePaint.setStrokeWidth(w * 0.055f);
+        c.drawLine(w * 0.32f, h * 0.75f, w * 0.68f, h * 0.75f, strokePaint);
+
+        fgPaint.setColor(Color.WHITE);
+        float r = w * 0.18f;
+        RectF sun = new RectF(w * 0.46f - r, hy - r, w * 0.46f + r, hy + r);
+        c.drawArc(sun, 180f, 180f, true, fgPaint);
+        drawStar(c, w * 0.71f, h * 0.30f, w * 0.115f, fgPaint);
+    }
+
+    private void drawMoreAi(Canvas c, float w, float h) {
+        // Ocean globe + wave meridian + top-right AI sparkle
+        float gx = w * 0.46f;
+        float gy = h * 0.54f;
+        float gr = w * 0.24f;
+        strokePaint.setColor(Color.WHITE);
+        strokePaint.setStrokeWidth(w * 0.062f);
+        c.drawCircle(gx, gy, gr, strokePaint);
+
+        // Vertical meridian ellipse
+        strokePaint.setStrokeWidth(w * 0.048f);
+        RectF meridian = new RectF(gx - gr * 0.46f, gy - gr, gx + gr * 0.46f, gy + gr);
+        c.drawOval(meridian, strokePaint);
+
+        // Gentle horizontal wave/equator across globe
+        Path wave = new Path();
+        wave.moveTo(gx - gr, gy);
+        wave.quadTo(gx - gr * 0.45f, gy - gr * 0.28f, gx, gy);
+        wave.quadTo(gx + gr * 0.45f, gy + gr * 0.28f, gx + gr, gy);
+        c.drawPath(wave, strokePaint);
+
+        fgPaint.setColor(Color.WHITE);
+        drawStar(c, w * 0.75f, h * 0.26f, w * 0.11f, fgPaint);
+    }
+
+    private void drawAiXmlPatch(Canvas c, float w, float h) {
+        // Document / chip silhouette with XML lines + bright AI sparkle
+        fgPaint.setColor(Color.WHITE);
+        RectF doc = new RectF(w * 0.22f, h * 0.22f, w * 0.66f, h * 0.78f);
+        c.drawRoundRect(doc, w * 0.09f, w * 0.09f, fgPaint);
+
+        // Subtle indigo code/tag stripes inside document
+        accentPaint.setColor(0xFF4F46E5);
+        c.drawRoundRect(w * 0.30f, h * 0.36f, w * 0.56f, h * 0.43f, w * 0.03f, w * 0.03f, accentPaint);
+        c.drawRoundRect(w * 0.30f, h * 0.50f, w * 0.58f, h * 0.57f, w * 0.03f, w * 0.03f, accentPaint);
+        c.drawRoundRect(w * 0.30f, h * 0.64f, w * 0.48f, h * 0.71f, w * 0.03f, w * 0.03f, accentPaint);
+
+        // Crisp AI sparkle at upper-right
+        drawStar(c, w * 0.75f, h * 0.31f, w * 0.12f, fgPaint);
     }
 
     private static void drawStar(Canvas c, float cx, float cy, float r, Paint p) {

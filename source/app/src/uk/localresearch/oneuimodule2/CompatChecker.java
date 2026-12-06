@@ -1,12 +1,17 @@
 package uk.localresearch.oneuimodule2;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Pure-Java device and One UI compatibility evaluator for Features Unlocker.
@@ -24,6 +29,10 @@ final class CompatChecker {
     static final String CAT_HEADLINE = "headline";
     static final String CAT_APPS = "apps";
     static final String CAT_IDENTITY = "identity";
+    static final String CAT_HEALTH_ASSIST = "health_assist";
+    static final String CAT_NOW_SUITE = "now_suite";
+    static final String CAT_MORE_AI = "more_ai";
+    static final String CAT_AI_XML_PATCH = "ai_xml_patch";
 
     static final String MIN_SMARTCAPTURE_VER = "6.3.50";
     static final String MIN_BIXBY_VER = "5.0.10.86";
@@ -47,6 +56,18 @@ final class CompatChecker {
         final String intelliVoiceVer;
         final String visualCloudCoreVer;
         final String aiCoreVer;
+        final String shealthVer;
+        final String scsVer;
+        final String bixbyWakeupVer;
+        final String sketchbookVer;
+        final String smartSuggestionsVer;
+        final String dressroomVer;
+        final String galaxyLabsVer;
+        final int systemUiTargetSdk;
+        final String androidRelease;
+        final boolean floatingXmlExists;
+        final boolean floatingXmlPatched;
+        final boolean floatingXmlMounted;
 
         DeviceSnapshot(int sdkInt, int realOneUiInt, int realAiInt,
                        String smartCaptureVer, String bixbyVer, String memoryVer,
@@ -65,6 +86,24 @@ final class CompatChecker {
                        boolean worldReadable, boolean moduleActive,
                        String honeyboardVer, String voiceNoteVer, String intelliVoiceVer,
                        String visualCloudCoreVer, String aiCoreVer) {
+            this(sdkInt, realOneUiInt, realAiInt, smartCaptureVer, bixbyVer, memoryVer,
+                    memoryGeminiInstalled, photoEditorVer, cameraXmlExists, torchFlagPresent, torchBindMounted,
+                    worldReadable, moduleActive, honeyboardVer, voiceNoteVer, intelliVoiceVer,
+                    visualCloudCoreVer, aiCoreVer,
+                    null, null, null, null, null, null, null, 0, null, false, false, false);
+        }
+
+        DeviceSnapshot(int sdkInt, int realOneUiInt, int realAiInt,
+                       String smartCaptureVer, String bixbyVer, String memoryVer,
+                       boolean memoryGeminiInstalled, String photoEditorVer,
+                       boolean cameraXmlExists, boolean torchFlagPresent, boolean torchBindMounted,
+                       boolean worldReadable, boolean moduleActive,
+                       String honeyboardVer, String voiceNoteVer, String intelliVoiceVer,
+                       String visualCloudCoreVer, String aiCoreVer,
+                       String shealthVer, String scsVer, String bixbyWakeupVer,
+                       String sketchbookVer, String smartSuggestionsVer, String dressroomVer,
+                       String galaxyLabsVer, int systemUiTargetSdk, String androidRelease,
+                       boolean floatingXmlExists, boolean floatingXmlPatched, boolean floatingXmlMounted) {
             this.sdkInt = sdkInt;
             this.realOneUiInt = realOneUiInt;
             this.realAiInt = realAiInt;
@@ -83,10 +122,37 @@ final class CompatChecker {
             this.intelliVoiceVer = intelliVoiceVer;
             this.visualCloudCoreVer = visualCloudCoreVer;
             this.aiCoreVer = aiCoreVer;
+            this.shealthVer = shealthVer;
+            this.scsVer = scsVer;
+            this.bixbyWakeupVer = bixbyWakeupVer;
+            this.sketchbookVer = sketchbookVer;
+            this.smartSuggestionsVer = smartSuggestionsVer;
+            this.dressroomVer = dressroomVer;
+            this.galaxyLabsVer = galaxyLabsVer;
+            this.systemUiTargetSdk = systemUiTargetSdk;
+            this.androidRelease = androidRelease;
+            this.floatingXmlExists = floatingXmlExists;
+            this.floatingXmlPatched = floatingXmlPatched;
+            this.floatingXmlMounted = floatingXmlMounted;
         }
 
         boolean isOneUi95OrNewer() {
-            return sdkInt >= 37 || realOneUiInt >= 90500;
+            return sdkInt >= 37 && (systemUiTargetSdk <= 0 || systemUiTargetSdk >= 37);
+        }
+
+        boolean isPortRomMismatch() {
+            int relMajor = parseLeadingInt(androidRelease);
+            int expectedMajor = expectedAndroidMajorForSdk(sdkInt);
+            if (relMajor > 0 && expectedMajor > 0 && relMajor > expectedMajor) {
+                return true;
+            }
+            if (realOneUiInt >= 90500 && sdkInt > 0 && sdkInt < 37) {
+                return true;
+            }
+            if (systemUiTargetSdk > 0 && sdkInt > 0 && systemUiTargetSdk < sdkInt - 1) {
+                return true;
+            }
+            return false;
         }
     }
 
@@ -102,23 +168,118 @@ final class CompatChecker {
         }
     }
 
+    static final class DiagnosticTip {
+        final String severity;
+        final String title;
+        final String detail;
+        final String actionId;
+
+        DiagnosticTip(String severity, String title, String detail, String actionId) {
+            this.severity = severity;
+            this.title = title;
+            this.detail = detail;
+            this.actionId = actionId;
+        }
+    }
+
+    static final class DeviceSummary {
+        final String headline;
+        final String detail;
+        final int availableCount;
+        final int unavailableCount;
+        final boolean portRom;
+        final String androidLabel;
+
+        DeviceSummary(String headline, String detail, int availableCount, int unavailableCount,
+                      boolean portRom, String androidLabel) {
+            this.headline = headline;
+            this.detail = detail;
+            this.availableCount = availableCount;
+            this.unavailableCount = unavailableCount;
+            this.portRom = portRom;
+            this.androidLabel = androidLabel;
+        }
+    }
+
+    static final class CompanionRequirement {
+        final String featureName;
+        final String packageName;
+        final String recommendedVersion;
+        final String installedVersion;
+        final int minSdk;
+        final boolean compatibleWithDevice;
+        final boolean installed;
+        final String note;
+
+        CompanionRequirement(String featureName, String packageName, String recommendedVersion,
+                             String installedVersion, int minSdk, boolean compatibleWithDevice,
+                             boolean installed, String note) {
+            this.featureName = featureName;
+            this.packageName = packageName;
+            this.recommendedVersion = recommendedVersion;
+            this.installedVersion = installedVersion;
+            this.minSdk = minSdk;
+            this.compatibleWithDevice = compatibleWithDevice;
+            this.installed = installed;
+            this.note = note;
+        }
+    }
+
+    static final class ScopeEntry {
+        final String displayName;
+        final String packageName;
+        final String reason;
+        final boolean installed;
+        final boolean recommended;
+
+        ScopeEntry(String displayName, String packageName, String reason,
+                   boolean installed, boolean recommended) {
+            this.displayName = displayName;
+            this.packageName = packageName;
+            this.reason = reason;
+            this.installed = installed;
+            this.recommended = recommended;
+        }
+    }
+
     /** Verified Galaxy phone and One UI compatibility matrix displayed inside the app. */
     static final String[][] COMPAT_ROWS = {
             {"Galaxy S26 series (One UI 9.5 Beta, Android 17)",
-                    "All core unlocks work out of the box: One UI 10 & AI 20271 spoof, Ask Bixby, Samsung Headline, Torch Fix, and Gemma 4 replies. My Collections works with Samsung Memory APK + Memory Gemini."},
+                    "All core unlocks work out of the box: One UI 10 & AI 20271 spoof, Ask Bixby, Samsung Headline, Health Assist, Now Brief/Nudge, Live AI XML Patcher, Torch Fix, and Gemma 4 replies."},
             {"Galaxy S26, S25, S24, S23, Z Fold/Flip (One UI 9.0, Android 16)",
-                    "Core spoof, AI 20271, Object Eraser flags, and Gemma 4 work. Ask Bixby needs Capture 6.3.50 + Bixby 5.0.10.86 (note: S26U Capture 6.3.50 can crash Screen Recorder on One UI 9.0). Headline and My Collections need One UI 9.5."},
+                    "Core spoof, AI 20271, Live AI XML Patcher, Photo/Writing/Health/Now Assist, and Gemma 4 work. Ask Bixby needs Capture 6.3.50 + Bixby 5.0.10.86 (note: S26U Capture 6.3.50 can crash Screen Recorder on One UI 9.0). Headline and My Collections need One UI 9.5."},
             {"Galaxy S25, S24, S23, Fold/Flip, A-series (One UI 8 / 8.5, Android 16)",
-                    "Core spoof, AI 20271, and Gemma 4 (8 GB+ RAM) work. Capture 6.3.50 and Bixby 5.0.10.86 meet minSdk 35/34, though Screen Recorder may crash on non-9.5 ROMs. Avoid Camera preset."},
+                    "Core spoof, AI 20271, Live AI XML Patcher, and Gemma 4 (8 GB+ RAM) work. Capture 6.3.50 and Bixby 5.0.10.86 meet minSdk 35/34, though Screen Recorder may crash on non-9.5 ROMs. Avoid Camera preset."},
             {"Galaxy S24, S23, S22, Fold/Flip, A-series (One UI 7.0, Android 15)",
-                    "Core spoof, AI 20271, and Gemma 4 work. Capture 6.3.50 meets minSdk 35 (ROM quirks possible). Headline and My Collections require Android 17 / One UI 9.5."},
+                    "Core spoof, AI 20271, Live AI XML Patcher, and Gemma 4 work. Capture 6.3.50 meets minSdk 35 (ROM quirks possible). Headline and My Collections require Android 17 / One UI 9.5."},
             {"Galaxy S23, S22, S21 (One UI 6.1, Android 14)",
-                    "Version and AI flag spoofing, Writing/Transcript/Photo Assist AI-safe mode, and local Smart Replies work. Ask Bixby is unavailable because Capture 6.3.50 requires Android 15 (SDK 35)."},
+                    "Version and AI flag spoofing, Writing/Transcript/Photo Assist AI-safe mode, Live AI XML Patcher, and local Smart Replies work. Ask Bixby is unavailable because Capture 6.3.50 requires Android 15 (SDK 35)."},
             {"Galaxy S21, S20, Note 20, Fold/Flip, A-series (One UI 3.1 - 5.1, Android 11 - 13)",
-                    "Earliest supported One UI builds (minSdk 30). Core version/AI spoofing, early-One-UI AI-safe mode (skips One UI/SEP spoofing inside Keyboard, Voice Recorder, and Photo Editor), Torch Fix, and local Smart Replies work cleanly. Galaxy AI apps still require Samsung ROM AI packages."},
+                    "Earliest supported One UI builds (minSdk 30). Core version/AI spoofing, early-One-UI AI-safe mode (skips One UI/SEP spoofing inside AI Assist and Photo Assist apps), Live AI XML Patcher, Torch Fix, and local Smart Replies work cleanly. Galaxy AI apps still require Samsung ROM AI packages."},
             {"Unrooted or non-Samsung ROMs",
-                    "Spoofing and Torch Fix require root (KernelSU / Magisk) + LSPosed or Vector. Local Proactive Smart Replies (rules + Gemma 4) still work standalone."}
+                    "Spoofing, Live AI XML Patcher, and Torch Fix require root (KernelSU / Magisk) + LSPosed or Vector. Local Proactive Smart Replies (rules + Gemma 4) still work standalone."}
     };
+
+    static int expectedAndroidMajorForSdk(int sdkInt) {
+        if (sdkInt <= 0) return 0;
+        if (sdkInt <= 30) return sdkInt - 19;
+        if (sdkInt == 31 || sdkInt == 32) return 12;
+        return sdkInt - 20;
+    }
+
+    private static int parseLeadingInt(String s) {
+        if (s == null) return 0;
+        String t = s.trim();
+        if (t.isEmpty()) return 0;
+        int end = 0;
+        while (end < t.length() && Character.isDigit(t.charAt(end))) end++;
+        if (end == 0) return 0;
+        try {
+            return Integer.parseInt(t.substring(0, end));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
 
     /** Compares dotted version strings like "6.3.50" vs "6.3.49" or "5.0.10.86" vs "5.0.9.99". */
     static int compareDottedVersion(String actual, String required) {
@@ -196,28 +357,77 @@ final class CompatChecker {
             }
         }
 
-        // 2b. Writing & Transcript Assist (Samsung Keyboard, Voice Recorder, IntelliVoice)
-        if (d.honeyboardVer != null || d.voiceNoteVer != null) {
+        // 2b. Writing & Transcript Assist (Samsung Keyboard, Voice Recorder, IntelliVoice, SCS)
+        if (d.honeyboardVer != null || d.voiceNoteVer != null || d.scsVer != null) {
             String badge = (d.honeyboardVer != null && d.voiceNoteVer != null)
                     ? "Keyboard & Recorder ready"
-                    : (d.honeyboardVer != null ? "Keyboard ready" : "Voice Recorder ready");
+                    : (d.honeyboardVer != null ? "Keyboard ready"
+                    : (d.voiceNoteVer != null ? "Voice Recorder ready" : "Core Services ready"));
             out.put(CAT_WRITING_TRANSCRIPT, new FeatureStatus(true, badge,
-                    "Spoofs Galaxy AI Writing and Transcript Assist floating features inside Samsung Keyboard, Voice Recorder, and IntelliVoice. Early-One-UI AI-safe mode automatically skips One UI/SEP spoofing in these apps."));
+                    "Spoofs Galaxy AI Writing, Transcript, and Bixby floating features inside Samsung Keyboard, Voice Recorder, IntelliVoice, Core Services, and Bixby. Early-One-UI AI-safe mode automatically skips One UI/SEP spoofing in these apps."));
         } else {
             out.put(CAT_WRITING_TRANSCRIPT, new FeatureStatus(false, "Samsung Keyboard/Recorder missing",
-                    "Samsung Keyboard (honeyboard) and Voice Recorder (voicenote) were not detected on this device."));
+                    "Samsung Keyboard (honeyboard), Voice Recorder (voicenote), and Samsung Core Services (scs) were not detected on this device."));
         }
 
-        // 3. Photo Assist & Object Eraser (Gallery, Photo Editor, Visual Cloud Core, AI Core)
-        if (d.photoEditorVer != null || d.visualCloudCoreVer != null) {
+        // 3. Photo Assist & Object Eraser (Gallery, Photo Editor, Visual Cloud Core, AI Core, Creative Studio)
+        if (d.photoEditorVer != null || d.visualCloudCoreVer != null || d.sketchbookVer != null) {
             String badge = d.photoEditorVer != null
                     ? "Photo Editor " + d.photoEditorVer
-                    : "Visual Cloud Core " + d.visualCloudCoreVer;
+                    : (d.visualCloudCoreVer != null
+                    ? "Visual Cloud Core " + d.visualCloudCoreVer
+                    : "Creative Studio " + d.sketchbookVer);
             out.put(CAT_OBJECT_ERASER, new FeatureStatus(true, badge,
-                    "Spoofs Galaxy AI Photo Assist and Object Eraser flags inside Gallery, Photo Editor, Visual Cloud Core, and AI Core. Early-One-UI AI-safe mode skips One UI/SEP spoofing inside Photo Editor, Visual Cloud Core, and AI Core."));
+                    "Spoofs Galaxy AI Photo Assist, Creative Studio, and Object Eraser flags inside Gallery, Photo Editor, Photo Remaster, Sketchbook, Visual Cloud Core, and AI Core in AI-safe mode."));
         } else {
             out.put(CAT_OBJECT_ERASER, new FeatureStatus(false, "Photo Editor not found",
-                    "Samsung Photo Editor (com.sec.android.mimage.photoretouching) and Visual Cloud Core were not detected on this device."));
+                    "Samsung Photo Editor (com.sec.android.mimage.photoretouching), Visual Cloud Core, and Creative Studio were not detected on this device."));
+        }
+
+        // 3b. Health Assist (Samsung Health)
+        if (d.shealthVer != null) {
+            out.put(CAT_HEALTH_ASSIST, new FeatureStatus(true, "Samsung Health " + d.shealthVer,
+                    "Unlocks Galaxy AI Health Assist flags inside Samsung Health in AI-safe mode (skips One UI/SEP spoofing)."));
+        } else {
+            out.put(CAT_HEALTH_ASSIST, new FeatureStatus(false, "Samsung Health missing",
+                    "Samsung Health (com.sec.android.app.shealth) was not detected on this phone."));
+        }
+
+        // 3c. Now Brief, Now Nudge & Ambient Wallpaper
+        if (d.smartSuggestionsVer != null || d.dressroomVer != null) {
+            String badge = (d.smartSuggestionsVer != null && d.dressroomVer != null)
+                    ? "Smart Suggestions & Wallpaper ready"
+                    : (d.smartSuggestionsVer != null
+                    ? "Smart Suggestions " + d.smartSuggestionsVer
+                    : "Ambient Wallpaper ready");
+            out.put(CAT_NOW_SUITE, new FeatureStatus(true, badge,
+                    "Enables Now Brief, Now Nudge, Personalized Data Core, and Photo Ambient Wallpaper flags in AI-safe mode."));
+        } else {
+            out.put(CAT_NOW_SUITE, new FeatureStatus(false, "Smart Suggestions missing",
+                    "Samsung Smart Suggestions (com.samsung.android.smartsuggestions) and Wallpaper Dressroom were not detected on this phone."));
+        }
+
+        // 3d. Call, Browsing, Interpreter & Video AI
+        if (d.sdkInt >= 30) {
+            out.put(CAT_MORE_AI, new FeatureStatus(true, "Optional",
+                    "Unlocks Call Assist, Browsing Assist, Interpreter, Audio Eraser, and Video AI flags in supported Samsung apps (AI-safe mode)."));
+        } else {
+            out.put(CAT_MORE_AI, new FeatureStatus(false, "Requires Android 11+",
+                    "Requires Android 11 (SDK 30) or newer."));
+        }
+
+        // 3e. Live Galaxy AI XML Patcher (/system/etc/floating_feature.xml)
+        if (d.floatingXmlExists) {
+            String badge = d.floatingXmlMounted ? "Active" : (d.floatingXmlPatched ? "Patched" : "Ready");
+            out.put(CAT_AI_XML_PATCH, new FeatureStatus(true, badge,
+                    d.floatingXmlMounted
+                            ? "Galaxy AI XML patch bind-mount is live on /system/etc/floating_feature.xml."
+                            : (d.floatingXmlPatched
+                                    ? "Your floating_feature.xml already includes the Galaxy AI 20271 flags."
+                                    : "Patches 25 safe Galaxy AI flags into your phone's own floating_feature.xml via live zero-reboot bind-mount (safe for DirtyFrag). Unlocks Settings > Galaxy AI without hooking Android Settings.")));
+        } else {
+            out.put(CAT_AI_XML_PATCH, new FeatureStatus(false, "System XML missing",
+                    "/system/etc/floating_feature.xml was not found on this phone."));
         }
 
         // 4. Proactive Smart Replies (Gemma 4 + Rules)
@@ -239,9 +449,14 @@ final class CompatChecker {
         }
 
         // 6. Samsung Headline (System UI pill)
-        if (d.isOneUi95OrNewer()) {
+        if (d.isOneUi95OrNewer() && !d.isPortRomMismatch()) {
             out.put(CAT_HEADLINE, new FeatureStatus(true, "One UI 9.5 ready",
                     "Enables persist.debug.sysui.headline=true inside System UI without changing One UI version."));
+        } else if (d.isPortRomMismatch()) {
+            out.put(CAT_HEADLINE, new FeatureStatus(false, "Port ROM mismatch",
+                    "This ROM reports newer Android/One UI labels than its real SDK (" + d.sdkInt
+                            + (d.systemUiTargetSdk > 0 ? ", System UI targetSdk " + d.systemUiTargetSdk : "")
+                            + "). Samsung Headline requires genuine One UI 9.5 (Android 17, SDK 37) System UI."));
         } else {
             out.put(CAT_HEADLINE, new FeatureStatus(false, "Requires One UI 9.5",
                     "Samsung Headline status bar pill code only exists in One UI 9.5 (Android 17) System UI builds."));
@@ -258,6 +473,622 @@ final class CompatChecker {
         return out;
     }
 
+    /**
+     * Pure-Java diagnostic engine surfacing actionable setup warnings and one-tap fixes.
+     */
+    static List<DiagnosticTip> diagnoseIssues(
+            DeviceSnapshot d, boolean enabled, boolean aiAssistOn, boolean photoAssistOn,
+            boolean healthOn, boolean nowOn, Map<String, Boolean> presets, boolean anyScoped) {
+        List<DiagnosticTip> tips = new ArrayList<>();
+        if (d == null) return tips;
+
+        // 1. LSPosed / Vector inactive
+        if (!d.moduleActive || !d.worldReadable) {
+            String detail = !d.worldReadable
+                    ? "Settings sharing is unavailable. Enable Features Unlocker in LSPosed or Vector, then reopen this app so scoped apps can read your settings."
+                    : "The Xposed hook is not active in this process yet. Enable Features Unlocker in LSPosed or Vector and reopen the app.";
+            tips.add(new DiagnosticTip("error", "LSPosed / Vector module inactive", detail, null));
+        }
+
+        // 2. Port ROM mismatch
+        if (d.isPortRomMismatch()) {
+            String rel = (d.androidRelease == null || d.androidRelease.trim().isEmpty()) ? "?" : d.androidRelease.trim();
+            tips.add(new DiagnosticTip(
+                    "warn",
+                    "Port ROM version mismatch detected",
+                    "ROM reports Android " + rel + " / One UI " + Config.pretty(d.realOneUiInt)
+                            + ", while real Android SDK is " + d.sdkInt
+                            + (d.systemUiTargetSdk > 0 ? " (System UI targetSdk " + d.systemUiTargetSdk + ")" : "")
+                            + ". Keep Samsung Headline off and rely on AI-safe mode to prevent crashes.",
+                    null));
+        }
+
+        // 3. Eddie's Galaxy Labs co-install
+        if (d.galaxyLabsVer != null) {
+            tips.add(new DiagnosticTip(
+                    "warn",
+                    "Galaxy Labs (com.eddie.galaxylabs) also installed",
+                    "Detected com.eddie.galaxylabs v" + d.galaxyLabsVer
+                            + ". Running two One UI / Galaxy AI spoofers on the same apps can cause conflicting hooks. Avoid scoping the same packages in both modules.",
+                    null));
+        }
+
+        // 4. Risky presets (samsung_camera, store, settings) or anyScoped
+        List<String> riskyActive = new ArrayList<>();
+        if (isPresetTrue(presets, "samsung_camera")) riskyActive.add("Samsung Camera");
+        if (isPresetTrue(presets, "store")) riskyActive.add("Galaxy Store");
+        if (isPresetTrue(presets, "settings")) riskyActive.add("Android Settings");
+        if (anyScoped) riskyActive.add("Allow any scoped app");
+        if (!riskyActive.isEmpty()) {
+            tips.add(new DiagnosticTip(
+                    "warn",
+                    "Risky presets or custom scope enabled",
+                    "Currently on: " + String.join(", ", riskyActive)
+                            + ". These can crash Samsung Camera or Settings, or offer incompatible Galaxy Store updates.",
+                    "fix_risky"));
+        }
+
+        // 5. Missing scs / intellivoiceservice / bixby.wakeup companions
+        boolean wantAssist = aiAssistOn || isPresetTrue(presets, "writing_assist") || isPresetTrue(presets, "transcript_assist");
+        boolean wantBixby = aiAssistOn || isPresetTrue(presets, "bixby") || isPresetTrue(presets, "aiselect");
+        List<String> missingCompanions = new ArrayList<>();
+        if (wantAssist && d.scsVer == null) missingCompanions.add("Samsung Core Services (com.samsung.android.scs)");
+        if (wantAssist && d.intelliVoiceVer == null) missingCompanions.add("IntelliVoice Service (com.samsung.android.intellivoiceservice)");
+        if (wantBixby && d.bixbyWakeupVer == null) missingCompanions.add("Bixby Voice Wakeup (com.samsung.android.bixby.wakeup)");
+        if (!missingCompanions.isEmpty()) {
+            tips.add(new DiagnosticTip(
+                    "warn",
+                    "Missing Galaxy AI companion services",
+                    "Not detected on this phone: " + String.join(", ", missingCompanions)
+                            + ". Writing Assist, Transcript Assist, or Ask Bixby features may stay partial without these Samsung ROM services.",
+                    null));
+        }
+
+        // 6. Helpful informational checks for enabled features whose target app is missing
+        if (!enabled) {
+            tips.add(new DiagnosticTip(
+                    "info",
+                    "Master spoof switch is paused",
+                    "Turn on the master switch in Galaxy AI & One UI 10 when you are ready to spoof scoped apps.",
+                    null));
+        }
+        if (healthOn && d.shealthVer == null) {
+            tips.add(new DiagnosticTip(
+                    "info",
+                    "Health Assist enabled without Samsung Health",
+                    "Install Samsung Health (com.sec.android.app.shealth) for Health Assist flags to take effect.",
+                    null));
+        }
+        if (nowOn && d.smartSuggestionsVer == null && d.dressroomVer == null) {
+            tips.add(new DiagnosticTip(
+                    "info",
+                    "Now Suite enabled without Smart Suggestions",
+                    "Neither Samsung Smart Suggestions nor Wallpaper Dressroom was detected on this phone.",
+                    null));
+        }
+        if (photoAssistOn && d.photoEditorVer == null && d.visualCloudCoreVer == null && d.sketchbookVer == null) {
+            tips.add(new DiagnosticTip(
+                    "info",
+                    "Photo Assist enabled without Samsung Photo Editor",
+                    "Photo Editor, Visual Cloud Core, and Creative Studio were not detected on this phone.",
+                    null));
+        }
+
+        return tips;
+    }
+
+    private static boolean isPresetTrue(Map<String, Boolean> presets, String key) {
+        return presets != null && Boolean.TRUE.equals(presets.get(key));
+    }
+
+    /**
+     * Pure-Java 1-tap "Auto-set up for my phone" recommendation map.
+     * Returns ONLY compatible, installed safe preference keys and values.
+     * NEVER enables risky presets (samsung_camera, store, settings), any_scoped, model spoof,
+     * or unsupported Samsung Headline.
+     */
+    static Map<String, Object> computeAutoSetupPrefs(DeviceSnapshot d) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        boolean sdkOk = d == null || d.sdkInt >= 30;
+        out.put(Config.K_ENABLED, Boolean.valueOf(sdkOk));
+        out.put(Config.K_AI_VERSION_ON, Boolean.valueOf(sdkOk));
+        out.put(Config.K_FEATURES, Boolean.TRUE);
+        out.put(Config.K_GETPROP, Boolean.TRUE);
+        out.put(Config.K_MODEL_ON, Boolean.FALSE);
+        out.put(Config.K_ANY_SCOPED, Boolean.FALSE);
+
+        // Risky presets are NEVER enabled by auto-setup
+        out.put(Config.K_PRESET_PREFIX + "samsung_camera", Boolean.FALSE);
+        out.put(Config.K_PRESET_PREFIX + "store", Boolean.FALSE);
+        out.put(Config.K_PRESET_PREFIX + "settings", Boolean.FALSE);
+
+        if (d == null) {
+            out.put(Config.K_SYSUI_HEADLINE, Boolean.FALSE);
+            out.put(Config.K_AI_ASSIST_SUITE, Boolean.FALSE);
+            out.put(Config.K_OBJECT_ERASER, Boolean.FALSE);
+            out.put(Config.K_HEALTH_ASSIST, Boolean.FALSE);
+            out.put(Config.K_NOW_SUITE, Boolean.FALSE);
+            out.put(Config.K_PRESET_PREFIX + "test", Boolean.TRUE);
+            out.put(Config.K_PRESET_PREFIX + "camera", Boolean.TRUE);
+            return out;
+        }
+
+        Map<String, FeatureStatus> ev = evaluate(d);
+
+        // Headline only on genuine One UI 9.5 (Android 17, SDK 37) without Port ROM mismatch
+        FeatureStatus hl = ev.get(CAT_HEADLINE);
+        out.put(Config.K_SYSUI_HEADLINE, Boolean.valueOf(hl != null && hl.available && !d.isPortRomMismatch()));
+
+        // AI Select / Ask Bixby only when SDK >= 35 and required versions are installed
+        FeatureStatus aiSel = ev.get(CAT_AI_SELECT);
+        out.put(Config.K_PRESET_PREFIX + "aiselect", Boolean.valueOf(aiSel != null && aiSel.available));
+
+        // Writing / Transcript / Bixby AI only when their apps exist
+        boolean writingInstalled = d.honeyboardVer != null || d.intelliVoiceVer != null || d.scsVer != null;
+        boolean transcriptInstalled = d.voiceNoteVer != null;
+        boolean bixbyInstalled = d.bixbyVer != null || d.bixbyWakeupVer != null;
+        boolean aiAssistReady = sdkOk && (writingInstalled || transcriptInstalled || bixbyInstalled);
+        out.put(Config.K_AI_ASSIST_SUITE, Boolean.valueOf(aiAssistReady));
+        out.put(Config.K_PRESET_PREFIX + "writing_assist", Boolean.valueOf(sdkOk && writingInstalled));
+        out.put(Config.K_PRESET_PREFIX + "transcript_assist", Boolean.valueOf(sdkOk && transcriptInstalled));
+        out.put(Config.K_PRESET_PREFIX + "bixby", Boolean.valueOf(sdkOk && bixbyInstalled));
+
+        // Photo Assist / Object Eraser only when Photo Editor, Visual Cloud Core, or Creative Studio is installed
+        boolean photoReady = sdkOk && (d.photoEditorVer != null || d.visualCloudCoreVer != null || d.sketchbookVer != null);
+        out.put(Config.K_OBJECT_ERASER, Boolean.valueOf(photoReady));
+        out.put(Config.K_PRESET_PREFIX + "photoeditor", Boolean.valueOf(photoReady));
+        out.put(Config.K_PRESET_PREFIX + "samsungapps", Boolean.valueOf(photoReady));
+
+        // Health Assist only when Samsung Health is installed
+        boolean healthReady = sdkOk && d.shealthVer != null;
+        out.put(Config.K_HEALTH_ASSIST, Boolean.valueOf(healthReady));
+        out.put(Config.K_PRESET_PREFIX + "health_assist", Boolean.valueOf(healthReady));
+
+        // Now Brief / Now Nudge / Ambient Wallpaper only when Smart Suggestions or Dressroom is installed
+        boolean nowReady = sdkOk && (d.smartSuggestionsVer != null || d.dressroomVer != null);
+        out.put(Config.K_NOW_SUITE, Boolean.valueOf(nowReady));
+        out.put(Config.K_PRESET_PREFIX + "now_suite", Boolean.valueOf(nowReady));
+
+        // Safe baseline presets
+        out.put(Config.K_PRESET_PREFIX + "test", Boolean.valueOf(sdkOk));
+        out.put(Config.K_PRESET_PREFIX + "camera", Boolean.valueOf(sdkOk));
+        out.put(Config.K_PRESET_PREFIX + "goodlock", Boolean.FALSE);
+        out.put(Config.K_PRESET_PREFIX + "galaxy_ai_more", Boolean.FALSE);
+
+        return out;
+    }
+
+    /**
+     * Pure-Java plain-English summary of what works on the given phone, covering
+     * genuine One UI 9.5 / Android 17, One UI 9.0, Port ROM mismatches, and older One UI (SDK 30-36).
+     */
+    static DeviceSummary summarizeForDevice(DeviceSnapshot d) {
+        if (d == null) {
+            return new DeviceSummary(
+                    "Device info unavailable",
+                    "Could not read Android or One UI details for this phone yet.",
+                    0, 0, false, "Unknown");
+        }
+        Map<String, FeatureStatus> ev = evaluate(d);
+        int avail = 0;
+        int unavail = 0;
+        for (FeatureStatus st : ev.values()) {
+            if (st != null && st.available) avail++;
+            else unavail++;
+        }
+
+        boolean portRom = d.isPortRomMismatch();
+        int expectedMajor = expectedAndroidMajorForSdk(d.sdkInt);
+        String rel = (d.androidRelease != null && !d.androidRelease.trim().isEmpty())
+                ? d.androidRelease.trim()
+                : (expectedMajor > 0 ? String.valueOf(expectedMajor) : "?");
+        String oneUiPretty = d.realOneUiInt > 0 ? Config.pretty(d.realOneUiInt) : null;
+
+        String androidLabel;
+        if (portRom) {
+            androidLabel = "Android " + (expectedMajor > 0 ? expectedMajor : "?")
+                    + " base (SDK " + d.sdkInt + ", reports Android " + rel + ")";
+        } else {
+            androidLabel = "Android " + rel + " (SDK " + d.sdkInt + ")"
+                    + (oneUiPretty != null ? " \u00b7 One UI " + oneUiPretty : "");
+        }
+
+        if (portRom) {
+            String headline = "Port ROM detected (Android "
+                    + (expectedMajor > 0 ? expectedMajor : "?") + " base)";
+            String detail = "Your ROM reports Android " + rel
+                    + (oneUiPretty != null ? " / One UI " + oneUiPretty : "")
+                    + ", but the real Android API level is SDK " + d.sdkInt
+                    + (d.systemUiTargetSdk > 0 ? " (System UI targetSdk " + d.systemUiTargetSdk + ")" : "")
+                    + ". Core Galaxy AI flags, AI-safe mode, and the Live AI XML Patcher work cleanly. "
+                    + "Android 17-only features like Samsung Headline stay dimmed to prevent System UI crashes.";
+            return new DeviceSummary(headline, detail, avail, unavail, true, androidLabel);
+        }
+
+        if (d.isOneUi95OrNewer() && (d.realOneUiInt <= 0 || d.realOneUiInt >= 90500)) {
+            String headline = "One UI 9.5 / Android 17: full unlock support";
+            String detail = "Your phone runs genuine One UI 9.5 (Android 17). All core unlocks work here, "
+                    + "including One UI 10 & AI 20271, Ask Bixby, Samsung Headline, Writing/Transcript/Photo/Health/Now Assist, "
+                    + "Live AI XML Patcher, Torch Fix, and Gemma 4. " + avail + " feature groups are ready.";
+            return new DeviceSummary(headline, detail, avail, unavail, false, androidLabel);
+        }
+
+        if (d.realOneUiInt >= 90000 || d.sdkInt >= 36) {
+            String osPart = d.sdkInt >= 37 ? "One UI 9.0 on Android 17" : "One UI 9.0 on Android 16";
+            String headline = osPart + ": Galaxy AI unlocks ready";
+            String detail = "Core AI 20271 spoofing, Live AI XML Patcher, Writing/Transcript/Photo/Health/Now Assist "
+                    + "(AI-safe mode), Torch Fix, and Gemma 4 work cleanly. Ask Bixby needs Capture 6.3.50+ and "
+                    + "Bixby 5.0.10.86+. Samsung Headline stays dimmed because it requires One UI 9.5 System UI.";
+            return new DeviceSummary(headline, detail, avail, unavail, false, androidLabel);
+        }
+
+        if (d.sdkInt >= 35) {
+            String headline = "Android 15 (SDK " + d.sdkInt + "): Galaxy AI unlocks ready";
+            String detail = "Core AI 20271 spoofing, AI-safe mode, Live AI XML Patcher, Torch Fix, and Gemma 4 "
+                    + "work cleanly. Ask Bixby works when Samsung Capture 6.3.50+ and Bixby 5.0.10.86+ are installed. "
+                    + "Samsung Headline requires One UI 9.5 (Android 17).";
+            return new DeviceSummary(headline, detail, avail, unavail, false, androidLabel);
+        }
+
+        if (d.sdkInt >= 30) {
+            String headline = "Android " + expectedMajor + " (SDK " + d.sdkInt + "): AI-safe mode ready";
+            String detail = "Core AI 20271 spoofing, early-One-UI AI-safe mode (skips One UI/SEP spoofing inside "
+                    + "Keyboard, Voice Recorder, Photo Editor, and Bixby), Live AI XML Patcher, Torch Fix, and "
+                    + "local Smart Replies work cleanly. Ask Bixby (Android 15+) and Headline (One UI 9.5) stay dimmed.";
+            return new DeviceSummary(headline, detail, avail, unavail, false, androidLabel);
+        }
+
+        return new DeviceSummary(
+                "Android version below minimum (SDK " + d.sdkInt + ")",
+                "Features Unlocker requires Android 11 (SDK 30) or newer.",
+                avail, unavail, false, androidLabel);
+    }
+
+    /**
+     * Pure-Java companion APK compatibility matrix tailored to d.sdkInt.
+     * Covers the 12 verified Samsung companion APKs used by Galaxy AI features.
+     */
+    static List<CompanionRequirement> companionRequirements(DeviceSnapshot d) {
+        int sdk = d != null ? d.sdkInt : 0;
+        boolean sdk37 = sdk >= 37;
+        List<CompanionRequirement> list = new ArrayList<>();
+
+        addCompanion(list, "AI Select & Ask Bixby", "com.samsung.android.app.smartcapture",
+                "6.3.50", d != null ? d.smartCaptureVer : null, 35, sdk,
+                sdk37 ? "Supports Ask Bixby and My Collections on One UI 9.5."
+                        : (sdk >= 35
+                        ? "Meets minSdk 35 for Ask Bixby; S26U 6.3.50 can crash Screen Recorder on One UI 9.0 or older."
+                        : "Requires Android 15 (SDK 35) or newer."));
+
+        addCompanion(list, "Bixby Agent", "com.samsung.android.bixby.agent",
+                "5.0.10.86", d != null ? d.bixbyVer : null, 34, sdk,
+                "Needed for Ask Bixby and AI Agent flags. Complete Bixby onboarding once; A-series without stock Bixby needs /system/priv-app mount.");
+
+        addCompanion(list, "Bixby Voice Wakeup", "com.samsung.android.bixby.wakeup",
+                "2.3+", d != null ? d.bixbyWakeupVer : null, 30, sdk,
+                "Companion service for Bixby voice wake and long-key triggers.");
+
+        addCompanion(list, "Samsung Keyboard (Writing Assist)", "com.samsung.android.honeyboard",
+                sdk37 ? "5.9.50.10" : "5.9.11.38+", d != null ? d.honeyboardVer : null, 30, sdk,
+                sdk37 ? "Android 17 / One UI 9.5 keyboard build for Writing Assist (AI-safe mode)."
+                        : "Use 5.9.11.38+ on Android 15-16 or your ROM's stock Samsung Keyboard on older One UI (AI-safe mode).");
+
+        addCompanion(list, "Samsung Voice Recorder (Transcript)", "com.sec.android.app.voicenote",
+                "21.5.91.33+", d != null ? d.voiceNoteVer : null, 30, sdk,
+                "Provides Transcript Assist summaries and speaker labels (AI-safe mode).");
+
+        addCompanion(list, "Samsung Core Services (SCS)", "com.samsung.android.scs",
+                "4.x+", d != null ? d.scsVer : null, 30, sdk,
+                "Core system AI backend needed by Writing Assist and Transcript Assist.");
+
+        addCompanion(list, "IntelliVoice Service", "com.samsung.android.intellivoiceservice",
+                "1.3.10.25+", d != null ? d.intelliVoiceVer : null, 30, sdk,
+                "Speech and language engine for Writing Assist and Transcript Assist.");
+
+        addCompanion(list, "Samsung Photo Editor (Photo Assist)", "com.sec.android.mimage.photoretouching",
+                sdk37 ? "3.9.10.15" : "3.6.23.22+", d != null ? d.photoEditorVer : null, 30, sdk,
+                sdk37 ? "Android 17 / One UI 9.5 Photo Editor for Object Eraser and Generative Edit."
+                        : "Use 3.6.23.22+ on Android 15-16 or your stock Photo Editor on older One UI (AI-safe mode).");
+
+        addCompanion(list, "Visual Cloud Core (Photo Assist)", "com.samsung.android.visual.cloudcore",
+                sdk37 ? "3.0.02.16" : "2.1.09.19+", d != null ? d.visualCloudCoreVer : null, 30, sdk,
+                "Refreshes Photo Assist options in Settings > Galaxy AI without hooking Android Settings.");
+
+        addCompanion(list, "Samsung Health (Health Assist)", "com.sec.android.app.shealth",
+                "6.30+", d != null ? d.shealthVer : null, 30, sdk,
+                "Receives Health Assist Galaxy AI flags in AI-safe mode.");
+
+        addCompanion(list, "Smart Suggestions (Now Brief & Nudge)", "com.samsung.android.smartsuggestions",
+                "7.4.02.1+", d != null ? d.smartSuggestionsVer : null, 34, sdk,
+                "Powers Now Brief and Now Nudge cards (AI-safe mode).");
+
+        addCompanion(list, "Samsung AI Core", "com.samsung.android.aicore",
+                "2.1.09.57+", d != null ? d.aiCoreVer : null, 37, sdk,
+                sdk37 ? "On-device Galaxy AI foundation runtime for Android 17 (SDK 37)."
+                        : "S26U AI Core 2.1.09.57+ requires Android 17 (SDK 37); keep your ROM's stock AI Core on Android 16 or earlier.");
+
+        return list;
+    }
+
+    private static void addCompanion(List<CompanionRequirement> out, String featureName,
+                                     String pkg, String recVer, String installedVer,
+                                     int minSdk, int deviceSdk, String note) {
+        boolean installed = installedVer != null && !installedVer.trim().isEmpty();
+        boolean compat = deviceSdk >= minSdk;
+        out.add(new CompanionRequirement(featureName, pkg, recVer, installed ? installedVer.trim() : null,
+                minSdk, compat, installed, note));
+    }
+
+    private static final String[] SCOPE_CANDIDATE_PACKAGES = {
+            Config.PKG,
+            "com.android.systemui",
+            "com.samsung.android.app.smartcapture",
+            "com.samsung.android.honeyboard",
+            "com.samsung.android.intellivoiceservice",
+            "com.samsung.android.scs",
+            "com.sec.android.app.voicenote",
+            "com.samsung.android.bixby.agent",
+            "com.samsung.android.bixby.wakeup",
+            "com.sec.android.gallery3d",
+            "com.sec.android.mimage.photoretouching",
+            "com.samsung.android.visual.cloudcore",
+            "com.samsung.android.aicore",
+            "com.samsung.android.photoremasterservice",
+            "com.samsung.android.app.sketchbook",
+            "com.sec.android.app.shealth",
+            "com.samsung.android.smartsuggestions",
+            "com.samsung.android.app.dressroom",
+            "com.sec.android.app.sbrowser",
+            "com.samsung.android.app.telephonyui",
+            "com.samsung.android.app.interpreter",
+            "com.sec.android.app.vepreload",
+            "com.samsung.android.video",
+            "com.samsung.android.audioaiservice",
+            Config.TEST_APP,
+            "com.sec.android.app.clockpackage",
+            "com.sec.android.daemonapp",
+            "com.samsung.android.goodlock",
+            "com.samsung.android.qstuner",
+            "com.samsung.android.app.homestar",
+            "com.samsung.android.multistar",
+            "com.samsung.systemui.lockstar",
+            "com.samsung.android.app.tips",
+            "com.samsung.android.app.notes",
+            "com.samsung.android.voc",
+            "com.sec.android.app.soundalive"
+    };
+
+    /**
+     * Builds an installed-aware LSPosed / Vector scope checklist using plain PackageManager queries (zero su).
+     */
+    static List<ScopeEntry> buildScopeChecklist(Context ctx, SharedPreferences prefs) {
+        Set<String> installed = new HashSet<>();
+        if (ctx != null) {
+            for (String pkg : SCOPE_CANDIDATE_PACKAGES) {
+                if (pkgVersion(ctx, pkg) != null) {
+                    installed.add(pkg);
+                }
+            }
+        }
+        Set<String> enabledPresets = new HashSet<>();
+        for (Map.Entry<String, Boolean> e : Config.PRESET_DEFAULTS.entrySet()) {
+            boolean def = Boolean.TRUE.equals(e.getValue());
+            boolean on = prefs != null
+                    ? prefs.getBoolean(Config.K_PRESET_PREFIX + e.getKey(), def)
+                    : def;
+            if (on) enabledPresets.add(e.getKey());
+        }
+        boolean aiSuite = prefs != null
+                ? prefs.getBoolean(Config.K_AI_ASSIST_SUITE, Config.D_AI_ASSIST_SUITE)
+                : Config.D_AI_ASSIST_SUITE;
+        boolean photoAssist = prefs != null
+                ? prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER)
+                : Config.D_OBJECT_ERASER;
+        boolean healthAssist = prefs != null
+                ? prefs.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST)
+                : Config.D_HEALTH_ASSIST;
+        boolean nowSuite = prefs != null
+                ? prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE)
+                : Config.D_NOW_SUITE;
+        boolean moreAi = enabledPresets.contains("galaxy_ai_more");
+        boolean headline = prefs != null
+                ? prefs.getBoolean(Config.K_SYSUI_HEADLINE, Config.D_SYSUI_HEADLINE)
+                : Config.D_SYSUI_HEADLINE;
+        return buildScopeChecklist(installed, enabledPresets, aiSuite, photoAssist,
+                healthAssist, nowSuite, moreAi, headline);
+    }
+
+    /**
+     * Pure-Java scope checklist builder mapping active features and safe presets to exact packages
+     * the user should tick in LSPosed or Vector. Installed apps appear first; risky/blocked apps are never recommended.
+     */
+    static List<ScopeEntry> buildScopeChecklist(
+            Set<String> installedPackages,
+            Set<String> enabledPresets,
+            boolean aiSuite,
+            boolean photoAssist,
+            boolean healthAssist,
+            boolean nowSuite,
+            boolean moreAi,
+            boolean headline) {
+        Map<String, String[]> collected = new LinkedHashMap<>();
+
+        addScope(collected, "Features Unlocker (self-check)", Config.PKG,
+                "Shows Active status and powers Built-in Spoof Check");
+
+        boolean wantNow = nowSuite || hasPreset(enabledPresets, "now_suite");
+        if (headline || wantNow) {
+            String r = (headline && wantNow)
+                    ? "Samsung Headline status bar pill & Now Brief notifications"
+                    : (headline ? "Samsung Headline status bar pill" : "Now Brief notification flags");
+            addScope(collected, "System UI", "com.android.systemui", r);
+        }
+
+        if (hasPreset(enabledPresets, "aiselect")) {
+            addScope(collected, "Samsung Capture (AI Select)", "com.samsung.android.app.smartcapture",
+                    "AI Select, Ask Bixby & My Collection");
+        }
+
+        boolean wantWriting = aiSuite || hasPreset(enabledPresets, "writing_assist");
+        boolean wantTranscript = aiSuite || hasPreset(enabledPresets, "transcript_assist");
+        boolean wantBixby = aiSuite || hasPreset(enabledPresets, "bixby") || hasPreset(enabledPresets, "aiselect");
+
+        if (wantWriting) {
+            addScope(collected, "Samsung Keyboard", "com.samsung.android.honeyboard",
+                    "Writing Assist (AI-safe mode)");
+            addScope(collected, "IntelliVoice Service", "com.samsung.android.intellivoiceservice",
+                    "Writing & Transcript Assist engine (AI-safe mode)");
+            addScope(collected, "Samsung Core Services", "com.samsung.android.scs",
+                    "Writing & Transcript Assist backend (AI-safe mode)");
+        }
+        if (wantTranscript) {
+            addScope(collected, "Samsung Voice Recorder", "com.sec.android.app.voicenote",
+                    "Transcript Assist (AI-safe mode)");
+        }
+        if (wantBixby) {
+            addScope(collected, "Bixby Agent", "com.samsung.android.bixby.agent",
+                    "Ask Bixby & AI Agent flags (AI-safe mode)");
+            addScope(collected, "Bixby Voice Wakeup", "com.samsung.android.bixby.wakeup",
+                    "Bixby voice wake & long-key flags (AI-safe mode)");
+        }
+
+        boolean wantPhoto = photoAssist || hasPreset(enabledPresets, "photoeditor");
+        if (wantPhoto) {
+            addScope(collected, "Samsung Gallery", "com.sec.android.gallery3d",
+                    "Photo Assist, Object Eraser & Best Face");
+            addScope(collected, "Samsung Photo Editor", "com.sec.android.mimage.photoretouching",
+                    "Object Eraser, Shadow/Reflection Eraser & Sketch to Image");
+            addScope(collected, "Visual Cloud Core", "com.samsung.android.visual.cloudcore",
+                    "Refreshes Photo Assist in Settings > Galaxy AI");
+            addScope(collected, "Samsung AI Core", "com.samsung.android.aicore",
+                    "On-device Photo Assist runtime (AI-safe mode)");
+            addScope(collected, "Photo Remaster Service", "com.samsung.android.photoremasterservice",
+                    "Photo Remaster & AI image cleanup");
+            addScope(collected, "Creative Studio (Sketchbook)", "com.samsung.android.app.sketchbook",
+                    "Creative Studio & Sketch to Image");
+        }
+
+        if (healthAssist || hasPreset(enabledPresets, "health_assist")) {
+            addScope(collected, "Samsung Health", "com.sec.android.app.shealth",
+                    "Health Assist Galaxy AI flags (AI-safe mode)");
+        }
+
+        if (wantNow) {
+            addScope(collected, "Samsung Smart Suggestions", "com.samsung.android.smartsuggestions",
+                    "Now Brief & Now Nudge (AI-safe mode)");
+            addScope(collected, "Photo Ambient Wallpaper", "com.samsung.android.app.dressroom",
+                    "Time & Weather Ambient Wallpaper (AI-safe mode)");
+        }
+
+        if (moreAi || hasPreset(enabledPresets, "galaxy_ai_more")) {
+            addScope(collected, "Samsung Internet", "com.sec.android.app.sbrowser",
+                    "Browsing Assist (AI-safe mode)");
+            addScope(collected, "Samsung Phone / Call UI", "com.samsung.android.app.telephonyui",
+                    "Call Assist & Live Translate (AI-safe mode)");
+            addScope(collected, "Samsung Interpreter", "com.samsung.android.app.interpreter",
+                    "Interpreter AI flags (AI-safe mode)");
+            addScope(collected, "Samsung Video Editor", "com.sec.android.app.vepreload",
+                    "Instant Slow-mo & Video AI (AI-safe mode)");
+            addScope(collected, "Samsung Video Player", "com.samsung.android.video",
+                    "Video AI playback flags (AI-safe mode)");
+            addScope(collected, "Audio AI Service", "com.samsung.android.audioaiservice",
+                    "Audio Eraser AI flags (AI-safe mode)");
+        }
+
+        if (hasPreset(enabledPresets, "test")) {
+            addScope(collected, "One UI Version Check", Config.TEST_APP,
+                    "Test app preset");
+        }
+        if (hasPreset(enabledPresets, "camera")) {
+            addScope(collected, "Samsung Clock", "com.sec.android.app.clockpackage",
+                    "Clock & Weather preset");
+            addScope(collected, "Samsung Weather", "com.sec.android.daemonapp",
+                    "Clock & Weather preset");
+        }
+        if (hasPreset(enabledPresets, "goodlock")) {
+            addScope(collected, "Good Lock", "com.samsung.android.goodlock", "Good Lock preset");
+            addScope(collected, "QuickStar", "com.samsung.android.qstuner", "Good Lock preset");
+            addScope(collected, "Home Up", "com.samsung.android.app.homestar", "Good Lock preset");
+            addScope(collected, "MultiStar", "com.samsung.android.multistar", "Good Lock preset");
+            addScope(collected, "LockStar", "com.samsung.systemui.lockstar", "Good Lock preset");
+        }
+        if (hasPreset(enabledPresets, "samsungapps")) {
+            addScope(collected, "Samsung Tips", "com.samsung.android.app.tips", "Samsung apps preset");
+            addScope(collected, "Samsung Notes", "com.samsung.android.app.notes", "Samsung apps preset");
+            addScope(collected, "Samsung Members", "com.samsung.android.voc", "Samsung apps preset");
+            addScope(collected, "Samsung Gallery", "com.sec.android.gallery3d", "Samsung apps preset");
+            addScope(collected, "SoundAlive", "com.sec.android.app.soundalive", "Samsung apps preset");
+        }
+
+        List<ScopeEntry> installedList = new ArrayList<>();
+        List<ScopeEntry> missingList = new ArrayList<>();
+        for (Map.Entry<String, String[]> e : collected.entrySet()) {
+            String pkg = e.getKey();
+            String name = e.getValue()[0];
+            String reason = e.getValue()[1];
+            boolean isInstalled = installedPackages != null && installedPackages.contains(pkg);
+            ScopeEntry entry = new ScopeEntry(name, pkg, reason, isInstalled, true);
+            if (isInstalled) installedList.add(entry);
+            else missingList.add(entry);
+        }
+        installedList.addAll(missingList);
+        return installedList;
+    }
+
+    private static boolean hasPreset(Set<String> enabledPresets, String id) {
+        return enabledPresets != null && enabledPresets.contains(id);
+    }
+
+    private static void addScope(Map<String, String[]> map, String displayName, String pkg, String reason) {
+        if (pkg == null || pkg.isEmpty()) return;
+        if ("com.sec.android.app.camera".equals(pkg)
+                || "com.android.settings".equals(pkg)
+                || "com.sec.android.app.samsungapps".equals(pkg)) {
+            return;
+        }
+        String[] prev = map.get(pkg);
+        if (prev == null) {
+            map.put(pkg, new String[]{displayName, reason});
+        } else if (reason != null && !prev[1].contains(reason)) {
+            prev[1] = prev[1] + "; " + reason;
+        }
+    }
+
+    /** Formats a scope checklist into plain text suitable for 1-tap clipboard copy. */
+    static String formatScopeChecklistText(List<ScopeEntry> entries) {
+        if (entries == null || entries.isEmpty()) {
+            return "No scope apps selected yet. Enable at least one feature or preset first.";
+        }
+        List<ScopeEntry> installed = new ArrayList<>();
+        List<ScopeEntry> missing = new ArrayList<>();
+        for (ScopeEntry e : entries) {
+            if (e == null) continue;
+            if (e.installed) installed.add(e);
+            else missing.add(e);
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append("Features Unlocker v3.0 - LSPosed / Vector Scope Checklist\n");
+        if (!installed.isEmpty()) {
+            sb.append("\nTick these installed apps (" + installed.size() + "):\n");
+            for (ScopeEntry e : installed) {
+                sb.append("[x] ").append(e.displayName)
+                        .append(" (").append(e.packageName).append(")");
+                if (e.reason != null && !e.reason.isEmpty()) {
+                    sb.append(" - ").append(e.reason);
+                }
+                sb.append('\n');
+            }
+        }
+        if (!missing.isEmpty()) {
+            sb.append("\nNot installed on this phone (" + missing.size() + ", skip):\n");
+            for (ScopeEntry e : missing) {
+                sb.append("[ ] ").append(e.displayName)
+                        .append(" (").append(e.packageName).append(")\n");
+            }
+        }
+        return sb.toString().trim();
+    }
+
     /** Probes the real device cleanly without invoking su. */
     static DeviceSnapshot probe(Context ctx, boolean worldReadable, boolean moduleActive) {
         int realOneUi = parseIntSafe(readProp("ro.build.version.oneui"));
@@ -272,16 +1103,30 @@ final class CompatChecker {
         String iv = pkgVersion(ctx, "com.samsung.android.intellivoiceservice");
         String vcc = pkgVersion(ctx, "com.samsung.android.visual.cloudcore");
         String aic = pkgVersion(ctx, "com.samsung.android.aicore");
+        String shealth = pkgVersion(ctx, "com.sec.android.app.shealth");
+        String scs = pkgVersion(ctx, "com.samsung.android.scs");
+        String bixWake = pkgVersion(ctx, "com.samsung.android.bixby.wakeup");
+        String sketch = pkgVersion(ctx, "com.samsung.android.app.sketchbook");
+        String smartSug = pkgVersion(ctx, "com.samsung.android.smartsuggestions");
+        String dress = pkgVersion(ctx, "com.samsung.android.app.dressroom");
+        String galLabs = pkgVersion(ctx, "com.eddie.galaxylabs");
+        int sysUiTargetSdk = pkgTargetSdk(ctx, "com.android.systemui");
+        String androidRel = Build.VERSION.RELEASE;
         TorchFixHelper.TorchStatus torch = TorchFixHelper.probeReadOnly();
+        FloatingFeaturePatchHelper.PatchStatus ff = FloatingFeaturePatchHelper.probeReadOnly();
         return new DeviceSnapshot(
                 Build.VERSION.SDK_INT, realOneUi, realAi,
                 cap, bix, mem, memGem, pe,
                 torch.xmlExists, torch.flagPresent, torch.bindMounted,
                 worldReadable, moduleActive,
-                hb, vn, iv, vcc, aic);
+                hb, vn, iv, vcc, aic,
+                shealth, scs, bixWake, sketch, smartSug, dress,
+                galLabs, sysUiTargetSdk, androidRel,
+                ff.xmlExists, ff.aiPatched, ff.bindMounted);
     }
 
     private static String pkgVersion(Context ctx, String pkg) {
+        if (ctx == null) return null;
         try {
             PackageInfo pi = ctx.getPackageManager().getPackageInfo(pkg, 0);
             if (pi == null) return null;
@@ -291,6 +1136,17 @@ final class CompatChecker {
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    private static int pkgTargetSdk(Context ctx, String pkg) {
+        if (ctx == null) return 0;
+        try {
+            PackageInfo pi = ctx.getPackageManager().getPackageInfo(pkg, 0);
+            if (pi != null && pi.applicationInfo != null) {
+                return pi.applicationInfo.targetSdkVersion;
+            }
+        } catch (Throwable ignored) {}
+        return 0;
     }
 
     static String readProp(String key) {

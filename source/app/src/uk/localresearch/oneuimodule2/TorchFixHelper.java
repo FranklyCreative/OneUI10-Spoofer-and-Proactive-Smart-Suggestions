@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -274,6 +275,9 @@ final class TorchFixHelper {
         }
     }
 
+    private static final long SU_TIMEOUT_SEC = 15L;
+    private static final int MAX_EXEC_OUT_CHARS = 256 * 1024;
+
     private static final class SuResult {
         final int exitCode;
         final String output;
@@ -290,7 +294,7 @@ final class TorchFixHelper {
 
     private static SuResult runSuMountMaster(String cmd) {
         SuResult r = runExec(new String[]{"su", "--mount-master", "-c", cmd});
-        if (r.exitCode == 0) return r;
+        if (r.exitCode == 0 || r.exitCode == -2) return r;
         // Fallback for su implementations without --mount-master
         String wrapped = "if command -v nsenter >/dev/null 2>&1; then nsenter -t 1 -m -- sh -c " + shellQuote(cmd) + "; else " + cmd + "; fi";
         return runExec(new String[]{"su", "-c", wrapped});
@@ -308,17 +312,41 @@ final class TorchFixHelper {
         Process p = null;
         try {
             p = new ProcessBuilder(argv).redirectErrorStream(true).start();
-            StringBuilder sb = new StringBuilder();
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
-                String line;
-                while ((line = br.readLine()) != null) sb.append(line).append('\n');
+            final Process proc = p;
+            try { proc.getOutputStream().close(); } catch (Throwable ignored) {}
+            final StringBuilder sb = new StringBuilder();
+            Thread reader = new Thread(() -> {
+                try (BufferedReader br = new BufferedReader(
+                        new InputStreamReader(proc.getInputStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = br.readLine()) != null) {
+                        if (sb.length() < MAX_EXEC_OUT_CHARS) {
+                            sb.append(line).append('\n');
+                        }
+                    }
+                } catch (Throwable ignored) {}
+            }, "torch-exec-read");
+            reader.setDaemon(true);
+            reader.start();
+
+            boolean finished = proc.waitFor(SU_TIMEOUT_SEC, TimeUnit.SECONDS);
+            if (!finished) {
+                proc.destroyForcibly();
+                try { reader.join(1000L); } catch (InterruptedException ignored) {}
+                return new SuResult(-2, "Root command timed out after " + SU_TIMEOUT_SEC + "s.");
             }
-            int rc = p.waitFor();
-            return new SuResult(rc, sb.toString());
+            try { reader.join(2000L); } catch (InterruptedException ignored) {}
+            return new SuResult(proc.exitValue(), sb.toString());
         } catch (Throwable t) {
+            if (p != null) { try { p.destroyForcibly(); } catch (Throwable ignored) {} }
             return new SuResult(-1, String.valueOf(t.getMessage()));
         } finally {
-            if (p != null) { try { p.destroy(); } catch (Throwable ignored) {} }
+            if (p != null) {
+                try { p.getInputStream().close(); } catch (Throwable ignored) {}
+                try { p.getOutputStream().close(); } catch (Throwable ignored) {}
+                try { p.getErrorStream().close(); } catch (Throwable ignored) {}
+                if (p.isAlive()) { try { p.destroyForcibly(); } catch (Throwable ignored) {} }
+            }
         }
     }
 

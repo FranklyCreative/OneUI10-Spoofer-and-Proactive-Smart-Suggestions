@@ -3,6 +3,7 @@ package uk.localresearch.oneuimodule2;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Computes which scoped apps or System UI need restarting after settings change,
@@ -37,6 +39,8 @@ final class RestartHelper {
         final Map<String, Boolean> presets;
         final boolean objectEraser;
         final boolean aiAssistSuite;
+        final boolean healthAssist;
+        final boolean nowSuite;
 
         PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
                       boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
@@ -44,7 +48,8 @@ final class RestartHelper {
                       boolean anyScoped, Map<String, Boolean> presets) {
             this(enabled, oneui, sep, features, getprop, aiVersionOn, aiVersion, sysuiHeadline,
                     modelOn, model, marketName, device, product, anyScoped, presets,
-                    Config.D_OBJECT_ERASER, Config.D_AI_ASSIST_SUITE);
+                    Config.D_OBJECT_ERASER, Config.D_AI_ASSIST_SUITE,
+                    Config.D_HEALTH_ASSIST, Config.D_NOW_SUITE);
         }
 
         PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
@@ -53,7 +58,8 @@ final class RestartHelper {
                       boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser) {
             this(enabled, oneui, sep, features, getprop, aiVersionOn, aiVersion, sysuiHeadline,
                     modelOn, model, marketName, device, product, anyScoped, presets,
-                    objectEraser, Config.D_AI_ASSIST_SUITE);
+                    objectEraser, Config.D_AI_ASSIST_SUITE,
+                    Config.D_HEALTH_ASSIST, Config.D_NOW_SUITE);
         }
 
         PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
@@ -61,6 +67,16 @@ final class RestartHelper {
                       boolean modelOn, String model, String marketName, String device, String product,
                       boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser,
                       boolean aiAssistSuite) {
+            this(enabled, oneui, sep, features, getprop, aiVersionOn, aiVersion, sysuiHeadline,
+                    modelOn, model, marketName, device, product, anyScoped, presets,
+                    objectEraser, aiAssistSuite, Config.D_HEALTH_ASSIST, Config.D_NOW_SUITE);
+        }
+
+        PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
+                      boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
+                      boolean modelOn, String model, String marketName, String device, String product,
+                      boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser,
+                      boolean aiAssistSuite, boolean healthAssist, boolean nowSuite) {
             this.enabled = enabled;
             this.oneui = oneui;
             this.sep = sep;
@@ -78,6 +94,8 @@ final class RestartHelper {
             this.presets = presets == null ? Collections.emptyMap() : new LinkedHashMap<>(presets);
             this.objectEraser = objectEraser;
             this.aiAssistSuite = aiAssistSuite;
+            this.healthAssist = healthAssist;
+            this.nowSuite = nowSuite;
         }
     }
 
@@ -188,6 +206,8 @@ final class RestartHelper {
         if (eraserChanged) {
             if (isSafePackageToStop("com.sec.android.gallery3d")) pkgs.add("com.sec.android.gallery3d");
             if (isSafePackageToStop("com.sec.android.mimage.photoretouching")) pkgs.add("com.sec.android.mimage.photoretouching");
+            if (isSafePackageToStop("com.samsung.android.photoremasterservice")) pkgs.add("com.samsung.android.photoremasterservice");
+            if (isSafePackageToStop("com.samsung.android.app.sketchbook")) pkgs.add("com.samsung.android.app.sketchbook");
             if (isSafePackageToStop("com.samsung.android.visual.cloudcore")) pkgs.add("com.samsung.android.visual.cloudcore");
             if (isSafePackageToStop("com.samsung.android.aicore")) pkgs.add("com.samsung.android.aicore");
         }
@@ -197,9 +217,50 @@ final class RestartHelper {
             if (isSafePackageToStop("com.samsung.android.honeyboard")) pkgs.add("com.samsung.android.honeyboard");
             if (isSafePackageToStop("com.sec.android.app.voicenote")) pkgs.add("com.sec.android.app.voicenote");
             if (isSafePackageToStop("com.samsung.android.intellivoiceservice")) pkgs.add("com.samsung.android.intellivoiceservice");
+            if (isSafePackageToStop("com.samsung.android.scs")) pkgs.add("com.samsung.android.scs");
             if (isSafePackageToStop("com.samsung.android.bixby.agent")) pkgs.add("com.samsung.android.bixby.agent");
+            if (isSafePackageToStop("com.samsung.android.bixby.wakeup")) pkgs.add("com.samsung.android.bixby.wakeup");
+        }
+        boolean healthChanged = (before == null && after.healthAssist)
+                || (before != null && before.healthAssist != after.healthAssist);
+        if (healthChanged) {
+            if (isSafePackageToStop("com.sec.android.app.shealth")) pkgs.add("com.sec.android.app.shealth");
+        }
+        boolean nowSuiteChanged = (before == null && after.nowSuite)
+                || (before != null && before.nowSuite != after.nowSuite);
+        if (nowSuiteChanged) {
+            if (isSafePackageToStop("com.samsung.android.smartsuggestions")) pkgs.add("com.samsung.android.smartsuggestions");
+            if (isSafePackageToStop("com.samsung.android.app.dressroom")) pkgs.add("com.samsung.android.app.dressroom");
         }
         return new RestartPlan(new ArrayList<>(pkgs), needsSystemUi);
+    }
+
+    /**
+     * Builds a safe force-stop plan for an explicit package collection.
+     * Deduplicates entries, trims/filters blanks and unsafe packages, and excludes System UI by default.
+     */
+    static RestartPlan planForPackages(Collection<String> pkgs) {
+        return planForPackages(pkgs, false);
+    }
+
+    /**
+     * Builds a safe force-stop plan for an explicit package collection.
+     * Deduplicates entries, trims/filters blanks and unsafe packages, and sets
+     * needsSystemUiRestart only when includeSystemUi is explicitly true (never force-stopping System UI).
+     */
+    static RestartPlan planForPackages(Collection<String> pkgs, boolean includeSystemUi) {
+        Set<String> safe = new LinkedHashSet<>();
+        if (pkgs != null) {
+            for (String raw : pkgs) {
+                if (raw == null) continue;
+                String p = raw.trim();
+                if (p.isEmpty()) continue;
+                if (isSafePackageToStop(p)) {
+                    safe.add(p);
+                }
+            }
+        }
+        return new RestartPlan(new ArrayList<>(safe), includeSystemUi);
     }
 
     /** Executes force-stops and optional System UI restart via su. Call only from a background thread after user taps Yes. */
@@ -239,23 +300,37 @@ final class RestartHelper {
         return new ExecResult(true, stopped, sysuiDone, msg.toString());
     }
 
+    static final long SU_TIMEOUT_SECONDS = 15L;
+
     private static String runSu(String cmd) {
         Process p = null;
         try {
             p = new ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start();
-            StringBuilder sb = new StringBuilder();
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    sb.append(line).append('\n');
-                }
+            try { p.getOutputStream().close(); } catch (Throwable ignored) {}
+            final Process proc = p;
+            final StringBuilder sb = new StringBuilder();
+            Thread reader = new Thread(() -> {
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(proc.getInputStream()))) {
+                    String line;
+                    while ((line = br.readLine()) != null) {
+                        if (sb.length() < 16_384) sb.append(line).append('\n');
+                    }
+                } catch (Throwable ignored) {}
+            }, "su-reader");
+            reader.setDaemon(true);
+            reader.start();
+            boolean finished = p.waitFor(SU_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            if (!finished) {
+                p.destroyForcibly();
+                try { reader.join(500L); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+                return null;
             }
-            int rc = p.waitFor();
-            return rc == 0 ? sb.toString() : null;
+            try { reader.join(1000L); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+            return p.exitValue() == 0 ? sb.toString() : null;
         } catch (Throwable t) {
             return null;
         } finally {
-            if (p != null) { try { p.destroy(); } catch (Throwable ignored) {} }
+            closeProcessQuietly(p);
         }
     }
 
@@ -263,14 +338,39 @@ final class RestartHelper {
         Process p = null;
         try {
             p = new ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start();
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
-                while (br.readLine() != null) { /* drain */ }
+            try { p.getOutputStream().close(); } catch (Throwable ignored) {}
+            final Process proc = p;
+            Thread reader = new Thread(() -> {
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(proc.getInputStream()))) {
+                    while (br.readLine() != null) { /* drain */ }
+                } catch (Throwable ignored) {}
+            }, "su-drain");
+            reader.setDaemon(true);
+            reader.start();
+            boolean finished = p.waitFor(SU_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            if (!finished) {
+                p.destroyForcibly();
+                try { reader.join(500L); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+                return -1;
             }
-            return p.waitFor();
+            try { reader.join(1000L); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+            return p.exitValue();
         } catch (Throwable t) {
             return -1;
         } finally {
-            if (p != null) { try { p.destroy(); } catch (Throwable ignored) {} }
+            closeProcessQuietly(p);
+        }
+    }
+
+    private static void closeProcessQuietly(Process p) {
+        if (p == null) return;
+        try { p.getInputStream().close(); } catch (Throwable ignored) {}
+        try { p.getErrorStream().close(); } catch (Throwable ignored) {}
+        try { p.getOutputStream().close(); } catch (Throwable ignored) {}
+        try {
+            if (p.isAlive()) p.destroyForcibly();
+        } catch (Throwable ignored) {
+            try { p.destroy(); } catch (Throwable ignored2) {}
         }
     }
 }

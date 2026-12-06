@@ -29,6 +29,7 @@ final class SuggestionsConfig {
     static final String K_SEEN_APPS = "seen_apps";
     static final String K_MODEL_NAME = "model_name";
     static final String K_RETENTION_DAYS = "retention_days";
+    static final String K_GEMMA_BACKEND = "gemma_backend";
 
     static final boolean D_ENABLED = false;
     static final boolean D_QUIET = false;
@@ -38,6 +39,7 @@ final class SuggestionsConfig {
     static final int D_DEBOUNCE_SEC = 60;
     static final boolean D_ONLY_CHARGING = false;
     static final int D_RETENTION_DAYS = 7;
+    static final String D_GEMMA_BACKEND = "auto";
 
     /** Never read, even if ticked: system, screenshots, our own cards. */
     static final Set<String> SKIP_PACKAGES = Collections.unmodifiableSet(new HashSet<>(java.util.Arrays.asList(
@@ -75,6 +77,42 @@ final class SuggestionsConfig {
 
     static boolean enabled(Context c) {
         return prefs(c).getBoolean(K_ENABLED, D_ENABLED);
+    }
+
+    /** Normalizes Gemma backend mode to "auto", "cpu", or "gpu". */
+    static String normalizeBackend(String mode) {
+        if (mode == null) return D_GEMMA_BACKEND;
+        String m = mode.trim().toLowerCase(java.util.Locale.ROOT);
+        if ("cpu".equals(m) || "gpu".equals(m) || "auto".equals(m)) return m;
+        return D_GEMMA_BACKEND;
+    }
+
+    static String gemmaBackend(Context c) {
+        if (c == null) return D_GEMMA_BACKEND;
+        return normalizeBackend(prefs(c).getString(K_GEMMA_BACKEND, D_GEMMA_BACKEND));
+    }
+
+    static void setGemmaBackend(Context c, String mode) {
+        if (c == null) return;
+        String norm = normalizeBackend(mode);
+        prefs(c).edit().putString(K_GEMMA_BACKEND, norm).commit();
+        GemmaRuntime.onBackendPreferenceChanged(norm);
+    }
+
+    /** Saves the opt-in System UI inline replies toggle in Config.PREFS with LSPosed MODE_WORLD_READABLE fallback. */
+    @SuppressWarnings("deprecation")
+    static void setInlineRepliesPref(Context c, boolean on) {
+        if (c == null) return;
+        try {
+            SharedPreferences p;
+            try {
+                p = c.getSharedPreferences(Config.PREFS, Context.MODE_WORLD_READABLE);
+            } catch (SecurityException se) {
+                p = c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
+            }
+            p.edit().putBoolean(Config.K_SYSUI_INLINE_REPLIES, on).commit();
+        } catch (Throwable ignored) {}
+        if (!on) SysUiBridge.resetConfirmation();
     }
 
     static Set<String> allowlist(Context c) {

@@ -1,7 +1,9 @@
 package uk.localresearch.oneuimodule2;
 
+import android.os.Build;
 import android.util.Log;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +27,8 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
 
     private static final String ONEUI_FEATURE = "com.samsung.android.oneui.version";
     private static final int VERBOSE_HITS_PER_KEY = 5;
+    static final String TELEMETRY_PREFIX = "[FeaturesUnlocker] ";
+    private static final ConcurrentHashMap<String, Boolean> SUMMARY_LOGGED = new ConcurrentHashMap<>();
 
     private String pkg = "?";
     private boolean verbose;
@@ -37,12 +41,71 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
         try { Log.i(Config.TAG, pkg + ": " + msg); } catch (Throwable ignored) {}
     }
 
+    private void logVerbose(String msg) {
+        String line = TELEMETRY_PREFIX + pkg + ": " + msg;
+        try { XposedBridge.log("[" + Config.TAG + "] " + line); } catch (Throwable ignored) {}
+        try { Log.i(Config.TAG, line); } catch (Throwable ignored) {}
+    }
+
+    private void logError(String msg) {
+        String line = TELEMETRY_PREFIX + pkg + ": ERROR " + msg;
+        try { XposedBridge.log("[" + Config.TAG + "] " + line); } catch (Throwable ignored) {}
+        try { Log.e(Config.TAG, line); } catch (Throwable ignored) {}
+    }
+
     private void hit(String what, Object from, Object to) {
         if (!verbose) return;
         int c = hits.computeIfAbsent(what, k -> new AtomicInteger()).incrementAndGet();
         if (c <= VERBOSE_HITS_PER_KEY) {
-            log("read " + what + ": " + from + " -> " + to + (c == VERBOSE_HITS_PER_KEY ? " (further hits not logged)" : ""));
+            logVerbose("hit " + what + ": " + from + " -> " + to + (c == VERBOSE_HITS_PER_KEY ? " [cap]" : ""));
         }
+    }
+
+    /** Pure-Java list of active AI-safe suite identifiers for a hooked target package. */
+    static List<String> activeAiSuites(String targetPkg, boolean aiVersionOn, boolean photoAssistOn,
+                                       boolean aiAssistOn, boolean healthAssistOn, boolean nowSuiteOn) {
+        List<String> suites = new ArrayList<>();
+        if (aiVersionOn) suites.add("ai_core");
+        if (aiVersionOn && Config.isBixbyOrCaptureTarget(targetPkg)) suites.add("ai_select");
+        if (aiAssistOn && Config.isAiAssistTarget(targetPkg)) suites.add("writing_transcript");
+        if (photoAssistOn && Config.isObjectEraserTarget(targetPkg)) suites.add("photo_assist");
+        if (healthAssistOn && Config.isHealthAssistTarget(targetPkg)) suites.add("health_assist");
+        if (nowSuiteOn && Config.isNowSuiteTarget(targetPkg)) suites.add("now_suite");
+        if (aiVersionOn && Config.isMoreAiTarget(targetPkg)) suites.add("more_ai");
+        return suites;
+    }
+
+    /** Formats a single structured verbose summary line for the Live Log Viewer. */
+    static String formatActiveSuitesSummary(String targetPkg, String processName, boolean skipVersionSpoof,
+                                            boolean aiVersionOn, int aiVersion, boolean photoAssistOn,
+                                            boolean aiAssistOn, boolean healthAssistOn, boolean nowSuiteOn) {
+        List<String> suites = activeAiSuites(targetPkg, aiVersionOn, photoAssistOn,
+                aiAssistOn, healthAssistOn, nowSuiteOn);
+        String safePkg = (targetPkg == null || targetPkg.isEmpty()) ? "?" : targetPkg;
+        String safeProc = (processName == null || processName.isEmpty()) ? safePkg : processName;
+        String suitesStr = suites.isEmpty() ? "none" : String.join(", ", suites);
+        return TELEMETRY_PREFIX + "summary pkg=" + safePkg
+                + " proc=" + safeProc
+                + " mode=" + (skipVersionSpoof ? "ai-safe" : "full")
+                + " ai=" + (aiVersionOn ? String.valueOf(aiVersion) : "off")
+                + " suites=[" + suitesStr + "]";
+    }
+
+    /**
+     * Hardened pure-Java argument validator for 1-arg and 2-arg SemFloatingFeature / FloatingFeature
+     * calls (getBoolean, getString, getInt). Rejects null/empty keys without disturbing defaults.
+     */
+    static Object resolveFloatingFeatureArgs(String methodName, Object[] args, int aiVersion,
+                                             boolean aiVersionOn, boolean objectEraserOn,
+                                             boolean aiAssistOn, boolean healthAssistOn,
+                                             boolean nowSuiteOn, String targetPkg) {
+        if (methodName == null || methodName.isEmpty()) return null;
+        if (args == null || args.length < 1 || args.length > 2) return null;
+        if (!(args[0] instanceof String)) return null;
+        String key = (String) args[0];
+        if (key.isEmpty()) return null;
+        return Config.resolveFloatingFeature(methodName, key, aiVersion, aiVersionOn,
+                objectEraserOn, aiAssistOn, healthAssistOn, nowSuiteOn, targetPkg);
     }
 
     @Override
@@ -88,6 +151,8 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             int aiVersion = p.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION);
             boolean objectEraserOn = p.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER);
             boolean aiAssistOn = p.getBoolean(Config.K_AI_ASSIST_SUITE, Config.D_AI_ASSIST_SUITE);
+            boolean healthAssistOn = p.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST);
+            boolean nowSuiteOn = p.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE);
             if (!Config.validAiVersion(aiVersion)) {
                 log("ignoring invalid AI version '" + aiVersion + "', using default " + Config.D_AI_VERSION);
                 aiVersion = Config.D_AI_VERSION;
@@ -128,7 +193,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             String realSep = realProp(sysProps, "ro.build.version.sep");
 
             boolean effectiveModelOn = modelOn && !Config.shouldSkipModelSpoof(lp.packageName);
-            boolean skipVersionSpoof = Config.shouldSkipVersionSpoof(lp.packageName);
+            boolean skipVersionSpoof = Config.shouldSkipVersionSpoof(lp.packageName, Build.VERSION.SDK_INT);
 
             StringBuilder status = new StringBuilder();
             status.append(saved ? "settings loaded" : "settings not readable or never saved, using safe defaults");
@@ -169,12 +234,20 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                 status.append("; getprop ").append(getprop ? hookGetprop() : "off");
             }
 
-            // 5b. Samsung SemFloatingFeature AI version (20271), native AI enable flag, Photo Assist / Object Eraser, and Writing / Transcript Assist
+            // 5b. Samsung SemFloatingFeature AI version (20271), native AI enable flag, Photo Assist, Writing/Transcript/Bixby Assist, Health Assist, and Now Suite
+            boolean effectiveAiAssist = aiAssistOn || "writing_assist".equals(preset)
+                    || "transcript_assist".equals(preset) || "bixby".equals(preset);
+            boolean effectivePhotoAssist = objectEraserOn || "photoeditor".equals(preset);
+            boolean effectiveHealthAssist = healthAssistOn || "health_assist".equals(preset);
+            boolean effectiveNowSuite = nowSuiteOn || "now_suite".equals(preset);
             boolean hookFf = aiVersionOn
-                    || (objectEraserOn && Config.isObjectEraserTarget(lp.packageName))
-                    || (aiAssistOn && Config.isAiAssistTarget(lp.packageName));
+                    || (effectivePhotoAssist && Config.isObjectEraserTarget(lp.packageName))
+                    || (effectiveAiAssist && Config.isAiAssistTarget(lp.packageName))
+                    || (effectiveHealthAssist && Config.isHealthAssistTarget(lp.packageName))
+                    || (effectiveNowSuite && Config.isNowSuiteTarget(lp.packageName));
             status.append("; floating AI ").append(
-                    hookFf ? hookFloatingFeature(cl, aiVersion, aiVersionOn, objectEraserOn, aiAssistOn, lp.packageName) : "off");
+                    hookFf ? hookFloatingFeature(cl, aiVersion, aiVersionOn, effectivePhotoAssist,
+                            effectiveAiAssist, effectiveHealthAssist, effectiveNowSuite, lp.packageName) : "off");
 
             // 6. Optional identity spoof (skipped in Camera for hardware/sensor safety)
             if (effectiveModelOn) {
@@ -189,8 +262,18 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             }
 
             log("ACTIVE in process " + lp.processName + ": " + status);
+            if (verbose) {
+                String procKey = (lp.processName != null ? lp.processName : lp.packageName) + "|" + lp.packageName;
+                if (SUMMARY_LOGGED.putIfAbsent(procKey, Boolean.TRUE) == null) {
+                    String summary = formatActiveSuitesSummary(lp.packageName, lp.processName, skipVersionSpoof,
+                            aiVersionOn, aiVersion, effectivePhotoAssist, effectiveAiAssist,
+                            effectiveHealthAssist, effectiveNowSuite);
+                    try { XposedBridge.log("[" + Config.TAG + "] " + summary); } catch (Throwable ignored) {}
+                    try { Log.i(Config.TAG, summary); } catch (Throwable ignored) {}
+                }
+            }
         } catch (Throwable t) {
-            log("setup failed, app left untouched: " + t);
+            logError("setup failed, app left untouched: " + t);
         }
     }
 
@@ -223,8 +306,10 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             @Override
             protected void afterHookedMethod(MethodHookParam param) {
                 try {
+                    if (param == null || param.hasThrowable() || param.method == null) return;
                     if (param.args == null || param.args.length == 0 || !(param.args[0] instanceof String)) return;
                     String key = (String) param.args[0];
+                    if (key.isEmpty()) return;
                     String val = overrides.get(key);
                     if (val == null) return;
                     String name = param.method.getName();
@@ -295,21 +380,24 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
 
     private String hookFloatingFeature(ClassLoader cl, final int aiVersion,
                                        final boolean aiVersionOn, final boolean objectEraserOn,
-                                       final boolean aiAssistOn, final String targetPkg) {
+                                       final boolean aiAssistOn, final boolean healthAssistOn,
+                                       final boolean nowSuiteOn, final String targetPkg) {
         int n = 0;
         XC_MethodHook h = new XC_MethodHook() {
             @Override
             protected void afterHookedMethod(MethodHookParam param) {
                 try {
-                    if (param.args == null || param.args.length == 0 || !(param.args[0] instanceof String)) return;
-                    String key = (String) param.args[0];
-                    String name = param.method.getName();
-                    Object out = Config.resolveFloatingFeature(name, key, aiVersion, aiVersionOn, objectEraserOn, aiAssistOn, targetPkg);
+                    if (param == null || param.hasThrowable() || param.method == null) return;
+                    Object out = resolveFloatingFeatureArgs(param.method.getName(), param.args,
+                            aiVersion, aiVersionOn, objectEraserOn, aiAssistOn,
+                            healthAssistOn, nowSuiteOn, targetPkg);
                     if (out == null) return;
-                    hit("SemFloatingFeature." + name + "(" + key + ")", param.getResult(), out);
+                    String clsLabel = param.method.getDeclaringClass() != null
+                            ? param.method.getDeclaringClass().getSimpleName() : "SemFloatingFeature";
+                    hit(clsLabel + "." + param.method.getName() + "(" + param.args[0] + ")", param.getResult(), out);
                     param.setResult(out);
                 } catch (Throwable ignored) {
-                    // leave the real value in place
+                    // leave the real value or default in place
                 }
             }
         };
@@ -324,7 +412,10 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
         }
         String tag = (aiVersionOn ? String.valueOf(aiVersion) : "ai-off")
                 + (objectEraserOn && Config.isObjectEraserTarget(targetPkg) ? "+photo" : "")
-                + (aiAssistOn && Config.isAiAssistTarget(targetPkg) ? "+assist" : "");
+                + (aiAssistOn && Config.isAiAssistTarget(targetPkg) ? "+assist" : "")
+                + (healthAssistOn && Config.isHealthAssistTarget(targetPkg) ? "+health" : "")
+                + (nowSuiteOn && Config.isNowSuiteTarget(targetPkg) ? "+now" : "")
+                + (aiVersionOn && Config.isMoreAiTarget(targetPkg) ? "+moreai" : "");
         return n > 0 ? "OK (" + tag + ", " + n + " methods)" : "absent";
     }
 

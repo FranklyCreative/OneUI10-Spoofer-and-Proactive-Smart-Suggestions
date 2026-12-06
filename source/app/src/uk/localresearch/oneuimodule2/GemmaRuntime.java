@@ -1,5 +1,6 @@
 package uk.localresearch.oneuimodule2;
 
+import android.app.ActivityManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
@@ -48,10 +49,54 @@ final class GemmaRuntime {
     static final String RECOMMENDED_MODEL = "gemma-4-E2B-it.litertlm";
     static final String HF_REPO = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm";
     static final long MAX_MODEL_BYTES = 5L * 1000 * 1000 * 1000; // ~5 GB, refuse anything bigger
+    static final long MIN_AVAIL_RAM_BYTES = 2_200_000_000L; // require >= 2.2 GB free RAM before loading Gemma
     static final long INFER_TIMEOUT_MS = 8000;
-    static final long IDLE_RELEASE_MS = 5 * 60 * 1000L;
+    static final long IDLE_RELEASE_MS = 60_000L; // release RAM/VRAM promptly after 60s idle
     static final int MAX_INFERENCES_PER_HOUR = 60;
     private static final String K_INFER_HITS = "gemma_infer_hits";
+
+    /** Pure-Java free-memory gate so Gemma never starves System UI, Honeyboard, or SmartCapture. */
+    static boolean hasEnoughMemory(long availMemBytes, boolean lowMemory) {
+        return !lowMemory && availMemBytes >= MIN_AVAIL_RAM_BYTES;
+    }
+
+    /**
+     * Pure-Java circuit breaker: trips after 2 consecutive timeouts/errors into a 15-minute
+     * rules-only cooldown so a struggling GPU/model never freezes the phone repeatedly.
+     */
+    static final class CircuitBreaker {
+        static final int FAILURE_THRESHOLD = 2;
+        static final long COOLDOWN_MS = 15L * 60L * 1000L;
+
+        private int consecutiveFailures;
+        private long openUntilMs;
+
+        synchronized void recordSuccess() {
+            consecutiveFailures = 0;
+            openUntilMs = 0L;
+        }
+
+        synchronized void recordFailure(long nowMs) {
+            consecutiveFailures++;
+            if (consecutiveFailures >= FAILURE_THRESHOLD) {
+                openUntilMs = nowMs + COOLDOWN_MS;
+                consecutiveFailures = 0;
+            }
+        }
+
+        synchronized boolean isOpen(long nowMs) {
+            return openUntilMs > nowMs;
+        }
+
+        synchronized long remainingCooldownMs(long nowMs) {
+            return openUntilMs > nowMs ? (openUntilMs - nowMs) : 0L;
+        }
+
+        synchronized void reset() {
+            consecutiveFailures = 0;
+            openUntilMs = 0L;
+        }
+    }
 
     /**
      * Pure-Java close lifecycle guard so Engine and Conversation never race or double-close:
@@ -102,17 +147,63 @@ final class GemmaRuntime {
 
     private static final Object LOCK = new Object();
     private static final CloseGuard CLOSE_GUARD = new CloseGuard();
-    // All native LiteRT-LM operations (Engine init/close and Conversation create/send/close) share ONE thread.
-    private static final ExecutorService ENGINE_EXEC = Executors.newSingleThreadExecutor(r -> new Thread(r, "gemma-engine"));
-    private static final ScheduledExecutorService TIMER = Executors.newSingleThreadScheduledExecutor(r -> new Thread(r, "gemma-idle"));
+    private static final CircuitBreaker CIRCUIT = new CircuitBreaker();
+    private static Thread daemonThread(Runnable r, String name) {
+        Thread t = new Thread(r, name);
+        t.setDaemon(true);
+        return t;
+    }
+
+    // All native LiteRT-LM operations (Engine init/close and Conversation create/send/close) share ONE daemon thread.
+    private static final ExecutorService ENGINE_EXEC = Executors.newSingleThreadExecutor(r -> daemonThread(r, "gemma-engine"));
+    private static final ScheduledExecutorService TIMER = Executors.newSingleThreadScheduledExecutor(r -> daemonThread(r, "gemma-idle"));
 
     private static Engine engine;
     private static String engineModelPath;
     private static String engineBackend = "none";
+    private static volatile boolean gpuDemoted;
     private static boolean initInFlight;
     private static String lastError;
     private static long lastInitMs;
     private static ScheduledFuture<?> idleTask;
+
+    static boolean isCircuitOpen() {
+        return CIRCUIT.isOpen(System.currentTimeMillis());
+    }
+
+    static long circuitCooldownSec() {
+        long ms = CIRCUIT.remainingCooldownMs(System.currentTimeMillis());
+        return ms <= 0L ? 0L : ((ms + 999L) / 1000L);
+    }
+
+    static void resetCircuitBreaker() {
+        CIRCUIT.reset();
+        synchronized (LOCK) {
+            gpuDemoted = false;
+        }
+    }
+
+    static void onBackendPreferenceChanged(String mode) {
+        synchronized (LOCK) {
+            if ("gpu".equals(mode) || "auto".equals(mode)) {
+                gpuDemoted = false;
+            }
+        }
+        release();
+    }
+
+    private static boolean hasEnoughMemory(Context c) {
+        if (c == null) return true;
+        try {
+            ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am == null) return true;
+            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            return hasEnoughMemory(mi.availMem, mi.lowMemory);
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
 
     static final String SYSTEM_PROMPT =
             "You turn one phone notification into at most two helpful action suggestions. "
@@ -191,8 +282,11 @@ final class GemmaRuntime {
         synchronized (LOCK) {
             sb.append(" Engine: ");
             if (engine != null) sb.append("loaded on ").append(engineBackend).append(" in ").append(lastInitMs).append(" ms.");
-            else if (initInFlight) sb.append("loading…");
+            else if (initInFlight) sb.append("loading\u2026");
             else sb.append("not loaded (loads on first use).");
+            if (isCircuitOpen()) {
+                sb.append(" Safety pause active (").append(circuitCooldownSec()).append("s left, using instant rules).");
+            }
             if (lastError != null) sb.append(" Last error: ").append(lastError);
         }
         return sb.toString();
@@ -201,46 +295,63 @@ final class GemmaRuntime {
     /** Starts loading in the background if needed. Returns true if the engine is ready now. */
     static boolean ensureStarted(Context c) {
         if (!libraryPresent()) return false;
+        if (CIRCUIT.isOpen(System.currentTimeMillis())) return false;
         final File model = pickModel(c);
         if (model == null) return false;
         final String path = model.getAbsolutePath();
         final String cacheDir = c.getCacheDir().getAbsolutePath();
+        final String backendPref = SuggestionsConfig.gemmaBackend(c);
         synchronized (LOCK) {
-            if (engine != null && path.equals(engineModelPath)) {
+            boolean backendMatches = engine != null && path.equals(engineModelPath)
+                    && !("cpu".equals(backendPref) && "GPU".equals(engineBackend))
+                    && !("auto".equals(backendPref) && gpuDemoted && "GPU".equals(engineBackend));
+            if (backendMatches) {
                 CLOSE_GUARD.clearDeferred();
                 touch();
                 return true;
             }
             if (initInFlight) return false;
+            if (!hasEnoughMemory(c)) {
+                lastError = "low-memory (< 2.2 GB free RAM)";
+                record(c, "engine", "low-memory", 0);
+                Log.w(SuggestionsConfig.TAG, "Skipping Gemma load due to low free RAM; using rules.");
+                return false;
+            }
             initInFlight = true;
         }
         ENGINE_EXEC.execute(() -> {
             closeEngineOnThread();
-            load(path, cacheDir);
+            load(path, cacheDir, backendPref);
         });
         return false;
     }
 
-    private static void load(String path, String cacheDir) {
+    private static void load(String path, String cacheDir, String backendPref) {
         long t0 = SystemClock.elapsedRealtime();
         Engine e = null;
         String used = null;
         String err = null;
-        try {
-            e = new Engine(new EngineConfig(path, new Backend.GPU(), null, null, 2048, null, cacheDir));
-            e.initialize();
-            used = "GPU";
-        } catch (Throwable gpuErr) {
-            err = "GPU: " + shortMsg(gpuErr);
-            Log.w(SuggestionsConfig.TAG, "Gemma GPU init failed, trying CPU: " + gpuErr);
-            try { if (e != null) e.close(); } catch (Throwable ignored) {}
-            e = null;
+        boolean forceCpu = "cpu".equals(backendPref) || ("auto".equals(backendPref) && gpuDemoted);
+        if (!forceCpu) {
+            try {
+                e = new Engine(new EngineConfig(path, new Backend.GPU(), null, null, 2048, null, cacheDir));
+                e.initialize();
+                used = "GPU";
+            } catch (Throwable gpuErr) {
+                err = "GPU: " + shortMsg(gpuErr);
+                if ("auto".equals(backendPref)) gpuDemoted = true;
+                Log.w(SuggestionsConfig.TAG, "Gemma GPU init failed, trying CPU: " + gpuErr);
+                try { if (e != null) e.close(); } catch (Throwable ignored) {}
+                e = null;
+            }
+        }
+        if (e == null) {
             try {
                 e = new Engine(new EngineConfig(path, new Backend.CPU(), null, null, 2048, null, cacheDir));
                 e.initialize();
                 used = "CPU";
             } catch (Throwable cpuErr) {
-                err = err + "; CPU: " + shortMsg(cpuErr);
+                err = (err == null ? "" : err + "; ") + "CPU: " + shortMsg(cpuErr);
                 Log.w(SuggestionsConfig.TAG, "Gemma CPU init failed: " + cpuErr);
                 try { if (e != null) e.close(); } catch (Throwable ignored) {}
                 e = null;
@@ -255,7 +366,7 @@ final class GemmaRuntime {
                 engineBackend = used;
                 lastError = used.equals("CPU") ? err : null;
                 touch();
-                Log.w(SuggestionsConfig.TAG, "Gemma loaded on " + used + " in " + lastInitMs + " ms");
+                Log.w(SuggestionsConfig.TAG, "Gemma loaded on " + used + " in " + lastInitMs + " ms (pref=" + backendPref + ")");
             } else {
                 lastError = err;
             }
@@ -266,6 +377,7 @@ final class GemmaRuntime {
     static boolean waitReady(Context c, long timeoutMs) {
         long end = SystemClock.elapsedRealtime() + timeoutMs;
         while (SystemClock.elapsedRealtime() < end) {
+            if (CIRCUIT.isOpen(System.currentTimeMillis())) return false;
             if (ensureStarted(c)) return true;
             synchronized (LOCK) { if (!initInFlight && engine == null && lastError != null) return false; }
             SystemClock.sleep(250);
@@ -361,7 +473,15 @@ final class GemmaRuntime {
         } catch (TimeoutException te) {
             Conversation conv = holder[0];
             if (conv != null) { try { conv.cancelProcess(); } catch (Throwable ignored) {} }
-            // Never interrupt the native JNI thread via f.cancel(true); let ENGINE_EXEC finish closing conv cleanly.
+            synchronized (LOCK) {
+                if ("GPU".equals(engineBackend)) {
+                    gpuDemoted = true;
+                }
+            }
+            if (CLOSE_GUARD.requestRelease()) {
+                ENGINE_EXEC.execute(GemmaRuntime::closeEngineOnThread);
+            }
+            // Never interrupt the native JNI thread via f.cancel(true); let ENGINE_EXEC finish closing conv and releasing engine cleanly.
             throw te;
         }
     }
@@ -385,20 +505,27 @@ final class GemmaRuntime {
     static List<Suggestion> infer(Context c, String pkg, String title, String text) {
         try {
             if (!libraryPresent()) return null;
+            if (CIRCUIT.isOpen(System.currentTimeMillis())) {
+                record(c, "actions", "circuit-open", 0);
+                return null;
+            }
             if (SuggestionsConfig.isSystemNoise(pkg, null, title, text, false)) return new ArrayList<>();
-            if (!ensureStarted(c)) return null; // loading in background, rules for now
+            if (!ensureStarted(c)) return null; // loading in background or low RAM, rules for now
             if (!inferenceBudget(c)) return null;
             long t0 = SystemClock.elapsedRealtime();
             String raw = run(buildPrompt(pkg, title, text), INFER_TIMEOUT_MS);
+            CIRCUIT.recordSuccess();
             List<Suggestion> out = parse(raw, pkg, title + "\n" + text);
             record(c, "actions", out == null ? "rejected" : "ok:" + out.size(), SystemClock.elapsedRealtime() - t0);
             if (out == null) Log.w(SuggestionsConfig.TAG, "Gemma output rejected, using rules");
             return out;
         } catch (TimeoutException te) {
+            CIRCUIT.recordFailure(System.currentTimeMillis());
             record(c, "actions", "timeout", INFER_TIMEOUT_MS);
             Log.w(SuggestionsConfig.TAG, "Gemma timed out after " + INFER_TIMEOUT_MS + " ms, using rules");
             return null;
         } catch (Throwable t) {
+            CIRCUIT.recordFailure(System.currentTimeMillis());
             synchronized (LOCK) { lastError = "infer: " + shortMsg(t); }
             record(c, "actions", "error", 0);
             Log.w(SuggestionsConfig.TAG, "Gemma infer failed: " + t);
@@ -412,17 +539,24 @@ final class GemmaRuntime {
     static List<String> inferReplies(Context c, NotifContext x, long waitMs) {
         try {
             if (!usable(c)) return null;
+            if (CIRCUIT.isOpen(System.currentTimeMillis())) {
+                record(c, "replies", "circuit-open", 0);
+                return null;
+            }
             if (!waitReady(c, waitMs)) { record(c, "replies", "engine-not-ready", 0); return null; }
             if (!inferenceBudget(c)) { record(c, "replies", "hourly-cap", 0); return null; }
             long t0 = SystemClock.elapsedRealtime();
             String raw = run(REPLY_SYSTEM_PROMPT, buildReplyPrompt(x), REPLY_TIMEOUT_MS, 0.7);
+            CIRCUIT.recordSuccess();
             List<String> out = parseReplies(raw, x.allText(), lastIncoming(x));
             record(c, "replies", out == null ? "rejected" : "ok:" + out.size(), SystemClock.elapsedRealtime() - t0);
             return out;
         } catch (TimeoutException te) {
+            CIRCUIT.recordFailure(System.currentTimeMillis());
             record(c, "replies", "timeout", REPLY_TIMEOUT_MS);
             return null;
         } catch (Throwable t) {
+            CIRCUIT.recordFailure(System.currentTimeMillis());
             synchronized (LOCK) { lastError = "replies: " + shortMsg(t); }
             record(c, "replies", "error", 0);
             return null;
@@ -646,6 +780,10 @@ final class GemmaRuntime {
     static String test(Context c) {
         StringBuilder sb = new StringBuilder();
         if (!libraryPresent()) return "LiteRT-LM is not in this build.";
+        if (isCircuitOpen()) {
+            return "Safety pause active (" + circuitCooldownSec()
+                    + "s remaining after repeated timeouts/errors). Tap Reset safety pause or switch to CPU Safe Mode to retry.";
+        }
         File model = pickModel(c);
         if (model == null) return "No usable model. " + status(c);
         sb.append("Model: ").append(model.getName()).append(" (").append(formatSize(model.length())).append(")\n");

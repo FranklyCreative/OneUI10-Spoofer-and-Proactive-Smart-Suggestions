@@ -41,7 +41,8 @@ final class AuroraBorderLayout extends FrameLayout {
             + "    half3 col = mix(mixA, mixB, half(w3 * 0.62 + 0.14));\n"
             + "    float crest = pow(max(0.0, 0.5 + 0.5 * cos(phase * 1.2 - time * 0.65)), 3.0);\n"
             + "    col = clamp(col + half3(0.12, 0.18, 0.22) * half(crest), 0.0, 1.0);\n"
-            + "    return half4(col, half(clamp(intensity, 0.0, 1.0)));\n"
+            + "    float a = clamp(intensity, 0.0, 1.0);\n"
+            + "    return half4(col * half(a), half(a));\n"
             + "}\n";
 
     private static final int[] SWEEP_COLORS = {
