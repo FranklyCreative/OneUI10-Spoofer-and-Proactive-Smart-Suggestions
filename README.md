@@ -3,11 +3,17 @@
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, a manual GitHub Releases OTA update checker, and optional on-device Gemma 4 reply suggestions.
 
 - Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "Features Unlocker"; package ID is unchanged so v2.x installs upgrade cleanly in place)
-- Current version: 3.1 (versionCode 24)
+- Current version: 3.2 (versionCode 25)
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
 
 **Use at your own risk.** This is a personal test module, not an official or supported tool, and it is not affiliated with Samsung or Google.
+
+### What's new in 3.2
+
+- **Bixby 5.0.10.86 & Galaxy A-Series `AWESOME_INTELLIGENCE` `getInt()` Fix**: Intercepts `SemFloatingFeature.getInt("SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE")` returning `0` across all four Galaxy AI suites so Galaxy A-series Awesome Intelligence integers no longer leak into Bixby, Health, Now Suite, or Call/Video AI.
+- **Live Ask Bixby 3-Gate Diagnostics**: Adds an `[Ask Bixby 3-Gate Diagnostics]` section to **Bug & APK Report** (zero `su`, zero extra permissions) showing AI version readiness, Bixby install tier (`system/priv-app` vs `user /data/app`), `LaunchBixbyProvider` / `SettingsPublicProvider` status, SmartCapture/Bixby signature match, and `LAUNCH_BIXBY_VOICE` + `READ_PUBLIC_SETTINGS` grants. When tapping **Include root crash logs (su)**, also runs live `getVersion` and `bixby_provision_completed` probes and captures `BixbyUtils` / `LaunchBixbyProvider` logs.
+- **Galaxy A-Series `sep_lite` / `sep_lite_new` Auto-Detection & Scope Completeness**: Detects `sep_lite` / `sep_lite_new` ROMs, warns when the Live AI XML Patcher is not yet active, automatically enables the `sep_basic` boost in 1-tap Auto-Setup on `sep_lite` phones, adds `com.samsung.android.rubin.app`, `com.samsung.android.callassistant`, and `com.samsung.android.incallui` to the Scope Checklist, and updates AI Select & Live XML Patcher UI labels (27 safe Galaxy AI tags, live XML status, and Bixby install tier).
 
 ### What's new in 3.1
 
@@ -52,8 +58,8 @@ A separate KernelSU module that can restore the flashlight is in [extras/torch-f
 
 ## Install
 
-1. Download `oneuimodule2-v3.1.apk` from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
-2. Copy it to the phone and tap it to install, or run `adb install -r oneuimodule2-v3.1.apk`. Allow installs from your file manager if asked.
+1. Download `oneuimodule2-v3.2.apk` from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
+2. Copy it to the phone and tap it to install, or run `adb install -r oneuimodule2-v3.2.apk`. Allow installs from your file manager if asked.
 3. Open **LSPosed** (or **Vector**) > **Modules** and switch on **Features Unlocker**.
 
 If you would rather build it yourself, see [BUILD.md](BUILD.md). A build signed with your own key will not install over the official release without uninstalling the official one first.

@@ -4,7 +4,7 @@ For AI coding agents (Codex, Cursor and similar). Humans can start with the [REA
 
 ## What this is
 
-An Xposed / LSPosed / Vector module (**Features Unlocker**, formerly One UI 10 Spoofer) for rooted Samsung phones. For apps the user scopes, it reports One UI 10 (and optionally the SM-S958B / Galaxy S27 Ultra identity). Version 3.1 adds a dedicated HD linear-motor haptics engine (`OneUiHaptics.java`, 7 cues, `VIBRATE` permission, `Haptic feedback` toggle & `Test haptics` showcase), expanded Call Assist / In-Call UI / Customization Service (`callassistant`, `incallui`, `rubin.app`) + 27 Safe Galaxy AI XML tags (Audio Eraser & Video AI), Scope Checklist / Live Logs / Support button alignment polish, and builds on v3.0's Samsung One UI 9.5 interface, Nano Banana 3D art, 1-tap auto-setup, Live AI XML Patcher, and 5-part System UI/Gemma/Keyboard/Screenshot stability overhaul. Package: `uk.localresearch.oneuimodule2`. Current release: 3.1 (versionCode 24). Licence: Apache 2.0.
+An Xposed / LSPosed / Vector module (**Features Unlocker**, formerly One UI 10 Spoofer) for rooted Samsung phones. For apps the user scopes, it reports One UI 10 (and optionally the SM-S958B / Galaxy S27 Ultra identity). Version 3.2 fixes the Bixby 5.0.10.86 `AWESOME_INTELLIGENCE` `getInt()` leak across all four AI suites, adds live Ask Bixby 3-Gate Diagnostics (with opt-in root `getVersion` and `bixby_provision_completed` probes), adds Galaxy A-series `sep_lite` / `sep_lite_new` auto-detection and auto-setup `sep_basic` boost, and adds `callassistant`, `incallui`, and `rubin.app` to the Scope Checklist. Package: `uk.localresearch.oneuimodule2`. Current release: 3.2 (versionCode 25). Licence: Apache 2.0.
 
 It does not install One UI 10, does not modify system files, and does not unlock features that need newer APKs. A separate KernelSU module for the flashlight lives in [extras/torch-fix](extras/torch-fix/); leave it alone unless the task is about that module.
 
@@ -15,7 +15,7 @@ README.md, BUILD.md, CONTRIBUTING.md, AGENTS.md, LICENSE
 source/
   app/            manifest, resources, Java (uk.localresearch.oneuimodule2)
   libs/           Xposed API, compile-time only
-  tests/          ParseTest.java (276 unit checks)
+  tests/          ParseTest.java (283 unit checks)
   build.sh        compile, dex, package, align, sign
   test.sh         run the unit checks
   fetch-tools.sh  download JDK, SDK pieces and libraries (not committed)
@@ -52,7 +52,7 @@ cd source
 ./test.sh
 ```
 
-This runs 276 checks in `tests/ParseTest.java` on the JVM. No phone is required. **All 276 must pass.** New logic should add a check in that file.
+This runs 283 checks in `tests/ParseTest.java` on the JVM. No phone is required. **All 283 must pass.** New logic should add a check in that file.
 
 ## Code style
 
@@ -74,7 +74,7 @@ All under `source/app/src/uk/localresearch/oneuimodule2/`:
 - `ConversationGate.java` — suggestions only for real conversations
 - `SuggestionsListenerService.java` — notification listener (no eager charging warmup, releases Gemma on `TRIM_MEMORY_UI_HIDDEN`, gates `SysUiBridge` strictly on `enabled && inlineEnabled`)
 - `Config.java`, `SuggestionsConfig.java` — presets, URL constants, and suggestion settings
-- `source/tests/ParseTest.java` — the 276 unit checks
+- `source/tests/ParseTest.java` — the 283 unit checks
 
 `source/app/assets/xposed_init` is the Xposed entry list.
 
@@ -87,6 +87,6 @@ All under `source/app/src/uk/localresearch/oneuimodule2/`:
 ## Pull requests
 
 - Keep PRs small and focused.
-- Run `./test.sh` and make sure all 269 checks pass; add checks for new logic.
+- Run `./test.sh` and make sure all 283 checks pass; add checks for new logic.
 - If behaviour changes, update the README changelog (and the README itself when needed).
 - In the PR, say what changed and which phone and One UI build you tested on.

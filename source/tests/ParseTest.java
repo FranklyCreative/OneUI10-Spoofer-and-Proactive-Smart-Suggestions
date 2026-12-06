@@ -988,6 +988,90 @@ public class ParseTest {
         && "{FastScanning_6, SourceSeparator_4, Version_1.3.0}".equals(Config.resolveFloatingFeature("getString", Config.FF_AUDIO_MULTISOURCE_SEPARATOR, 20271, true, false, false, false, false, "com.samsung.android.video"))
         && "NPU,unifiedclipper,foundational_segmentation".equals(Config.resolveFloatingFeature("getString", Config.FF_VIDEO_CLIPPING_MODE, 20271, true, false, false, false, false, "com.sec.android.app.vepreload")));
 
+    // 13. v3.2 Galaxy A-series AWESOME_INTELLIGENCE getInt fix, Ask Bixby 3-gate diagnostics, sep_lite, and scope completeness
+    check("v3.2 ff: AWESOME_INTELLIGENCE getInt returns 0 across all 4 suites",
+        Integer.valueOf(0).equals(Config.resolveFloatingFeature("getInt", Config.FF_COMMON_AWESOME_INTEL, 20271, true, false, true, false, false, "com.samsung.android.bixby.agent"))
+        && Integer.valueOf(0).equals(Config.resolveFloatingFeature("getInt", Config.FF_COMMON_AWESOME_INTEL, 20271, true, false, false, true, false, "com.sec.android.app.shealth"))
+        && Integer.valueOf(0).equals(Config.resolveFloatingFeature("getInt", Config.FF_COMMON_AWESOME_INTEL, 20271, true, false, false, false, true, "com.samsung.android.smartsuggestions"))
+        && Integer.valueOf(0).equals(Config.resolveFloatingFeature("getInt", Config.FF_COMMON_AWESOME_INTEL, 20271, true, false, false, false, false, "com.samsung.android.callassistant")));
+
+    check("v3.2 bugreport: classifyInstallTier distinguishes priv-app, updated priv-app, system/app, and user /data/app",
+        "system/priv-app".equals(BugReportCollector.classifyInstallTier(android.content.pm.ApplicationInfo.FLAG_SYSTEM, "/system/priv-app/Bixby/Bixby.apk"))
+        && "system/priv-app (updated)".equals(BugReportCollector.classifyInstallTier(android.content.pm.ApplicationInfo.FLAG_SYSTEM | android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP, "/data/app/~~abc/com.samsung.android.bixby.agent/base.apk"))
+        && "system/app".equals(BugReportCollector.classifyInstallTier(android.content.pm.ApplicationInfo.FLAG_SYSTEM, "/system/app/Sample/Sample.apk"))
+        && "user /data/app (missing priv-app permissions)".equals(BugReportCollector.classifyInstallTier(0, "/data/app/~~xyz/com.samsung.android.bixby.agent/base.apk")));
+
+    String gateSummary = BugReportCollector.summarizeAskBixbyGate(
+        20263, false, "sep_lite_new", "user /data/app (missing priv-app permissions)",
+        true, true, true, false, true);
+    check("v3.2 bugreport: summarizeAskBixbyGate formats Gate 1, Gate 2, Gate 3, sep_lite_new, and DENIED grant",
+        gateSummary.contains("[Ask Bixby 3-Gate Diagnostics]")
+        && gateSummary.contains("Gate 1 (AI_VERSION >= 20271): real=20263")
+        && gateSummary.contains("Gate 2 (Bixby install tier): user /data/app")
+        && gateSummary.contains("LAUNCH_BIXBY_VOICE=DENIED")
+        && gateSummary.contains("READ_PUBLIC_SETTINGS=GRANTED")
+        && gateSummary.contains("sep_lite_new -> A-series sep_lite detected"));
+
+    check("v3.2 compat: isSepLiteCategory matches sep_lite and sep_lite_new only",
+        CompatChecker.isSepLiteCategory("sep_lite")
+        && CompatChecker.isSepLiteCategory("sep_lite_new")
+        && CompatChecker.isSepLiteCategory("  SEP_LITE_NEW  ")
+        && !CompatChecker.isSepLiteCategory("sep_basic")
+        && !CompatChecker.isSepLiteCategory("")
+        && !CompatChecker.isSepLiteCategory(null));
+
+    CompatChecker.DeviceSnapshot snapSepLiteUnpatched = new CompatChecker.DeviceSnapshot(
+        37, 90000, 20263, "6.3.50", "5.0.10.86", "1.0.00.51", false, "3.9.10.15",
+        true, false, false, true, true,
+        "5.9.50.10", "21.5.91.33", "1.3.10.25", "3.0.02.16", "2.1.09.57",
+        "7.1.3.005", "6.0.00.13", "4.1.50.0", "1.3.74", "7.4.02.1", "3.0.10.38",
+        null, 37, "17", true, false, false, "sep_lite_new");
+    CompatChecker.DeviceSnapshot snapSepLiteMounted = new CompatChecker.DeviceSnapshot(
+        37, 90000, 20271, "6.3.50", "5.0.10.86", "1.0.00.51", false, "3.9.10.15",
+        true, false, false, true, true,
+        "5.9.50.10", "21.5.91.33", "1.3.10.25", "3.0.02.16", "2.1.09.57",
+        "7.1.3.005", "6.0.00.13", "4.1.50.0", "1.3.74", "7.4.02.1", "3.0.10.38",
+        null, 37, "17", true, true, true, "sep_lite_new");
+    CompatChecker.DeviceSnapshot snapSepBasic = new CompatChecker.DeviceSnapshot(
+        37, 90500, 20271, "6.3.50", "5.0.10.86", "1.0.00.51", false, "3.9.10.15",
+        true, false, false, true, true,
+        "5.9.50.10", "21.5.91.33", "1.3.10.25", "3.0.02.16", "2.1.09.57",
+        "7.1.3.005", "6.0.00.13", "4.1.50.0", "1.3.74", "7.4.02.1", "3.0.10.38",
+        null, 37, "17", true, false, false, "sep_basic");
+    java.util.List<CompatChecker.DiagnosticTip> tipsSepLite = CompatChecker.diagnoseIssues(
+        snapSepLiteUnpatched, true, true, true, true, true, java.util.Collections.emptyMap(), false);
+    java.util.List<CompatChecker.DiagnosticTip> tipsSepMounted = CompatChecker.diagnoseIssues(
+        snapSepLiteMounted, true, true, true, true, true, java.util.Collections.emptyMap(), false);
+    boolean hasSepLiteTip = false, hasMountedSepLiteTip = false;
+    for (CompatChecker.DiagnosticTip tip : tipsSepLite) {
+      if (tip.title != null && tip.title.contains("sep_lite_new")) hasSepLiteTip = true;
+    }
+    for (CompatChecker.DiagnosticTip tip : tipsSepMounted) {
+      if (tip.title != null && tip.title.contains("sep_lite_new")) hasMountedSepLiteTip = true;
+    }
+    check("v3.2 compat: diagnoseIssues warns on unpatched sep_lite_new and clears once XML mounted",
+        hasSepLiteTip && !hasMountedSepLiteTip);
+
+    java.util.Map<String, Object> autoSepLite = CompatChecker.computeAutoSetupPrefs(snapSepLiteUnpatched);
+    java.util.Map<String, Object> autoSepBasic = CompatChecker.computeAutoSetupPrefs(snapSepBasic);
+    check("v3.2 compat: computeAutoSetupPrefs enables sep_basic boost on sep_lite_new and skips on sep_basic",
+        Boolean.TRUE.equals(autoSepLite.get(Config.K_FF_SEP_BASIC_BOOST))
+        && !autoSepBasic.containsKey(Config.K_FF_SEP_BASIC_BOOST));
+
+    java.util.Set<String> v32Inst = new java.util.HashSet<>(java.util.Arrays.asList(
+        "com.samsung.android.rubin.app", "com.samsung.android.callassistant", "com.samsung.android.incallui"));
+    java.util.Set<String> v32Presets = new java.util.HashSet<>(java.util.Arrays.asList("now_suite", "galaxy_ai_more"));
+    java.util.List<CompatChecker.ScopeEntry> v32Scope = CompatChecker.buildScopeChecklist(
+        v32Inst, v32Presets, false, false, false, true, true, false);
+    boolean hasRubin = false, hasCallAssist = false, hasInCall = false;
+    for (CompatChecker.ScopeEntry se : v32Scope) {
+      if ("com.samsung.android.rubin.app".equals(se.packageName) && se.installed) hasRubin = true;
+      if ("com.samsung.android.callassistant".equals(se.packageName) && se.installed) hasCallAssist = true;
+      if ("com.samsung.android.incallui".equals(se.packageName) && se.installed) hasInCall = true;
+    }
+    check("v3.2 compat: buildScopeChecklist includes rubin.app, callassistant, and incallui",
+        hasRubin && hasCallAssist && hasInCall);
+
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }
 }

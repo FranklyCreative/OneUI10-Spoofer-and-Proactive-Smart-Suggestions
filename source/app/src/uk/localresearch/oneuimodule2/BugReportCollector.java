@@ -2,6 +2,7 @@ package uk.localresearch.oneuimodule2;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -103,6 +104,8 @@ final class BugReportCollector {
         sb.append("SemFloatingFeature NOW_NUDGE_VERSION: ").append(realFloatingFeatureString(Config.FF_FRAMEWORK_NOW_NUDGE)).append("\n");
         sb.append("Floating feature XML status: ").append(FloatingFeaturePatchHelper.probeReadOnly().shortLabel()).append("\n");
         sb.append("Real persist.debug.sysui.headline: ").append(prop(Config.PROP_SYSUI_HEADLINE)).append("\n\n");
+
+        sb.append(collectAskBixbyGateSection(ctx)).append("\n");
 
         sb.append("[Saved Module Settings]\n");
         if (prefs != null) {
@@ -231,6 +234,11 @@ final class BugReportCollector {
         }
         List<String> lines = collectFilteredLogs("all", true);
         StringBuilder sb = new StringBuilder();
+        sb.append("[Ask Bixby Live Root Probes (su)]\n");
+        sb.append("Live LaunchBixbyProvider getVersion (su): ").append(runSanitizedRootProbe(
+                "content call --uri content://com.samsung.android.bixby.agent.launchbixbyprovider --method getVersion")).append("\n");
+        sb.append("Live bixby_provision_completed (su): ").append(runSanitizedRootProbe(
+                "content query --uri content://com.samsung.android.bixby.agent.common.settings.public/bixby_provision_completed")).append("\n\n");
         sb.append("[Opt-in Root Crash & Hook Logs (Sanitized)]\n");
         if (lines.isEmpty()) {
             sb.append("(no matching module, Xposed, or crash lines in system logcat buffer)\n");
@@ -327,10 +335,10 @@ final class BugReportCollector {
                     + " -s AndroidRuntime:E OneUI10Spoof:W OneUI10SysUiReplies:W OneUI10Gemma:W OneUI10Suggest:W LSPosed-Bridge:E";
         } else if ("spoof".equals(mode)) {
             logcatCmd = "logcat -d -t " + cap
-                    + " -s OneUI10Spoof:V OneUI10SysUiReplies:V LSPosed:I LSPosed-Bridge:I Xposed:I";
+                    + " -s OneUI10Spoof:V OneUI10SysUiReplies:V LSPosed:I LSPosed-Bridge:I Xposed:I BixbyUtils:V LaunchBixbyProvider:V";
         } else {
             logcatCmd = "logcat -d -t " + cap
-                    + " -s OneUI10Spoof:V OneUI10SysUiReplies:V OneUI10Gemma:V OneUI10Suggest:V AndroidRuntime:E LSPosed-Bridge:W";
+                    + " -s OneUI10Spoof:V OneUI10SysUiReplies:V OneUI10Gemma:V OneUI10Suggest:V AndroidRuntime:E LSPosed-Bridge:W BixbyUtils:V LaunchBixbyProvider:V";
         }
         return runBoundedLines(new String[]{"su", "-c", logcatCmd}, cap, LOGCAT_TIMEOUT_SEC, true).lines;
     }
@@ -383,5 +391,125 @@ final class BugReportCollector {
         } catch (Throwable t) {
             return "n/a";
         }
+    }
+
+    /** Classifies an installed package's system/priv-app vs user install tier without leaking full paths. */
+    static String classifyInstallTier(int appFlags, String sourceDir) {
+        boolean isSystem = (appFlags & ApplicationInfo.FLAG_SYSTEM) != 0;
+        boolean isUpdatedSystem = (appFlags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
+        String path = sourceDir == null ? "" : sourceDir.trim();
+        boolean isPrivPath = path.startsWith("/system/priv-app/")
+                || path.startsWith("/product/priv-app/")
+                || path.startsWith("/system_ext/priv-app/")
+                || path.startsWith("/vendor/priv-app/");
+        boolean isSystemAppPath = path.startsWith("/system/app/")
+                || path.startsWith("/product/app/")
+                || path.startsWith("/system_ext/app/")
+                || path.startsWith("/vendor/app/");
+        if (isPrivPath) {
+            return isUpdatedSystem ? "system/priv-app (updated)" : "system/priv-app";
+        }
+        if (isSystemAppPath) {
+            return isUpdatedSystem ? "system/app (updated)" : "system/app";
+        }
+        if (isUpdatedSystem) {
+            return "system/priv-app (updated)";
+        }
+        if (isSystem) {
+            return "system/app";
+        }
+        return "user /data/app (missing priv-app permissions)";
+    }
+
+    /** Pure-Java formatter for the Ask Bixby 3-Gate Diagnostics section. */
+    static String summarizeAskBixbyGate(int realAiVersion, boolean xmlPatchedOrMounted, String sepCategory,
+                                        String bixbyTier, boolean launchProviderFound, boolean settingsProviderFound,
+                                        boolean sigMatch, boolean launchPermGranted, boolean readPubPermGranted) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("[Ask Bixby 3-Gate Diagnostics]\n");
+        String gate1State;
+        if (realAiVersion >= 20271) {
+            gate1State = "OK (real=" + realAiVersion + ")";
+        } else if (xmlPatchedOrMounted) {
+            gate1State = "Live XML patch active (real=" + formatAiVersion(realAiVersion) + ")";
+        } else {
+            gate1State = "real=" + formatAiVersion(realAiVersion) + " -> needs Live XML Patcher or SmartCapture hook";
+        }
+        sb.append("Gate 1 (AI_VERSION >= 20271): ").append(gate1State).append("\n");
+
+        String tierLabel = (bixbyTier == null || bixbyTier.trim().isEmpty()) ? "not installed" : bixbyTier.trim();
+        sb.append("Gate 2 (Bixby install tier): ").append(tierLabel).append("\n");
+        sb.append("Gate 2 (Providers): LaunchBixbyProvider=").append(launchProviderFound ? "found" : "missing")
+                .append(", SettingsPublicProvider=").append(settingsProviderFound ? "found" : "missing")
+                .append(", SmartCapture/Bixby sig=").append(sigMatch ? "MATCH" : "MISMATCH").append("\n");
+        sb.append("Gate 2 (SmartCapture perms): LAUNCH_BIXBY_VOICE=").append(launchPermGranted ? "GRANTED" : "DENIED")
+                .append(", READ_PUBLIC_SETTINGS=").append(readPubPermGranted ? "GRANTED" : "DENIED").append("\n");
+
+        String sepClean = (sepCategory == null || sepCategory.trim().isEmpty()) ? "unset" : sepCategory.trim();
+        boolean sepLite = CompatChecker.isSepLiteCategory(sepClean);
+        sb.append("Gate 3 (SEP category): ").append(sepClean)
+                .append(sepLite ? " -> A-series sep_lite detected (enable sep_basic boost in Live XML Patcher)" : "")
+                .append("\n");
+        sb.append("Gate 3 (Onboarding): tap Include root crash logs (su) to probe getVersion and bixby_provision_completed live.\n");
+        return sb.toString();
+    }
+
+    private static String collectAskBixbyGateSection(Context ctx) {
+        int realAi = CompatChecker.readRealAiVersion();
+        FloatingFeaturePatchHelper.PatchStatus ff = FloatingFeaturePatchHelper.probeReadOnly();
+        boolean xmlReady = ff.aiPatched || ff.bindMounted;
+        String sepCat = realFloatingFeatureString(Config.FF_COMMON_SEP_CATEGORY);
+
+        String bixbyTier = "not installed";
+        boolean launchProv = false;
+        boolean settingsProv = false;
+        boolean sigMatch = false;
+        boolean launchPerm = false;
+        boolean readPubPerm = false;
+        PackageManager pm = ctx != null ? ctx.getPackageManager() : null;
+        if (pm != null) {
+            try {
+                ApplicationInfo ai = pm.getApplicationInfo("com.samsung.android.bixby.agent", 0);
+                if (ai != null) {
+                    bixbyTier = classifyInstallTier(ai.flags, ai.sourceDir);
+                }
+            } catch (Throwable ignored) {}
+            try {
+                launchProv = pm.resolveContentProvider("com.samsung.android.bixby.agent.launchbixbyprovider", 0) != null;
+            } catch (Throwable ignored) {}
+            try {
+                settingsProv = pm.resolveContentProvider("com.samsung.android.bixby.agent.common.settings.public", 0) != null;
+            } catch (Throwable ignored) {}
+            try {
+                sigMatch = pm.checkSignatures("com.samsung.android.app.smartcapture", "com.samsung.android.bixby.agent")
+                        == PackageManager.SIGNATURE_MATCH;
+            } catch (Throwable ignored) {}
+            try {
+                launchPerm = pm.checkPermission(
+                        "com.samsung.android.bixby.agent.permission.LAUNCH_BIXBY_VOICE",
+                        "com.samsung.android.app.smartcapture") == PackageManager.PERMISSION_GRANTED;
+            } catch (Throwable ignored) {}
+            try {
+                readPubPerm = pm.checkPermission(
+                        "com.samsung.android.bixby.agent.permission.READ_PUBLIC_SETTINGS",
+                        "com.samsung.android.app.smartcapture") == PackageManager.PERMISSION_GRANTED;
+            } catch (Throwable ignored) {}
+        }
+        return summarizeAskBixbyGate(realAi, xmlReady, sepCat, bixbyTier,
+                launchProv, settingsProv, sigMatch, launchPerm, readPubPerm);
+    }
+
+    private static String runSanitizedRootProbe(String cmd) {
+        ProcResult r = runBoundedLines(new String[]{"su", "-c", cmd}, 8, 5L, true);
+        if (r.exitCode == -2) return "(timed out)";
+        if (r.lines.isEmpty()) return "(no output, exit=" + r.exitCode + ")";
+        StringBuilder sb = new StringBuilder();
+        for (String line : r.lines) {
+            String clean = sanitizeLogLine(line).trim();
+            if (clean.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(" | ");
+            sb.append(clean);
+        }
+        return sb.length() == 0 ? "(empty, exit=" + r.exitCode + ")" : sb.toString();
     }
 }

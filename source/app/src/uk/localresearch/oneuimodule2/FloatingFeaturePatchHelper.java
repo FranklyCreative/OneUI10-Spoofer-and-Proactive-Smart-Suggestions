@@ -34,7 +34,7 @@ final class FloatingFeaturePatchHelper {
     static final String MODULE_ID = "galaxy_ai_floating_feature";
     static final String FLOATING_FEATURE_PATH = "/system/etc/floating_feature.xml";
     static final String LIVE_PATCH_PATH = "/data/local/tmp/floating_feature_galaxyai.xml";
-    static final String ZIP_FILENAME = "GalaxyAI-FloatingFeature-Fix-v3.0.zip";
+    static final String ZIP_FILENAME = "GalaxyAI-FloatingFeature-Fix-v3.2.zip";
     static final String SEP_CATEGORY_KEY = "SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY";
     static final String SEP_CATEGORY_VALUE = "sep_basic";
 

@@ -435,6 +435,7 @@ final class Config {
                 if (FF_COMMON_AWESOME_INTEL.equals(key)) {
                     if ("getString".equals(methodName)) return "";
                     if ("getBoolean".equals(methodName)) return Boolean.FALSE;
+                    if ("getInt".equals(methodName)) return Integer.valueOf(0);
                     return null;
                 }
             }
@@ -486,6 +487,7 @@ final class Config {
             if (FF_COMMON_AWESOME_INTEL.equals(key)) {
                 if ("getString".equals(methodName)) return "";
                 if ("getBoolean".equals(methodName)) return Boolean.FALSE;
+                if ("getInt".equals(methodName)) return Integer.valueOf(0);
                 return null;
             }
             if ("com.samsung.android.bixby.agent".equals(pkg)
@@ -525,6 +527,7 @@ final class Config {
             if (FF_COMMON_AWESOME_INTEL.equals(key)) {
                 if ("getString".equals(methodName)) return "";
                 if ("getBoolean".equals(methodName)) return Boolean.FALSE;
+                if ("getInt".equals(methodName)) return Integer.valueOf(0);
                 return null;
             }
         }
@@ -546,6 +549,7 @@ final class Config {
             if (FF_COMMON_AWESOME_INTEL.equals(key)) {
                 if ("getString".equals(methodName)) return "";
                 if ("getBoolean".equals(methodName)) return Boolean.FALSE;
+                if ("getInt".equals(methodName)) return Integer.valueOf(0);
                 return null;
             }
         }

@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -68,6 +69,7 @@ final class CompatChecker {
         final boolean floatingXmlExists;
         final boolean floatingXmlPatched;
         final boolean floatingXmlMounted;
+        final String sepCategory;
 
         DeviceSnapshot(int sdkInt, int realOneUiInt, int realAiInt,
                        String smartCaptureVer, String bixbyVer, String memoryVer,
@@ -104,6 +106,27 @@ final class CompatChecker {
                        String sketchbookVer, String smartSuggestionsVer, String dressroomVer,
                        String galaxyLabsVer, int systemUiTargetSdk, String androidRelease,
                        boolean floatingXmlExists, boolean floatingXmlPatched, boolean floatingXmlMounted) {
+            this(sdkInt, realOneUiInt, realAiInt, smartCaptureVer, bixbyVer, memoryVer,
+                    memoryGeminiInstalled, photoEditorVer, cameraXmlExists, torchFlagPresent, torchBindMounted,
+                    worldReadable, moduleActive, honeyboardVer, voiceNoteVer, intelliVoiceVer,
+                    visualCloudCoreVer, aiCoreVer, shealthVer, scsVer, bixbyWakeupVer,
+                    sketchbookVer, smartSuggestionsVer, dressroomVer, galaxyLabsVer,
+                    systemUiTargetSdk, androidRelease, floatingXmlExists, floatingXmlPatched,
+                    floatingXmlMounted, null);
+        }
+
+        DeviceSnapshot(int sdkInt, int realOneUiInt, int realAiInt,
+                       String smartCaptureVer, String bixbyVer, String memoryVer,
+                       boolean memoryGeminiInstalled, String photoEditorVer,
+                       boolean cameraXmlExists, boolean torchFlagPresent, boolean torchBindMounted,
+                       boolean worldReadable, boolean moduleActive,
+                       String honeyboardVer, String voiceNoteVer, String intelliVoiceVer,
+                       String visualCloudCoreVer, String aiCoreVer,
+                       String shealthVer, String scsVer, String bixbyWakeupVer,
+                       String sketchbookVer, String smartSuggestionsVer, String dressroomVer,
+                       String galaxyLabsVer, int systemUiTargetSdk, String androidRelease,
+                       boolean floatingXmlExists, boolean floatingXmlPatched, boolean floatingXmlMounted,
+                       String sepCategory) {
             this.sdkInt = sdkInt;
             this.realOneUiInt = realOneUiInt;
             this.realAiInt = realAiInt;
@@ -134,6 +157,7 @@ final class CompatChecker {
             this.floatingXmlExists = floatingXmlExists;
             this.floatingXmlPatched = floatingXmlPatched;
             this.floatingXmlMounted = floatingXmlMounted;
+            this.sepCategory = sepCategory;
         }
 
         boolean isOneUi95OrNewer() {
@@ -424,7 +448,8 @@ final class CompatChecker {
                             ? "Galaxy AI XML patch bind-mount is live on /system/etc/floating_feature.xml."
                             : (d.floatingXmlPatched
                                     ? "Your floating_feature.xml already includes the Galaxy AI 20271 flags."
-                                    : "Patches 25 safe Galaxy AI flags into your phone's own floating_feature.xml via live zero-reboot bind-mount (safe for DirtyFrag). Unlocks Settings > Galaxy AI without hooking Android Settings.")));
+                                    : "Patches " + FloatingFeaturePatchHelper.SAFE_AI_TAGS.size()
+                                            + " safe Galaxy AI flags into your phone's own floating_feature.xml via live zero-reboot bind-mount (safe for DirtyFrag). Unlocks Settings > Galaxy AI without hooking Android Settings.")));
         } else {
             out.put(CAT_AI_XML_PATCH, new FeatureStatus(false, "System XML missing",
                     "/system/etc/floating_feature.xml was not found on this phone."));
@@ -544,6 +569,16 @@ final class CompatChecker {
                     null));
         }
 
+        // 5b. Galaxy A-series sep_lite / sep_lite_new warning when Live XML Patcher is not yet active
+        if (isSepLiteCategory(d.sepCategory) && !d.floatingXmlMounted && !d.floatingXmlPatched) {
+            String cat = d.sepCategory.trim();
+            tips.add(new DiagnosticTip(
+                    "warn",
+                    "Galaxy A-series " + cat + " detected",
+                    "Your ROM uses " + cat + " instead of sep_basic, which hides Bixby AI and Ask Bixby on A-series phones. Open Live Galaxy AI XML Patcher, turn on A-series / Bixby sep_basic boost, and tap Apply live (no reboot).",
+                    null));
+        }
+
         // 6. Helpful informational checks for enabled features whose target app is missing
         if (!enabled) {
             tips.add(new DiagnosticTip(
@@ -654,6 +689,10 @@ final class CompatChecker {
         out.put(Config.K_PRESET_PREFIX + "camera", Boolean.valueOf(sdkOk));
         out.put(Config.K_PRESET_PREFIX + "goodlock", Boolean.FALSE);
         out.put(Config.K_PRESET_PREFIX + "galaxy_ai_more", Boolean.FALSE);
+
+        if (isSepLiteCategory(d.sepCategory)) {
+            out.put(Config.K_FF_SEP_BASIC_BOOST, Boolean.TRUE);
+        }
 
         return out;
     }
@@ -838,8 +877,11 @@ final class CompatChecker {
             "com.sec.android.app.shealth",
             "com.samsung.android.smartsuggestions",
             "com.samsung.android.app.dressroom",
+            "com.samsung.android.rubin.app",
             "com.sec.android.app.sbrowser",
             "com.samsung.android.app.telephonyui",
+            "com.samsung.android.callassistant",
+            "com.samsung.android.incallui",
             "com.samsung.android.app.interpreter",
             "com.sec.android.app.vepreload",
             "com.samsung.android.video",
@@ -978,6 +1020,8 @@ final class CompatChecker {
                     "Now Brief & Now Nudge (AI-safe mode)");
             addScope(collected, "Photo Ambient Wallpaper", "com.samsung.android.app.dressroom",
                     "Time & Weather Ambient Wallpaper (AI-safe mode)");
+            addScope(collected, "Customization Service", "com.samsung.android.rubin.app",
+                    "Now Brief & Personalized Data Core (AI-safe mode)");
         }
 
         if (moreAi || hasPreset(enabledPresets, "galaxy_ai_more")) {
@@ -985,6 +1029,10 @@ final class CompatChecker {
                     "Browsing Assist (AI-safe mode)");
             addScope(collected, "Samsung Phone / Call UI", "com.samsung.android.app.telephonyui",
                     "Call Assist & Live Translate (AI-safe mode)");
+            addScope(collected, "Samsung Call Assist", "com.samsung.android.callassistant",
+                    "Call Assist & Live Translate (AI-safe mode)");
+            addScope(collected, "Samsung In-Call UI", "com.samsung.android.incallui",
+                    "In-call Galaxy AI translation UI (AI-safe mode)");
             addScope(collected, "Samsung Interpreter", "com.samsung.android.app.interpreter",
                     "Interpreter AI flags (AI-safe mode)");
             addScope(collected, "Samsung Video Editor", "com.sec.android.app.vepreload",
@@ -1067,7 +1115,7 @@ final class CompatChecker {
             else missing.add(e);
         }
         StringBuilder sb = new StringBuilder();
-        sb.append("Features Unlocker v3.0 - LSPosed / Vector Scope Checklist\n");
+        sb.append("Features Unlocker - LSPosed / Vector Scope Checklist\n");
         if (!installed.isEmpty()) {
             sb.append("\nTick these installed apps (" + installed.size() + "):\n");
             for (ScopeEntry e : installed) {
@@ -1114,6 +1162,7 @@ final class CompatChecker {
         String androidRel = Build.VERSION.RELEASE;
         TorchFixHelper.TorchStatus torch = TorchFixHelper.probeReadOnly();
         FloatingFeaturePatchHelper.PatchStatus ff = FloatingFeaturePatchHelper.probeReadOnly();
+        String sepCat = readRealSepCategory();
         return new DeviceSnapshot(
                 Build.VERSION.SDK_INT, realOneUi, realAi,
                 cap, bix, mem, memGem, pe,
@@ -1122,7 +1171,7 @@ final class CompatChecker {
                 hb, vn, iv, vcc, aic,
                 shealth, scs, bixWake, sketch, smartSug, dress,
                 galLabs, sysUiTargetSdk, androidRel,
-                ff.xmlExists, ff.aiPatched, ff.bindMounted);
+                ff.xmlExists, ff.aiPatched, ff.bindMounted, sepCat);
     }
 
     private static String pkgVersion(Context ctx, String pkg) {
@@ -1167,6 +1216,29 @@ final class CompatChecker {
             if (v instanceof Integer) return (Integer) v;
         } catch (Throwable ignored) {}
         return -1;
+    }
+
+    /** Reads SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY safely without su. */
+    static String readRealSepCategory() {
+        try {
+            Class<?> c = Class.forName("com.samsung.android.feature.SemFloatingFeature");
+            Object inst = c.getMethod("getInstance").invoke(null);
+            Object v;
+            try {
+                v = c.getMethod("getString", String.class, String.class).invoke(inst, Config.FF_COMMON_SEP_CATEGORY, "");
+            } catch (NoSuchMethodException e) {
+                v = c.getMethod("getString", String.class).invoke(inst, Config.FF_COMMON_SEP_CATEGORY);
+            }
+            return v == null ? "" : v.toString().trim();
+        } catch (Throwable ignored) {}
+        return "";
+    }
+
+    /** True when the ROM uses Samsung SEP Lite (sep_lite or sep_lite_new) on budget Galaxy A-series. */
+    static boolean isSepLiteCategory(String sepCategory) {
+        if (sepCategory == null) return false;
+        String clean = sepCategory.trim().toLowerCase(Locale.ROOT);
+        return clean.startsWith("sep_lite");
     }
 
     private static int parseIntSafe(String s) {

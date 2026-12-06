@@ -1690,9 +1690,13 @@ public final class SettingsActivity extends Activity {
         content.addView(statusCard);
 
         LinearLayout optCard = OneUiStyle.focusBlock(this, tokens);
+        String sepBoostDesc = CompatChecker.isSepLiteCategory(device.sepCategory)
+                ? "Detected " + device.sepCategory.trim()
+                        + " on this phone. Turn this ON before tapping Apply live so Bixby and Ask Bixby unlock cleanly."
+                : "Optional for budget Galaxy A-series phones where Bixby or Galaxy AI menus stay hidden. Keeps all camera, display, and hardware settings intact.";
         OneUiStyle.switchRow(optCard, this, tokens,
                 "A-series / Bixby sep_basic boost",
-                "Optional for budget Galaxy A-series phones where Bixby or Galaxy AI menus stay hidden. Keeps all camera, display, and hardware settings intact.",
+                sepBoostDesc,
                 prefs.getBoolean(Config.K_FF_SEP_BASIC_BOOST, Config.D_FF_SEP_BASIC_BOOST), unlocked,
                 (btn, checked) -> {
                     prefs.edit().putBoolean(Config.K_FF_SEP_BASIC_BOOST, checked).commit();
@@ -1741,9 +1745,10 @@ public final class SettingsActivity extends Activity {
         actCard.addView(openAiBtn, olp);
         content.addView(actCard);
 
+        int tagCount = FloatingFeaturePatchHelper.SAFE_AI_TAGS.size();
         addNoteCard(content, "Why use the Live AI XML Patcher?",
                 "This unlocks Settings > Galaxy AI system-wide WITHOUT hooking Android Settings, avoiding Settings crashes.\n\n"
-                        + "Safe Galaxy AI mode is the default: it patches 25 verified Galaxy AI tags onto a copy of your own phone's XML and bind-mounts it live with ZERO reboot, keeping DirtyFrag and temporary root intact. All your stock camera, screen, and hardware tags stay untouched.");
+                        + "Safe Galaxy AI mode is the default: it patches " + tagCount + " verified Galaxy AI tags onto a copy of your own phone's XML and bind-mounts it live with ZERO reboot, keeping DirtyFrag and temporary root intact. All your stock camera, screen, and hardware tags stay untouched.");
 
         StringBuilder tagDump = new StringBuilder();
         for (Map.Entry<String, String> e : FloatingFeaturePatchHelper.SAFE_AI_TAGS.entrySet()) {
@@ -1753,7 +1758,7 @@ public final class SettingsActivity extends Activity {
         tagDump.append("(optional boost) ").append(FloatingFeaturePatchHelper.SEP_CATEGORY_KEY)
                 .append(" = ").append(FloatingFeaturePatchHelper.SEP_CATEGORY_VALUE);
         addTechnicalFlagsSection(content, "ai_xml_patch",
-                "View the 25 Safe Galaxy AI XML tags patched in-place",
+                "View the " + tagCount + " Safe Galaxy AI XML tags patched in-place",
                 tagDump.toString());
     }
 
@@ -1877,11 +1882,34 @@ public final class SettingsActivity extends Activity {
         addPrereqRow(prereq, "My Collections (Samsung Memory)",
                 device.memoryVer == null ? "Not installed (Android 17 only)" : "v" + device.memoryVer,
                 device.memoryVer != null ? "Installed" : "One UI 9.5 only", device.memoryVer != null);
+        prereq.addView(OneUiStyle.indentedDivider(this, tokens, 20));
+        FloatingFeaturePatchHelper.PatchStatus ffStatus = FloatingFeaturePatchHelper.probeReadOnly();
+        boolean ffReady = ffStatus.aiPatched || ffStatus.bindMounted;
+        addPrereqRow(prereq, "Live Galaxy AI XML Patcher",
+                ffStatus.shortLabel(),
+                ffReady ? "Active" : "Apply live", ffReady);
+        prereq.addView(OneUiStyle.indentedDivider(this, tokens, 20));
+        String bixTier = "Not installed";
+        boolean bixSystem = false;
+        try {
+            android.content.pm.ApplicationInfo bixAi = getPackageManager()
+                    .getApplicationInfo("com.samsung.android.bixby.agent", 0);
+            if (bixAi != null) {
+                bixTier = BugReportCollector.classifyInstallTier(bixAi.flags, bixAi.sourceDir);
+                bixSystem = bixTier.startsWith("system/");
+            }
+        } catch (Throwable ignored) {}
+        addPrereqRow(prereq, "Bixby install tier",
+                bixTier,
+                bixSystem ? "Privileged" : "User app", bixSystem);
         content.addView(prereq);
 
         addNoteCard(content, "Setup notes",
-                "1. Tick Samsung Capture in Vector or LSPosed scope and complete Bixby setup once.\n"
-                        + "2. On One UI 9.0 or earlier, installing S26 Ultra Samsung Capture 6.3.50 can unlock Ask Bixby, though Screen Recorder may close unexpectedly due to Android 17 framework differences. Uninstall updates to Samsung Capture in Android Settings if you need stock Screen Recorder back.");
+                "Ask Bixby needs all three checks to pass:\n"
+                        + "1. AI version 20271: tick Samsung Capture in Vector or LSPosed, and apply Live Galaxy AI XML Patcher (turn on sep_basic boost on Galaxy A-series sep_lite phones).\n"
+                        + "2. Bixby 5.0.10.86+ answering LaunchBixbyProvider (A-series phones without stock Bixby need Bixby mounted in /system/priv-app).\n"
+                        + "3. Open Bixby once and finish onboarding so bixby_provision_completed is true.\n\n"
+                        + "Note: on One UI 9.0 or earlier, S26 Ultra Samsung Capture 6.3.50 can close Screen Recorder due to Android 17 framework differences. Uninstall updates to Samsung Capture in Android Settings if you need stock Screen Recorder back.");
 
         addTechnicalFlagsSection(content, "ai_select",
                 "View target package and floating-feature flags",
@@ -3842,7 +3870,7 @@ public final class SettingsActivity extends Activity {
                 return pi.versionName.trim();
             }
         } catch (Throwable ignored) {}
-        return "3.1";
+        return "3.2";
     }
 
     private void runBugReport(final String installedVer) {
