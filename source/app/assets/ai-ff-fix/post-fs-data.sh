@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# Patches 25 safe Galaxy AI flags into the device's own /system/etc/floating_feature.xml
+# Patches 27 safe Galaxy AI flags into the device's own /system/etc/floating_feature.xml
 # and bind-mounts the result. Preserves all hardware, camera, and display tags untouched.
 # Does not rely on KernelSU magic-mount or a metamodule.
 MODDIR="${0%/*}"
@@ -43,7 +43,7 @@ fi
 
 s1=0; s2=0; s3=0; s4=0; s5=0; s6=0; s7=0; s8=0; s9=0; s10=0
 s11=0; s12=0; s13=0; s14=0; s15=0; s16=0; s17=0; s18=0; s19=0; s20=0
-s21=0; s22=0; s23=0; s24=0; s25=0; s_sep=0
+s21=0; s22=0; s23=0; s24=0; s25=0; s26=0; s27=0; s_sep=0
 inserted=0
 
 : > "$OUT"
@@ -152,6 +152,14 @@ while IFS= read -r line || [ -n "$line" ]; do
       printf '    <SEC_FLOATING_FEATURE_AUDIO_CONFIG_INTERPRETER>1</SEC_FLOATING_FEATURE_AUDIO_CONFIG_INTERPRETER>\n' >> "$OUT"
       s25=1
       ;;
+    *"<SEC_FLOATING_FEATURE_AUDIO_CONFIG_MULTISOURCE_SEPARATOR>"*|*"<SEC_FLOATING_FEATURE_AUDIO_CONFIG_MULTISOURCE_SEPARATOR/"*|*"<SEC_FLOATING_FEATURE_AUDIO_CONFIG_MULTISOURCE_SEPARATOR /"*)
+      printf '    <SEC_FLOATING_FEATURE_AUDIO_CONFIG_MULTISOURCE_SEPARATOR>{FastScanning_6, SourceSeparator_4, Version_1.3.0}</SEC_FLOATING_FEATURE_AUDIO_CONFIG_MULTISOURCE_SEPARATOR>\n' >> "$OUT"
+      s26=1
+      ;;
+    *"<SEC_FLOATING_FEATURE_VIDEO_CONFIG_VIDEO_CLIPPING_MODE>"*|*"<SEC_FLOATING_FEATURE_VIDEO_CONFIG_VIDEO_CLIPPING_MODE/"*|*"<SEC_FLOATING_FEATURE_VIDEO_CONFIG_VIDEO_CLIPPING_MODE /"*)
+      printf '    <SEC_FLOATING_FEATURE_VIDEO_CONFIG_VIDEO_CLIPPING_MODE>NPU,unifiedclipper,foundational_segmentation</SEC_FLOATING_FEATURE_VIDEO_CONFIG_VIDEO_CLIPPING_MODE>\n' >> "$OUT"
+      s27=1
+      ;;
     *"<SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY>"*|*"<SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY/"*|*"<SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY /"*)
       if [ "$INCLUDE_SEP_BASIC" -eq 1 ]; then
         printf '    <SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY>sep_basic</SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY>\n' >> "$OUT"
@@ -186,6 +194,8 @@ while IFS= read -r line || [ -n "$line" ]; do
       [ "$s23" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_SYSTEMUI_SUPPORT_BRIEF_NOTIFICATION>TRUE</SEC_FLOATING_FEATURE_SYSTEMUI_SUPPORT_BRIEF_NOTIFICATION>\n' >> "$OUT"
       [ "$s24" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_GENAI_SUPPORT_TIME_WEATHER_WALLPAPER>V7</SEC_FLOATING_FEATURE_GENAI_SUPPORT_TIME_WEATHER_WALLPAPER>\n' >> "$OUT"
       [ "$s25" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_AUDIO_CONFIG_INTERPRETER>1</SEC_FLOATING_FEATURE_AUDIO_CONFIG_INTERPRETER>\n' >> "$OUT"
+      [ "$s26" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_AUDIO_CONFIG_MULTISOURCE_SEPARATOR>{FastScanning_6, SourceSeparator_4, Version_1.3.0}</SEC_FLOATING_FEATURE_AUDIO_CONFIG_MULTISOURCE_SEPARATOR>\n' >> "$OUT"
+      [ "$s27" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_VIDEO_CONFIG_VIDEO_CLIPPING_MODE>NPU,unifiedclipper,foundational_segmentation</SEC_FLOATING_FEATURE_VIDEO_CONFIG_VIDEO_CLIPPING_MODE>\n' >> "$OUT"
       if [ "$INCLUDE_SEP_BASIC" -eq 1 ] && [ "$s_sep" -eq 0 ]; then
         printf '    <SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY>sep_basic</SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY>\n' >> "$OUT"
       fi

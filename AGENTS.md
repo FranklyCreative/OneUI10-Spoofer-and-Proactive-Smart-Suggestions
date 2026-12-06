@@ -4,7 +4,7 @@ For AI coding agents (Codex, Cursor and similar). Humans can start with the [REA
 
 ## What this is
 
-An Xposed / LSPosed / Vector module (**Features Unlocker**, formerly One UI 10 Spoofer) for rooted Samsung phones. For apps the user scopes, it reports One UI 10 (and optionally the SM-S958B / Galaxy S27 Ultra identity). Version 3.0 features a Samsung One UI 9.5 interface with smooth page transitions, tactile press haptics, a Nano Banana 3D brand icon & hero emblem, 1-tap **Auto-set up for my phone**, a 3-step **Quick Walkthrough**, **One-Stop Setup & Downloads**, an installed-only **Scope Checklist**, a device-tailored **Companion APK Matrix**, dimmed unsupported rows with opt-in **Manual override (advanced)**, a **Live Galaxy AI XML Patcher** (25 safe tags + optional `sep_basic` boost via zero-reboot DirtyFrag-safe bind-mount), **Health Assist**, **Now Brief / Now Nudge / Ambient Wallpaper**, **Call / Browsing / Interpreter / Video AI**, expanded Writing/Transcript/Bixby/Photo Assist (SCS, Bixby Wakeup, Creative Studio, Photo Remaster, Ask Bixby A-series fix) with early One UI 3.1+ & SDK<37 SmartCapture AI-safe protection, focus-safe Apps live search & filter chips, a **Live Hook Log Viewer**, **JSON settings backup/restore**, built-in live zero-reboot **Torch Fix v2.1**, opt-in **Samsung Headline** with crash-loop guard, built-in **Spoof Check** (`:spoofcheck`), manual GitHub Releases OTA checks, a **Support & Community** section, and hardened on-device **Gemma 4** proactive replies (standalone cards by default with zero System UI hooks, opt-in System UI inline pills, 2.2 GB RAM gate, 60 s idle release, 2-failure 15-min circuit breaker, and Auto/CPU/GPU backend selector). Package: `uk.localresearch.oneuimodule2`. Current release: 3.0 (versionCode 23). Licence: Apache 2.0.
+An Xposed / LSPosed / Vector module (**Features Unlocker**, formerly One UI 10 Spoofer) for rooted Samsung phones. For apps the user scopes, it reports One UI 10 (and optionally the SM-S958B / Galaxy S27 Ultra identity). Version 3.1 adds a dedicated HD linear-motor haptics engine (`OneUiHaptics.java`, 7 cues, `VIBRATE` permission, `Haptic feedback` toggle & `Test haptics` showcase), expanded Call Assist / In-Call UI / Customization Service (`callassistant`, `incallui`, `rubin.app`) + 27 Safe Galaxy AI XML tags (Audio Eraser & Video AI), Scope Checklist / Live Logs / Support button alignment polish, and builds on v3.0's Samsung One UI 9.5 interface, Nano Banana 3D art, 1-tap auto-setup, Live AI XML Patcher, and 5-part System UI/Gemma/Keyboard/Screenshot stability overhaul. Package: `uk.localresearch.oneuimodule2`. Current release: 3.1 (versionCode 24). Licence: Apache 2.0.
 
 It does not install One UI 10, does not modify system files, and does not unlock features that need newer APKs. A separate KernelSU module for the flashlight lives in [extras/torch-fix](extras/torch-fix/); leave it alone unless the task is about that module.
 
@@ -15,7 +15,7 @@ README.md, BUILD.md, CONTRIBUTING.md, AGENTS.md, LICENSE
 source/
   app/            manifest, resources, Java (uk.localresearch.oneuimodule2)
   libs/           Xposed API, compile-time only
-  tests/          ParseTest.java (269 unit checks)
+  tests/          ParseTest.java (276 unit checks)
   build.sh        compile, dex, package, align, sign
   test.sh         run the unit checks
   fetch-tools.sh  download JDK, SDK pieces and libraries (not committed)
@@ -52,7 +52,7 @@ cd source
 ./test.sh
 ```
 
-This runs 269 checks in `tests/ParseTest.java` on the JVM. No phone is required. **All 269 must pass.** New logic should add a check in that file.
+This runs 276 checks in `tests/ParseTest.java` on the JVM. No phone is required. **All 276 must pass.** New logic should add a check in that file.
 
 ## Code style
 
@@ -62,7 +62,8 @@ The build is a hand-written `javac` + `d8` pipeline in `build.sh`. Do not add Gr
 
 All under `source/app/src/uk/localresearch/oneuimodule2/`:
 
-- `FloatingFeaturePatchHelper.java` — Live zero-reboot `/system/etc/floating_feature.xml` patcher (25 Safe Galaxy AI tags + optional `sep_basic` boost via DirtyFrag-safe bind-mount, plus persistent KernelSU/Magisk zip export; read-only probe never invokes `su`)
+- `OneUiHaptics.java` — Flagship One UI 9.5 HD linear-motor haptics engine (7 semantic cues, `VibrationEffect.Composition` primitives + `VibrationAttributes.USAGE_TOUCH`, API 30-37 safe fallbacks, `K_HAPTICS` preference cache)
+- `FloatingFeaturePatchHelper.java` — Live zero-reboot `/system/etc/floating_feature.xml` patcher (27 Safe Galaxy AI tags + optional `sep_basic` boost via DirtyFrag-safe bind-mount, plus persistent KernelSU/Magisk zip export; read-only probe never invokes `su`)
 - `SettingsBackupHelper.java` — Validated JSON settings export/import (including `K_SYSUI_INLINE_REPLIES` and manual overrides)
 - `CompatChecker.java` — Device/One UI compatibility evaluator, Port ROM mismatch detector, `summarizeForDevice`, 12-item SDK-tailored `companionRequirements`, installed-first `buildScopeChecklist`, `diagnoseIssues`, and 1-tap `computeAutoSetupPrefs`
 - `SpoofHooks.java` — One UI / SEP / `getprop` / Samsung AI floating-feature (`SemFloatingFeature` & `FloatingFeature` AI version `20271`, `DISABLE_NATIVE_AI=false`, Writing/Transcript/Bixby/Photo/Health/Now/More AI flags, cloud-safe Honeyboard, SDK<37 SmartCapture AI-safe guard) / optional expanded device identity spoof for scoped apps
@@ -73,7 +74,7 @@ All under `source/app/src/uk/localresearch/oneuimodule2/`:
 - `ConversationGate.java` — suggestions only for real conversations
 - `SuggestionsListenerService.java` — notification listener (no eager charging warmup, releases Gemma on `TRIM_MEMORY_UI_HIDDEN`, gates `SysUiBridge` strictly on `enabled && inlineEnabled`)
 - `Config.java`, `SuggestionsConfig.java` — presets, URL constants, and suggestion settings
-- `source/tests/ParseTest.java` — the 269 unit checks
+- `source/tests/ParseTest.java` — the 276 unit checks
 
 `source/app/assets/xposed_init` is the Xposed entry list.
 

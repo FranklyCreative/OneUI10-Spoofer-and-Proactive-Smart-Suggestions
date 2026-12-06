@@ -3,11 +3,17 @@
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, a manual GitHub Releases OTA update checker, and optional on-device Gemma 4 reply suggestions.
 
 - Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "Features Unlocker"; package ID is unchanged so v2.x installs upgrade cleanly in place)
-- Current version: 3.0 (versionCode 23)
+- Current version: 3.1 (versionCode 24)
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
 
 **Use at your own risk.** This is a personal test module, not an official or supported tool, and it is not affiliated with Samsung or Google.
+
+### What's new in 3.1
+
+- **One UI 9.5 HD Linear-Motor Haptics Engine**: Replaced silent `CONTEXT_CLICK` touch-down feedback with a dedicated `OneUiHaptics` engine using Android HD vibration primitives (`PRIMITIVE_CLICK`, `PRIMITIVE_TICK`, `PRIMITIVE_QUICK_RISE`) and `VibrationAttributes.USAGE_TOUCH`, with clean fallbacks down to API 30. Delivers 7 distinct cues (Tap, Tick, Toggle On, Toggle Off, Confirm, Reject, and a 3-beat rising Galaxy AI pulse), keeps scrolling silent, adds a **Haptic feedback** switch (on by default, preserved in JSON backups) and a **Test haptics** showcase in Gear > Settings & Updates, and declares the normal `VIBRATE` permission so haptics work cleanly even when system Touch Interactions is off.
+- **Expanded Call Assist, Live Translate, Customization Service & Video/Audio AI**: Added `com.samsung.android.callassistant`, `com.samsung.android.incallui`, and `com.samsung.android.rubin.app` to presets, scope, and AI-safe hooks; expanded `Live Galaxy AI XML Patcher` to 27 safe Galaxy AI tags (adding Audio Eraser `MULTISOURCE_SEPARATOR` and `VIDEO_CLIPPING_MODE`); and added a 1-tap **Live XML Patcher + Scope Checklist** prerequisite banner on Health Assist, Now Suite, and Call/Browsing/Video AI detail pages when the ROM lacks built-in AI XML tags.
+- **Button Alignment Polish**: Fixed uneven side-by-side button heights on Scope Checklist (smart single-line `Open Vector` / `Open LSPosed` / `Open manager` label), Live Logs, and Support & Community.
 
 ### What's new in 3.0 (Major Release)
 
@@ -46,8 +52,8 @@ A separate KernelSU module that can restore the flashlight is in [extras/torch-f
 
 ## Install
 
-1. Download `oneuimodule2-v3.0.apk` from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
-2. Copy it to the phone and tap it to install, or run `adb install -r oneuimodule2-v3.0.apk`. Allow installs from your file manager if asked.
+1. Download `oneuimodule2-v3.1.apk` from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
+2. Copy it to the phone and tap it to install, or run `adb install -r oneuimodule2-v3.1.apk`. Allow installs from your file manager if asked.
 3. Open **LSPosed** (or **Vector**) > **Modules** and switch on **Features Unlocker**.
 
 If you would rather build it yourself, see [BUILD.md](BUILD.md). A build signed with your own key will not install over the official release without uninstalling the official one first.

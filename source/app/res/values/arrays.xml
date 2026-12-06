@@ -20,8 +20,11 @@
         <item>com.sec.android.app.shealth</item>
         <item>com.samsung.android.smartsuggestions</item>
         <item>com.samsung.android.app.dressroom</item>
+        <item>com.samsung.android.rubin.app</item>
         <item>com.sec.android.app.sbrowser</item>
         <item>com.samsung.android.app.telephonyui</item>
+        <item>com.samsung.android.callassistant</item>
+        <item>com.samsung.android.incallui</item>
         <item>com.samsung.android.app.interpreter</item>
         <item>com.sec.android.app.vepreload</item>
         <item>com.samsung.android.video</item>

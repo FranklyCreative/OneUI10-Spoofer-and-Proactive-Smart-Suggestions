@@ -158,6 +158,7 @@ public final class SettingsActivity extends Activity {
 
         tokens = OneUiStyle.tokens(this);
         OneUiStyle.applyEdgeToEdge(this, tokens);
+        OneUiHaptics.setEnabledCache(prefs.getBoolean(Config.K_HAPTICS, Config.D_HAPTICS));
         device = CompatChecker.probe(this, worldReadable, isModuleActive());
         compat = CompatChecker.evaluate(device);
         sessionBaseline = readSnapshot();
@@ -227,9 +228,16 @@ public final class SettingsActivity extends Activity {
         return prefs != null && prefs.getBoolean(Config.K_EDGE_GLOW, Config.D_EDGE_GLOW);
     }
 
+    private boolean isHapticsOn() {
+        return prefs != null && prefs.getBoolean(Config.K_HAPTICS, Config.D_HAPTICS);
+    }
+
     private void pulseGlow(AiEdgeGlowOverlay.PulseKind kind) {
         if (aiGlow != null) {
             aiGlow.pulseIfEnabled(kind, isEdgeGlowOn());
+        }
+        if (kind == AiEdgeGlowOverlay.PulseKind.APPLY && rootFrame != null) {
+            OneUiHaptics.play(rootFrame, OneUiHaptics.Effect.AI_PULSE);
         }
     }
 
@@ -1316,7 +1324,7 @@ public final class SettingsActivity extends Activity {
         sw.setChecked(isPresetOn(id));
         OneUiStyle.styleSwitch(sw, tokens);
         sw.setOnCheckedChangeListener((btn, checked) -> {
-            try { btn.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); } catch (Throwable ignored) {}
+            OneUiHaptics.play(btn, checked ? OneUiHaptics.Effect.TOGGLE_ON : OneUiHaptics.Effect.TOGGLE_OFF);
             togglePresetWithFeatureSync(id, checked);
             onAutoSaved();
             if ("enabled".equals(appsFilter) && listContainer != null) {
@@ -1756,6 +1764,7 @@ public final class SettingsActivity extends Activity {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (r.ok) pulseGlow(AiEdgeGlowOverlay.PulseKind.APPLY);
+                else OneUiHaptics.play(rootFrame, OneUiHaptics.Effect.REJECT);
                 new AlertDialog.Builder(this)
                         .setTitle(r.ok ? "Galaxy AI XML patch active" : "Galaxy AI XML patch")
                         .setMessage(r.message)
@@ -1778,6 +1787,7 @@ public final class SettingsActivity extends Activity {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (r.ok) pulseGlow(AiEdgeGlowOverlay.PulseKind.APPLY);
+                else OneUiHaptics.play(rootFrame, OneUiHaptics.Effect.REJECT);
                 new AlertDialog.Builder(this)
                         .setTitle(r.ok ? "Boot module installed" : "Boot module install")
                         .setMessage(r.message)
@@ -1802,6 +1812,7 @@ public final class SettingsActivity extends Activity {
                         runOnUiThread(() -> {
                             if (isFinishing() || isDestroyed()) return;
                             if (r.ok) pulseGlow(AiEdgeGlowOverlay.PulseKind.APPLY);
+                            else OneUiHaptics.play(rootFrame, OneUiHaptics.Effect.REJECT);
                             new AlertDialog.Builder(this)
                                     .setTitle(r.ok ? "Patch removed" : "Remove patch")
                                     .setMessage(r.message)
@@ -2075,12 +2086,50 @@ public final class SettingsActivity extends Activity {
                         + Config.FF_GENAI_LLM_VERSION + " = 0.81, " + Config.FF_GENAI_FOUNDATION_MODEL + " = 3B");
     }
 
+    private void addAiXmlPrereqBannerIfNeeded(LinearLayout content) {
+        if (device == null || device.floatingXmlPatched) return;
+        LinearLayout card = OneUiStyle.bannerCard(this, tokens, tokens.orangeSoft, tokens.orange,
+                "Required on ROMs without built-in AI tags",
+                "Settings > Galaxy AI reads /system/etc/floating_feature.xml directly, and upgrading does not auto-tick new apps in Vector or LSPosed. Apply Live AI XML Patcher (no reboot) and tick these apps in Scope Checklist.");
+        LinearLayout btnRow = new LinearLayout(this);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        btnRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams brLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        brLp.topMargin = dp(12);
+
+        TextView xmlBtn = OneUiStyle.stadiumButton(this, tokens, "Live XML Patcher", true,
+                v -> openPage(Page.AI_XML_PATCH));
+        xmlBtn.setMaxLines(1);
+        xmlBtn.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        xmlBtn.setPadding(dp(12), dp(10), dp(12), dp(10));
+        LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        lLp.setMarginEnd(dp(6));
+        btnRow.addView(xmlBtn, lLp);
+
+        TextView scopeBtn = OneUiStyle.stadiumButton(this, tokens, "Scope Checklist", false,
+                v -> openPage(Page.SCOPE_CHECKLIST));
+        scopeBtn.setMaxLines(1);
+        scopeBtn.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        scopeBtn.setPadding(dp(12), dp(10), dp(12), dp(10));
+        LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        rLp.setMarginStart(dp(6));
+        btnRow.addView(scopeBtn, rLp);
+
+        card.addView(btnRow, brLp);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        clp.bottomMargin = dp(12);
+        content.addView(card, clp);
+    }
+
     // ==================== DETAIL: HEALTH ASSIST ====================
     private void renderHealthAssistDetail() {
         LinearLayout content = beginScrollablePage(
                 OneUiStyle.detailTopBar(this, tokens, "Health Assist", this::goBack));
 
         boolean unlocked = renderAvailabilityGate(content, CompatChecker.CAT_HEALTH_ASSIST);
+        addAiXmlPrereqBannerIfNeeded(content);
 
         LinearLayout block = OneUiStyle.focusBlock(this, tokens);
         OneUiStyle.switchRow(block, this, tokens,
@@ -2134,6 +2183,7 @@ public final class SettingsActivity extends Activity {
                 OneUiStyle.detailTopBar(this, tokens, "Now Brief, Now Nudge & Ambient", this::goBack));
 
         boolean unlocked = renderAvailabilityGate(content, CompatChecker.CAT_NOW_SUITE);
+        addAiXmlPrereqBannerIfNeeded(content);
 
         LinearLayout block = OneUiStyle.focusBlock(this, tokens);
         OneUiStyle.switchRow(block, this, tokens,
@@ -2162,7 +2212,8 @@ public final class SettingsActivity extends Activity {
                 ? "Wallpaper & Style" : "Smart Suggestions";
         addAiQuickActionsCard(content, nowLabel, nowApp,
                 Arrays.asList("com.samsung.android.smartsuggestions",
-                        "com.samsung.android.app.dressroom"), false);
+                        "com.samsung.android.app.dressroom",
+                        "com.samsung.android.rubin.app"), false);
 
         content.addView(OneUiStyle.sectionHeader(this, tokens, "Detected companion apps"));
         LinearLayout det = OneUiStyle.focusBlock(this, tokens);
@@ -2196,6 +2247,7 @@ public final class SettingsActivity extends Activity {
                 OneUiStyle.detailTopBar(this, tokens, "Call, Browsing & Video AI", this::goBack));
 
         boolean unlocked = renderAvailabilityGate(content, CompatChecker.CAT_MORE_AI);
+        addAiXmlPrereqBannerIfNeeded(content);
 
         LinearLayout block = OneUiStyle.focusBlock(this, tokens);
         OneUiStyle.switchRow(block, this, tokens,
@@ -2215,6 +2267,8 @@ public final class SettingsActivity extends Activity {
         addAiQuickActionsCard(content, moreLabel, moreApp,
                 Arrays.asList("com.sec.android.app.sbrowser",
                         "com.samsung.android.app.telephonyui",
+                        "com.samsung.android.callassistant",
+                        "com.samsung.android.incallui",
                         "com.samsung.android.app.interpreter",
                         "com.sec.android.app.vepreload",
                         "com.samsung.android.video",
@@ -2224,7 +2278,9 @@ public final class SettingsActivity extends Activity {
         LinearLayout det = OneUiStyle.focusBlock(this, tokens);
         String[][] apps = {
                 {"Samsung Internet", "com.sec.android.app.sbrowser"},
-                {"Samsung Phone (Call Assist)", "com.samsung.android.app.telephonyui"},
+                {"Samsung Phone (Call settings)", "com.samsung.android.app.telephonyui"},
+                {"Samsung Call Assist", "com.samsung.android.callassistant"},
+                {"Samsung In-Call UI (Live Translate)", "com.samsung.android.incallui"},
                 {"Samsung Interpreter", "com.samsung.android.app.interpreter"},
                 {"Samsung Studio (Video Editor)", "com.sec.android.app.vepreload"},
                 {"Samsung Video Player", "com.samsung.android.video"},
@@ -2246,7 +2302,7 @@ public final class SettingsActivity extends Activity {
 
         addTechnicalFlagsSection(content, "more_ai",
                 "View exact packages and floating-feature flags",
-                "Packages: sbrowser, telephonyui, interpreter, vepreload, video, audioaiservice\n"
+                "Packages: sbrowser, telephonyui, callassistant, incallui, interpreter, vepreload, video, audioaiservice\n"
                         + Config.FF_AI_VERSION + " = " + prefs.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION) + "\n"
                         + Config.FF_DISABLE_NATIVE_AI + " = FALSE\n"
                         + Config.FF_COMMON_SUPPORT_GENAI + " = TRUE\n"
@@ -2318,6 +2374,7 @@ public final class SettingsActivity extends Activity {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (r.ok) pulseGlow(AiEdgeGlowOverlay.PulseKind.APPLY);
+                else OneUiHaptics.play(rootFrame, OneUiHaptics.Effect.REJECT);
                 new AlertDialog.Builder(this)
                         .setTitle(r.ok ? "Torch Fix active" : "Torch Fix")
                         .setMessage(r.message)
@@ -2338,6 +2395,7 @@ public final class SettingsActivity extends Activity {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (r.ok) pulseGlow(AiEdgeGlowOverlay.PulseKind.APPLY);
+                else OneUiHaptics.play(rootFrame, OneUiHaptics.Effect.REJECT);
                 new AlertDialog.Builder(this)
                         .setTitle(r.ok ? "Torch Fix installed" : "Torch Fix install")
                         .setMessage(r.message)
@@ -2362,6 +2420,7 @@ public final class SettingsActivity extends Activity {
                         runOnUiThread(() -> {
                             if (isFinishing() || isDestroyed()) return;
                             if (r.ok) pulseGlow(AiEdgeGlowOverlay.PulseKind.APPLY);
+                            else OneUiHaptics.play(rootFrame, OneUiHaptics.Effect.REJECT);
                             new AlertDialog.Builder(this)
                                     .setTitle(r.ok ? "Torch Fix removed" : "Remove Torch Fix")
                                     .setMessage(r.message)
@@ -2781,26 +2840,39 @@ public final class SettingsActivity extends Activity {
 
         LinearLayout btnRow = new LinearLayout(this);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        btnRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView copyBtn = OneUiStyle.stadiumButton(this, tokens, "Copy checklist", true, v -> {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(ClipData.newPlainText(
                         "Features Unlocker Scope Checklist",
                         CompatChecker.formatScopeChecklistText(entries)));
+                OneUiHaptics.play(v, OneUiHaptics.Effect.CONFIRM);
                 pulseGlow(AiEdgeGlowOverlay.PulseKind.SAVE);
                 toast("Scope checklist copied to clipboard.");
             }
         });
-        LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        lLp.setMarginEnd(dp(5));
+        copyBtn.setMaxLines(1);
+        copyBtn.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        copyBtn.setPadding(dp(14), dp(12), dp(14), dp(12));
+        LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        lLp.setMarginEnd(dp(6));
         btnRow.addView(copyBtn, lLp);
 
-        TextView openMgrBtn = OneUiStyle.stadiumButton(this, tokens, "Open Vector / LSPosed", false,
+        String mgrLabel = safeLaunchIntent("org.lsposed.vector") != null ? "Open Vector"
+                : (safeLaunchIntent("org.lsposed.manager") != null
+                        || safeLaunchIntent("io.github.jingmatrix.lsposed") != null)
+                        ? "Open LSPosed" : "Open manager";
+        TextView openMgrBtn = OneUiStyle.stadiumButton(this, tokens, mgrLabel, false,
                 v -> openXposedManager());
-        LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        rLp.setMarginStart(dp(5));
+        openMgrBtn.setMaxLines(1);
+        openMgrBtn.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        openMgrBtn.setPadding(dp(14), dp(12), dp(14), dp(12));
+        LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        rLp.setMarginStart(dp(6));
         btnRow.addView(openMgrBtn, rLp);
-        headerCard.addView(btnRow);
+        headerCard.addView(btnRow, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         content.addView(headerCard);
 
         content.addView(OneUiStyle.sectionHeader(this, tokens,
@@ -3044,23 +3116,29 @@ public final class SettingsActivity extends Activity {
         brlp.bottomMargin = dp(12);
 
         TextView refreshBtn = OneUiStyle.stadiumButton(this, tokens, "Refresh", true, v -> loadLiveLogs());
-        LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        refreshBtn.setMaxLines(1);
+        refreshBtn.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
         lLp.setMarginEnd(dp(5));
         btnRow.addView(refreshBtn, lLp);
 
         TextView copyBtn = OneUiStyle.stadiumButton(this, tokens, "Copy", false, v -> {
             if (logViewerText == null || logViewerText.trim().isEmpty()) {
+                OneUiHaptics.play(v, OneUiHaptics.Effect.REJECT);
                 toast("No log lines to copy yet.");
                 return;
             }
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(ClipData.newPlainText("Features Unlocker Logs", logViewerText));
+                OneUiHaptics.play(v, OneUiHaptics.Effect.CONFIRM);
                 pulseGlow(AiEdgeGlowOverlay.PulseKind.SAVE);
                 toast("Sanitized logs copied to clipboard.");
             }
         });
-        LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        copyBtn.setMaxLines(1);
+        copyBtn.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
         rLp.setMarginStart(dp(5));
         btnRow.addView(copyBtn, rLp);
         content.addView(btnRow, brlp);
@@ -3290,7 +3368,26 @@ public final class SettingsActivity extends Activity {
                 "Preview Edge Glow",
                 "Play the Galaxy AI screen-edge animation once",
                 "Preview", tokens.accentText, tokens.pillActive,
-                v -> { if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.APPLY); }));
+                v -> {
+                    if (aiGlow != null) aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.APPLY);
+                    OneUiHaptics.play(v, OneUiHaptics.Effect.AI_PULSE);
+                }));
+        appBlock.addView(OneUiStyle.indentedDivider(this, tokens, 20));
+        OneUiStyle.switchRow(appBlock, this, tokens,
+                "Haptic feedback",
+                "Crisp tactile clicks on taps, switches, and Galaxy AI pulses",
+                isHapticsOn(),
+                (btn, checked) -> {
+                    OneUiHaptics.setEnabledCache(checked);
+                    prefs.edit().putBoolean(Config.K_HAPTICS, checked).commit();
+                    if (checked) OneUiHaptics.playForce(btn, OneUiHaptics.Effect.TOGGLE_ON);
+                });
+        appBlock.addView(OneUiStyle.indentedDivider(this, tokens, 20));
+        appBlock.addView(OneUiStyle.actionRow(this, tokens,
+                "Test haptics",
+                "Feel tap, switch, Galaxy AI pulse, and confirm",
+                "Test", tokens.accentText, tokens.pillActive,
+                v -> OneUiHaptics.playShowcase(v)));
         appBlock.addView(OneUiStyle.indentedDivider(this, tokens, 20));
         appBlock.addView(OneUiStyle.actionRow(this, tokens,
                 "Show quick walkthrough",
@@ -3406,8 +3503,10 @@ public final class SettingsActivity extends Activity {
                     if (isFinishing() || isDestroyed()) return;
                     if (finalErr == null) {
                         pulseGlow(AiEdgeGlowOverlay.PulseKind.SAVE);
+                        OneUiHaptics.play(rootFrame, OneUiHaptics.Effect.CONFIRM);
                         toast("Saved " + TorchFixHelper.ZIP_FILENAME);
                     } else {
+                        OneUiHaptics.play(rootFrame, OneUiHaptics.Effect.REJECT);
                         toast("Save failed: " + finalErr);
                     }
                 });
@@ -3428,8 +3527,10 @@ public final class SettingsActivity extends Activity {
                     if (isFinishing() || isDestroyed()) return;
                     if (finalErr == null) {
                         pulseGlow(AiEdgeGlowOverlay.PulseKind.SAVE);
+                        OneUiHaptics.play(rootFrame, OneUiHaptics.Effect.CONFIRM);
                         toast("Saved " + FloatingFeaturePatchHelper.ZIP_FILENAME);
                     } else {
+                        OneUiHaptics.play(rootFrame, OneUiHaptics.Effect.REJECT);
                         toast("Save failed: " + finalErr);
                     }
                 });
@@ -3451,8 +3552,10 @@ public final class SettingsActivity extends Activity {
                     if (isFinishing() || isDestroyed()) return;
                     if (finalErr == null) {
                         pulseGlow(AiEdgeGlowOverlay.PulseKind.SAVE);
+                        OneUiHaptics.play(rootFrame, OneUiHaptics.Effect.CONFIRM);
                         toast("Backup saved (" + SettingsBackupHelper.BACKUP_FILENAME + ")");
                     } else {
+                        OneUiHaptics.play(rootFrame, OneUiHaptics.Effect.REJECT);
                         toast("Backup failed: " + finalErr);
                     }
                 });
@@ -3481,14 +3584,17 @@ public final class SettingsActivity extends Activity {
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     if (finalErr != null) {
+                        OneUiHaptics.play(rootFrame, OneUiHaptics.Effect.REJECT);
                         toast("Restore failed: " + finalErr);
                         return;
                     }
                     if (finalParsed == null) {
+                        OneUiHaptics.play(rootFrame, OneUiHaptics.Effect.REJECT);
                         toast("Invalid backup file. Make sure you chose a Features Unlocker JSON backup.");
                         return;
                     }
                     int count = SettingsBackupHelper.applyToPrefs(prefs, finalParsed);
+                    OneUiHaptics.setEnabledCache(prefs.getBoolean(Config.K_HAPTICS, Config.D_HAPTICS));
                     pulseGlow(AiEdgeGlowOverlay.PulseKind.APPLY);
                     applyBarDismissed = false;
                     renderPage();
@@ -3543,13 +3649,17 @@ public final class SettingsActivity extends Activity {
 
         TextView beerBtn = OneUiStyle.softAccentButton(this, tokens, "Buy me a beer",
                 v -> openUrl(Config.URL_SPONSORS));
-        LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        beerBtn.setMaxLines(1);
+        beerBtn.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
         lLp.setMarginEnd(dp(6));
         btnRow.addView(beerBtn, lLp);
 
         TextView cakeBtn = OneUiStyle.softAccentButton(this, tokens, "Buy me a cake",
                 v -> openUrl(Config.URL_SPONSORS));
-        LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        cakeBtn.setMaxLines(1);
+        cakeBtn.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
         rLp.setMarginStart(dp(6));
         btnRow.addView(cakeBtn, rLp);
 
@@ -3722,7 +3832,7 @@ public final class SettingsActivity extends Activity {
             PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
             if (pi != null) return pi.getLongVersionCode();
         } catch (Throwable ignored) {}
-        return 23L;
+        return 24L;
     }
 
     private String installedVersionName() {
@@ -3732,7 +3842,7 @@ public final class SettingsActivity extends Activity {
                 return pi.versionName.trim();
             }
         } catch (Throwable ignored) {}
-        return "3.0";
+        return "3.1";
     }
 
     private void runBugReport(final String installedVer) {

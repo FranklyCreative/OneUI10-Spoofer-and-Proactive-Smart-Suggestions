@@ -140,7 +140,7 @@ final class OneUiStyle {
         }
     }
 
-    /** Subtle tactile press scale (0.985f -> 1.0f) and optional haptic tick without consuming clicks. */
+    /** Subtle tactile press scale (0.985f -> 1.0f) without consuming clicks or buzzing on scroll touch-down. */
     static void applyPressFeedback(final View v, final boolean haptic) {
         if (v == null) return;
         v.setOnTouchListener((view, event) -> {
@@ -153,11 +153,6 @@ final class OneUiStyle {
                             .setDuration(90L)
                             .setInterpolator(new DecelerateInterpolator(1.6f))
                             .start();
-                }
-                if (haptic) {
-                    try {
-                        view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
-                    } catch (Throwable ignored) {}
                 }
             } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                 if (!isReduceMotion(view.getContext())) {
@@ -298,8 +293,11 @@ final class OneUiStyle {
         tv.setClickable(true);
         tv.setFocusable(true);
         tv.setContentDescription(label + (selected ? ", selected" : ""));
-        tv.setOnClickListener(onClick);
-        applyPressFeedback(tv, true);
+        tv.setOnClickListener(v -> {
+            OneUiHaptics.play(v, OneUiHaptics.Effect.TICK);
+            if (onClick != null) onClick.onClick(v);
+        });
+        applyPressFeedback(tv, false);
         return tv;
     }
 
@@ -351,8 +349,11 @@ final class OneUiStyle {
         btn.setBackground(rippleBg(ctx, primary ? t.accent : t.pill, t.ripple, 99));
         btn.setClickable(true);
         btn.setFocusable(true);
-        btn.setOnClickListener(onClick);
-        applyPressFeedback(btn, true);
+        btn.setOnClickListener(v -> {
+            OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
+            if (onClick != null) onClick.onClick(v);
+        });
+        applyPressFeedback(btn, false);
         return btn;
     }
 
@@ -368,8 +369,11 @@ final class OneUiStyle {
         btn.setBackground(rippleBg(ctx, t.pillActive, t.ripple, 99));
         btn.setClickable(true);
         btn.setFocusable(true);
-        btn.setOnClickListener(onClick);
-        applyPressFeedback(btn, true);
+        btn.setOnClickListener(v -> {
+            OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
+            if (onClick != null) onClick.onClick(v);
+        });
+        applyPressFeedback(btn, false);
         return btn;
     }
 
@@ -399,8 +403,11 @@ final class OneUiStyle {
         wrap.setClickable(true);
         wrap.setFocusable(true);
         wrap.setBackground(rippleBg(ctx, Color.TRANSPARENT, t.ripple, 99));
-        wrap.setOnClickListener(onClick);
-        applyPressFeedback(wrap, true);
+        wrap.setOnClickListener(v -> {
+            OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
+            if (onClick != null) onClick.onClick(v);
+        });
+        applyPressFeedback(wrap, false);
 
         VectorIconView icon = new VectorIconView(ctx, type, t.textPrimary);
         int icoSize = dp(ctx, 22);
@@ -432,8 +439,11 @@ final class OneUiStyle {
         row.setBackground(rippleBg(ctx, Color.TRANSPARENT, t.ripple, 0));
         row.setClickable(true);
         row.setFocusable(true);
-        row.setOnClickListener(onClick);
-        applyPressFeedback(row, true);
+        row.setOnClickListener(v -> {
+            OneUiHaptics.play(v, dimmed ? OneUiHaptics.Effect.REJECT : OneUiHaptics.Effect.TAP);
+            if (onClick != null) onClick.onClick(v);
+        });
+        applyPressFeedback(row, false);
 
         float contentAlpha = dimmed ? 0.56f : 1f;
 
@@ -497,8 +507,11 @@ final class OneUiStyle {
         row.setBackground(rippleBg(ctx, Color.TRANSPARENT, t.ripple, 0));
         row.setClickable(true);
         row.setFocusable(true);
-        row.setOnClickListener(onClick);
-        applyPressFeedback(row, true);
+        row.setOnClickListener(v -> {
+            OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
+            if (onClick != null) onClick.onClick(v);
+        });
+        applyPressFeedback(row, false);
 
         LinearLayout textCol = new LinearLayout(ctx);
         textCol.setOrientation(LinearLayout.VERTICAL);
@@ -580,9 +593,7 @@ final class OneUiStyle {
         sw.setEnabled(enabled);
         styleSwitch(sw, t);
         sw.setOnCheckedChangeListener((btn, isChecked) -> {
-            try {
-                btn.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
-            } catch (Throwable ignored) {}
+            OneUiHaptics.play(btn, isChecked ? OneUiHaptics.Effect.TOGGLE_ON : OneUiHaptics.Effect.TOGGLE_OFF);
             if (listener != null) listener.onCheckedChanged(btn, isChecked);
         });
         row.addView(sw);
@@ -626,8 +637,11 @@ final class OneUiStyle {
         left.setTypeface(Typeface.create(leftSelected ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
         left.setTextColor(leftSelected ? t.textPrimary : t.textSecondary);
         left.setBackground(leftSelected ? roundedBg(ctx, t.segSelected, 99) : null);
-        left.setOnClickListener(v -> onLeft.run());
-        applyPressFeedback(left, true);
+        left.setOnClickListener(v -> {
+            OneUiHaptics.play(v, OneUiHaptics.Effect.TICK);
+            onLeft.run();
+        });
+        applyPressFeedback(left, false);
 
         TextView right = new TextView(ctx);
         right.setText(rightLabel);
@@ -637,8 +651,11 @@ final class OneUiStyle {
         right.setTypeface(Typeface.create(!leftSelected ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
         right.setTextColor(!leftSelected ? t.textPrimary : t.textSecondary);
         right.setBackground(!leftSelected ? roundedBg(ctx, t.segSelected, 99) : null);
-        right.setOnClickListener(v -> onRight.run());
-        applyPressFeedback(right, true);
+        right.setOnClickListener(v -> {
+            OneUiHaptics.play(v, OneUiHaptics.Effect.TICK);
+            onRight.run();
+        });
+        applyPressFeedback(right, false);
 
         track.addView(left, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         track.addView(right, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));

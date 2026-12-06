@@ -231,6 +231,7 @@ final class RestartHelper {
         if (nowSuiteChanged) {
             if (isSafePackageToStop("com.samsung.android.smartsuggestions")) pkgs.add("com.samsung.android.smartsuggestions");
             if (isSafePackageToStop("com.samsung.android.app.dressroom")) pkgs.add("com.samsung.android.app.dressroom");
+            if (isSafePackageToStop("com.samsung.android.rubin.app")) pkgs.add("com.samsung.android.rubin.app");
         }
         return new RestartPlan(new ArrayList<>(pkgs), needsSystemUi);
     }

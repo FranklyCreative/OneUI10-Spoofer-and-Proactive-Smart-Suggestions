@@ -37,6 +37,7 @@ final class Config {
     static final String K_HEALTH_ASSIST = "health_assist";
     static final String K_NOW_SUITE = "now_suite";
     static final String K_EDGE_GLOW = "edge_glow";
+    static final String K_HAPTICS = "haptics";
     static final String K_SETUP_GUIDE_DISMISSED = "setup_guide_dismissed";
     static final String K_FF_SEP_BASIC_BOOST = "ff_sep_basic_boost";
     static final String K_OVERRIDE_PREFIX = "manual_override_";
@@ -64,6 +65,7 @@ final class Config {
     static final boolean D_HEALTH_ASSIST = false; // opt-in for Samsung Health Assist
     static final boolean D_NOW_SUITE = false; // opt-in for Now Brief, Now Nudge & Ambient Wallpaper
     static final boolean D_EDGE_GLOW = true; // Galaxy AI screen-edge glow
+    static final boolean D_HAPTICS = true; // One UI 9.5 HD haptic feedback
     static final boolean D_SETUP_GUIDE_DISMISSED = false;
     static final boolean D_FF_SEP_BASIC_BOOST = false; // optional sep_basic boost in floating_feature.xml patcher
 
@@ -87,6 +89,8 @@ final class Config {
     static final String FF_SYSUI_BRIEF_NOTIF = "SEC_FLOATING_FEATURE_SYSTEMUI_SUPPORT_BRIEF_NOTIFICATION";
     static final String FF_GENAI_TIME_WEATHER_WALLPAPER = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_TIME_WEATHER_WALLPAPER";
     static final String FF_AUDIO_INTERPRETER = "SEC_FLOATING_FEATURE_AUDIO_CONFIG_INTERPRETER";
+    static final String FF_AUDIO_MULTISOURCE_SEPARATOR = "SEC_FLOATING_FEATURE_AUDIO_CONFIG_MULTISOURCE_SEPARATOR";
+    static final String FF_VIDEO_CLIPPING_MODE = "SEC_FLOATING_FEATURE_VIDEO_CONFIG_VIDEO_CLIPPING_MODE";
     static final String FF_GENAI_OBJECT_ERASER = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_OBJECT_ERASER";
     static final String FF_GENAI_SHADOW_ERASER = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_SHADOW_ERASER";
     static final String FF_GENAI_REFLECTION_ERASER = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_REFLECTION_ERASER";
@@ -136,9 +140,12 @@ final class Config {
             "com.samsung.android.app.dressroom",
             "com.sec.android.app.sbrowser",
             "com.samsung.android.app.telephonyui",
+            "com.samsung.android.callassistant",
+            "com.samsung.android.incallui",
             "com.samsung.android.app.interpreter",
             "com.sec.android.app.vepreload",
             "com.samsung.android.video",
+            "com.samsung.android.rubin.app",
             "com.sec.android.app.camera",
             "com.sec.android.app.clockpackage",
             "com.sec.android.daemonapp",
@@ -188,8 +195,11 @@ final class Config {
                 || "com.sec.android.app.shealth".equals(pkg)
                 || "com.samsung.android.smartsuggestions".equals(pkg)
                 || "com.samsung.android.app.dressroom".equals(pkg)
+                || "com.samsung.android.rubin.app".equals(pkg)
                 || "com.sec.android.app.sbrowser".equals(pkg)
                 || "com.samsung.android.app.telephonyui".equals(pkg)
+                || "com.samsung.android.callassistant".equals(pkg)
+                || "com.samsung.android.incallui".equals(pkg)
                 || "com.samsung.android.app.interpreter".equals(pkg)
                 || "com.sec.android.app.vepreload".equals(pkg)
                 || "com.samsung.android.video".equals(pkg)
@@ -239,16 +249,19 @@ final class Config {
         return "com.sec.android.app.shealth".equals(pkg);
     }
 
-    /** Smart Suggestions and Wallpaper / Dressroom receive optional Now Brief, Now Nudge & Ambient Wallpaper flags. */
+    /** Smart Suggestions, Customization Service, and Wallpaper / Dressroom receive optional Now Brief, Now Nudge & Ambient Wallpaper flags. */
     static boolean isNowSuiteTarget(String pkg) {
         return "com.samsung.android.smartsuggestions".equals(pkg)
-                || "com.samsung.android.app.dressroom".equals(pkg);
+                || "com.samsung.android.app.dressroom".equals(pkg)
+                || "com.samsung.android.rubin.app".equals(pkg);
     }
 
-    /** Browser, Call/Telephony, Interpreter, Video Editor, Video Player, and Audio Eraser Galaxy AI targets. */
+    /** Browser, Call/Telephony/InCallUI/CallAssistant, Interpreter, Video Editor, Video Player, and Audio Eraser Galaxy AI targets. */
     static boolean isMoreAiTarget(String pkg) {
         return "com.sec.android.app.sbrowser".equals(pkg)
                 || "com.samsung.android.app.telephonyui".equals(pkg)
+                || "com.samsung.android.callassistant".equals(pkg)
+                || "com.samsung.android.incallui".equals(pkg)
                 || "com.samsung.android.app.interpreter".equals(pkg)
                 || "com.sec.android.app.vepreload".equals(pkg)
                 || "com.samsung.android.video".equals(pkg)
@@ -290,10 +303,13 @@ final class Config {
                 "com.sec.android.app.shealth");
         add("now_suite", "Now Brief, Now Nudge & Ambient Wallpaper", false,
                 "com.samsung.android.smartsuggestions",
-                "com.samsung.android.app.dressroom");
+                "com.samsung.android.app.dressroom",
+                "com.samsung.android.rubin.app");
         add("galaxy_ai_more", "Call, Browsing, Interpreter & Video AI", false,
                 "com.sec.android.app.sbrowser",
                 "com.samsung.android.app.telephonyui",
+                "com.samsung.android.callassistant",
+                "com.samsung.android.incallui",
                 "com.samsung.android.app.interpreter",
                 "com.sec.android.app.vepreload",
                 "com.samsung.android.video",
@@ -393,6 +409,27 @@ final class Config {
                 if (FF_AUDIO_INTERPRETER.equals(key)) {
                     if ("getInt".equals(methodName)) return Integer.valueOf(1);
                     if ("getString".equals(methodName)) return "1";
+                    return null;
+                }
+                if (FF_GENAI_LLM_VERSION.equals(key)) {
+                    if ("getString".equals(methodName)) return "0.81";
+                    return null;
+                }
+                if (FF_GENAI_FOUNDATION_MODEL.equals(key)) {
+                    if ("getString".equals(methodName)) return "3B";
+                    return null;
+                }
+                if (FF_COMMON_AI_AGENT.equals(key)) {
+                    if ("getBoolean".equals(methodName)) return Boolean.TRUE;
+                    if ("getString".equals(methodName)) return "TRUE";
+                    return null;
+                }
+                if (FF_AUDIO_MULTISOURCE_SEPARATOR.equals(key)) {
+                    if ("getString".equals(methodName)) return "{FastScanning_6, SourceSeparator_4, Version_1.3.0}";
+                    return null;
+                }
+                if (FF_VIDEO_CLIPPING_MODE.equals(key)) {
+                    if ("getString".equals(methodName)) return "NPU,unifiedclipper,foundational_segmentation";
                     return null;
                 }
                 if (FF_COMMON_AWESOME_INTEL.equals(key)) {

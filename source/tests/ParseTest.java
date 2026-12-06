@@ -587,15 +587,17 @@ public class ParseTest {
         && "auto".equals(SuggestionsConfig.normalizeBackend("tpu"))
         && "auto".equals(SuggestionsConfig.normalizeBackend(null)));
 
-    // 5. FloatingFeaturePatchHelper (25 Safe Galaxy AI tags + sep_basic + zip + LF scripts)
-    check("v3.0 ffpatch: SAFE_AI_TAGS contains exact 25 verified Galaxy AI flags",
-        FloatingFeaturePatchHelper.SAFE_AI_TAGS.size() == 25
+    // 5. FloatingFeaturePatchHelper (27 Safe Galaxy AI tags + sep_basic + zip + LF scripts)
+    check("v3.1 ffpatch: SAFE_AI_TAGS contains exact 27 verified Galaxy AI flags",
+        FloatingFeaturePatchHelper.SAFE_AI_TAGS.size() == 27
         && "20271".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION"))
         && "FALSE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI"))
         && "".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE"))
         && "TRUE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_SUPPORT_BIXBY"))
         && "2".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_FRAMEWORK_CONFIG_NOW_NUDGE_VERSION"))
-        && "1".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_AUDIO_CONFIG_INTERPRETER")));
+        && "1".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_AUDIO_CONFIG_INTERPRETER"))
+        && "{FastScanning_6, SourceSeparator_4, Version_1.3.0}".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_AUDIO_CONFIG_MULTISOURCE_SEPARATOR"))
+        && "NPU,unifiedclipper,foundational_segmentation".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_VIDEO_CONFIG_VIDEO_CLIPPING_MODE")));
     check("v3.0 ffpatch: malformed or null XML rejected cleanly",
         FloatingFeaturePatchHelper.patchFloatingFeatureXml(null, false) == null
         && FloatingFeaturePatchHelper.patchFloatingFeatureXml("", false) == null
@@ -930,6 +932,61 @@ public class ParseTest {
     check("v3.0 restart: planForPackages handles null and empty collections cleanly",
         !RestartHelper.planForPackages(null).hasActions()
         && !RestartHelper.planForPackages(java.util.Collections.emptyList()).hasActions());
+
+    // 12. v3.1 OneUiHaptics & SettingsBackupHelper K_HAPTICS
+    check("v3.1 haptics: Config.K_HAPTICS defaults to true",
+        "haptics".equals(Config.K_HAPTICS) && Config.D_HAPTICS);
+    check("v3.1 haptics: fallbackHapticConstant maps TOGGLE_ON/OFF cleanly on API 30-33 vs API 34+",
+        OneUiHaptics.fallbackHapticConstant(OneUiHaptics.Effect.TOGGLE_ON, 30) == OneUiHaptics.HF_KEYBOARD_TAP
+        && OneUiHaptics.fallbackHapticConstant(OneUiHaptics.Effect.TOGGLE_ON, 33) == OneUiHaptics.HF_KEYBOARD_TAP
+        && OneUiHaptics.fallbackHapticConstant(OneUiHaptics.Effect.TOGGLE_ON, 34) == OneUiHaptics.HF_TOGGLE_ON
+        && OneUiHaptics.fallbackHapticConstant(OneUiHaptics.Effect.TOGGLE_ON, 37) == OneUiHaptics.HF_TOGGLE_ON
+        && OneUiHaptics.fallbackHapticConstant(OneUiHaptics.Effect.TOGGLE_OFF, 30) == OneUiHaptics.HF_CLOCK_TICK
+        && OneUiHaptics.fallbackHapticConstant(OneUiHaptics.Effect.TOGGLE_OFF, 33) == OneUiHaptics.HF_CLOCK_TICK
+        && OneUiHaptics.fallbackHapticConstant(OneUiHaptics.Effect.TOGGLE_OFF, 34) == OneUiHaptics.HF_TOGGLE_OFF
+        && OneUiHaptics.fallbackHapticConstant(OneUiHaptics.Effect.TOGGLE_OFF, 37) == OneUiHaptics.HF_TOGGLE_OFF);
+    check("v3.1 haptics: fallbackHapticConstant maps TAP, TICK, CONFIRM, REJECT, AI_PULSE, and null",
+        OneUiHaptics.fallbackHapticConstant(OneUiHaptics.Effect.TAP, 37) == OneUiHaptics.HF_KEYBOARD_TAP
+        && OneUiHaptics.fallbackHapticConstant(OneUiHaptics.Effect.TICK, 37) == OneUiHaptics.HF_CLOCK_TICK
+        && OneUiHaptics.fallbackHapticConstant(OneUiHaptics.Effect.CONFIRM, 30) == OneUiHaptics.HF_CONFIRM
+        && OneUiHaptics.fallbackHapticConstant(OneUiHaptics.Effect.REJECT, 30) == OneUiHaptics.HF_REJECT
+        && OneUiHaptics.fallbackHapticConstant(OneUiHaptics.Effect.AI_PULSE, 37) == OneUiHaptics.HF_CONFIRM
+        && OneUiHaptics.fallbackHapticConstant(null, 37) == OneUiHaptics.HF_KEYBOARD_TAP);
+    boolean primSeqValid = true;
+    for (OneUiHaptics.Effect ef : OneUiHaptics.Effect.values()) {
+        int[] seq = OneUiHaptics.primitiveSequenceFor(ef);
+        if (seq == null || seq.length == 0 || (seq.length % 3) != 0) { primSeqValid = false; break; }
+        for (int i = 0; i < seq.length; i += 3) {
+            int pid = seq[i], scale = seq[i + 1], delay = seq[i + 2];
+            boolean validId = (pid == OneUiHaptics.PRIM_CLICK || pid == OneUiHaptics.PRIM_TICK || pid == OneUiHaptics.PRIM_QUICK_RISE);
+            if (!validId || scale < 1 || scale > 100 || delay < 0) { primSeqValid = false; break; }
+        }
+    }
+    check("v3.1 haptics: primitiveSequenceFor returns valid API 30+ primitive triples for all 7 effects",
+        primSeqValid && OneUiHaptics.primitiveSequenceFor(OneUiHaptics.Effect.AI_PULSE).length == 9
+        && OneUiHaptics.primitiveSequenceFor(OneUiHaptics.Effect.CONFIRM).length == 6);
+    java.util.Map<String, Object> hapBkIn = new java.util.LinkedHashMap<>();
+    hapBkIn.put(Config.K_HAPTICS, Boolean.FALSE);
+    java.util.Map<String, Object> hapBkOut = SettingsBackupHelper.parseJson(SettingsBackupHelper.exportJson(hapBkIn));
+    java.util.Map<String, Object> hapBkOn = SettingsBackupHelper.parseJson("{\"haptics\":true}");
+    check("v3.1 haptics: SettingsBackupHelper preserves K_HAPTICS false and true",
+        hapBkOut != null && Boolean.FALSE.equals(hapBkOut.get(Config.K_HAPTICS))
+        && hapBkOn != null && Boolean.TRUE.equals(hapBkOn.get(Config.K_HAPTICS)));
+    check("v3.1 targets: callassistant, incallui, and rubin.app are registered in AI-safe presets & matchers",
+        Config.isMoreAiTarget("com.samsung.android.callassistant")
+        && Config.isMoreAiTarget("com.samsung.android.incallui")
+        && Config.isNowSuiteTarget("com.samsung.android.rubin.app")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.callassistant")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.incallui")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.rubin.app")
+        && "galaxy_ai_more".equals(Config.presetFor("com.samsung.android.callassistant"))
+        && "galaxy_ai_more".equals(Config.presetFor("com.samsung.android.incallui"))
+        && "now_suite".equals(Config.presetFor("com.samsung.android.rubin.app")));
+    check("v3.1 ff: More AI targets resolve Call Assist, Audio Eraser separator, and Video Clipping mode",
+        "0.81".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_LLM_VERSION, 20271, true, false, false, false, false, "com.samsung.android.callassistant"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_COMMON_AI_AGENT, 20271, true, false, false, false, false, "com.samsung.android.incallui"))
+        && "{FastScanning_6, SourceSeparator_4, Version_1.3.0}".equals(Config.resolveFloatingFeature("getString", Config.FF_AUDIO_MULTISOURCE_SEPARATOR, 20271, true, false, false, false, false, "com.samsung.android.video"))
+        && "NPU,unifiedclipper,foundational_segmentation".equals(Config.resolveFloatingFeature("getString", Config.FF_VIDEO_CLIPPING_MODE, 20271, true, false, false, false, false, "com.sec.android.app.vepreload")));
 
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }

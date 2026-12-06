@@ -300,6 +300,7 @@ public final class SpoofTestActivity extends Activity {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(ClipData.newPlainText("Features Unlocker Check", lastReport));
+                OneUiHaptics.play(v, OneUiHaptics.Effect.CONFIRM);
                 if (aiGlow != null) aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.SAVE, isEdgeGlowEnabled());
                 Toast.makeText(this, "Report copied to clipboard", Toast.LENGTH_SHORT).show();
             }

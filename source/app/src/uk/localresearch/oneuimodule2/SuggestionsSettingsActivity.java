@@ -280,7 +280,9 @@ public final class SuggestionsSettingsActivity extends Activity {
 
         final TextView testBtn = OneUiStyle.stadiumButton(this, tokens, "Test Gemma", false, null);
         testBtn.setOnClickListener(v -> {
+            OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
             if (!isBusy.compareAndSet(false, true)) {
+                OneUiHaptics.play(v, OneUiHaptics.Effect.REJECT);
                 toast("A model task is already running. Please wait a moment.");
                 return;
             }
@@ -307,6 +309,8 @@ public final class SuggestionsSettingsActivity extends Activity {
                         refreshCircuitBanner();
                         testBtn.setEnabled(true);
                         gemmaAurora.setAuroraActive(false);
+                        boolean failed = res != null && (res.startsWith("Test crashed:") || res.contains("NOT ready") || res.contains("Run failed"));
+                        OneUiHaptics.play(testBtn, failed ? OneUiHaptics.Effect.REJECT : OneUiHaptics.Effect.CONFIRM);
                         if (aiGlow != null) aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.APPLY, isEdgeGlowEnabled());
                     });
                 });
@@ -697,6 +701,7 @@ public final class SuggestionsSettingsActivity extends Activity {
                                 progress.setProgress(100);
                                 progressNote.setText("Saved " + file.getName() + " (" + GemmaRuntime.formatSize(file.length()) + ")");
                                 modelStatus.setText(GemmaRuntime.status(SuggestionsSettingsActivity.this));
+                                OneUiHaptics.play(SuggestionsSettingsActivity.this, OneUiHaptics.Effect.CONFIRM);
                                 if (aiGlow != null) aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.APPLY, isEdgeGlowEnabled());
                                 toast("Model imported");
                             });
@@ -707,6 +712,7 @@ public final class SuggestionsSettingsActivity extends Activity {
                                 gemmaAurora.setAuroraActive(false);
                                 progress.setVisibility(View.GONE);
                                 progressNote.setText("Import failed: " + message);
+                                OneUiHaptics.play(SuggestionsSettingsActivity.this, OneUiHaptics.Effect.REJECT);
                                 toast("Import failed");
                             });
                         }

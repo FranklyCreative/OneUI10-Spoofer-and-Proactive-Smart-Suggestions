@@ -22,7 +22,7 @@ final class SettingsBackupHelper {
     private SettingsBackupHelper() {}
 
     static final int FORMAT_VERSION = 1;
-    static final String BACKUP_FILENAME = "FeaturesUnlocker-settings-v3.0.json";
+    static final String BACKUP_FILENAME = "FeaturesUnlocker-settings-v3.1.json";
     private static final int MAX_TEXT_LEN = 64;
 
     private static final Set<String> BOOLEAN_KEYS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
@@ -40,6 +40,7 @@ final class SettingsBackupHelper {
             Config.K_HEALTH_ASSIST,
             Config.K_NOW_SUITE,
             Config.K_EDGE_GLOW,
+            Config.K_HAPTICS,
             Config.K_SETUP_GUIDE_DISMISSED,
             Config.K_FF_SEP_BASIC_BOOST
     )));

@@ -43,7 +43,7 @@ final class FloatingFeaturePatchHelper {
     private static final String XML_CLOSE = "</SecFloatingFeatureSet>";
     private static final Pattern COMMENT_RE = Pattern.compile("<!--.*?-->", Pattern.DOTALL);
 
-    /** The 25 Safe Galaxy AI tags patched into floating_feature.xml (ordered deterministically). */
+    /** The 27 Safe Galaxy AI tags patched into floating_feature.xml (ordered deterministically). */
     static final Map<String, String> SAFE_AI_TAGS;
     static {
         Map<String, String> m = new LinkedHashMap<>();
@@ -72,6 +72,8 @@ final class FloatingFeaturePatchHelper {
         m.put("SEC_FLOATING_FEATURE_SYSTEMUI_SUPPORT_BRIEF_NOTIFICATION", "TRUE");
         m.put("SEC_FLOATING_FEATURE_GENAI_SUPPORT_TIME_WEATHER_WALLPAPER", "V7");
         m.put("SEC_FLOATING_FEATURE_AUDIO_CONFIG_INTERPRETER", "1");
+        m.put("SEC_FLOATING_FEATURE_AUDIO_CONFIG_MULTISOURCE_SEPARATOR", "{FastScanning_6, SourceSeparator_4, Version_1.3.0}");
+        m.put("SEC_FLOATING_FEATURE_VIDEO_CONFIG_VIDEO_CLIPPING_MODE", "NPU,unifiedclipper,foundational_segmentation");
         SAFE_AI_TAGS = Collections.unmodifiableMap(m);
     }
 
@@ -90,7 +92,15 @@ final class FloatingFeaturePatchHelper {
             "com.samsung.android.app.smartcapture",
             "com.sec.android.app.shealth",
             "com.samsung.android.smartsuggestions",
-            "com.samsung.android.app.dressroom"
+            "com.samsung.android.app.dressroom",
+            "com.samsung.android.rubin.app",
+            "com.samsung.android.callassistant",
+            "com.samsung.android.incallui",
+            "com.sec.android.app.sbrowser",
+            "com.samsung.android.app.interpreter",
+            "com.sec.android.app.vepreload",
+            "com.samsung.android.video",
+            "com.sec.android.app.soundalive"
     };
 
     static final class PatchStatus {
