@@ -15,7 +15,7 @@ README.md, BUILD.md, CONTRIBUTING.md, AGENTS.md, LICENSE
 source/
   app/            manifest, resources, Java (uk.localresearch.oneuimodule2)
   libs/           Xposed API, compile-time only
-  tests/          ParseTest.java (283 unit checks)
+  tests/          ParseTest.java (291 unit checks)
   build.sh        compile, dex, package, align, sign
   test.sh         run the unit checks
   fetch-tools.sh  download JDK, SDK pieces and libraries (not committed)
@@ -52,7 +52,7 @@ cd source
 ./test.sh
 ```
 
-This runs 283 checks in `tests/ParseTest.java` on the JVM. No phone is required. **All 283 must pass.** New logic should add a check in that file.
+This runs 291 checks in `tests/ParseTest.java` on the JVM. No phone is required. **All 291 must pass.** New logic should add a check in that file.
 
 ## Code style
 
@@ -74,7 +74,7 @@ All under `source/app/src/uk/localresearch/oneuimodule2/`:
 - `ConversationGate.java` — suggestions only for real conversations
 - `SuggestionsListenerService.java` — notification listener (no eager charging warmup, releases Gemma on `TRIM_MEMORY_UI_HIDDEN`, gates `SysUiBridge` strictly on `enabled && inlineEnabled`)
 - `Config.java`, `SuggestionsConfig.java` — presets, URL constants, and suggestion settings
-- `source/tests/ParseTest.java` — the 283 unit checks
+- `source/tests/ParseTest.java` — the 291 unit checks
 
 `source/app/assets/xposed_init` is the Xposed entry list.
 
@@ -87,6 +87,6 @@ All under `source/app/src/uk/localresearch/oneuimodule2/`:
 ## Pull requests
 
 - Keep PRs small and focused.
-- Run `./test.sh` and make sure all 283 checks pass; add checks for new logic.
+- Run `./test.sh` and make sure all 291 checks pass; add checks for new logic.
 - If behaviour changes, update the README changelog (and the README itself when needed).
 - In the PR, say what changed and which phone and One UI build you tested on.

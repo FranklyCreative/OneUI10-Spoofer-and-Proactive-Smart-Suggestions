@@ -72,9 +72,12 @@ $BT/zipalign -f -P 16 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
 $BT/zipalign -c -P 16 -v 4 "$OUT/aligned.apk" | grep -E 'lib/|Verification' || true
 APK="release/oneuimodule2-v$VN.apk"
 $BT/apksigner sign --ks "$KS" --ks-key-alias "$ALIAS" --ks-pass env:KS_PASS --key-pass env:KS_PASS --out "$APK" "$OUT/aligned.apk"
-CERT=$($BT/apksigner verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
-$BT/apksigner verify --verbose "$APK" | head -4
-$BT/aapt2 dump badging "$APK" | head -1
+$BT/apksigner verify --print-certs "$APK" >"$OUT/certs.txt"
+CERT=$(sed -n 's/.*certificate SHA-256 digest: //p' "$OUT/certs.txt" | head -1 || true)
+$BT/apksigner verify --verbose "$APK" >"$OUT/verify.txt"
+head -4 "$OUT/verify.txt"
+$BT/aapt2 dump badging "$APK" >"$OUT/badging.txt"
+head -1 "$OUT/badging.txt"
 echo "Signer cert SHA-256: $CERT"
 if [ -n "$EXPECT_CERT" ] && [ "$CERT" != "$EXPECT_CERT" ]; then
   echo "WARNING: signer certificate differs from EXPECT_CERT ($EXPECT_CERT)."
