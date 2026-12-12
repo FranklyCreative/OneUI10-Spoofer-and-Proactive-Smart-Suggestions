@@ -20,7 +20,7 @@ cd source
 # 1. Download JDK 25, build-tools 35.0.0, android.jar, D8/R8 and the libraries (into ./tools and ./deps)
 ./fetch-tools.sh
 
-# 2. Run the unit checks (283 checks, plain JVM, no phone needed)
+# 2. Run the unit checks (291 checks, plain JVM, no phone needed)
 ./test.sh
 
 # 3. Create your own signing key (once)
@@ -77,7 +77,7 @@ Then follow the Install, Scope and Restart steps in the [README](README.md).
 source/
   app/            AndroidManifest.xml, resources, Java sources (uk.localresearch.oneuimodule2)
   libs/           api-82.jar, the Xposed API, compile-time only
-  tests/          ParseTest.java, the 283 unit checks
+  tests/          ParseTest.java, the 291 unit checks
   build.sh        compile, dex, package, align and sign
   test.sh         compile and run the unit checks
   fetch-tools.sh  download tools and libraries (not committed)

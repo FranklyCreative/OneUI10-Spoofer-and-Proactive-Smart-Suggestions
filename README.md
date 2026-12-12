@@ -15,6 +15,24 @@ Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector m
 - **Live Ask Bixby 3-Gate Diagnostics**: Adds an `[Ask Bixby 3-Gate Diagnostics]` section to **Bug & APK Report** (zero `su`, zero extra permissions) showing AI version readiness, Bixby install tier (`system/priv-app` vs `user /data/app`), `LaunchBixbyProvider` / `SettingsPublicProvider` status, SmartCapture/Bixby signature match, and `LAUNCH_BIXBY_VOICE` + `READ_PUBLIC_SETTINGS` grants. When tapping **Include root crash logs (su)**, also runs live `getVersion` and `bixby_provision_completed` probes and captures `BixbyUtils` / `LaunchBixbyProvider` logs.
 - **Galaxy A-Series `sep_lite` / `sep_lite_new` Auto-Detection & Scope Completeness**: Detects `sep_lite` / `sep_lite_new` ROMs, warns when the Live AI XML Patcher is not yet active, automatically enables the `sep_basic` boost in 1-tap Auto-Setup on `sep_lite` phones, adds `com.samsung.android.rubin.app`, `com.samsung.android.callassistant`, and `com.samsung.android.incallui` to the Scope Checklist, and updates AI Select & Live XML Patcher UI labels (27 safe Galaxy AI tags, live XML status, and Bixby install tier).
 
+### Samsung apps checked on 12 Dec 2026
+
+The module does not keep a versionCode allowlist. Spoof hooks attach to framework classes (`Build`, `SystemProperties`, `SemFloatingFeature` / `FloatingFeature`), not to classes inside these apps, so a Samsung app update cannot remove the hooked methods. Newer version names are accepted. A version string that does not parse is treated as below a minimum gate (Ask Bixby stays off) and does not crash Settings.
+
+| Package | Installed | How the module treats it |
+| --- | --- | --- |
+| Samsung Account `com.osp.app.signin` 15.8.01.1 | was 15.8.00.27 | Hard-blocked. Never hooked. |
+| Samsung Contacts `com.samsung.android.app.contacts` 16.4.50.3 | was 16.4.00.50 | Not in a preset. Call-back suggestions use `ACTION_DIAL`, not this package. |
+| Samsung Phone `com.samsung.android.dialer` 16.4.50.3 | was 16.4.00.50 | Not in a preset. Call Assist stays on `telephonyui`, `callassistant`, and `incallui`. |
+| Samsung Notes `com.samsung.android.app.notes` 4.4.51.5 | was 4.4.49.78 | Samsung apps preset (off by default). One UI / SEP spoof still applies when that preset is on. |
+| Galaxy Enhance-X `com.samsung.android.imageenhancer` 17.5.00.21 | was 17.5.00.12 | Not hooked. Photo Assist stays on Gallery, Photo Editor, Remaster, Sketchbook, Visual Cloud Core, and AI Core. |
+| SmartThings `com.samsung.android.oneconnect` 1.8.55.25 | was 1.8.55.6 | Not hooked. |
+| Samsung Studio `com.sec.android.app.vepreload` 7.6.00.47 | was 7.6.00.44 | Call / Browsing / Video AI preset. AI-safe (One UI / SEP spoof skipped). Video clipping flag unchanged. |
+| Samsung Health `com.sec.android.app.shealth` 7.2.0.061 | — | Health Assist. AI-safe. Still above the 6.30 companion minimum. `AWESOME_INTELLIGENCE` `getInt()` still returns 0. |
+| Expert RAW `com.samsung.android.app.galaxyraw` 6.0.04.1 | 6.0.04.4 was not kept | Not hooked unless "any other app I scope" is on. Leave it out of the Vector scope. Model spoof is off by default; Camera is still the only package that skips model spoof. |
+
+Unchanged and still covered: Calendar 12.8.05.36, Clock 12.6.50.51, Samsung Internet 31.0.2.58, Voice Recorder 21.5.96.15, Smart Suggestions 7.4.02.9, Bixby 5.0.20.6 (above 5.0.10.86). Camera Assistant is only force-stopped by the torch helper. The exact 12 Dec builds were not on APKMirror yet (closest published builds are Notes 4.4.49.78, Health 7.2.0.042, Studio 7.6.00.31, Phone 16.4.00.50, Account 15.8.00.27, Enhance-X 17.5.00.12, SmartThings 1.8.55.6, Expert RAW 6.0.04.1). Dex inspection of those exact APKs still needs a phone or a copy of the APK.
+
 ### What's new in 3.1
 
 - **One UI 9.5 HD Linear-Motor Haptics Engine**: Replaced silent `CONTEXT_CLICK` touch-down feedback with a dedicated `OneUiHaptics` engine using Android HD vibration primitives (`PRIMITIVE_CLICK`, `PRIMITIVE_TICK`, `PRIMITIVE_QUICK_RISE`) and `VibrationAttributes.USAGE_TOUCH`, with clean fallbacks down to API 30. Delivers 7 distinct cues (Tap, Tick, Toggle On, Toggle Off, Confirm, Reject, and a 3-beat rising Galaxy AI pulse), keeps scrolling silent, adds a **Haptic feedback** switch (on by default, preserved in JSON backups) and a **Test haptics** showcase in Gear > Settings & Updates, and declares the normal `VIBRATE` permission so haptics work cleanly even when system Touch Interactions is off.
