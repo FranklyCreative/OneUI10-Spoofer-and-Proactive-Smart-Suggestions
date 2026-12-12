@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?attr/colorControlHighlight">
+    <item>
+        <androidx.appcompat.util.SeslShapeDrawable android:shape="rectangle">
+            <corners android:radius="999dp" />
+            <solid android:color="@color/oneui_pill" />
+        </androidx.appcompat.util.SeslShapeDrawable>
+    </item>
+</ripple>

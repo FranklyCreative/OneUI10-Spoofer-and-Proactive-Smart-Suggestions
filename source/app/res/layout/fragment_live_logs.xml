@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/oneui_background"
+    android:clipToPadding="false"
+    android:paddingBottom="32dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="4dp">
+
+        <!-- Search + Filter Controls Card -->
+        <androidx.appcompat.widget.SeslLinearLayoutCompat
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="10dp"
+            android:layout_marginBottom="12dp"
+            android:background="@color/oneui_surface"
+            android:orientation="vertical"
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="14dp"
+            app:seslLayoutRoundedCorner="corner_all">
+
+            <androidx.appcompat.widget.AppCompatEditText
+                android:id="@+id/logs_search_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Filter log text..."
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:textColor="@color/oneui_text_primary"
+                android:textColorHint="@color/oneui_text_secondary"
+                android:textSize="14.5sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btn_log_all"
+                    style="@style/Widget.FeaturesUnlocker.Button.Primary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:minHeight="38dp"
+                    android:text="All" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btn_log_spoof"
+                    style="@style/Widget.FeaturesUnlocker.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="3dp"
+                    android:layout_weight="1"
+                    android:minHeight="38dp"
+                    android:text="Spoof" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btn_log_errors"
+                    style="@style/Widget.FeaturesUnlocker.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:minHeight="38dp"
+                    android:text="Errors" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/logs_root_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Include root logs (su)"
+                        android:textColor="@color/oneui_text_primary"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Off by default. Inspect system-wide Xposed hook and crash logs."
+                        android:textColor="@color/oneui_text_secondary"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_log_root"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btn_log_refresh"
+                    style="@style/Widget.FeaturesUnlocker.Button.Primary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:text="Refresh" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btn_log_copy"
+                    style="@style/Widget.FeaturesUnlocker.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:text="Copy" />
+            </LinearLayout>
+
+        </androidx.appcompat.widget.SeslLinearLayoutCompat>
+
+        <!-- Monospace Sanitized Output Card -->
+        <androidx.appcompat.widget.SeslLinearLayoutCompat
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="10dp"
+            android:layout_marginBottom="12dp"
+            android:background="@color/oneui_surface"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="14dp"
+            app:seslLayoutRoundedCorner="corner_all">
+
+            <TextView
+                android:id="@+id/logs_output"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:text="Loading sanitized logs..."
+                android:textColor="@color/oneui_text_primary"
+                android:textIsSelectable="true"
+                android:textSize="11.5sp" />
+
+        </androidx.appcompat.widget.SeslLinearLayoutCompat>
+
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

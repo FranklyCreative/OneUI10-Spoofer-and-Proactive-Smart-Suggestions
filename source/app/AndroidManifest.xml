@@ -1,69 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="uk.localresearch.oneuimodule2"
-    android:versionCode="25"
-    android:versionName="3.2">
-    <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="34" />
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Used strictly for manual on-demand GitHub Releases update checks when the user taps Check for updates. -->
+    <!-- Used strictly for opt-in crash reports (both flavors) and manual on-demand update checks (full flavor only). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <permission android:name="uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE"
-        android:protectionLevel="signature"
-        android:label="Send reply suggestions to System UI" />
-    <uses-permission android:name="uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE" />
+    <!-- Strip auto-merged AndroidX core dynamic receiver permission -->
+    <permission android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" tools:node="remove" />
+    <uses-permission android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" tools:node="remove" />
     <queries>
-        <package android:name="uk.localresearch.oneuicheck" />
+        <!-- Scoped read-only Samsung Companion APK Matrix packages -->
         <package android:name="com.android.systemui" />
         <package android:name="com.samsung.android.app.smartcapture" />
-        <package android:name="com.samsung.android.app.memory" />
         <package android:name="com.samsung.android.bixby.agent" />
-        <package android:name="com.sec.android.app.soundalive" />
-        <package android:name="com.sec.android.gallery3d" />
-        <package android:name="com.sec.android.mimage.photoretouching" />
+        <package android:name="com.samsung.android.bixby.wakeup" />
         <package android:name="com.samsung.android.honeyboard" />
         <package android:name="com.sec.android.app.voicenote" />
-        <package android:name="com.samsung.android.intellivoiceservice" />
-        <package android:name="com.samsung.android.visual.cloudcore" />
-        <package android:name="com.samsung.android.aicore" />
-        <package android:name="com.sec.android.app.camera" />
-        <package android:name="com.sec.android.app.clockpackage" />
-        <package android:name="com.sec.android.daemonapp" />
-        <package android:name="com.samsung.android.goodlock" />
-        <package android:name="com.samsung.android.qstuner" />
-        <package android:name="com.samsung.android.app.homestar" />
-        <package android:name="com.samsung.android.multistar" />
-        <package android:name="com.samsung.systemui.lockstar" />
-        <package android:name="com.samsung.android.app.tips" />
-        <package android:name="com.samsung.android.app.notes" />
-        <package android:name="com.samsung.android.voc" />
-        <package android:name="com.samsung.android.motionphoto.app" />
-        <package android:name="com.samsung.android.liveeffectservice" />
-        <package android:name="com.samsung.android.audioaiservice" />
-        <package android:name="com.samsung.android.smartsuggestions" />
-        <package android:name="com.sec.android.app.shealth" />
         <package android:name="com.samsung.android.scs" />
-        <package android:name="com.samsung.android.bixby.wakeup" />
-        <package android:name="com.samsung.android.app.sketchbook" />
-        <package android:name="com.samsung.android.photoremasterservice" />
-        <package android:name="com.samsung.android.app.dressroom" />
-        <package android:name="com.samsung.android.rubin.app" />
-        <package android:name="com.sec.android.app.sbrowser" />
-        <package android:name="com.samsung.android.app.telephonyui" />
-        <package android:name="com.samsung.android.callassistant" />
-        <package android:name="com.samsung.android.incallui" />
-        <package android:name="com.samsung.android.app.interpreter" />
-        <package android:name="com.sec.android.app.vepreload" />
-        <package android:name="com.samsung.android.video" />
-        <package android:name="org.lsposed.manager" />
-        <package android:name="io.github.jingmatrix.lsposed" />
-        <package android:name="org.lsposed.vector" />
-        <package android:name="me.weishu.kernelsu" />
-        <package android:name="com.rifsxd.ksunext" />
-        <package android:name="com.topjohnwu.magisk" />
-        <package android:name="com.samsung.android.settings" />
-        <package android:name="com.tjg.memorygemini" />
-        <package android:name="com.eddie.galaxylabs" />
+        <package android:name="com.samsung.android.intellivoiceservice" />
+        <package android:name="com.sec.android.mimage.photoretouching" />
+        <package android:name="com.samsung.android.visual.cloudcore" />
+        <package android:name="com.sec.android.app.shealth" />
+        <package android:name="com.samsung.android.smartsuggestions" />
+        <package android:name="com.samsung.android.pac" />
+        <package android:name="com.samsung.android.app.memory" />
+        <package android:name="com.samsung.android.aicore" />
         <intent>
             <action android:name="android.intent.action.INSERT" />
             <data android:mimeType="vnd.android.cursor.dir/event" />
@@ -80,36 +41,33 @@
             <data android:scheme="https" />
         </intent>
     </queries>
-    <application android:label="@string/app_label" android:icon="@mipmap/ic_launcher" android:allowBackup="false" android:extractNativeLibs="false" android:largeHeap="true">
+    <application
+        android:label="@string/app_label"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/Theme.FeaturesUnlocker"
+        android:allowBackup="false"
+        android:largeHeap="true">
+        <!-- Enable Samsung One UI 9 Color Palette / SESL9 native theming -->
+        <meta-data android:name="theming-meta" android:value="meta_998_sesl_app" />
         <uses-native-library android:name="libvndksupport.so" android:required="false"/>
         <uses-native-library android:name="libOpenCL.so" android:required="false"/>
         <uses-native-library android:name="libOpenCL-car.so" android:required="false"/>
         <uses-native-library android:name="libOpenCL-pixel.so" android:required="false"/>
-        <meta-data android:name="xposedmodule" android:value="true" />
-        <meta-data android:name="xposeddescription" android:value="Features Unlocker v3.2: One UI 9.5 interface with HD linear-motor haptics, Galaxy AI screen-edge glow, 1-tap auto-setup, dimmed unsupported features with opt-in manual override, live zero-reboot 27-tag floating_feature.xml AI patcher with A-series sep_lite auto-detection, AWESOME_INTELLIGENCE getInt() fix for Bixby 5.0.10.86, and live Ask Bixby 3-gate diagnostics. Adds Health Assist, Now Brief &amp; Now Nudge, Call Assist, Samsung Core Services (SCS), Creative Studio &amp; Photo Remaster, Writing/Transcript/Photo Assist with early One UI 3.1+ version-spoof protection, One UI 10 &amp; AI 20271 spoofing, opt-in Samsung Headline System UI pill with crash-loop guard, built-in Torch Fix, Spoof Check (:spoofcheck), settings JSON backup/restore, manual GitHub OTA checker, and optional on-device Gemma 4 proactive replies." />
-        <meta-data android:name="xposedminversion" android:value="93" />
-        <meta-data android:name="xposedsharedprefs" android:value="true" />
-        <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />
-        <activity android:name=".SettingsActivity" android:exported="true" android:label="Features Unlocker" android:theme="@style/Theme.OneUiNoActionBar">
+        <activity android:name=".SettingsActivity" android:exported="true" android:label="Features Unlocker" android:theme="@style/Theme.FeaturesUnlocker">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
-            </intent-filter>
         </activity>
-        <activity android:name=".SpoofTestActivity" android:process=":spoofcheck" android:exported="false" android:label="Features Unlocker Check" android:theme="@style/Theme.OneUiNoActionBar" />
-        <activity android:name=".SuggestionsSettingsActivity" android:exported="false" android:label="Proactive suggestions" android:theme="@style/Theme.OneUiNoActionBar" />
+        <activity android:name=".SuggestionsSettingsActivity" android:exported="false" android:label="Proactive suggestions" android:theme="@style/Theme.FeaturesUnlocker" />
         <activity
             android:name=".SuggestionSheetActivity"
             android:exported="false"
             android:label="Suggestions"
-            android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar"
+            android:theme="@style/Theme.FeaturesUnlocker.Sheet"
             android:launchMode="singleTop"
             android:excludeFromRecents="true"
-            android:taskAffinity="uk.localresearch.oneuimodule2.sheet" />
+            android:taskAffinity="${applicationId}.sheet" />
         <service
             android:name=".SuggestionsListenerService"
             android:exported="true"
@@ -123,7 +81,7 @@
             android:name=".SuggestionActionReceiver"
             android:exported="false">
             <intent-filter>
-                <action android:name="uk.localresearch.oneuimodule2.SUGGESTION_ACTION" />
+                <action android:name="${applicationId}.SUGGESTION_ACTION" />
             </intent-filter>
         </receiver>
     </application>

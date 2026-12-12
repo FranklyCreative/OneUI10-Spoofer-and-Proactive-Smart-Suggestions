@@ -1,0 +1,737 @@
+package uk.localresearch.oneuimodule2;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+
+/** Shared settings keys, defaults, scope presets and the hard blocklist. */
+final class Config {
+    private Config() {}
+
+    static final String PKG = "uk.localresearch.oneuimodule2";
+    static final String PKG_PLAY = "com.frankonedigital.featuresunlocker";
+    static final String PREFS = "spoof";
+    static final String TAG = "OneUI10Spoof";
+
+    // Keys
+    static final String K_ENABLED = "enabled";
+    static final String K_ONEUI = "oneui";
+    static final String K_SEP = "sep";
+    static final String K_FEATURES = "features";
+    static final String K_GETPROP = "getprop";
+    static final String K_AI_VERSION_ON = "ai_version_on";
+    static final String K_AI_VERSION = "ai_version";
+    static final String K_MODEL_ON = "model_on";
+    static final String K_MODEL = "model";
+    static final String K_DEVICE = "device";
+    static final String K_MARKETNAME = "marketname";
+    static final String K_PRODUCT = "product";
+    static final String K_ANY_SCOPED = "any_scoped";
+    static final String K_VERBOSE = "verbose";
+    static final String K_SYSUI_HEADLINE = "sysui_headline_v2";
+    static final String K_SYSUI_INLINE_REPLIES = "sysui_inline_replies";
+    static final String K_OBJECT_ERASER = "object_eraser";
+    static final String K_AI_ASSIST_SUITE = "ai_assist_suite";
+    static final String K_HEALTH_ASSIST = "health_assist";
+    static final String K_NOW_SUITE = "now_suite";
+    static final String K_EDGE_GLOW = "edge_glow";
+    static final String K_HAPTICS = "haptics";
+    static final String K_SETUP_GUIDE_DISMISSED = "setup_guide_dismissed";
+    static final String K_FF_SEP_BASIC_BOOST = "ff_sep_basic_boost";
+    static final String K_AUTO_CRASH_REPORTS = "auto_crash_reports";
+    static final String K_OVERRIDE_PREFIX = "manual_override_";
+    static final String K_PRESET_PREFIX = "preset_";
+
+    // Safe defaults
+    static final boolean D_ENABLED = true;
+    static final int D_ONEUI = 100000;   // One UI 10.0
+    static final int D_SEP = 190000;     // SEP / SEM_PLATFORM_INT for One UI 10
+    static final boolean D_FEATURES = true;
+    static final boolean D_GETPROP = true;
+    static final boolean D_AI_VERSION_ON = true;
+    static final int D_AI_VERSION = 20271; // Samsung Galaxy AI version (matches Galaxy Labs)
+    static final boolean D_MODEL_ON = false; // identity spoof is opt-in
+    static final String D_MODEL = "SM-S958B"; // Galaxy S27 Ultra (BIS listing SM-S958B/DS)
+    static final String D_DEVICE = "";        // blank = keep real device codename
+    static final String D_MARKETNAME = "Galaxy S27 Ultra";
+    static final String D_PRODUCT = "";       // blank = keep real product name
+    static final boolean D_ANY_SCOPED = false;
+    static final boolean D_VERBOSE = false;
+    static final boolean D_SYSUI_HEADLINE = false; // opt-in for System UI stability on all builds
+    static final boolean D_SYSUI_INLINE_REPLIES = false; // opt-in: off by default so standalone cards use zero System UI hooks
+    static final boolean D_OBJECT_ERASER = false; // opt-in for Gallery, Photo Editor & Visual Cloud Core
+    static final boolean D_AI_ASSIST_SUITE = false; // opt-in for Writing & Transcript Assist
+    static final boolean D_HEALTH_ASSIST = false; // opt-in for Samsung Health Assist
+    static final boolean D_NOW_SUITE = false; // opt-in for Now Brief, Now Nudge & Ambient Wallpaper
+    static final boolean D_EDGE_GLOW = true; // Galaxy AI screen-edge glow
+    static final boolean D_HAPTICS = true; // One UI 9.5 HD haptic feedback
+    static final boolean D_SETUP_GUIDE_DISMISSED = false;
+    static final boolean D_FF_SEP_BASIC_BOOST = false; // optional sep_basic boost in floating_feature.xml patcher
+    static final boolean D_AUTO_CRASH_REPORTS = false; // strictly opt-in anonymous crash reporting
+
+    static final String TEST_APP = "uk.localresearch.oneuicheck";
+    static final String SELF_TEST_PROCESS_SUFFIX = ":spoofcheck";
+    static final String FF_AI_VERSION = "SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION";
+    static final String FF_FRAMEWORK_AI_VERSION = "SEC_FLOATING_FEATURE_FRAMEWORK_CONFIG_AI_VERSION";
+    static final String FF_DISABLE_NATIVE_AI = "SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI";
+    static final String FF_COMMON_SUPPORT_GENAI = "SEC_FLOATING_FEATURE_COMMON_SUPPORT_GENAI";
+    static final String FF_COMMON_SUPPORT_BIXBY = "SEC_FLOATING_FEATURE_COMMON_SUPPORT_BIXBY";
+    static final String FF_GENAI_LLM_VERSION = "SEC_FLOATING_FEATURE_GENAI_CONFIG_LLM_VERSION";
+    static final String FF_GENAI_FOUNDATION_MODEL = "SEC_FLOATING_FEATURE_GENAI_CONFIG_FOUNDATION_MODEL";
+    static final String FF_GENAI_OFFLINE_LLM = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_OFFLINE_LANGUAGEMODEL";
+    static final String FF_COMMON_AI_AGENT = "SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT";
+    static final String FF_COMMON_AWESOME_INTEL = "SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE";
+    static final String FF_COMMON_SEP_CATEGORY = "SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY";
+    static final String FF_BIXBY_LONG_KEY = "SEC_FLOATING_FEATURE_BIXBY_SUPPORT_LONG_KEY_SERVICE";
+    static final String FF_BIXBY_BARGEIN_FUNC = "SEC_FLOATING_FEATURE_BIXBY_CONFIG_BARGEIN_FUNCTION";
+    static final String FF_FRAMEWORK_PDC = "SEC_FLOATING_FEATURE_FRAMEWORK_SUPPORT_PERSONALIZED_DATA_CORE";
+    static final String FF_FRAMEWORK_NOW_NUDGE = "SEC_FLOATING_FEATURE_FRAMEWORK_CONFIG_NOW_NUDGE_VERSION";
+    static final String FF_SYSUI_BRIEF_NOTIF = "SEC_FLOATING_FEATURE_SYSTEMUI_SUPPORT_BRIEF_NOTIFICATION";
+    static final String FF_GENAI_TIME_WEATHER_WALLPAPER = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_TIME_WEATHER_WALLPAPER";
+    static final String FF_AUDIO_INTERPRETER = "SEC_FLOATING_FEATURE_AUDIO_CONFIG_INTERPRETER";
+    static final String FF_AUDIO_MULTISOURCE_SEPARATOR = "SEC_FLOATING_FEATURE_AUDIO_CONFIG_MULTISOURCE_SEPARATOR";
+    static final String FF_VIDEO_CLIPPING_MODE = "SEC_FLOATING_FEATURE_VIDEO_CONFIG_VIDEO_CLIPPING_MODE";
+    static final String FF_GENAI_OBJECT_ERASER = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_OBJECT_ERASER";
+    static final String FF_GENAI_SHADOW_ERASER = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_SHADOW_ERASER";
+    static final String FF_GENAI_REFLECTION_ERASER = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_REFLECTION_ERASER";
+    static final String FF_GENAI_SPOT_FIXER = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_SPOT_FIXER";
+    static final String FF_GENAI_SMART_LASSO = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_SMART_LASSO";
+    static final String FF_GENAI_STYLE_TRANSFER = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_STYLE_TRANSFER";
+    static final String FF_GENAI_C2PA = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_C2PA";
+    static final String FF_GENAI_MIDAS_PRO = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_MIDAS_PRO";
+    static final String FF_GALLERY_PBE = "SEC_FLOATING_FEATURE_GALLERY_CONFIG_PBE";
+    static final String FF_GALLERY_BEST_FACE = "SEC_FLOATING_FEATURE_GALLERY_CONFIG_BEST_FACE_MODE";
+    static final String FF_SAMSUNG_SEARCH_SEMANTIC_VERSION = "SEC_FLOATING_FEATURE_SAMSUNG_SEARCH_SEMANTIC_SEARCH_VERSION";
+    static final String FF_MSCH_NLSEARCH = "SEC_FLOATING_FEATURE_MSCH_SUPPORT_NLSEARCH";
+    static final String FF_VISION_IMAGE_TRANSLATION_OVERLAY = "SEC_FLOATING_FEATURE_VISION_CONFIG_IMAGE_TRANSLATION_OVERLAY_VERSION";
+    static final String PROP_SYSUI_HEADLINE = "persist.debug.sysui.headline";
+    static final String PROP_BLOCK_BIXBY_EFFECT = "persist.debug.block_headlin_bixby_automation_effect";
+    static final String URL_REPO = "https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions";
+    static final String URL_RELEASES = "https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases";
+    static final String URL_LATEST_RELEASE = "https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases/latest";
+    static final String URL_LATEST_RELEASE_API = "https://api.github.com/repos/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases/latest";
+    static final String ALLOWED_RELEASE_PREFIX = "https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases/";
+    static final String ALLOWED_RELEASE_PREFIX_RENAMED = "https://github.com/FranklyCreative/Features-Unlocker/releases/";
+    static final String URL_NEW_ISSUE = "https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/issues/new";
+    static final String URL_PRIVACY_POLICY = "https://frankonedigital.com/features-unlocker/privacy";
+    static final String URL_GEMMA_MODEL = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/tree/main";
+    static final String URL_KERNELSU = "https://github.com/tiann/KernelSU/releases";
+    static final String URL_MAGISK = "https://github.com/topjohnwu/Magisk/releases";
+    static final String URL_ZYGISKNEXT = "https://github.com/Dr-TSNG/ZygiskNext/releases";
+    static final String URL_VECTOR = "https://github.com/JingMatrix/Vector/releases";
+    static final String URL_LSPOSED = "https://github.com/JingMatrix/LSPosed/releases";
+    static final String URL_SPONSORS = "https://github.com/sponsors/FranklyCreative";
+    static final String URL_X_PROFILE = "https://x.com/frankonedigital";
+    static final String URL_WEBSITE = "https://frankonedigital.com";
+
+    static final String[] DIAGNOSTIC_PACKAGES = {
+            "com.android.systemui",
+            "com.samsung.android.app.smartcapture",
+            "com.samsung.android.app.memory",
+            "com.samsung.android.bixby.agent",
+            "com.samsung.android.bixby.wakeup",
+            "com.sec.android.app.soundalive",
+            "com.sec.android.gallery3d",
+            "com.sec.android.mimage.photoretouching",
+            "com.samsung.android.photoremasterservice",
+            "com.samsung.android.app.sketchbook",
+            "com.samsung.android.honeyboard",
+            "com.sec.android.app.voicenote",
+            "com.samsung.android.intellivoiceservice",
+            "com.samsung.android.scs",
+            "com.samsung.android.visual.cloudcore",
+            "com.samsung.android.aicore",
+            "com.sec.android.app.shealth",
+            "com.samsung.android.app.dressroom",
+            "com.sec.android.app.sbrowser",
+            "com.samsung.android.app.telephonyui",
+            "com.samsung.android.callassistant",
+            "com.samsung.android.incallui",
+            "com.samsung.android.app.interpreter",
+            "com.sec.android.app.vepreload",
+            "com.samsung.android.video",
+            "com.samsung.android.rubin.app",
+            "com.sec.android.app.camera",
+            "com.sec.android.app.clockpackage",
+            "com.sec.android.daemonapp",
+            "com.samsung.android.goodlock",
+            "com.samsung.android.qstuner",
+            "com.samsung.android.app.homestar",
+            "com.samsung.android.multistar",
+            "com.samsung.systemui.lockstar",
+            "com.samsung.android.app.tips",
+            "com.samsung.android.app.notes",
+            "com.samsung.android.voc",
+            "com.samsung.android.motionphoto.app",
+            "com.samsung.android.liveeffectservice",
+            "com.samsung.android.audioaiservice",
+            "com.samsung.android.smartsuggestions",
+            "com.samsung.android.pac",
+            "uk.localresearch.oneuicheck",
+            "com.tjg.memorygemini",
+            "com.eddie.galaxylabs"
+    };
+
+    static boolean isSelfTestProcess(String pkg, String process) {
+        return PKG.equals(pkg) && process != null && process.endsWith(SELF_TEST_PROCESS_SUFFIX);
+    }
+
+    /** Model/device spoofing breaks Camera hardware/sensor profile lookups on other phones. */
+    static boolean shouldSkipModelSpoof(String pkg) {
+        return "com.sec.android.app.camera".equals(pkg);
+    }
+
+    /**
+     * Skip One UI / SEP / SEM_PLATFORM_INT version spoofing inside AI Assist, Photo Assist, Health,
+     * Now Suite, and extra Galaxy AI packages so older One UI 3.1-9.0 builds never hit missing
+     * Android 17 / One UI 10 framework APIs.
+     */
+    static boolean shouldSkipVersionSpoof(String pkg) {
+        return "com.samsung.android.honeyboard".equals(pkg)
+                || "com.sec.android.app.voicenote".equals(pkg)
+                || "com.samsung.android.intellivoiceservice".equals(pkg)
+                || "com.samsung.android.scs".equals(pkg)
+                || "com.samsung.android.visual.cloudcore".equals(pkg)
+                || "com.samsung.android.aicore".equals(pkg)
+                || "com.sec.android.mimage.photoretouching".equals(pkg)
+                || "com.samsung.android.photoremasterservice".equals(pkg)
+                || "com.samsung.android.app.sketchbook".equals(pkg)
+                || "com.samsung.android.bixby.agent".equals(pkg)
+                || "com.samsung.android.bixby.wakeup".equals(pkg)
+                || "com.sec.android.app.shealth".equals(pkg)
+                || "com.samsung.android.smartsuggestions".equals(pkg)
+                || "com.samsung.android.pac".equals(pkg)
+                || "com.samsung.android.app.memory".equals(pkg)
+                || "com.samsung.android.app.dressroom".equals(pkg)
+                || "com.samsung.android.rubin.app".equals(pkg)
+                || "com.sec.android.app.sbrowser".equals(pkg)
+                || "com.samsung.android.app.telephonyui".equals(pkg)
+                || "com.samsung.android.callassistant".equals(pkg)
+                || "com.samsung.android.incallui".equals(pkg)
+                || "com.samsung.android.app.interpreter".equals(pkg)
+                || "com.sec.android.app.vepreload".equals(pkg)
+                || "com.samsung.android.video".equals(pkg)
+                || "com.samsung.android.audioaiservice".equals(pkg);
+    }
+
+    /**
+     * SDK-aware version-spoof guard: on Android < 17 / SDK < 37 (One UI 3.1-9.0 and Port ROMs),
+     * also keep SmartCapture (AI Select / Screenshots) in AI-safe mode without spoofing SEM_PLATFORM_INT=190000
+     * so screenshots never break while Ask Bixby and AI 20271 remain active.
+     */
+    static boolean shouldSkipVersionSpoof(String pkg, int realSdkInt) {
+        return shouldSkipVersionSpoof(pkg)
+                || ("com.samsung.android.app.smartcapture".equals(pkg)
+                        && realSdkInt > 0 && realSdkInt < 37);
+    }
+
+    /** Smart Capture and Bixby packages that need COMMON_SUPPORT_BIXBY for Ask Bixby (e.g. Galaxy A-series). */
+    static boolean isBixbyOrCaptureTarget(String pkg) {
+        return "com.samsung.android.app.smartcapture".equals(pkg)
+                || "com.samsung.android.bixby.agent".equals(pkg)
+                || "com.samsung.android.bixby.wakeup".equals(pkg);
+    }
+
+    /** Packages that receive optional Writing Assist, Transcript Assist, SCS, and Bixby AI floating-feature flags. */
+    static boolean isAiAssistTarget(String pkg) {
+        return "com.samsung.android.honeyboard".equals(pkg)
+                || "com.sec.android.app.voicenote".equals(pkg)
+                || "com.samsung.android.intellivoiceservice".equals(pkg)
+                || "com.samsung.android.scs".equals(pkg)
+                || "com.samsung.android.bixby.agent".equals(pkg)
+                || "com.samsung.android.bixby.wakeup".equals(pkg);
+    }
+
+    /** Gallery, Photo Editor, Photo Remaster, Creative Studio, Visual Cloud Core, and AI Core receive optional Photo Assist & Object Eraser flags. */
+    static boolean isObjectEraserTarget(String pkg) {
+        return "com.sec.android.gallery3d".equals(pkg)
+                || "com.sec.android.mimage.photoretouching".equals(pkg)
+                || "com.samsung.android.visual.cloudcore".equals(pkg)
+                || "com.samsung.android.aicore".equals(pkg)
+                || "com.samsung.android.photoremasterservice".equals(pkg)
+                || "com.samsung.android.app.sketchbook".equals(pkg);
+    }
+
+    /** Samsung Health receives optional Health Assist floating-feature flags. */
+    static boolean isHealthAssistTarget(String pkg) {
+        return "com.sec.android.app.shealth".equals(pkg);
+    }
+
+    /** Smart Suggestions (PDI), Personal Agent Core (PAC), My Collection, Customization Service, and Dressroom receive optional Now Suite flags. */
+    static boolean isNowSuiteTarget(String pkg) {
+        return "com.samsung.android.smartsuggestions".equals(pkg)
+                || "com.samsung.android.pac".equals(pkg)
+                || "com.samsung.android.app.memory".equals(pkg)
+                || "com.samsung.android.app.dressroom".equals(pkg)
+                || "com.samsung.android.rubin.app".equals(pkg);
+    }
+
+    /** Browser, Call/Telephony/InCallUI/CallAssistant, Interpreter, Video Editor, Video Player, and Audio Eraser Galaxy AI targets. */
+    static boolean isMoreAiTarget(String pkg) {
+        return "com.sec.android.app.sbrowser".equals(pkg)
+                || "com.samsung.android.app.telephonyui".equals(pkg)
+                || "com.samsung.android.callassistant".equals(pkg)
+                || "com.samsung.android.incallui".equals(pkg)
+                || "com.samsung.android.app.interpreter".equals(pkg)
+                || "com.sec.android.app.vepreload".equals(pkg)
+                || "com.samsung.android.video".equals(pkg)
+                || "com.samsung.android.audioaiservice".equals(pkg);
+    }
+
+    /** Preset id -> packages. Order is the order shown in the settings screen. */
+    static final Map<String, String[]> PRESETS = new LinkedHashMap<>();
+    static final Map<String, String> PRESET_LABELS = new LinkedHashMap<>();
+    static final Map<String, Boolean> PRESET_DEFAULTS = new LinkedHashMap<>();
+    static {
+        add("test", "Test app (One UI version check) - safe", true, TEST_APP);
+        add("aiselect", "AI Select / Samsung Capture (Ask Bixby & My Collection)", true,
+                "com.samsung.android.app.smartcapture");
+        add("goodlock", "Good Lock + modules (QuickStar, Home Up, MultiStar, LockStar)", false,
+                "com.samsung.android.goodlock", "com.samsung.android.qstuner",
+                "com.samsung.android.app.homestar", "com.samsung.android.multistar",
+                "com.samsung.systemui.lockstar");
+        add("samsungapps", "Samsung apps (Tips, Notes, Members, Gallery, SoundAlive)", false,
+                "com.samsung.android.app.tips", "com.samsung.android.app.notes",
+                "com.samsung.android.voc", "com.sec.android.gallery3d",
+                "com.sec.android.app.soundalive");
+        add("photoeditor", "Photo Assist & Creative Studio (Photo Editor, Remaster, Sketchbook, Cloud Core, AI Core)", false,
+                "com.sec.android.mimage.photoretouching",
+                "com.samsung.android.photoremasterservice",
+                "com.samsung.android.app.sketchbook",
+                "com.samsung.android.visual.cloudcore",
+                "com.samsung.android.aicore");
+        add("writing_assist", "Writing Assist (Samsung Keyboard, IntelliVoice & Core Services)", false,
+                "com.samsung.android.honeyboard",
+                "com.samsung.android.intellivoiceservice",
+                "com.samsung.android.scs");
+        add("transcript_assist", "Transcript Assist (Samsung Voice Recorder)", false,
+                "com.sec.android.app.voicenote");
+        add("bixby", "Bixby AI (Agent & Voice Wakeup - AI-safe mode)", false,
+                "com.samsung.android.bixby.agent",
+                "com.samsung.android.bixby.wakeup");
+        add("health_assist", "Health Assist (Samsung Health)", false,
+                "com.sec.android.app.shealth");
+        add("now_suite", "Now Brief, Now Nudge, Personal Agent, My Collection & Ambient Wallpaper", false,
+                "com.samsung.android.smartsuggestions",
+                "com.samsung.android.pac",
+                "com.samsung.android.app.memory",
+                "com.samsung.android.app.dressroom",
+                "com.samsung.android.rubin.app");
+        add("galaxy_ai_more", "Call, Browsing, Interpreter & Video AI", false,
+                "com.sec.android.app.sbrowser",
+                "com.samsung.android.app.telephonyui",
+                "com.samsung.android.callassistant",
+                "com.samsung.android.incallui",
+                "com.samsung.android.app.interpreter",
+                "com.sec.android.app.vepreload",
+                "com.samsung.android.video",
+                "com.samsung.android.audioaiservice");
+        add("camera", "Clock and Weather", true,
+                "com.sec.android.app.clockpackage", "com.sec.android.daemonapp");
+        add("samsung_camera", "Samsung Camera (experimental - can crash on some phones/ROMs)", false,
+                "com.sec.android.app.camera");
+        add("store", "Galaxy Store - may offer apps that won't run", false,
+                "com.sec.android.app.samsungapps");
+        add("settings", "Settings - RISKY, can crash Settings", false,
+                "com.android.settings");
+    }
+
+    private static void add(String id, String label, boolean def, String... pkgs) {
+        PRESETS.put(id, pkgs);
+        PRESET_LABELS.put(id, label);
+        PRESET_DEFAULTS.put(id, def);
+    }
+
+    /** Never hooked, even if someone ticks them in Vector. */
+    static final Set<String> BLOCKED = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "android", "system", "com.android.systemui", "com.android.phone",
+            "com.android.settings", "com.samsung.android.settings", "com.sec.android.app.samsungapps",
+            "com.samsung.android.spay", "com.samsung.android.samsungpay.gear",
+            "com.samsung.android.spayfw", "com.samsung.android.wallet",
+            "com.google.android.gms", "com.google.android.gsf", "com.android.vending",
+            "com.samsung.android.knox.attestation", "com.samsung.android.knox.containercore",
+            "com.samsung.android.kgclient", "com.samsung.android.fmm",
+            "com.osp.app.signin", "com.samsung.android.mobileservice",
+            "com.sec.android.app.launcher", "com.samsung.android.biometrics.app.setting",
+            "com.android.providers.settings", "com.sec.android.soagent",
+            "com.wssyncmldm", "com.samsung.android.authfw")));
+
+    static boolean isBlocked(String pkg, String process) {
+        if (pkg == null) return true;
+        if (BLOCKED.contains(pkg)) return true;
+        if (process != null && (process.equals("system_server") || process.equals("android")
+                || process.startsWith("com.android.systemui"))) return true;
+        return pkg.startsWith("com.samsung.android.knox") || pkg.contains("spay")
+                || pkg.startsWith("com.google.android.gms");
+    }
+
+    /** Device codenames look like "m3q": lowercase letters, digits, underscore. Blank = keep real. */
+    static boolean validDevice(String d) {
+        return d != null && d.matches("[a-z0-9_]{1,32}");
+    }
+
+    /** Samsung AI version numbers look like 20263 or 20271. */
+    static boolean validAiVersion(int v) {
+        return v >= 20200 && v <= 20999;
+    }
+
+    /** Pure-Java resolver for Samsung SemFloatingFeature AI overrides. Returns null when not overridden. */
+    static Object resolveFloatingFeature(String methodName, String key, int aiVersion) {
+        return resolveFloatingFeature(methodName, key, aiVersion, true, false, false, false, false, null);
+    }
+
+    /** Extended pure-Java resolver supporting AI version and optional Photo Assist / Object Eraser flags. */
+    static Object resolveFloatingFeature(String methodName, String key, int aiVersion,
+                                         boolean aiVersionOn, boolean objectEraserOn, String pkg) {
+        return resolveFloatingFeature(methodName, key, aiVersion, aiVersionOn, objectEraserOn, false, false, false, pkg);
+    }
+
+    /** Pure-Java resolver supporting AI version, Photo Assist / Object Eraser, and Writing / Transcript Assist flags. */
+    static Object resolveFloatingFeature(String methodName, String key, int aiVersion,
+                                         boolean aiVersionOn, boolean objectEraserOn, boolean aiAssistOn, String pkg) {
+        return resolveFloatingFeature(methodName, key, aiVersion, aiVersionOn, objectEraserOn, aiAssistOn, false, false, pkg);
+    }
+
+    /** Full pure-Java resolver supporting AI version, Photo Assist, Writing/Transcript/Bixby Assist, Health Assist, Now Suite, and More AI flags. */
+    static Object resolveFloatingFeature(String methodName, String key, int aiVersion,
+                                         boolean aiVersionOn, boolean objectEraserOn, boolean aiAssistOn,
+                                         boolean healthAssistOn, boolean nowSuiteOn, String pkg) {
+        if (methodName == null || key == null) return null;
+        if (aiVersionOn) {
+            if (FF_AI_VERSION.equals(key) || FF_FRAMEWORK_AI_VERSION.equals(key)) {
+                if ("getInt".equals(methodName)) return Integer.valueOf(aiVersion);
+                if ("getString".equals(methodName)) return String.valueOf(aiVersion);
+                return null;
+            }
+            if (FF_DISABLE_NATIVE_AI.equals(key)) {
+                if ("getBoolean".equals(methodName)) return Boolean.FALSE;
+                if ("getString".equals(methodName)) return "FALSE";
+                return null;
+            }
+            if (FF_COMMON_SUPPORT_GENAI.equals(key)) {
+                if ("getBoolean".equals(methodName)) return Boolean.TRUE;
+                if ("getString".equals(methodName)) return "TRUE";
+                return null;
+            }
+            if (isBixbyOrCaptureTarget(pkg) && FF_COMMON_SUPPORT_BIXBY.equals(key)) {
+                if ("getBoolean".equals(methodName)) return Boolean.TRUE;
+                if ("getString".equals(methodName)) return "TRUE";
+                return null;
+            }
+            if ("com.samsung.android.app.notes".equals(pkg) && FF_VISION_IMAGE_TRANSLATION_OVERLAY.equals(key)) {
+                if ("getInt".equals(methodName)) return Integer.valueOf(5);
+                if ("getString".equals(methodName)) return "5";
+                return null;
+            }
+            if (isMoreAiTarget(pkg)) {
+                if (FF_AUDIO_INTERPRETER.equals(key)) {
+                    if ("getInt".equals(methodName)) return Integer.valueOf(1);
+                    if ("getString".equals(methodName)) return "1";
+                    return null;
+                }
+                if (FF_GENAI_LLM_VERSION.equals(key)) {
+                    if ("getString".equals(methodName)) return "0.81";
+                    return null;
+                }
+                if (FF_GENAI_FOUNDATION_MODEL.equals(key)) {
+                    if ("getString".equals(methodName)) return "3B";
+                    return null;
+                }
+                if (FF_COMMON_AI_AGENT.equals(key)) {
+                    if ("getBoolean".equals(methodName)) return Boolean.TRUE;
+                    if ("getString".equals(methodName)) return "TRUE";
+                    return null;
+                }
+                if (FF_AUDIO_MULTISOURCE_SEPARATOR.equals(key)) {
+                    if ("getString".equals(methodName)) return "{FastScanning_6, SourceSeparator_4, Version_1.3.0}";
+                    return null;
+                }
+                if (FF_VIDEO_CLIPPING_MODE.equals(key)) {
+                    if ("getString".equals(methodName)) return "NPU,unifiedclipper,foundational_segmentation";
+                    return null;
+                }
+                if (FF_COMMON_AWESOME_INTEL.equals(key)) {
+                    if ("getString".equals(methodName)) return "";
+                    if ("getBoolean".equals(methodName)) return Boolean.FALSE;
+                    if ("getInt".equals(methodName)) return Integer.valueOf(0);
+                    return null;
+                }
+            }
+        }
+        if (objectEraserOn && isObjectEraserTarget(pkg)) {
+            if (FF_GENAI_OBJECT_ERASER.equals(key)
+                    || FF_GENAI_SHADOW_ERASER.equals(key)
+                    || FF_GENAI_REFLECTION_ERASER.equals(key)
+                    || FF_GENAI_SPOT_FIXER.equals(key)
+                    || FF_GENAI_SMART_LASSO.equals(key)
+                    || FF_GENAI_STYLE_TRANSFER.equals(key)
+                    || FF_GENAI_C2PA.equals(key)
+                    || FF_GENAI_MIDAS_PRO.equals(key)
+                    || FF_GALLERY_PBE.equals(key)) {
+                if ("getBoolean".equals(methodName)) return Boolean.TRUE;
+                if ("getString".equals(methodName)) return "TRUE";
+                return null;
+            }
+            if (FF_GALLERY_BEST_FACE.equals(key)) {
+                if ("getString".equals(methodName)) return "GENIMAGE";
+                return null;
+            }
+            if (FF_GENAI_LLM_VERSION.equals(key)) {
+                if ("getString".equals(methodName)) return "0.81";
+                return null;
+            }
+            if (FF_GENAI_FOUNDATION_MODEL.equals(key)) {
+                if ("getString".equals(methodName)) return "3B";
+                return null;
+            }
+        }
+        if (aiAssistOn && isAiAssistTarget(pkg)) {
+            boolean isHoneyboard = "com.samsung.android.honeyboard".equals(pkg);
+            if (FF_GENAI_LLM_VERSION.equals(key)) {
+                if ("getString".equals(methodName)) return "0.81";
+                return null;
+            }
+            if (!isHoneyboard && FF_GENAI_FOUNDATION_MODEL.equals(key)) {
+                if ("getString".equals(methodName)) return "3B";
+                return null;
+            }
+            if ((!isHoneyboard && FF_GENAI_OFFLINE_LLM.equals(key))
+                    || FF_COMMON_AI_AGENT.equals(key)
+                    || FF_COMMON_SUPPORT_GENAI.equals(key)) {
+                if ("getBoolean".equals(methodName)) return Boolean.TRUE;
+                if ("getString".equals(methodName)) return "TRUE";
+                return null;
+            }
+            if (FF_COMMON_AWESOME_INTEL.equals(key)) {
+                if ("getString".equals(methodName)) return "";
+                if ("getBoolean".equals(methodName)) return Boolean.FALSE;
+                if ("getInt".equals(methodName)) return Integer.valueOf(0);
+                return null;
+            }
+            if ("com.sec.android.app.voicenote".equals(pkg) && FF_AUDIO_MULTISOURCE_SEPARATOR.equals(key)) {
+                if ("getString".equals(methodName)) return "{FastScanning_6, SourceSeparator_4, Version_1.3.0}";
+                return null;
+            }
+            if ("com.samsung.android.bixby.agent".equals(pkg)
+                    || "com.samsung.android.bixby.wakeup".equals(pkg)) {
+                if (FF_COMMON_SUPPORT_BIXBY.equals(key)
+                        || FF_BIXBY_LONG_KEY.equals(key)
+                        || FF_FRAMEWORK_PDC.equals(key)) {
+                    if ("getBoolean".equals(methodName)) return Boolean.TRUE;
+                    if ("getString".equals(methodName)) return "TRUE";
+                    return null;
+                }
+                if (FF_COMMON_SEP_CATEGORY.equals(key)) {
+                    if ("getString".equals(methodName)) return "sep_basic";
+                    return null;
+                }
+                if (FF_BIXBY_BARGEIN_FUNC.equals(key)) {
+                    if ("getInt".equals(methodName)) return Integer.valueOf(2);
+                    if ("getString".equals(methodName)) return "2";
+                    return null;
+                }
+            }
+        }
+        if (healthAssistOn && isHealthAssistTarget(pkg)) {
+            if (FF_GENAI_LLM_VERSION.equals(key)) {
+                if ("getString".equals(methodName)) return "0.81";
+                return null;
+            }
+            if (FF_GENAI_FOUNDATION_MODEL.equals(key)) {
+                if ("getString".equals(methodName)) return "3B";
+                return null;
+            }
+            if (FF_COMMON_SUPPORT_GENAI.equals(key)
+                    || FF_FRAMEWORK_PDC.equals(key)
+                    || FF_GENAI_OFFLINE_LLM.equals(key)) {
+                if ("getBoolean".equals(methodName)) return Boolean.TRUE;
+                if ("getString".equals(methodName)) return "TRUE";
+                return null;
+            }
+            if (FF_COMMON_AWESOME_INTEL.equals(key)) {
+                if ("getString".equals(methodName)) return "";
+                if ("getBoolean".equals(methodName)) return Boolean.FALSE;
+                if ("getInt".equals(methodName)) return Integer.valueOf(0);
+                return null;
+            }
+        }
+        if (nowSuiteOn && isNowSuiteTarget(pkg)) {
+            if (FF_FRAMEWORK_NOW_NUDGE.equals(key)) {
+                if ("getInt".equals(methodName)) return Integer.valueOf(2);
+                if ("getString".equals(methodName)) return "2";
+                return null;
+            }
+            if (FF_SAMSUNG_SEARCH_SEMANTIC_VERSION.equals(key)) {
+                if ("getInt".equals(methodName)) return Integer.valueOf(510);
+                if ("getString".equals(methodName)) return "510";
+                return null;
+            }
+            if (FF_VISION_IMAGE_TRANSLATION_OVERLAY.equals(key)) {
+                if ("getInt".equals(methodName)) return Integer.valueOf(5);
+                if ("getString".equals(methodName)) return "5";
+                return null;
+            }
+            if (FF_FRAMEWORK_PDC.equals(key)
+                    || FF_SYSUI_BRIEF_NOTIF.equals(key)
+                    || FF_GENAI_OFFLINE_LLM.equals(key)
+                    || FF_COMMON_SUPPORT_GENAI.equals(key)
+                    || FF_COMMON_AI_AGENT.equals(key)
+                    || FF_MSCH_NLSEARCH.equals(key)
+                    || FF_GENAI_C2PA.equals(key)) {
+                if ("getBoolean".equals(methodName)) return Boolean.TRUE;
+                if ("getString".equals(methodName)) return "TRUE";
+                return null;
+            }
+            if (FF_GENAI_LLM_VERSION.equals(key)) {
+                if ("getString".equals(methodName)) return "0.81";
+                return null;
+            }
+            if (FF_GENAI_FOUNDATION_MODEL.equals(key)) {
+                if ("getString".equals(methodName)) return "3B";
+                return null;
+            }
+            if (FF_COMMON_SEP_CATEGORY.equals(key)) {
+                if ("getString".equals(methodName)) return "sep_basic";
+                return null;
+            }
+            if (FF_GENAI_TIME_WEATHER_WALLPAPER.equals(key)) {
+                if ("getString".equals(methodName)) return "V7";
+                return null;
+            }
+            if (FF_VIDEO_CLIPPING_MODE.equals(key)) {
+                if ("getString".equals(methodName)) return "NPU,unifiedclipper,foundational_segmentation";
+                return null;
+            }
+            if (FF_COMMON_AWESOME_INTEL.equals(key)) {
+                if ("getString".equals(methodName)) return "";
+                if ("getBoolean".equals(methodName)) return Boolean.FALSE;
+                if ("getInt".equals(methodName)) return Integer.valueOf(0);
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /** Pure-Java resolver for Samsung Headline system-property overrides inside System UI. */
+    static Object resolveHeadlineProp(String methodName, String key, boolean headlineEnabled) {
+        if (!headlineEnabled || methodName == null || key == null) return null;
+        if (PROP_SYSUI_HEADLINE.equals(key)) {
+            if ("getBoolean".equals(methodName)) return Boolean.TRUE;
+            if ("get".equals(methodName)) return "true";
+            return null;
+        }
+        if (PROP_BLOCK_BIXBY_EFFECT.equals(key)) {
+            if ("getBoolean".equals(methodName)) return Boolean.FALSE;
+            if ("get".equals(methodName)) return "false";
+            return null;
+        }
+        return null;
+    }
+
+    /** Pure-Java resolver for Samsung Headline SemFloatingFeature AI_VERSION inside System UI. */
+    static Object resolveHeadlineFloatingFeature(String methodName, String key, boolean headlineEnabled, int aiVersion) {
+        return resolveHeadlineFloatingFeature(methodName, key, headlineEnabled, false, aiVersion);
+    }
+
+    /** Pure-Java resolver for Samsung Headline AI_VERSION and Now Brief notification flag inside System UI. */
+    static Object resolveHeadlineFloatingFeature(String methodName, String key,
+                                                 boolean headlineEnabled, boolean nowSuiteEnabled, int aiVersion) {
+        if ((!headlineEnabled && !nowSuiteEnabled) || methodName == null || key == null) return null;
+        if (headlineEnabled && FF_AI_VERSION.equals(key)) {
+            int effective = aiVersion >= D_AI_VERSION ? aiVersion : D_AI_VERSION;
+            if ("getInt".equals(methodName)) return Integer.valueOf(effective);
+            if ("getString".equals(methodName)) return String.valueOf(effective);
+            return null;
+        }
+        if (FF_SYSUI_BRIEF_NOTIF.equals(key)) {
+            if ("getBoolean".equals(methodName)) return Boolean.TRUE;
+            if ("getString".equals(methodName)) return "TRUE";
+            return null;
+        }
+        return null;
+    }
+
+    // Independently opted in. The "any scoped app" fallback cannot activate these.
+    enum AppGate {
+        DAILY_BRIEF("pac_daily_brief", "now_suite", "com.samsung.android.smartsuggestions",
+                "com.samsung.android.smartsuggestions.featureconfig.rune.Rune", "getSUPPORT_PAC_DAILY_BRIEF"),
+        AUDIO("brief_audio", "now_suite", "com.samsung.android.smartsuggestions",
+                "com.samsung.android.smartsuggestions.featureconfig.rune.Rune", "getSUPPORT_AI_SUGGESTION_LISTEN_BRIEF"),
+        WEATHER("brief_weather", "now_suite", "com.samsung.android.smartsuggestions",
+                "com.samsung.android.smartsuggestions.featureconfig.rune.Rune", "getSUPPORT_4x2_WIDGET_WEATHER_INFO"),
+        SCROLL("brief_scroll", "now_suite", "com.samsung.android.smartsuggestions",
+                "com.samsung.android.smartsuggestions.featureconfig.rune.Rune", "getSUPPORT_AI_SUGGESTION_SCROLL_TO_WIDGET"),
+        SCHEDULE("voice_schedule", "transcript_assist", "com.sec.android.app.voicenote",
+                "com.sec.android.app.voicenote.common.util.VoiceNoteFeature", "isSupportScheduleRecording");
+
+        final String key, preset, pkg, owner, method;
+        AppGate(String key, String preset, String pkg, String owner, String method) {
+            this.key = key;
+            this.preset = preset;
+            this.pkg = pkg;
+            this.owner = owner;
+            this.method = method;
+        }
+
+        boolean applies(String target, boolean presetOn, boolean suiteOn, Map<String, ?> prefs) {
+            return presetOn && suiteOn && pkg.equals(target) && preset.equals(presetFor(target))
+                    && prefs != null && Boolean.TRUE.equals(prefs.get(key));
+        }
+    }
+
+    static String presetFor(String pkg) {
+        for (Map.Entry<String, String[]> e : PRESETS.entrySet()) {
+            for (String p : e.getValue()) if (p.equals(pkg)) return e.getKey();
+        }
+        return null;
+    }
+
+    /** "100000" -> "10.0", "90500" -> "9.5" */
+    static String pretty(int oneui) {
+        if (oneui <= 0) return "?";
+        int major = oneui / 10000;
+        int minor = (oneui % 10000) / 100;
+        return major + "." + (minor % 10 == 0 ? String.valueOf(minor / 10) : String.valueOf(minor));
+    }
+
+    private static final String[] MODEL_PARTS = {
+            "", "system.", "vendor.", "odm.", "product.", "system_ext.", "bootimage.", "system_dlkm.", "vendor_dlkm."
+    };
+    private static final String[] MARKETNAME_PARTS = {
+            "", "system.", "vendor.", "odm.", "product."
+    };
+
+    /** Builds the complete system-property override map (pure Java for JVM unit tests). */
+    static Map<String, String> buildPropertyOverrides(
+            int oneui, int sep, boolean modelOn, String model, String device, String marketName, String product) {
+        Map<String, String> out = new LinkedHashMap<>();
+        out.put("ro.build.version.oneui", String.valueOf(oneui));
+        out.put("ro.build.version.sep", String.valueOf(sep));
+        if (!modelOn) return out;
+        String m = model == null ? "" : model.trim();
+        if (m.length() > 0) {
+            for (String part : MODEL_PARTS) out.put("ro.product." + part + "model", m);
+            out.put("ro.boot.em.model", m);
+            out.put("ro.product.model_for_attestation", m);
+        }
+        String d = device == null ? "" : device.trim();
+        if (d.length() > 0 && validDevice(d)) {
+            for (String part : MODEL_PARTS) out.put("ro.product." + part + "device", d);
+            out.put("ro.product.device_for_attestation", d);
+        }
+        String mn = marketName == null ? "" : marketName.trim();
+        if (mn.length() > 0) {
+            for (String part : MARKETNAME_PARTS) out.put("ro.product." + part + "marketname", mn);
+            out.put("ro.config.marketing_name", mn);
+        }
+        String pr = product == null ? "" : product.trim();
+        if (pr.length() > 0 && validDevice(pr)) {
+            for (String part : MODEL_PARTS) out.put("ro.product." + part + "name", pr);
+            out.put("ro.product.name_for_attestation", pr);
+        }
+        return out;
+    }
+}

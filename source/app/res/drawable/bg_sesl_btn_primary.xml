@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?attr/colorControlHighlight">
+    <item android:id="@android:id/mask">
+        <androidx.appcompat.util.SeslShapeDrawable android:shape="rectangle">
+            <solid android:color="@android:color/white" />
+            <corners android:radius="999dp" />
+        </androidx.appcompat.util.SeslShapeDrawable>
+    </item>
+    <item>
+        <androidx.appcompat.util.SeslShapeDrawable android:shape="rectangle">
+            <solid android:color="@color/oneui_primary" />
+            <corners android:radius="999dp" />
+        </androidx.appcompat.util.SeslShapeDrawable>
+    </item>
+</ripple>

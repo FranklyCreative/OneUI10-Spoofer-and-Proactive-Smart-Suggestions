@@ -1,0 +1,6 @@
+id=galaxy_ai_floating_feature
+name=Galaxy AI Floating Feature Patch
+version=v4.0
+versionCode=40
+author=FranklyCreative
+description=Patches 30 safe Galaxy AI flags into the device's own /system/etc/floating_feature.xml and bind-mounts it (no magic-mount)

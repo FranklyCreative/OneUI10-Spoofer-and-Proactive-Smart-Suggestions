@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_apply_restart"
+        android:icon="@drawable/ic_oui_restart"
+        android:title="@string/sesl_menu_apply"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_bug_report"
+        android:icon="@drawable/ic_oui_report"
+        android:title="@string/sesl_menu_bug_report"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_check_updates"
+        android:icon="@drawable/ic_oui_download_circle_outline"
+        android:title="@string/sesl_menu_check_updates"
+        app:showAsAction="never" />
+</menu>

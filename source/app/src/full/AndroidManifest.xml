@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <permission android:name="uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE"
+        android:protectionLevel="signature"
+        android:label="Send reply suggestions to System UI" />
+    <uses-permission android:name="uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE" />
+    <queries>
+        <package android:name="uk.localresearch.oneuicheck" />
+        <package android:name="com.samsung.android.app.memory" />
+        <package android:name="com.sec.android.app.soundalive" />
+        <package android:name="com.sec.android.gallery3d" />
+        <package android:name="com.sec.android.app.camera" />
+        <package android:name="com.sec.android.app.clockpackage" />
+        <package android:name="com.sec.android.daemonapp" />
+        <package android:name="com.samsung.android.goodlock" />
+        <package android:name="com.samsung.android.qstuner" />
+        <package android:name="com.samsung.android.app.homestar" />
+        <package android:name="com.samsung.android.multistar" />
+        <package android:name="com.samsung.systemui.lockstar" />
+        <package android:name="com.samsung.android.app.tips" />
+        <package android:name="com.samsung.android.app.notes" />
+        <package android:name="com.samsung.android.voc" />
+        <package android:name="com.samsung.android.motionphoto.app" />
+        <package android:name="com.samsung.android.liveeffectservice" />
+        <package android:name="com.samsung.android.audioaiservice" />
+        <package android:name="com.samsung.android.app.sketchbook" />
+        <package android:name="com.samsung.android.photoremasterservice" />
+        <package android:name="com.samsung.android.app.dressroom" />
+        <package android:name="com.samsung.android.rubin.app" />
+        <package android:name="com.sec.android.app.sbrowser" />
+        <package android:name="com.samsung.android.app.telephonyui" />
+        <package android:name="com.samsung.android.callassistant" />
+        <package android:name="com.samsung.android.incallui" />
+        <package android:name="com.samsung.android.app.interpreter" />
+        <package android:name="com.sec.android.app.vepreload" />
+        <package android:name="com.samsung.android.video" />
+        <package android:name="org.lsposed.manager" />
+        <package android:name="io.github.jingmatrix.lsposed" />
+        <package android:name="org.lsposed.vector" />
+        <package android:name="org.matrix.vector.manager" />
+        <package android:name="me.weishu.kernelsu" />
+        <package android:name="com.rifsxd.ksunext" />
+        <package android:name="com.topjohnwu.magisk" />
+        <package android:name="com.samsung.android.settings" />
+        <package android:name="com.tjg.memorygemini" />
+        <package android:name="com.eddie.galaxylabs" />
+    </queries>
+    <application>
+        <meta-data android:name="xposedmodule" android:value="true" />
+        <meta-data android:name="xposeddescription" android:value="Features Unlocker v4.1.1: Native Samsung One UI 9 (SESL9) interface with collapsing AppBarLayout, SeslSwitchBar, grouped One UI 9 PreferenceFragmentCompat cards, One UI 9 Color Palette, HD linear-motor haptics, Galaxy AI screen-edge glow, 1-tap auto-setup, dimmed unsupported features with opt-in manual override, live zero-reboot 30-tag floating_feature.xml AI patcher with A-series sep_lite auto-detection, zero-su Incremental-FS Vector safeguard, SmartSuggestions 7.4.02.9+/PAC/My Collection/Health/VoiceNote AI flags, AWESOME_INTELLIGENCE getInt() fix for Bixby 5.0.10.86, and live Ask Bixby 3-gate diagnostics. Adds Health Assist, Now Brief &amp; Now Nudge (PDI/PAC/My Collection), Call Assist, Samsung Core Services (SCS), Creative Studio &amp; Photo Remaster, Writing/Transcript/Photo Assist with early One UI 3.1+ version-spoof protection, One UI 10 &amp; AI 20271 spoofing, opt-in Samsung Headline System UI pill with crash-loop guard, built-in Torch Fix, Spoof Check (:spoofcheck), settings JSON backup/restore, manual GitHub OTA checker, opt-in privacy-sanitized crash reports, and optional on-device Gemma 4 proactive replies." />
+        <meta-data android:name="xposedminversion" android:value="93" />
+        <meta-data android:name="xposedsharedprefs" android:value="true" />
+        <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />
+        <activity android:name=".SettingsActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".SpoofTestActivity" android:process=":spoofcheck" android:exported="false" android:label="Features Unlocker Check" android:theme="@style/Theme.FeaturesUnlocker" />
+    </application>
+</manifest>

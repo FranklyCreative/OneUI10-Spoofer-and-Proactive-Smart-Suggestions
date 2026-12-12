@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/nav_home"
+        android:icon="@drawable/ic_oui_home_outline"
+        android:title="@string/sesl_nav_home"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/nav_galaxy_ai"
+        android:icon="@drawable/ic_oui_star_outline"
+        android:title="@string/sesl_nav_galaxy_ai"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/nav_system"
+        android:icon="@drawable/ic_oui_settings_outline"
+        android:title="@string/sesl_nav_system"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/nav_tools"
+        android:icon="@drawable/ic_oui_tool_outline"
+        android:title="@string/sesl_nav_tools"
+        app:showAsAction="always" />
+</menu>

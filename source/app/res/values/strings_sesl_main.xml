@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sesl_main_title">Features Unlocker</string>
+    <string name="sesl_nav_home">Home</string>
+    <string name="sesl_nav_galaxy_ai">Galaxy AI</string>
+    <string name="sesl_nav_system">System</string>
+    <string name="sesl_nav_tools">Tools</string>
+    <string name="sesl_switchbar_on">On</string>
+    <string name="sesl_switchbar_off">Off</string>
+    <string name="sesl_menu_apply">Apply &amp; restart</string>
+    <string name="sesl_menu_bug_report">Bug report</string>
+    <string name="sesl_menu_check_updates">Check for updates</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sesl_nav_smart_replies">Smart Replies</string>
+    <string name="sesl_menu_diagnostics">Device diagnostics</string>
+    <string name="sesl_menu_privacy_policy">Privacy policy</string>
+</resources>

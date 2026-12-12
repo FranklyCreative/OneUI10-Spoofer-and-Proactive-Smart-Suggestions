@@ -1,0 +1,190 @@
+plugins {
+    id("com.android.application")
+}
+
+val crashReportUrlProp = (project.findProperty("CRASH_REPORT_URL") as String?)?.trim() ?: ""
+val escapedCrashReportUrl = crashReportUrlProp
+    .replace("\\", "\\\\")
+    .replace("\"", "\\\"")
+
+android {
+    namespace = "uk.localresearch.oneuimodule2"
+    compileSdk = 37
+    buildToolsVersion = "37.0.0"
+
+    defaultConfig {
+        applicationId = "uk.localresearch.oneuimodule2"
+        minSdk = 30
+        targetSdk = 34
+        versionCode = 29
+        versionName = "4.1.1"
+
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("full") {
+            dimension = "distribution"
+            applicationId = "uk.localresearch.oneuimodule2"
+            targetSdk = 34
+            buildConfigField("boolean", "IS_PLAY_FLAVOR", "false")
+            buildConfigField("boolean", "ENABLE_GITHUB_OTA", "true")
+            buildConfigField("String", "CRASH_REPORT_URL", "\"$escapedCrashReportUrl\"")
+        }
+        create("play") {
+            dimension = "distribution"
+            applicationId = "com.frankonedigital.featuresunlocker"
+            targetSdk = 36
+            buildConfigField("boolean", "IS_PLAY_FLAVOR", "true")
+            buildConfigField("boolean", "ENABLE_GITHUB_OTA", "false")
+            buildConfigField("String", "CRASH_REPORT_URL", "\"$escapedCrashReportUrl\"")
+        }
+    }
+
+    sourceSets {
+        getByName("main") {
+            manifest.srcFile("AndroidManifest.xml")
+            java.directories.apply {
+                clear()
+                add("src/main/java")
+            }
+            res.directories.apply {
+                clear()
+                add("res")
+            }
+            assets.directories.apply {
+                clear()
+                add("assets")
+            }
+        }
+        getByName("full") {
+            manifest.srcFile("src/full/AndroidManifest.xml")
+            java.directories.apply {
+                clear()
+                add("src/full/java")
+            }
+            res.directories.apply {
+                clear()
+                add("src/full/res")
+            }
+            assets.directories.apply {
+                clear()
+                add("src/full/assets")
+            }
+        }
+        getByName("play") {
+            manifest.srcFile("src/play/AndroidManifest.xml")
+            java.directories.apply {
+                clear()
+                add("src/play/java")
+            }
+            res.directories.apply {
+                clear()
+                add("src/play/res")
+            }
+            assets.directories.apply {
+                clear()
+                add("src/play/assets")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            isMinifyEnabled = false
+        }
+        release {
+            isMinifyEnabled = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+        resources {
+            excludes += setOf(
+                "META-INF/DEPENDENCIES",
+                "META-INF/AL2.0",
+                "META-INF/LGPL2.1"
+            )
+        }
+    }
+}
+
+androidComponents {
+    beforeVariants(
+        selector()
+            .withFlavor("distribution" to "play")
+            .withBuildType("release")
+    ) { variantBuilder ->
+        variantBuilder.isMinifyEnabled = true
+        variantBuilder.shrinkResources = true
+    }
+}
+
+configurations.configureEach {
+    exclude(group = "androidx.core", module = "core")
+    exclude(group = "androidx.core", module = "core-ktx")
+    exclude(group = "androidx.appcompat", module = "appcompat")
+    exclude(group = "androidx.fragment", module = "fragment")
+    exclude(group = "androidx.fragment", module = "fragment-ktx")
+    exclude(group = "androidx.preference", module = "preference")
+    exclude(group = "androidx.preference", module = "preference-ktx")
+    exclude(group = "androidx.recyclerview", module = "recyclerview")
+    exclude(group = "androidx.coordinatorlayout", module = "coordinatorlayout")
+    exclude(group = "androidx.drawerlayout", module = "drawerlayout")
+    exclude(group = "androidx.swiperefreshlayout", module = "swiperefreshlayout")
+    exclude(group = "androidx.viewpager2", module = "viewpager2")
+    exclude(group = "androidx.customview", module = "customview")
+    exclude(group = "androidx.slidingpanelayout", module = "slidingpanelayout")
+    exclude(group = "com.google.android.material", module = "material")
+}
+
+dependencies {
+    // Xposed API strictly scoped to the full (GitHub/LSPosed) flavor only
+    "fullCompileOnly"(files("../libs/api-82.jar"))
+
+    // SESL9 (Samsung One UI 9 AndroidX & Material Components)
+    implementation("sesl.androidx.core:core:1.19.0+1.0.29-sesl9+rev6")
+    implementation("sesl.androidx.appcompat:appcompat:1.8.0+1.0.38-sesl9+rev8")
+    implementation("sesl.androidx.fragment:fragment:1.9.0+1.0.6-sesl9+rev1")
+    implementation("sesl.androidx.preference:preference:1.2.1+1.0.5-sesl9+rev1")
+    implementation("sesl.androidx.recyclerview:recyclerview:1.4.0+1.0.25-sesl9+rev7")
+    implementation("sesl.androidx.coordinatorlayout:coordinatorlayout:1.3.0+1.0.6-sesl9+rev0")
+    implementation("sesl.androidx.drawerlayout:drawerlayout:1.2.0+1.0.5-sesl9+rev1")
+    implementation("sesl.androidx.swiperefreshlayout:swiperefreshlayout:1.2.0-alpha01+1.0.2-sesl9+rev1")
+    implementation("sesl.androidx.viewpager2:viewpager2:1.1.0+1.0.5-sesl9+rev1")
+    implementation("sesl.androidx.customview:customview:1.2.0-rc01+1.0.1-sesl9+rev0")
+    implementation("sesl.com.google.android.material:material:1.14.0+1.0.47-sesl9+rev14")
+
+    // Official Samsung One UI vector icons (@drawable/ic_oui_*)
+    implementation("io.github.oneuiproject:icons:1.1.0")
+
+    // On-device Gemma 4 via LiteRT-LM: non-transitive AARs supply only the exact 3 arm64-v8a
+    // native libs (libLiteRt.so, libLiteRtClGlAccelerator.so, liblitertlm_jni.so) and Java API
+    // without pulling Play Asset Delivery / WorkManager permissions into the manifest.
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.0") { isTransitive = false }
+    implementation("com.google.ai.edge.litert:litert:2.4.0") { isTransitive = false }
+    implementation("com.google.ai.edge.litert:litert-gpu:2.4.0") { isTransitive = false }
+    implementation("com.google.code.gson:gson:2.14.0")
+    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.0")
+    implementation("org.jetbrains.kotlin:kotlin-reflect:2.4.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+}

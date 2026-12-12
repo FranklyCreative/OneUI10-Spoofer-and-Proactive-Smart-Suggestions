@@ -226,6 +226,40 @@ public class ParseTest {
     pBase.put("aiselect", true); pBase.put("camera", false); pBase.put("samsung_camera", false); pBase.put("test", false); pBase.put("goodlock", false); pBase.put("samsungapps", false); pBase.put("store", false); pBase.put("settings", false);
     RestartHelper.PrefsSnapshot snapBase = new RestartHelper.PrefsSnapshot(true, 100000, 190000, true, true, true, 20271, true, false, "SM-S958B", "Galaxy S27 Ultra", "", "", false, pBase);
     check("restart: no changes means no actions", !RestartHelper.computePlan(snapBase, snapBase).hasActions());
+    check("sensitive hosts stay blocked even in any-scoped mode",
+        Config.isBlocked("com.android.settings", null) && Config.isBlocked("com.samsung.android.settings", null)
+        && Config.isBlocked("com.sec.android.app.samsungapps", null));
+    for (Config.AppGate gate : Config.AppGate.values()) {
+      java.util.Map<String, Boolean> switches = new java.util.LinkedHashMap<>(pBase);
+      check(gate.key + " defaults off", !gate.applies(gate.pkg, true, true, switches));
+      switches.put(gate.key, true);
+      check(gate.key + " targets only the opted-in suite and preset", gate.applies(gate.pkg, true, true, switches)
+          && !gate.applies(gate.pkg, false, true, switches)
+          && !gate.applies(gate.pkg, true, false, switches)
+          && !gate.applies("com.android.settings", true, true, switches)
+          && !gate.applies("com.samsung.android.app.memory", true, true, switches)
+          && !gate.applies(gate.pkg, true, true, java.util.Collections.singletonMap(gate.key, "true")));
+      RestartHelper.PrefsSnapshot changedGate = new RestartHelper.PrefsSnapshot(true, 100000, 190000, true, true, true,
+          20271, true, false, "SM-S958B", "Galaxy S27 Ultra", "", "", false, switches);
+      check(gate.key + " only restarts its app in both directions",
+          RestartHelper.computePlan(snapBase, changedGate).packagesToForceStop.equals(java.util.Collections.singletonList(gate.pkg))
+          && RestartHelper.computePlan(changedGate, snapBase).packagesToForceStop.equals(java.util.Collections.singletonList(gate.pkg)));
+      check(gate.key + " backup roundtrip", Boolean.TRUE.equals(SettingsBackupHelper.parseJson(
+          SettingsBackupHelper.exportJson(java.util.Collections.singletonMap(gate.key, true))).get(gate.key)));
+    }
+    check("Gemma note length bounds", NoteTask.valid(NoteTask.SAMPLE, true)
+        && !NoteTask.valid("short", false) && !NoteTask.valid("a".repeat(79), true)
+        && NoteTask.valid("a".repeat(80), true) && !NoteTask.valid("a".repeat(901), false));
+    check("Gemma accepts labelled JSON", "Calm".equals(NoteTask.parse("{\"mood\":\"Calm\"}", true))
+        && "Sam walked.".equals(NoteTask.parse("{\"summary\":\"Sam walked.\"}", false)));
+    check("Gemma rejects unsupported labels and invalid structure",
+        NoteTask.parse("{\"mood\":\"Unknown\"}", true) == null
+        && NoteTask.parse("{\"mood\":\"Sad\",\"mood\":\"Happy\"}", true) == null
+        && NoteTask.parse("{\"mood\":\"Happy\"} more", true) == null
+        && NoteTask.parse("{\"summary\":true}", false) == null
+        && NoteTask.parse("{\"summary\":\"hello\\nworld\"}", false) == null
+        && NoteTask.parse("{\"summary\":\"aaaaaaaaaa\"}", true) == null
+        && NoteTask.parse("a".repeat(1001), false) == null);
     RestartHelper.PrefsSnapshot snapHeadlineOff = new RestartHelper.PrefsSnapshot(true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra", "", "", false, pBase);
     RestartHelper.RestartPlan planHl = RestartHelper.computePlan(snapBase, snapHeadlineOff);
     check("restart: headline toggle restarts System UI only", planHl.needsSystemUiRestart && planHl.packagesToForceStop.isEmpty());
@@ -587,9 +621,9 @@ public class ParseTest {
         && "auto".equals(SuggestionsConfig.normalizeBackend("tpu"))
         && "auto".equals(SuggestionsConfig.normalizeBackend(null)));
 
-    // 5. FloatingFeaturePatchHelper (27 Safe Galaxy AI tags + sep_basic + zip + LF scripts)
-    check("v3.1 ffpatch: SAFE_AI_TAGS contains exact 27 verified Galaxy AI flags",
-        FloatingFeaturePatchHelper.SAFE_AI_TAGS.size() == 27
+    // 5. FloatingFeaturePatchHelper (30 Safe Galaxy AI tags + sep_basic + zip + LF scripts)
+    check("v4.0 ffpatch: SAFE_AI_TAGS contains exact 30 verified Galaxy AI flags",
+        FloatingFeaturePatchHelper.SAFE_AI_TAGS.size() == 30
         && "20271".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION"))
         && "FALSE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI"))
         && "".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE"))
@@ -597,7 +631,10 @@ public class ParseTest {
         && "2".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_FRAMEWORK_CONFIG_NOW_NUDGE_VERSION"))
         && "1".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_AUDIO_CONFIG_INTERPRETER"))
         && "{FastScanning_6, SourceSeparator_4, Version_1.3.0}".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_AUDIO_CONFIG_MULTISOURCE_SEPARATOR"))
-        && "NPU,unifiedclipper,foundational_segmentation".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_VIDEO_CONFIG_VIDEO_CLIPPING_MODE")));
+        && "NPU,unifiedclipper,foundational_segmentation".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_VIDEO_CONFIG_VIDEO_CLIPPING_MODE"))
+        && "510".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_SAMSUNG_SEARCH_SEMANTIC_SEARCH_VERSION"))
+        && "TRUE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_MSCH_SUPPORT_NLSEARCH"))
+        && "5".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_VISION_CONFIG_IMAGE_TRANSLATION_OVERLAY_VERSION")));
     check("v3.0 ffpatch: malformed or null XML rejected cleanly",
         FloatingFeaturePatchHelper.patchFloatingFeatureXml(null, false) == null
         && FloatingFeaturePatchHelper.patchFloatingFeatureXml("", false) == null
@@ -746,8 +783,8 @@ public class ParseTest {
       if ("com.samsung.android.honeyboard".equals(cr.packageName)) hbRec90 = cr.recommendedVersion;
       if ("com.samsung.android.aicore".equals(cr.packageName)) aiCoreOk90 = cr.compatibleWithDevice;
     }
-    check("v3.0 compat: companionRequirements returns 12 SDK-tailored Samsung companion entries",
-        compS26.size() == 12 && "5.9.50.10".equals(hbRecS26) && "5.9.11.38+".equals(hbRec90)
+    check("v4.0 compat: companionRequirements returns 14 SDK-tailored Samsung companion entries",
+        compS26.size() == 14 && "5.9.50.10".equals(hbRecS26) && "5.9.11.38+".equals(hbRec90)
         && aiCoreOkS26 && !aiCoreOk90);
     java.util.Set<String> instSet = new java.util.HashSet<>(java.util.Arrays.asList(
         Config.PKG, "com.samsung.android.honeyboard", "com.sec.android.app.shealth"));
@@ -1071,6 +1108,363 @@ public class ParseTest {
     }
     check("v3.2 compat: buildScopeChecklist includes rubin.app, callassistant, and incallui",
         hasRubin && hasCallAssist && hasInCall);
+
+    // 14. v3.3 Now Suite flags, Health Assist offline LLM, VoiceNote multisource separator, IncFS safeguard, and v3.3 ZIP name
+    String[] nowSuitePkgs = {
+        "com.samsung.android.smartsuggestions",
+        "com.samsung.android.app.dressroom",
+        "com.samsung.android.rubin.app"
+    };
+    boolean nowSuiteNewFlagsOk = true;
+    boolean nowSuiteOffOk = true;
+    for (String np : nowSuitePkgs) {
+      // Verify Now Suite branch directly (aiVersionOn=false, nowSuiteOn=true) and with aiVersionOn=true
+      if (!"0.81".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_LLM_VERSION, 20271, false, false, false, false, true, np))
+          || !"3B".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_FOUNDATION_MODEL, 20271, false, false, false, false, true, np))
+          || !Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_OFFLINE_LLM, 20271, false, false, false, false, true, np))
+          || !"TRUE".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_OFFLINE_LLM, 20271, false, false, false, false, true, np))
+          || !Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_COMMON_SUPPORT_GENAI, 20271, false, false, false, false, true, np))
+          || !"TRUE".equals(Config.resolveFloatingFeature("getString", Config.FF_COMMON_SUPPORT_GENAI, 20271, false, false, false, false, true, np))
+          || !"sep_basic".equals(Config.resolveFloatingFeature("getString", Config.FF_COMMON_SEP_CATEGORY, 20271, false, false, false, false, true, np))
+          || !"0.81".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_LLM_VERSION, 20271, true, false, false, false, true, np))
+          || !"3B".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_FOUNDATION_MODEL, 20271, true, false, false, false, true, np))
+          || !Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_OFFLINE_LLM, 20271, true, false, false, false, true, np))
+          || !"TRUE".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_OFFLINE_LLM, 20271, true, false, false, false, true, np))
+          || !Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_COMMON_SUPPORT_GENAI, 20271, true, false, false, false, true, np))
+          || !"TRUE".equals(Config.resolveFloatingFeature("getString", Config.FF_COMMON_SUPPORT_GENAI, 20271, true, false, false, false, true, np))
+          || !"sep_basic".equals(Config.resolveFloatingFeature("getString", Config.FF_COMMON_SEP_CATEGORY, 20271, true, false, false, false, true, np))
+          || !Integer.valueOf(2).equals(Config.resolveFloatingFeature("getInt", Config.FF_FRAMEWORK_NOW_NUDGE, 20271, true, false, false, false, true, np))
+          || !Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_FRAMEWORK_PDC, 20271, true, false, false, false, true, np))
+          || !Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_SYSUI_BRIEF_NOTIF, 20271, true, false, false, false, true, np))
+          || !"V7".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_TIME_WEATHER_WALLPAPER, 20271, true, false, false, false, true, np))
+          || !"".equals(Config.resolveFloatingFeature("getString", Config.FF_COMMON_AWESOME_INTEL, 20271, true, false, false, false, true, np))) {
+        nowSuiteNewFlagsOk = false;
+      }
+      // Negative check when nowSuiteOn=false (both aiVersionOn=false and aiVersionOn=true)
+      if (Config.resolveFloatingFeature("getString", Config.FF_GENAI_LLM_VERSION, 20271, false, false, false, false, false, np) != null
+          || Config.resolveFloatingFeature("getString", Config.FF_GENAI_FOUNDATION_MODEL, 20271, false, false, false, false, false, np) != null
+          || Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_OFFLINE_LLM, 20271, false, false, false, false, false, np) != null
+          || Config.resolveFloatingFeature("getString", Config.FF_GENAI_OFFLINE_LLM, 20271, false, false, false, false, false, np) != null
+          || Config.resolveFloatingFeature("getBoolean", Config.FF_COMMON_SUPPORT_GENAI, 20271, false, false, false, false, false, np) != null
+          || Config.resolveFloatingFeature("getString", Config.FF_COMMON_SUPPORT_GENAI, 20271, false, false, false, false, false, np) != null
+          || Config.resolveFloatingFeature("getString", Config.FF_COMMON_SEP_CATEGORY, 20271, false, false, false, false, false, np) != null
+          || Config.resolveFloatingFeature("getString", Config.FF_GENAI_LLM_VERSION, 20271, true, false, false, false, false, np) != null
+          || Config.resolveFloatingFeature("getString", Config.FF_GENAI_FOUNDATION_MODEL, 20271, true, false, false, false, false, np) != null
+          || Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_OFFLINE_LLM, 20271, true, false, false, false, false, np) != null
+          || Config.resolveFloatingFeature("getString", Config.FF_GENAI_OFFLINE_LLM, 20271, true, false, false, false, false, np) != null
+          || Config.resolveFloatingFeature("getString", Config.FF_COMMON_SEP_CATEGORY, 20271, true, false, false, false, false, np) != null) {
+        nowSuiteOffOk = false;
+      }
+    }
+    check("v3.3 now_suite: all 3 targets resolve all 5 new flags and keep existing Now Suite keys", nowSuiteNewFlagsOk);
+    check("v3.3 now_suite: nowSuiteOn=false returns null across all 3 targets", nowSuiteOffOk);
+    check("v3.3 now_suite: non-Now-Suite package does not receive Now Suite flags",
+        Config.resolveFloatingFeature("getString", Config.FF_GENAI_LLM_VERSION, 20271, false, false, false, false, true, "com.sec.android.gallery3d") == null
+        && Config.resolveFloatingFeature("getString", Config.FF_GENAI_FOUNDATION_MODEL, 20271, false, false, false, false, true, "com.sec.android.gallery3d") == null
+        && Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_OFFLINE_LLM, 20271, false, false, false, false, true, "com.sec.android.gallery3d") == null
+        && Config.resolveFloatingFeature("getBoolean", Config.FF_COMMON_SUPPORT_GENAI, 20271, false, false, false, false, true, "com.sec.android.gallery3d") == null
+        && Config.resolveFloatingFeature("getString", Config.FF_COMMON_SEP_CATEGORY, 20271, false, false, false, false, true, "com.sec.android.gallery3d") == null);
+
+    check("v3.3 health_assist: shealth resolves OFFLINE_LANGUAGEMODEL bool+str when enabled",
+        Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_OFFLINE_LLM, 20271, true, false, false, true, false, "com.sec.android.app.shealth"))
+        && "TRUE".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_OFFLINE_LLM, 20271, true, false, false, true, false, "com.sec.android.app.shealth"))
+        && Config.resolveFloatingFeature("getInt", Config.FF_GENAI_OFFLINE_LLM, 20271, true, false, false, true, false, "com.sec.android.app.shealth") == null);
+    check("v3.3 health_assist: healthAssistOn=false returns null for OFFLINE_LANGUAGEMODEL in shealth",
+        Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_OFFLINE_LLM, 20271, true, false, false, false, false, "com.sec.android.app.shealth") == null
+        && Config.resolveFloatingFeature("getString", Config.FF_GENAI_OFFLINE_LLM, 20271, true, false, false, false, false, "com.sec.android.app.shealth") == null);
+
+    check("v3.3 voicenote: AUDIO_CONFIG_MULTISOURCE_SEPARATOR returns exact value when aiAssistOn=true",
+        "{FastScanning_6, SourceSeparator_4, Version_1.3.0}".equals(
+            Config.resolveFloatingFeature("getString", Config.FF_AUDIO_MULTISOURCE_SEPARATOR, 20271, true, false, true, false, false, "com.sec.android.app.voicenote"))
+        && Config.resolveFloatingFeature("getBoolean", Config.FF_AUDIO_MULTISOURCE_SEPARATOR, 20271, true, false, true, false, false, "com.sec.android.app.voicenote") == null
+        && Config.resolveFloatingFeature("getString", Config.FF_AUDIO_MULTISOURCE_SEPARATOR, 20271, true, false, false, false, false, "com.sec.android.app.voicenote") == null);
+    check("v3.3 voicenote: AUDIO_CONFIG_MULTISOURCE_SEPARATOR is null on honeyboard and other AI Assist targets",
+        Config.resolveFloatingFeature("getString", Config.FF_AUDIO_MULTISOURCE_SEPARATOR, 20271, true, false, true, false, false, "com.samsung.android.honeyboard") == null
+        && Config.resolveFloatingFeature("getString", Config.FF_AUDIO_MULTISOURCE_SEPARATOR, 20271, true, false, true, false, false, "com.samsung.android.intellivoiceservice") == null
+        && Config.resolveFloatingFeature("getString", Config.FF_AUDIO_MULTISOURCE_SEPARATOR, 20271, true, false, true, false, false, "com.samsung.android.scs") == null
+        && Config.resolveFloatingFeature("getString", Config.FF_AUDIO_MULTISOURCE_SEPARATOR, 20271, true, false, true, false, false, "com.samsung.android.bixby.agent") == null);
+
+    String incFsMountInfo =
+        "101 1 254:0 / / ext4 ro,relatime shared:1 - ext4 /dev/block/dm-0 ro\n"
+        + "202 101 259:3 / /data rw,nosuid,nodev,noatime shared:12 - f2fs /dev/block/sda42 rw\n"
+        + "303 202 0:98 / /data/app/~~abc123/uk.localresearch.oneuimodule2-xyz987 ro,nosuid,nodev shared:45 master:7 - incremental-fs /data/incremental/MT_data_app_vmdl123/mount ro,read_timeout_ms=10000\n"
+        + "304 202 0:99 / /data/app/~~other/com.other.pkg-111 ro,nosuid,nodev shared:46 - incremental-fs /data/incremental/MT_other/mount ro\n"
+        + "305 202 0:100 / /data/app/with\\040space/pkg ro,nosuid shared:47 - incremental-fs /data/incremental/MT_space/mount ro\n";
+    String f2fsOnlyMountInfo =
+        "101 1 254:0 / / ext4 ro,relatime shared:1 - ext4 /dev/block/dm-0 ro\n"
+        + "202 101 259:3 / /data rw,nosuid,nodev,noatime shared:12 - f2fs /dev/block/sda42 rw\n";
+    check("v3.3 incfs: isIncrementalFsMount detects IncFS mount with optional tags before separator",
+        CompatChecker.isIncrementalFsMount("/data/app/~~abc123/uk.localresearch.oneuimodule2-xyz987/base.apk", incFsMountInfo)
+        && CompatChecker.isIncrementalFsMount("/data/app/~~abc123/uk.localresearch.oneuimodule2-xyz987", incFsMountInfo)
+        && CompatChecker.isIncrementalFsMount("/data/app/with space/pkg/base.apk", incFsMountInfo));
+    check("v3.3 incfs: isIncrementalFsMount returns false on f2fs mount",
+        !CompatChecker.isIncrementalFsMount("/data/app/~~abc123/uk.localresearch.oneuimodule2-xyz987/base.apk", f2fsOnlyMountInfo));
+    check("v3.3 incfs: isIncrementalFsMount returns false when IncFS belongs to another package or prefix collision",
+        !CompatChecker.isIncrementalFsMount("/data/app/~~mine/uk.localresearch.oneuimodule2-999/base.apk", incFsMountInfo)
+        && !CompatChecker.isIncrementalFsMount("/data/app/~~abc123/uk.localresearch.oneuimodule2-xyz9872/base.apk", incFsMountInfo));
+    check("v3.3 incfs: isIncrementalFsMount returns false on null, empty, relative, or malformed input",
+        !CompatChecker.isIncrementalFsMount(null, incFsMountInfo)
+        && !CompatChecker.isIncrementalFsMount("/data/app/x/base.apk", null)
+        && !CompatChecker.isIncrementalFsMount("", incFsMountInfo)
+        && !CompatChecker.isIncrementalFsMount("/data/app/x/base.apk", "")
+        && !CompatChecker.isIncrementalFsMount("relative/path/base.apk", incFsMountInfo)
+        && !CompatChecker.isIncrementalFsMount("/data/app/x/base.apk", "malformed line\n1 2 3 4\n10 1 0:1 / /data/app/x ro -\n"));
+
+    CompatChecker.DeviceSnapshot snapIncFsInactive = new CompatChecker.DeviceSnapshot(
+        37, 90500, 20263, "6.3.50", "5.0.10.86", "1.0.00.52", true, "3.9.10.15",
+        true, false, false, true, false,
+        "5.9.50.10", "21.5.91.33", "1.3.10.25", "3.0.02.16", "2.1.09.57",
+        "6.30.0", "4.1.0", "2.3.10", "1.2.0", "7.4.02.1", "1.5.0",
+        null, 37, "17", true, false, false, "sep_basic", true);
+    CompatChecker.DeviceSnapshot snapIncFsActive = new CompatChecker.DeviceSnapshot(
+        37, 90500, 20263, "6.3.50", "5.0.10.86", "1.0.00.52", true, "3.9.10.15",
+        true, false, false, true, true,
+        "5.9.50.10", "21.5.91.33", "1.3.10.25", "3.0.02.16", "2.1.09.57",
+        "6.30.0", "4.1.0", "2.3.10", "1.2.0", "7.4.02.1", "1.5.0",
+        null, 37, "17", true, false, false, "sep_basic", true);
+    CompatChecker.DeviceSnapshot snapStdInactive = new CompatChecker.DeviceSnapshot(
+        37, 90500, 20263, "6.3.50", "5.0.10.86", "1.0.00.52", true, "3.9.10.15",
+        true, false, false, true, false,
+        "5.9.50.10", "21.5.91.33", "1.3.10.25", "3.0.02.16", "2.1.09.57",
+        "6.30.0", "4.1.0", "2.3.10", "1.2.0", "7.4.02.1", "1.5.0",
+        null, 37, "17", true, false, false, "sep_basic", false);
+    CompatChecker.DeviceSnapshot snapStdActive = new CompatChecker.DeviceSnapshot(
+        37, 90500, 20263, "6.3.50", "5.0.10.86", "1.0.00.52", true, "3.9.10.15",
+        true, false, false, true, true,
+        "5.9.50.10", "21.5.91.33", "1.3.10.25", "3.0.02.16", "2.1.09.57",
+        "6.30.0", "4.1.0", "2.3.10", "1.2.0", "7.4.02.1", "1.5.0",
+        null, 37, "17", true, false, false, "sep_basic", false);
+    java.util.List<CompatChecker.DiagnosticTip> tipsIncFsInactive = CompatChecker.diagnoseIssues(
+        snapIncFsInactive, true, false, false, false, false, java.util.Collections.emptyMap(), false);
+    java.util.List<CompatChecker.DiagnosticTip> tipsIncFsActive = CompatChecker.diagnoseIssues(
+        snapIncFsActive, true, false, false, false, false, java.util.Collections.emptyMap(), false);
+    java.util.List<CompatChecker.DiagnosticTip> tipsStdInactive = CompatChecker.diagnoseIssues(
+        snapStdInactive, true, false, false, false, false, java.util.Collections.emptyMap(), false);
+    java.util.List<CompatChecker.DiagnosticTip> tipsStdActive = CompatChecker.diagnoseIssues(
+        snapStdActive, true, false, false, false, false, java.util.Collections.emptyMap(), false);
+    boolean incFsErrorFirst = !tipsIncFsInactive.isEmpty()
+        && "error".equals(tipsIncFsInactive.get(0).severity)
+        && tipsIncFsInactive.get(0).title != null
+        && tipsIncFsInactive.get(0).title.toLowerCase(java.util.Locale.ROOT).contains("incremental-fs")
+        && tipsIncFsInactive.get(0).detail != null
+        && tipsIncFsInactive.get(0).detail.contains("--no-incremental");
+    boolean incFsNoDupInactive = true;
+    for (CompatChecker.DiagnosticTip tip : tipsIncFsInactive) {
+      if (tip.title != null && tip.title.contains("inactive")) incFsNoDupInactive = false;
+    }
+    boolean incFsActiveHasTip = false;
+    for (CompatChecker.DiagnosticTip tip : tipsIncFsActive) {
+      if (tip.title != null && tip.title.toLowerCase(java.util.Locale.ROOT).contains("incremental-fs")) incFsActiveHasTip = true;
+    }
+    boolean stdInactiveHasIncFs = false, stdInactiveHasNormal = false;
+    for (CompatChecker.DiagnosticTip tip : tipsStdInactive) {
+      if (tip.title != null && tip.title.toLowerCase(java.util.Locale.ROOT).contains("incremental-fs")) stdInactiveHasIncFs = true;
+      if (tip.title != null && tip.title.contains("inactive") && "error".equals(tip.severity)) stdInactiveHasNormal = true;
+    }
+    boolean stdActiveHasIncFs = false;
+    for (CompatChecker.DiagnosticTip tip : tipsStdActive) {
+      if (tip.title != null && tip.title.toLowerCase(java.util.Locale.ROOT).contains("incremental-fs")) stdActiveHasIncFs = true;
+    }
+    check("v3.3 incfs: diagnoseIssues emits primary incremental-fs error tip when !moduleActive && apkOnIncrementalFs",
+        incFsErrorFirst && incFsNoDupInactive);
+    check("v3.3 incfs: diagnoseIssues omits incremental-fs tip when moduleActive=true or !apkOnIncrementalFs",
+        !incFsActiveHasTip && !stdInactiveHasIncFs && stdInactiveHasNormal && !stdActiveHasIncFs);
+
+    check("v4.0 ffpatch: ZIP_FILENAME equals GalaxyAI-FloatingFeature-Fix-v4.0.zip",
+        "GalaxyAI-FloatingFeature-Fix-v4.0.zip".equals(FloatingFeaturePatchHelper.ZIP_FILENAME));
+    check("v4.0 ota: version 4.0 supersedes 3.3 and matches v4.0 tag",
+        UpdateChecker.isNewer("3.3", "v4.0")
+        && !UpdateChecker.isNewer("4.0", "v4.0")
+        && UpdateChecker.compareVersions("4.0", "3.3") > 0);
+    UpdateChecker.ReleaseInfo v40Rel = UpdateChecker.parseReleaseJson(
+        "{\"tag_name\":\"v4.0\",\"draft\":false,\"prerelease\":false,\"assets\":[{\"name\":\"oneuimodule2-v4.0.apk\",\"browser_download_url\":\"https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases/download/v4.0/oneuimodule2-v4.0.apk\"}]}");
+    check("v4.0 ota: parseReleaseJson extracts v4.0 APK download url",
+        v40Rel != null && "v4.0".equals(v40Rel.tagName)
+        && v40Rel.apkDownloadUrl != null && v40Rel.apkDownloadUrl.endsWith("oneuimodule2-v4.0.apk"));
+
+    // 15. v4.0 UpdateChecker repo-rename (Features-Unlocker) & HTTP 301/302/303/307/308 redirect checks
+    check("v4.0 ota: isAllowedReleaseUrl accepts legacy and renamed Features-Unlocker repos only",
+        UpdateChecker.isAllowedReleaseUrl("https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases/download/v4.0/oneuimodule2-v4.0.apk")
+        && UpdateChecker.isAllowedReleaseUrl("https://github.com/FranklyCreative/Features-Unlocker/releases/download/v4.0/oneuimodule2-v4.0.apk")
+        && !UpdateChecker.isAllowedReleaseUrl("https://github.com/EvilOrg/Features-Unlocker/releases/download/v4.0/oneuimodule2-v4.0.apk")
+        && !UpdateChecker.isAllowedReleaseUrl("http://github.com/FranklyCreative/Features-Unlocker/releases/latest")
+        && !UpdateChecker.isAllowedReleaseUrl(null));
+    UpdateChecker.ReleaseInfo renamedRel = UpdateChecker.parseReleaseJson(
+        "{\"tag_name\":\"v4.1\",\"name\":\"Features Unlocker v4.1\",\"draft\":false,\"prerelease\":false,"
+        + "\"html_url\":\"https://github.com/FranklyCreative/Features-Unlocker/releases/tag/v4.1\","
+        + "\"assets\":[{\"name\":\"FeaturesUnlocker-v4.1.apk\",\"browser_download_url\":\"https://github.com/FranklyCreative/Features-Unlocker/releases/download/v4.1/FeaturesUnlocker-v4.1.apk\"},"
+        + "{\"name\":\"One-UI-version-check-v2.0.apk\",\"browser_download_url\":\"https://github.com/FranklyCreative/Features-Unlocker/releases/download/v4.1/One-UI-version-check-v2.0.apk\"}]}");
+    check("v4.0 ota: parseReleaseJson keeps htmlUrl and APK assets after repo rename to Features-Unlocker",
+        renamedRel != null
+        && "https://github.com/FranklyCreative/Features-Unlocker/releases/tag/v4.1".equals(renamedRel.htmlUrl)
+        && "https://github.com/FranklyCreative/Features-Unlocker/releases/download/v4.1/FeaturesUnlocker-v4.1.apk".equals(renamedRel.apkDownloadUrl)
+        && "https://github.com/FranklyCreative/Features-Unlocker/releases/download/v4.1/One-UI-version-check-v2.0.apk".equals(renamedRel.testApkDownloadUrl));
+    java.net.URL apiBase = new java.net.URL(Config.URL_LATEST_RELEASE_API);
+    java.net.URL redirRenamed = UpdateChecker.resolveAllowedRedirect(apiBase, "https://api.github.com/repos/FranklyCreative/Features-Unlocker/releases/latest");
+    java.net.URL redirRelative = UpdateChecker.resolveAllowedRedirect(apiBase, "/repositories/12345/releases/latest");
+    java.net.URL redirCdn = UpdateChecker.resolveAllowedRedirect(apiBase, "https://release-assets.githubusercontent.com/github-production-release-asset/foo");
+    check("v4.0 ota: manual redirect helper handles 301/302/303/307/308 and enforces HTTPS GitHub host allowlist",
+        UpdateChecker.isRedirectStatus(301) && UpdateChecker.isRedirectStatus(302)
+        && UpdateChecker.isRedirectStatus(303) && UpdateChecker.isRedirectStatus(307)
+        && UpdateChecker.isRedirectStatus(308) && !UpdateChecker.isRedirectStatus(200) && !UpdateChecker.isRedirectStatus(404)
+        && redirRenamed != null && "api.github.com".equals(redirRenamed.getHost())
+        && redirRelative != null && "/repositories/12345/releases/latest".equals(redirRelative.getPath())
+        && redirCdn != null && redirCdn.getHost().endsWith(".githubusercontent.com")
+        && UpdateChecker.resolveAllowedRedirect(apiBase, "http://api.github.com/repos/FranklyCreative/Features-Unlocker/releases/latest") == null
+        && UpdateChecker.resolveAllowedRedirect(apiBase, "https://evil.example/releases/latest") == null
+        && UpdateChecker.resolveAllowedRedirect(apiBase, "https://user:pass@github.com/FranklyCreative/Features-Unlocker") == null);
+
+    // 16. v4.0 CrashReporter privacy sanitization, stack hash deduplication, and bounded JSON payload
+    String rawDirtyStack = "java.lang.IllegalStateException: Failed for sam.user@example.com from 192.168.1.42 "
+        + "ipv6 2001:db8:85a3:0:0:8a2e:370:7334 mac AA:BB:CC:DD:EE:FF win C:\\Users\\sam\\secret.txt "
+        + "unix /data/user/0/uk.localresearch.oneuimodule2/cache/foo.txt ro.serialno=R5CX999999A "
+        + "Bearer=tok_abc123 phone +44 7700 900123 id=9876543210\n"
+        + "android.text=Private chat message from Sam\n"
+        + "\tat uk.localresearch.oneuimodule2.SettingsActivity.onCreate(SettingsActivity.java:142)\n"
+        + "\tat android.app.Activity.performCreate(Activity.java:9001)";
+    String cleanCrashStack = CrashReporter.sanitizeStackTrace(rawDirtyStack);
+    check("v4.0 crash: sanitizeStackTrace redacts emails, IPs, MACs, Win/Android paths, serials, tokens, phones, and notif text",
+        !cleanCrashStack.contains("sam.user@example.com")
+        && !cleanCrashStack.contains("192.168.1.42")
+        && !cleanCrashStack.contains("2001:db8")
+        && !cleanCrashStack.contains("AA:BB:CC:DD:EE:FF")
+        && !cleanCrashStack.contains("Users\\sam")
+        && !cleanCrashStack.contains("/data/user/0")
+        && !cleanCrashStack.contains("R5CX999999A")
+        && !cleanCrashStack.contains("tok_abc123")
+        && !cleanCrashStack.contains("7700")
+        && !cleanCrashStack.contains("9876543210")
+        && !cleanCrashStack.contains("Private chat message")
+        && cleanCrashStack.contains("IllegalStateException")
+        && cleanCrashStack.contains("SettingsActivity.onCreate"));
+    String stackA = "java.lang.NullPointerException: obj@1a2b3c4d null\n\tat uk.localresearch.oneuimodule2.HomeFragment.refreshUi(HomeFragment.java:42)";
+    String stackB = "java.lang.NullPointerException: obj@9f8e7d6c null\n\tat uk.localresearch.oneuimodule2.HomeFragment.refreshUi(HomeFragment.java:42)";
+    String stackC = "java.lang.IllegalArgumentException: bad arg\n\tat uk.localresearch.oneuimodule2.ToolsPrefsFragment.buildPreferences(ToolsPrefsFragment.java:25)";
+    String hashA = CrashReporter.computeStackHash(CrashReporter.sanitizeStackTrace(stackA));
+    String hashB = CrashReporter.computeStackHash(CrashReporter.sanitizeStackTrace(stackB));
+    String hashC = CrashReporter.computeStackHash(CrashReporter.sanitizeStackTrace(stackC));
+    check("v4.0 crash: computeStackHash is 64-hex SHA-256, stable across object hex ids, and distinct across crashes",
+        hashA.matches("[a-f0-9]{64}") && hashA.equals(hashB) && !hashA.equals(hashC));
+    String hugeRaw = rawDirtyStack + "\n" + "x".repeat(25000);
+    String crashJson = CrashReporter.buildCrashPayloadJson(
+        "4.0", 27L, "play", 37, 90500, "SM-S948B", hugeRaw, true);
+    org.json.JSONObject cj = new org.json.JSONObject(crashJson);
+    check("v4.0 crash: buildCrashPayloadJson includes all 9 required fields, stays <=16KB, and leaks zero PII",
+        crashJson.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= CrashReporter.MAX_PAYLOAD_BYTES
+        && "4.0".equals(cj.getString("appVersion"))
+        && cj.getLong("versionCode") == 27L
+        && "play".equals(cj.getString("flavor"))
+        && cj.getInt("sdkInt") == 37
+        && cj.getInt("oneUiInt") == 90500
+        && "SM-S948B".equals(cj.getString("model"))
+        && cj.getString("stackHash").matches("[a-f0-9]{64}")
+        && cj.getBoolean("sysUiGuardTriggered")
+        && !crashJson.contains("sam.user@example.com")
+        && !crashJson.contains("192.168.1.42")
+        && !crashJson.contains("R5CX999999A"));
+    check("v4.0 crash: endpoint validator enforces HTTPS without credentials and backup preserves K_AUTO_CRASH_REPORTS + Play pkg",
+        CrashReporter.isValidHttpsEndpoint("https://features-unlocker-crash-worker.example.workers.dev/report")
+        && !CrashReporter.isValidHttpsEndpoint("http://features-unlocker-crash-worker.example.workers.dev/report")
+        && !CrashReporter.isValidHttpsEndpoint("https://user:pass@example.workers.dev/report")
+        && !CrashReporter.isValidHttpsEndpoint("")
+        && !Config.D_AUTO_CRASH_REPORTS
+        && Boolean.TRUE.equals(SettingsBackupHelper.parseJson("{\"app\":\"com.frankonedigital.featuresunlocker\",\"formatVersion\":1,\"settings\":{\"auto_crash_reports\":true}}").get(Config.K_AUTO_CRASH_REPORTS)));
+
+    // 17. v4.0 Personal Data Intelligence (7.4.02.9+), Personal Agent Core (PAC 1.0.00.75+), & My Collection (1.0.00.60+)
+    check("v4.0 pdi: PAC and My Collection are AI-safe, Now Suite targets, and in now_suite preset",
+        Config.shouldSkipVersionSpoof("com.samsung.android.pac")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.app.memory")
+        && Config.isNowSuiteTarget("com.samsung.android.pac")
+        && Config.isNowSuiteTarget("com.samsung.android.app.memory")
+        && "now_suite".equals(Config.presetFor("com.samsung.android.pac"))
+        && "now_suite".equals(Config.presetFor("com.samsung.android.app.memory")));
+    String[] pdiTargets = {
+        "com.samsung.android.smartsuggestions",
+        "com.samsung.android.pac",
+        "com.samsung.android.app.memory"
+    };
+    boolean pdiFlagsOk = true;
+    for (String pkg : pdiTargets) {
+      if (!Integer.valueOf(510).equals(Config.resolveFloatingFeature("getInt", Config.FF_SAMSUNG_SEARCH_SEMANTIC_VERSION, 20271, true, false, false, false, true, pkg))) pdiFlagsOk = false;
+      if (!"510".equals(Config.resolveFloatingFeature("getString", Config.FF_SAMSUNG_SEARCH_SEMANTIC_VERSION, 20271, true, false, false, false, true, pkg))) pdiFlagsOk = false;
+      if (!Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_MSCH_NLSEARCH, 20271, true, false, false, false, true, pkg))) pdiFlagsOk = false;
+      if (!"TRUE".equals(Config.resolveFloatingFeature("getString", Config.FF_MSCH_NLSEARCH, 20271, true, false, false, false, true, pkg))) pdiFlagsOk = false;
+      if (!Integer.valueOf(5).equals(Config.resolveFloatingFeature("getInt", Config.FF_VISION_IMAGE_TRANSLATION_OVERLAY, 20271, true, false, false, false, true, pkg))) pdiFlagsOk = false;
+      if (!"5".equals(Config.resolveFloatingFeature("getString", Config.FF_VISION_IMAGE_TRANSLATION_OVERLAY, 20271, true, false, false, false, true, pkg))) pdiFlagsOk = false;
+      if (!Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_COMMON_AI_AGENT, 20271, true, false, false, false, true, pkg))) pdiFlagsOk = false;
+      if (!Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_C2PA, 20271, true, false, false, false, true, pkg))) pdiFlagsOk = false;
+      if (!"NPU,unifiedclipper,foundational_segmentation".equals(Config.resolveFloatingFeature("getString", Config.FF_VIDEO_CLIPPING_MODE, 20271, true, false, false, false, true, pkg))) pdiFlagsOk = false;
+      if (!"0.81".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_LLM_VERSION, 20271, true, false, false, false, true, pkg))) pdiFlagsOk = false;
+      if (!Integer.valueOf(2).equals(Config.resolveFloatingFeature("getInt", Config.FF_FRAMEWORK_NOW_NUDGE, 20271, true, false, false, false, true, pkg))) pdiFlagsOk = false;
+    }
+    check("v4.0 pdi: Now Suite resolves semantic search 510, NLSearch, overlay 5, C2PA, AI agent, and video clipping for PDI/PAC/My Collection",
+        pdiFlagsOk
+        && Integer.valueOf(5).equals(Config.resolveFloatingFeature("getInt", Config.FF_VISION_IMAGE_TRANSLATION_OVERLAY, 20271, true, false, false, false, false, "com.samsung.android.app.notes"))
+        && Config.resolveFloatingFeature("getInt", Config.FF_SAMSUNG_SEARCH_SEMANTIC_VERSION, 20271, true, false, false, false, true, "com.sec.android.gallery3d") == null
+        && Config.resolveFloatingFeature("getBoolean", Config.FF_MSCH_NLSEARCH, 20271, true, false, false, false, true, "com.sec.android.gallery3d") == null);
+    java.nio.file.Path postFsPath = java.nio.file.Paths.get("app/src/full/assets/ai-ff-fix/post-fs-data.sh");
+    byte[] postFsBytes = java.nio.file.Files.readAllBytes(postFsPath);
+    String postFsText = new String(postFsBytes, java.nio.charset.StandardCharsets.UTF_8);
+    boolean postFsParity = !postFsText.contains("\r");
+    for (java.util.Map.Entry<String, String> tag : FloatingFeaturePatchHelper.SAFE_AI_TAGS.entrySet()) {
+      String xmlLine = "<" + tag.getKey() + ">" + tag.getValue() + "</" + tag.getKey() + ">";
+      if (!postFsText.contains(xmlLine)) postFsParity = false;
+    }
+    check("v4.0 pdi: post-fs-data.sh stays LF-only and mirrors all 30 SAFE_AI_TAGS byte-for-byte", postFsParity);
+    RestartHelper.PrefsSnapshot snapNowOff = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, true, false, "SM-S958B", "Galaxy S27 Ultra", "", "", false, pBase, false, false, false, false);
+    RestartHelper.PrefsSnapshot snapNowOn = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, true, false, "SM-S958B", "Galaxy S27 Ultra", "", "", false, pBase, false, false, false, true);
+    RestartHelper.RestartPlan planNowPdi = RestartHelper.computePlan(snapNowOff, snapNowOn);
+    check("v4.0 pdi: RestartHelper stops SmartSuggestions, PAC, My Collection, Dressroom, and Rubin when Now Suite changes",
+        planNowPdi.packagesToForceStop.contains("com.samsung.android.smartsuggestions")
+        && planNowPdi.packagesToForceStop.contains("com.samsung.android.pac")
+        && planNowPdi.packagesToForceStop.contains("com.samsung.android.app.memory")
+        && planNowPdi.packagesToForceStop.contains("com.samsung.android.app.dressroom")
+        && planNowPdi.packagesToForceStop.contains("com.samsung.android.rubin.app"));
+    CompatChecker.DeviceSnapshot pacOnlySnap = new CompatChecker.DeviceSnapshot(
+        36, 90000, 20261, null, null, null, false, null,
+        true, false, false, true, true,
+        null, null, null, null, null,
+        null, null, null, null, null, null,
+        null, 36, "16", true, false, false, "sep_basic", false, "1.0.00.75");
+    CompatChecker.DeviceSnapshot memOnlySnap = new CompatChecker.DeviceSnapshot(
+        37, 90500, 20263, null, null, "1.0.00.60", false, null,
+        true, false, false, true, true,
+        null, null, null, null, null,
+        null, null, null, null, null, null,
+        null, 37, "17", true, false, false, "sep_basic", false, null);
+    check("v4.0 pdi: CompatChecker unlocks CAT_NOW_SUITE and auto-setup when only PAC or My Collection is installed",
+        CompatChecker.evaluate(pacOnlySnap).get(CompatChecker.CAT_NOW_SUITE).available
+        && CompatChecker.evaluate(memOnlySnap).get(CompatChecker.CAT_NOW_SUITE).available
+        && Boolean.TRUE.equals(CompatChecker.computeAutoSetupPrefs(pacOnlySnap).get(Config.K_NOW_SUITE))
+        && Boolean.TRUE.equals(CompatChecker.computeAutoSetupPrefs(memOnlySnap).get(Config.K_NOW_SUITE)));
+    String pdiRec = null, pacRec = null, memRec = null;
+    boolean pacCompat36 = false, memCompat36 = true, memCompat37 = false;
+    for (CompatChecker.CompanionRequirement cr : compS26) {
+      if ("com.samsung.android.smartsuggestions".equals(cr.packageName)) pdiRec = cr.recommendedVersion;
+      if ("com.samsung.android.pac".equals(cr.packageName)) pacRec = cr.recommendedVersion;
+      if ("com.samsung.android.app.memory".equals(cr.packageName)) { memRec = cr.recommendedVersion; memCompat37 = cr.compatibleWithDevice; }
+    }
+    for (CompatChecker.CompanionRequirement cr : comp90) {
+      if ("com.samsung.android.pac".equals(cr.packageName)) pacCompat36 = cr.compatibleWithDevice;
+      if ("com.samsung.android.app.memory".equals(cr.packageName)) memCompat36 = cr.compatibleWithDevice;
+    }
+    check("v4.0 pdi: companionRequirements tracks SmartSuggestions 7.4.02.9+, PAC 1.0.00.75+ (minSdk 36), and My Collection 1.0.00.60+ (minSdk 37)",
+        "7.4.02.9+".equals(pdiRec) && "1.0.00.75+".equals(pacRec) && "1.0.00.60+".equals(memRec)
+        && pacCompat36 && !memCompat36 && memCompat37);
+    java.util.List<CompatChecker.ScopeEntry> nowScopeList = CompatChecker.buildScopeChecklist(
+        new java.util.HashSet<>(java.util.Arrays.asList("com.samsung.android.smartsuggestions", "com.samsung.android.pac", "com.samsung.android.app.memory")),
+        new java.util.HashSet<>(java.util.Collections.singletonList("now_suite")),
+        false, false, false, true, false, false);
+    boolean hasPdiScope = false, hasPacScope = false, hasMemScope = false;
+    for (CompatChecker.ScopeEntry se : nowScopeList) {
+      if ("com.samsung.android.smartsuggestions".equals(se.packageName)) hasPdiScope = true;
+      if ("com.samsung.android.pac".equals(se.packageName)) hasPacScope = true;
+      if ("com.samsung.android.app.memory".equals(se.packageName)) hasMemScope = true;
+    }
+    check("v4.0 pdi: buildScopeChecklist includes PDI, PAC, and My Collection when Now Suite is active",
+        hasPdiScope && hasPacScope && hasMemScope);
 
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }

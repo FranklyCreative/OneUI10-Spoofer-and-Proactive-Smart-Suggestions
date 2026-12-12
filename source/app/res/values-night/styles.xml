@@ -1,6 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="Theme.OneUiNoActionBar" parent="@android:style/Theme.DeviceDefault.NoActionBar">
-        <item name="android:windowBackground">#FF010102</item>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Authentic SESL9 One UI 9 application theme (OLED Dark, 1:1 with ScreenRig 2.0.0) -->
+    <style name="Theme.FeaturesUnlocker" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">@color/sesl_primary_color_dark</item>
+        <item name="colorPrimaryDark">@color/sesl_primary_color_dark</item>
+        <item name="colorAccent">@color/sesl_primary_color_dark</item>
+
+        <item name="android:windowBackground">@color/sesl_round_and_bgcolor_dark</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="o_mr1">shortEdges</item>
+
+        <item name="collapsingToolbarLayoutStyle">@style/Widget.Design.CollapsingToolbar</item>
+        <item name="bottomNavigationStyle">@style/Widget.Design.BottomNavigationView.Floating.IconText</item>
+        <item name="tabStyle">@style/Widget.Design.TabLayout</item>
+        <item name="bottomSheetDialogTheme">@style/Theme.Design.BottomSheetDialog</item>
+        <item name="alertDialogTheme">@style/Theme.AppCompat.Dialog.Alert</item>
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
     </style>
+
+    <!-- Authentic SESL9 One UI 9 translucent dialog/sheet theme for SuggestionSheetActivity (Dark) -->
+    <style name="Theme.FeaturesUnlocker.Sheet" parent="Theme.AppCompat.Dialog">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="colorPrimary">@color/sesl_primary_color_dark</item>
+        <item name="colorAccent">@color/sesl_primary_color_dark</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.55</item>
+    </style>
+
+    <style name="Theme.OneUiNoActionBar" parent="Theme.FeaturesUnlocker" />
 </resources>

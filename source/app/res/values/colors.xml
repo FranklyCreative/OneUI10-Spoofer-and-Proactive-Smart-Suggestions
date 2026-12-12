@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Existing Galaxy AI & notification card colors -->
     <color name="gai_blue">#FF3581FF</color>
     <color name="gai_cyan">#FF31AFFF</color>
     <color name="gai_teal">#FF25D7CF</color>
@@ -15,4 +16,22 @@
     <color name="shimmer_bar">#FF8E8E93</color>
     <color name="card_title">#FF2F6FE0</color>
     <color name="ctx_text">#FF5A5A60</color>
+
+    <!-- Authentic One UI 9 / SESL9 semantic palette (Light, 1:1 with ScreenRig 2.0.0) -->
+    <color name="oneui_primary">@color/sesl_primary_color_light</color>
+    <color name="oneui_primary_dark">@color/sesl_primary_dark_color_light</color>
+    <color name="oneui_accent">@color/sesl_primary_color_light</color>
+    <color name="oneui_background">@color/sesl_round_and_bgcolor_light</color>
+    <color name="oneui_surface">@color/sesl_background_color_light</color>
+    <color name="oneui_pill">@color/sesl_btn_background_color_light</color>
+    <color name="oneui_surface_variant">@color/sesl_btn_background_color_light</color>
+    <color name="oneui_text_primary">@color/sesl_primary_text_color_light</color>
+    <color name="oneui_text_secondary">@color/sesl_secondary_text_color_light</color>
+    <color name="oneui_divider">@color/sesl_list_divider_color_light</color>
+    <color name="oneui_success">@color/sesl_functional_green_light</color>
+    <color name="oneui_success_container">#FFE4F7EC</color>
+    <color name="oneui_warning">@color/sesl_functional_orange_light</color>
+    <color name="oneui_warning_container">#FFFFF3E0</color>
+    <color name="oneui_error">@color/sesl_functional_red_light</color>
+    <color name="oneui_error_container">#FFFDECEC</color>
 </resources>

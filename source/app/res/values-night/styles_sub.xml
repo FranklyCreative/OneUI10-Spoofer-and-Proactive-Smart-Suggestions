@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- DayNight-aware SESL9 CollapsingToolbar style for companion activities (OLED Dark) -->
+    <style name="Widget.FeaturesUnlocker.Sub.CollapsingToolbar" parent="Widget.Design.CollapsingToolbar">
+        <item name="android:background">@color/oneui_background</item>
+        <item name="contentScrim">@color/oneui_background</item>
+        <item name="statusBarScrim">@color/oneui_background</item>
+    </style>
+</resources>

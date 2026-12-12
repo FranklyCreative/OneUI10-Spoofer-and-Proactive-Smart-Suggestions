@@ -1,49 +1,48 @@
 # Agent notes
 
-For AI coding agents (Codex, Cursor and similar). Humans can start with the [README](README.md), [BUILD.md](BUILD.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+For AI coding agents (Codex, Cursor, Antigravity and similar). Humans can start with the [README](README.md), [BUILD.md](BUILD.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What this is
 
-An Xposed / LSPosed / Vector module (**Features Unlocker**, formerly One UI 10 Spoofer) for rooted Samsung phones. For apps the user scopes, it reports One UI 10 (and optionally the SM-S958B / Galaxy S27 Ultra identity). Version 3.2 fixes the Bixby 5.0.10.86 `AWESOME_INTELLIGENCE` `getInt()` leak across all four AI suites, adds live Ask Bixby 3-Gate Diagnostics (with opt-in root `getVersion` and `bixby_provision_completed` probes), adds Galaxy A-series `sep_lite` / `sep_lite_new` auto-detection and auto-setup `sep_basic` boost, and adds `callassistant`, `incallui`, and `rubin.app` to the Scope Checklist. Package: `uk.localresearch.oneuimodule2`. Current release: 3.2 (versionCode 25). Licence: Apache 2.0.
+An Xposed / LSPosed / Vector module (**Features Unlocker**, formerly One UI 10 Spoofer) for rooted Samsung phones. For apps the user scopes, it reports One UI 10, Samsung Galaxy AI `20271` + suite flags, and optionally the SM-S958B / Galaxy S27 Ultra identity. Version **4.0** (versionCode `27`) is a total **SESL9** (Samsung One UI 9) UI rebuild built on `tribalfs/sesl-androidx` and `tribalfs/sesl-material-components-android`, folding in all v3.3 engineering upgrades: zero-`su` `/proc/self/mountinfo` Incremental-FS (IncFS) Vector safeguard, expanded DEX-level AI flags for Now Suite (`smartsuggestions`, `dressroom`, `rubin.app`), Samsung Health (`shealth`), and Voice Recorder (`voicenote`, isolated from Keyboard), and Live XML Patcher v4.0. Package: `uk.localresearch.oneuimodule2`. Current source: **4.1.1 (versionCode 29)**. Licence: Apache 2.0.
 
 It does not install One UI 10, does not modify system files, and does not unlock features that need newer APKs. A separate KernelSU module for the flashlight lives in [extras/torch-fix](extras/torch-fix/); leave it alone unless the task is about that module.
 
 ## Repo layout
 
-```
+```text
 README.md, BUILD.md, CONTRIBUTING.md, AGENTS.md, LICENSE
 source/
-  app/            manifest, resources, Java (uk.localresearch.oneuimodule2)
-  libs/           Xposed API, compile-time only
-  tests/          ParseTest.java (283 unit checks)
-  build.sh        compile, dex, package, align, sign
-  test.sh         run the unit checks
-  fetch-tools.sh  download JDK, SDK pieces and libraries (not committed)
-  tools/, deps/   created by fetch-tools.sh; do not commit
-licences/         third-party licences
-extras/torch-fix/ optional KernelSU flashlight module
+  settings.gradle.kts    Gradle repos (Google, Maven Central, GitHub Packages SESL9)
+  build.gradle.kts       Root AGP 9.5.3 build file
+  gradle.properties      AndroidX & JVM settings
+  gradlew / gradlew.bat  Gradle 9.6.1 wrapper
+  app/                   build.gradle.kts, AndroidManifest.xml, SESL9 resources, Java (uk.localresearch.oneuimodule2)
+  libs/                  api-82.jar (Xposed API, compileOnly)
+  tests/                 ParseTest.java (pure-Java JVM unit checks)
+  test.sh                Run the JVM unit checks
+licences/                Third-party licences
+extras/torch-fix/        Optional KernelSU flashlight module
+extras/oneui-check/      Optional standalone check app
 ```
-
-There is no Gradle project.
 
 ## Build
 
-From `source/`, on Linux (or WSL2 / a Linux VM). Plain Windows is not supported.
+Runs on Windows, Linux, or macOS from `source/` with **JDK 25**, **Android SDK 37.0** (`platforms;android-37.0` + `build-tools;37.0.0`), and GitHub Packages `read:packages` credentials (`ghUsername` / `ghAccessToken` in `~/.gradle/gradle.properties`, or `GH_USERNAME` / `GH_ACCESS_TOKEN` env vars). Never print or commit credentials!
 
 ```bash
 cd source
-./fetch-tools.sh
-./test.sh
-# Once: create a local key (never commit it)
-export PATH="$PWD/tools/jdk25/bin:$PATH"
-keytool -genkeypair -v -storetype PKCS12 -keystore my-release.jks -alias oneui10 \
-  -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=My One UI 10 spoofer build"
-KS_PASS='your-keystore-password' ./build.sh
+export JAVA_HOME=/path/to/jdk-25
+./gradlew :app:assembleDebug
+./gradlew :app:assembleRelease
 ```
 
-`build.sh` reads `KS` (default `./my-release.jks`), `KS_ALIAS` (default `oneui10`) and `KS_PASS` (prompted if unset). Optional `EXPECT_CERT` warns if the signer certificate does not match.
+For release distribution, align (`zipalign -p -f 4`), sign with `apksigner`, and verify:
+- Official release cert SHA-256: `e10deba638d15a20e197076723431dcf33124bbdded4f5b5b859000c3761a4af`
+- Exact 4 permissions (`aapt2 dump permissions`): `POST_NOTIFICATIONS`, `INTERNET`, `VIBRATE`, `uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE`
+- Exact 3 uncompressed `lib/arm64-v8a/*.so`: `libLiteRt.so`, `libLiteRtClGlAccelerator.so`, `liblitertlm_jni.so`
 
-A throwaway key is fine for local test builds. It will not install over the official v2.8 / v2.9 APKs, which are signed with the maintainer's key. Uninstall the official app first (`adb uninstall uk.localresearch.oneuimodule2`); that clears settings. See [BUILD.md](BUILD.md).
+See [BUILD.md](BUILD.md) for full signing and installation instructions.
 
 ## Test
 
@@ -52,29 +51,36 @@ cd source
 ./test.sh
 ```
 
-This runs 283 checks in `tests/ParseTest.java` on the JVM. No phone is required. **All 283 must pass.** New logic should add a check in that file.
+This runs the unit checks in `tests/ParseTest.java` on the JVM. No phone is required. **All checks must pass.** New logic should add a check in that file.
 
-## Code style
+## Code style & UI architecture
 
-The build is a hand-written `javac` + `d8` pipeline in `build.sh`. Do not add Gradle, Maven or Android Studio project files. Keep spoofing, notifications, and Gemma 4 suggestions completely offline with zero background network calls and zero analytics (`android.permission.INTERNET` is used strictly for manual on-demand GitHub Releases update checks in `UpdateChecker.java`). Spoofing must stay limited to the apps the user ticks, and must never run in Settings, Galaxy Store, or Samsung account and payment apps.
+- **Pure SESL9 UI**: Use authentic `tribalfs/sesl-androidx`, `tribalfs/sesl-material-components-android`, and `io.github.oneuiproject:icons:1.1.0` (`@drawable/ic_oui_*`) components (`AppBarLayout`, `CollapsingToolbarLayout`, `Toolbar`, `SeslSwitchBar`, floating `BottomNavigationView`, `PreferenceFragmentCompat` with `seslSetRoundedCorner(true)`, `SwitchPreferenceCompat`, `SeslSwitchPreferenceScreen`, `AlertDialog`, `SeslShapeDrawable`, 26dp Focus Block cards, `FeaturesUnlocker.OneUiPillButton` stadium pills with Android 12+ dynamic accent, native `@color/sesl_*` / `@color/oneui_*` DayNight tokens, and `@animator/sesl_fragment_*` transitions). Keep `Theme.FeaturesUnlocker` and `Theme.FeaturesUnlocker.Sheet` DayNight-safe with `meta_998_sesl_app.xml`.
+- **Anti-clutter sub-pages**: Split complex settings sections into dedicated Back-navigable SESL9 sub-fragments rather than stacking walls of controls onto one page.
+- **No duplicate AndroidX/Material dependencies**: Keep all official non-SESL exclusions in `source/app/build.gradle.kts` (`configurations.configureEach`).
+- **Offline & privacy guarantees**: Keep spoofing, notifications, and Gemma 4 suggestions completely offline with zero background network calls, zero `su` on app launch, and zero analytics (`android.permission.INTERNET` is used strictly for manual on-demand GitHub Releases update checks in `UpdateChecker.java`). Spoofing must stay limited to the apps the user ticks, and must never run in Settings, Galaxy Store, or Samsung account and payment apps.
 
 ## Key hooks and files
 
 All under `source/app/src/uk/localresearch/oneuimodule2/`:
 
+- `SettingsActivity.java` + SESL9 tab/sub-page fragments (`HomeFragment*`, `GalaxyAiPrefsFragment*`, `SystemPrefsFragment*`, `ToolsPrefsFragment*`) — Main SESL9 One UI 9 app shell with collapsing `AppBarLayout`, `SeslSwitchBar`, floating `BottomNavigationView`, and modular Settings sub-pages
+- `SuggestionsSettingsActivity.java` + `SuggestionsPrefsFragment.java` — SESL9 Proactive Smart Replies activity (`SeslSwitchBar` master toggle + dedicated sub-pages for Gemma 4 model management, Allowed apps, Rules/Gates/Quiet hours/Rate limiter, and Recent suggestion log)
+- `SpoofTestActivity.java` — SESL9 isolated `:spoofcheck` verifier (`static boolean isSelfHooked()` is hooked by `SpoofHooks.java` — never rename/remove!)
+- `SuggestionSheetActivity.java` — SESL9 One UI 9 bottom quick-reply sheet (`Theme.FeaturesUnlocker.Sheet`, `singleTop`, `excludeFromRecents`, `EXTRA_ID = "suggest_id"`)
 - `OneUiHaptics.java` — Flagship One UI 9.5 HD linear-motor haptics engine (7 semantic cues, `VibrationEffect.Composition` primitives + `VibrationAttributes.USAGE_TOUCH`, API 30-37 safe fallbacks, `K_HAPTICS` preference cache)
-- `FloatingFeaturePatchHelper.java` — Live zero-reboot `/system/etc/floating_feature.xml` patcher (27 Safe Galaxy AI tags + optional `sep_basic` boost via DirtyFrag-safe bind-mount, plus persistent KernelSU/Magisk zip export; read-only probe never invokes `su`)
+- `FloatingFeaturePatchHelper.java` — Live zero-reboot `/system/etc/floating_feature.xml` patcher (27 Safe Galaxy AI tags + optional `sep_basic` boost via DirtyFrag-safe bind-mount, plus persistent KernelSU/Magisk zip `GalaxyAI-FloatingFeature-Fix-v4.0.zip`; read-only probe never invokes `su`)
 - `SettingsBackupHelper.java` — Validated JSON settings export/import (including `K_SYSUI_INLINE_REPLIES` and manual overrides)
-- `CompatChecker.java` — Device/One UI compatibility evaluator, Port ROM mismatch detector, `summarizeForDevice`, 12-item SDK-tailored `companionRequirements`, installed-first `buildScopeChecklist`, `diagnoseIssues`, and 1-tap `computeAutoSetupPrefs`
+- `CompatChecker.java` — Device/One UI compatibility evaluator, Port ROM mismatch detector, zero-`su` `/proc/self/mountinfo` IncFS detector (`isIncrementalFsMount`, `probeApkIncrementalFs`), `summarizeForDevice`, 12-item SDK-tailored `companionRequirements`, installed-first `buildScopeChecklist`, `diagnoseIssues`, and 1-tap `computeAutoSetupPrefs`
 - `SpoofHooks.java` — One UI / SEP / `getprop` / Samsung AI floating-feature (`SemFloatingFeature` & `FloatingFeature` AI version `20271`, `DISABLE_NATIVE_AI=false`, Writing/Transcript/Bixby/Photo/Health/Now/More AI flags, cloud-safe Honeyboard, SDK<37 SmartCapture AI-safe guard) / optional expanded device identity spoof for scoped apps
 - `SysUiReplyHooks.java` — Optional Samsung Headline enablement (`persist.debug.sysui.headline=true`, `persist.debug.block_headlin_bixby_automation_effect=false`, `SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION >= 20271`, `FF_SYSUI_BRIEF_NOTIF`, and `StatusBarHeadline` guard) plus opt-in Gemma inline reply pills (`K_SYSUI_INLINE_REPLIES`, OFF by default); installs zero hooks when off, runs `BroadcastReceiver` on daemon `oneui10-sysui-rx` thread, preloads <=6 sparkle frames asynchronously, coalesces invalidation, caps `MAP` to 24, and never spoofs One UI version or device model in System UI
-- `CalendarGate.java` — no suggestion card for calendar, reminder or alarm notifications, with the documented exceptions
-- `CardDedupe.java` — identical suggestion cards are shown once
-- `GemmaRuntime.java` — on-device Gemma 4 through LiteRT-LM; dedicated daemon `gemma-engine` thread with `CloseGuard` deferred release (never interrupt JNI on timeout), 2.2 GB free-RAM gate, 60 s idle unload, 2-failure 15-min `CircuitBreaker`, and Auto/CPU/GPU backend selector with GPU auto-demotion; sample prompt text uses "Sam"
-- `ConversationGate.java` — suggestions only for real conversations
-- `SuggestionsListenerService.java` — notification listener (no eager charging warmup, releases Gemma on `TRIM_MEMORY_UI_HIDDEN`, gates `SysUiBridge` strictly on `enabled && inlineEnabled`)
-- `Config.java`, `SuggestionsConfig.java` — presets, URL constants, and suggestion settings
-- `source/tests/ParseTest.java` — the 283 unit checks
+- `CalendarGate.java` — No suggestion card for calendar, reminder or alarm notifications, with the documented exceptions
+- `CardDedupe.java` — Identical suggestion cards are shown once
+- `GemmaRuntime.java` — On-device Gemma 4 through LiteRT-LM; dedicated daemon `gemma-engine` thread with `CloseGuard` deferred release (never interrupt JNI on timeout), 2.2 GB free-RAM gate, 60 s idle unload, 2-failure 15-min `CircuitBreaker`, and Auto/CPU/GPU backend selector with GPU auto-demotion; sample prompt text uses "Sam"
+- `ConversationGate.java` — Suggestions only for real conversations
+- `SuggestionsListenerService.java` — Notification listener (no eager charging warmup, releases Gemma on `TRIM_MEMORY_UI_HIDDEN`, gates `SysUiBridge` strictly on `enabled && inlineEnabled`)
+- `Config.java`, `SuggestionsConfig.java` — Presets, URL constants, and suggestion settings
+- `source/tests/ParseTest.java` — JVM unit checks
 
 `source/app/assets/xposed_init` is the Xposed entry list.
 
@@ -84,9 +90,13 @@ All under `source/app/src/uk/localresearch/oneuimodule2/`:
 - Do not advise a KernelSU soft reboot. It can drop the home screen if Galaxy Labs "Full folders" is on. Prefer a full restart; the user then reloads Dirty Frag and Vector.
 - Changes on a rooted device are at the user's risk. Do not install to a phone, or change anything on one, unless the user clearly asked for that. When installing over ADB, always use `adb install --no-incremental -r` (never plain `adb install -r`): default ADB incremental installs mount the APK on `incremental-fs` (IncFS), which Vector's daemon cannot see from its isolated mount namespace.
 
+## GitHub sync
+
+After making requested project changes, test them, commit the relevant source and documentation, push to the project’s GitHub repository and verify the remote commit. Keep unrelated local work private. Publishing a release or uploading an APK is a separate action.
+
 ## Pull requests
 
 - Keep PRs small and focused.
-- Run `./test.sh` and make sure all 283 checks pass; add checks for new logic.
+- Run `./test.sh` and `./gradlew :app:assembleDebug` and make sure all unit checks and builds pass; add checks for new logic.
 - If behaviour changes, update the README changelog (and the README itself when needed).
 - In the PR, say what changed and which phone and One UI build you tested on.

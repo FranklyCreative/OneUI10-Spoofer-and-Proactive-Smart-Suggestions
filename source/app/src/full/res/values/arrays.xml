@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="xposed_scope">
+        <item>uk.localresearch.oneuimodule2</item>
+        <item>uk.localresearch.oneuicheck</item>
+        <item>com.samsung.android.app.smartcapture</item>
+        <item>com.sec.android.app.clockpackage</item>
+        <item>com.sec.android.daemonapp</item>
+        <item>com.sec.android.mimage.photoretouching</item>
+        <item>com.samsung.android.honeyboard</item>
+        <item>com.sec.android.app.voicenote</item>
+        <item>com.samsung.android.intellivoiceservice</item>
+        <item>com.samsung.android.visual.cloudcore</item>
+        <item>com.samsung.android.aicore</item>
+        <item>com.samsung.android.bixby.agent</item>
+        <item>com.samsung.android.bixby.wakeup</item>
+        <item>com.samsung.android.scs</item>
+        <item>com.samsung.android.app.sketchbook</item>
+        <item>com.samsung.android.photoremasterservice</item>
+        <item>com.sec.android.app.shealth</item>
+        <item>com.samsung.android.smartsuggestions</item>
+        <item>com.samsung.android.pac</item>
+        <item>com.samsung.android.app.memory</item>
+        <item>com.samsung.android.app.dressroom</item>
+        <item>com.samsung.android.rubin.app</item>
+        <item>com.sec.android.app.sbrowser</item>
+        <item>com.samsung.android.app.telephonyui</item>
+        <item>com.samsung.android.callassistant</item>
+        <item>com.samsung.android.incallui</item>
+        <item>com.samsung.android.app.interpreter</item>
+        <item>com.sec.android.app.vepreload</item>
+        <item>com.samsung.android.video</item>
+        <item>com.samsung.android.audioaiservice</item>
+    </string-array>
+</resources>

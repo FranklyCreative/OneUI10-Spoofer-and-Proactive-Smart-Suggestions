@@ -1,0 +1,629 @@
+package uk.localresearch.oneuimodule2;
+
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+
+import androidx.annotation.NonNull;
+import androidx.preference.PreferenceCategory;
+import androidx.preference.PreferenceScreen;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Dedicated SESL9 PreferenceFragmentCompat sub-page for each individual Galaxy AI suite.
+ * Keeps every AI domain focused, uncluttered, and backed by live diagnostics & quick actions.
+ */
+public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
+
+    private static final String ARG_SUITE = "suite_id";
+
+    static final String SUITE_AI_SELECT = "ai_select";
+    static final String SUITE_WRITING = "writing";
+    static final String SUITE_PHOTO = "photo";
+    static final String SUITE_HEALTH = "health";
+    static final String SUITE_NOW = "now";
+    static final String SUITE_MORE_AI = "more_ai";
+
+    static AiSuiteSubFragment newInstance(String suiteId) {
+        AiSuiteSubFragment f = new AiSuiteSubFragment();
+        Bundle args = new Bundle();
+        args.putString(ARG_SUITE, suiteId);
+        f.setArguments(args);
+        return f;
+    }
+
+    @Override
+    protected void buildPreferences(@NonNull PreferenceScreen screen) {
+        final SettingsHost h = host();
+        if (h == null) return;
+        String suite = getArguments() != null ? getArguments().getString(ARG_SUITE, SUITE_AI_SELECT) : SUITE_AI_SELECT;
+        switch (suite) {
+            case SUITE_WRITING:
+                buildWritingSuite(screen, h);
+                break;
+            case SUITE_PHOTO:
+                buildPhotoSuite(screen, h);
+                break;
+            case SUITE_HEALTH:
+                buildHealthSuite(screen, h);
+                break;
+            case SUITE_WIDGETS:
+                buildBriefOptions(screen, h);
+                break;
+            case SUITE_NOW:
+                buildNowSuite(screen, h);
+                break;
+            case SUITE_MORE_AI:
+                buildMoreAiSuite(screen, h);
+                break;
+            case SUITE_AI_SELECT:
+            default:
+                buildAiSelectSuite(screen, h);
+                break;
+        }
+    }
+
+    // ==================== 1. AI SELECT & ASK BIXBY ====================
+    private void buildAiSelectSuite(PreferenceScreen screen, SettingsHost h) {
+        final SharedPreferences prefs = h.getSpoofPrefs();
+        final CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
+        boolean unlocked = addAvailabilityGateIfNeeded(screen, CompatChecker.CAT_AI_SELECT);
+
+        PreferenceCategory ctl = addCategory(screen, "AI Select & Ask Bixby");
+        addSwitchPref(ctl,
+                "Enable AI Select & Ask Bixby",
+                "Unlocks Ask Bixby and My Collection UI inside Samsung Capture (also enables Bixby support on A-series)",
+                h.isPresetOn("aiselect"),
+                unlocked,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "aiselect", checked).commit();
+                    h.onPrefChanged();
+                });
+        addSwitchPref(ctl,
+                "Bixby AI & Voice Wakeup",
+                "Applies AI-safe Bixby flags inside Bixby Agent and Bixby Voice Wakeup",
+                h.isPresetOn("bixby"),
+                unlocked,
+                checked -> h.togglePresetWithFeatureSync("bixby", checked));
+
+        // Live 3-Gate Ask Bixby Diagnostics (zero-su)
+        PreferenceCategory gates = addCategory(screen, "Live 3-Gate Ask Bixby Diagnostics");
+        FloatingFeaturePatchHelper.PatchStatus ff = FloatingFeaturePatchHelper.probeReadOnly();
+        boolean gate1Ok = (device != null && device.realAiInt >= 20271) || ff.aiPatched || ff.bindMounted;
+        addActionPref(gates,
+                "Gate 1: AI_VERSION >= 20271 & XML",
+                gate1Ok
+                        ? ("Ready \u00b7 " + ff.shortLabel())
+                        : ("Real AI=" + (device != null && device.realAiInt > 0 ? device.realAiInt : "unset")
+                        + " \u00b7 Tap to apply Live XML Patcher"),
+                gate1Ok ? R.color.oneui_success : R.color.oneui_warning,
+                () -> h.navigateToSubPage(new AiXmlPatchSubFragment(),
+                        "Live AI XML Patcher", FloatingFeaturePatchHelper.SAFE_AI_TAGS.size() + " safe tags \u00b7 zero reboot"));
+
+        boolean capOk = device != null && device.smartCaptureVer != null
+                && CompatChecker.compareDottedVersion(device.smartCaptureVer, CompatChecker.MIN_SMARTCAPTURE_VER) >= 0;
+        boolean bixOk = device != null && device.bixbyVer != null
+                && CompatChecker.compareDottedVersion(device.bixbyVer, CompatChecker.MIN_BIXBY_VER) >= 0;
+
+        String bixTier = "Not installed";
+        boolean bixPrivileged = false;
+        boolean launchProv = false;
+        boolean settingsProv = false;
+        boolean sigMatch = false;
+        try {
+            PackageManager pm = requireContext().getPackageManager();
+            ApplicationInfo ai = pm.getApplicationInfo("com.samsung.android.bixby.agent", 0);
+            if (ai != null) {
+                bixTier = BugReportCollector.classifyInstallTier(ai.flags, ai.sourceDir);
+                bixPrivileged = bixTier.startsWith("system/");
+            }
+            launchProv = pm.resolveContentProvider("com.samsung.android.bixby.agent.launchbixbyprovider", 0) != null;
+            settingsProv = pm.resolveContentProvider("com.samsung.android.bixby.agent.common.settings.public", 0) != null;
+            sigMatch = pm.checkSignatures("com.samsung.android.app.smartcapture", "com.samsung.android.bixby.agent")
+                    == PackageManager.SIGNATURE_MATCH;
+        } catch (Throwable ignored) {}
+
+        boolean gate2Ok = capOk && bixOk && launchProv && settingsProv && sigMatch;
+        addActionPref(gates,
+                "Gate 2: Capture, Bixby & Providers",
+                "Capture: " + (device != null && device.smartCaptureVer != null ? "v" + device.smartCaptureVer : "missing")
+                        + " \u00b7 Bixby: " + (device != null && device.bixbyVer != null ? "v" + device.bixbyVer : "missing")
+                        + " (" + bixTier + ")\n"
+                        + "LaunchProvider=" + (launchProv ? "OK" : "missing")
+                        + " \u00b7 SettingsProvider=" + (settingsProv ? "OK" : "missing")
+                        + " \u00b7 Sig=" + (sigMatch ? "MATCH" : "MISMATCH"),
+                gate2Ok && bixPrivileged ? R.color.oneui_success : R.color.oneui_warning,
+                null);
+
+        String sepCat = (device != null && device.sepCategory != null && !device.sepCategory.isEmpty())
+                ? device.sepCategory : "unset";
+        boolean sepLite = CompatChecker.isSepLiteCategory(sepCat);
+        addActionPref(gates,
+                "Gate 3: SEP Category & Onboarding",
+                "SEP: " + sepCat + (sepLite ? " (enable sep_basic boost in Live XML Patcher)" : " (OK)")
+                        + "\nComplete Bixby onboarding once so bixby_provision_completed is true.",
+                sepLite ? R.color.oneui_warning : R.color.oneui_success,
+                sepLite ? () -> h.navigateToSubPage(new AiXmlPatchSubFragment(),
+                        "Live AI XML Patcher", "Enable sep_basic boost") : null);
+
+        addActionPref(gates,
+                "Run opt-in root Ask Bixby probe (su)",
+                "Queries LaunchBixbyProvider getVersion & bixby_provision_completed live",
+                R.color.oneui_primary,
+                () -> {
+                    if (!h.runExclusiveAsync(() -> {
+                        final String res = BugReportCollector.collectRootLogs();
+                        if (getActivity() != null) {
+                            getActivity().runOnUiThread(() -> {
+                                if (!isAdded()) return;
+                                h.showMonospaceDialog("Ask Bixby Live Root Probe", res, "Ask Bixby Probe");
+                            });
+                        }
+                    })) return;
+                    h.showToast("Running opt-in Ask Bixby root probe...");
+                });
+
+        addQuickActionsAndFlags(screen, h, "Bixby", "com.samsung.android.bixby.agent",
+                Arrays.asList("com.samsung.android.app.smartcapture",
+                        "com.samsung.android.bixby.agent",
+                        "com.samsung.android.bixby.wakeup"),
+                "Package: com.samsung.android.app.smartcapture\n"
+                        + Config.FF_AI_VERSION + " = " + prefs.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION) + "\n"
+                        + Config.FF_COMMON_SUPPORT_BIXBY + " = TRUE\n"
+                        + Config.FF_DISABLE_NATIVE_AI + " = FALSE");
+    }
+
+    // ==================== 2. WRITING, TRANSCRIPT & BIXBY AI ====================
+    private void buildWritingSuite(PreferenceScreen screen, SettingsHost h) {
+        final SharedPreferences prefs = h.getSpoofPrefs();
+        final CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
+        boolean unlocked = addAvailabilityGateIfNeeded(screen, CompatChecker.CAT_WRITING_TRANSCRIPT);
+
+        PreferenceCategory ctl = addCategory(screen, "Writing & Transcript Assist");
+        addSwitchPref(ctl,
+                "Enable Writing, Transcript & Bixby AI",
+                "AI-safe mode: keeps One UI version untouched so all One UI 3.1 to 9.5 ROMs stay stable",
+                prefs.getBoolean(Config.K_AI_ASSIST_SUITE, Config.D_AI_ASSIST_SUITE),
+                unlocked,
+                checked -> {
+                    SharedPreferences.Editor ed = prefs.edit().putBoolean(Config.K_AI_ASSIST_SUITE, checked);
+                    if (checked) {
+                        ed.putBoolean(Config.K_PRESET_PREFIX + "writing_assist", true);
+                        ed.putBoolean(Config.K_PRESET_PREFIX + "transcript_assist", true);
+                    } else {
+                        ed.putBoolean(Config.K_PRESET_PREFIX + "writing_assist", false);
+                        ed.putBoolean(Config.K_PRESET_PREFIX + "transcript_assist", false);
+                        ed.putBoolean(Config.K_PRESET_PREFIX + "bixby", false);
+                    }
+                    ed.commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addSwitchPref(ctl,
+                "Writing Assist (Keyboard, SCS & IntelliVoice)",
+                "Samsung Keyboard, Samsung Core Services, and IntelliVoice",
+                h.isPresetOn("writing_assist"),
+                unlocked,
+                checked -> {
+                    h.togglePresetWithFeatureSync("writing_assist", checked);
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addSwitchPref(ctl,
+                "Transcript Assist (Voice Recorder)",
+                "Samsung Voice Recorder transcripts, summaries, and speaker separation",
+                h.isPresetOn("transcript_assist"),
+                unlocked,
+                checked -> {
+                    h.togglePresetWithFeatureSync("transcript_assist", checked);
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addSwitchPref(ctl,
+                "Bixby AI & Voice Wakeup",
+                "Bixby Agent and Bixby Voice Wakeup",
+                h.isPresetOn("bixby"),
+                unlocked,
+                checked -> {
+                    h.togglePresetWithFeatureSync("bixby", checked);
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+
+        addGate(ctl, h, Config.AppGate.SCHEDULE, "Scheduled recording",
+                "Show scheduling in Voice Recorder on One UI 9.5 or later. No recording starts here.",
+                unlocked && prefs.getBoolean(Config.K_AI_ASSIST_SUITE, Config.D_AI_ASSIST_SUITE));
+
+        PreferenceCategory det = addCategory(screen, "Detected Components");
+        addVersionRow(det, "Samsung Keyboard", device != null ? device.honeyboardVer : null);
+        addVersionRow(det, "Samsung Voice Recorder", device != null ? device.voiceNoteVer : null);
+        addVersionRow(det, "Samsung Core Services (SCS)", device != null ? device.scsVer : null);
+        addVersionRow(det, "IntelliVoice Service", device != null ? device.intelliVoiceVer : null);
+        addVersionRow(det, "Bixby Agent", device != null ? device.bixbyVer : null);
+        addVersionRow(det, "Bixby Voice Wakeup", device != null ? device.bixbyWakeupVer : null);
+
+        String appLabel = h.safeLaunchIntent("com.sec.android.app.voicenote") != null ? "Voice Recorder" : "Bixby";
+        String appPkg = h.safeLaunchIntent("com.sec.android.app.voicenote") != null
+                ? "com.sec.android.app.voicenote" : "com.samsung.android.bixby.agent";
+        addQuickActionsAndFlags(screen, h, appLabel, appPkg,
+                Arrays.asList("com.samsung.android.honeyboard",
+                        "com.sec.android.app.voicenote",
+                        "com.samsung.android.intellivoiceservice",
+                        "com.samsung.android.scs",
+                        "com.samsung.android.bixby.agent",
+                        "com.samsung.android.bixby.wakeup"),
+                "Packages: honeyboard, voicenote, intellivoiceservice, scs, bixby.agent, bixby.wakeup\n"
+                        + Config.FF_GENAI_LLM_VERSION + " = 0.81\n"
+                        + Config.FF_GENAI_FOUNDATION_MODEL + " = 3B\n"
+                        + Config.FF_GENAI_OFFLINE_LLM + " = TRUE\n"
+                        + Config.FF_COMMON_AI_AGENT + " = TRUE\n"
+                        + Config.FF_AUDIO_MULTISOURCE_SEPARATOR + " = {FastScanning_6, SourceSeparator_4, Version_1.3.0}\n"
+                        + Config.FF_COMMON_AWESOME_INTEL + " = (empty)");
+    }
+
+    // ==================== 3. PHOTO ASSIST & CREATIVE STUDIO ====================
+    private void buildPhotoSuite(PreferenceScreen screen, SettingsHost h) {
+        final SharedPreferences prefs = h.getSpoofPrefs();
+        final CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
+        boolean unlocked = addAvailabilityGateIfNeeded(screen, CompatChecker.CAT_OBJECT_ERASER);
+
+        PreferenceCategory ctl = addCategory(screen, "Photo Assist & Creative Studio");
+        addSwitchPref(ctl,
+                "Enable Photo Assist, Erasers & Studio",
+                "Object, Shadow & Reflection Eraser, Best Face, Sketchbook, Visual Cloud Core & AI Core (AI-safe mode)",
+                prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER),
+                unlocked,
+                checked -> {
+                    SharedPreferences.Editor ed = prefs.edit().putBoolean(Config.K_OBJECT_ERASER, checked);
+                    if (checked) {
+                        ed.putBoolean(Config.K_PRESET_PREFIX + "photoeditor", true);
+                        ed.putBoolean(Config.K_PRESET_PREFIX + "samsungapps", true);
+                    } else {
+                        ed.putBoolean(Config.K_PRESET_PREFIX + "photoeditor", false);
+                    }
+                    ed.commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addSwitchPref(ctl,
+                "Photo Editor, Remaster, Studio & Cloud Core",
+                "Applies Photo Assist flags inside photo editing and AI core services",
+                h.isPresetOn("photoeditor"),
+                unlocked,
+                checked -> {
+                    h.togglePresetWithFeatureSync("photoeditor", checked);
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addSwitchPref(ctl,
+                "Samsung Gallery",
+                "Included in Samsung apps preset (Gallery, Notes, Tips, Members, SoundAlive)",
+                h.isPresetOn("samsungapps"),
+                unlocked,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "samsungapps", checked).commit();
+                    h.onPrefChanged();
+                });
+
+        PreferenceCategory det = addCategory(screen, "Detected Components");
+        addVersionRow(det, "Samsung Photo Editor", device != null ? device.photoEditorVer : null);
+        addVersionRow(det, "Creative Studio (Sketchbook)", device != null ? device.sketchbookVer : null);
+        addVersionRow(det, "Photo Remaster Service", h.pkgVersion("com.samsung.android.photoremasterservice"));
+        addVersionRow(det, "Visual Cloud Core", device != null ? device.visualCloudCoreVer : null);
+        addVersionRow(det, "Samsung AI Core", device != null ? device.aiCoreVer : null);
+
+        addQuickActionsAndFlags(screen, h, "Samsung Gallery", "com.sec.android.gallery3d",
+                Arrays.asList("com.sec.android.gallery3d",
+                        "com.sec.android.mimage.photoretouching",
+                        "com.samsung.android.photoremasterservice",
+                        "com.samsung.android.app.sketchbook",
+                        "com.samsung.android.visual.cloudcore",
+                        "com.samsung.android.aicore"),
+                "Packages: gallery3d, photoretouching, photoremasterservice, sketchbook, visual.cloudcore, aicore\n"
+                        + Config.FF_GENAI_OBJECT_ERASER + " = TRUE\n"
+                        + Config.FF_GENAI_SHADOW_ERASER + " = TRUE\n"
+                        + Config.FF_GENAI_REFLECTION_ERASER + " = TRUE\n"
+                        + Config.FF_GENAI_SPOT_FIXER + " = TRUE\n"
+                        + Config.FF_GENAI_SMART_LASSO + " = TRUE\n"
+                        + Config.FF_GENAI_STYLE_TRANSFER + " = TRUE\n"
+                        + Config.FF_GALLERY_PBE + " = TRUE\n"
+                        + Config.FF_GALLERY_BEST_FACE + " = GENIMAGE");
+    }
+
+    // ==================== 4. HEALTH ASSIST ====================
+    private void buildHealthSuite(PreferenceScreen screen, SettingsHost h) {
+        final SharedPreferences prefs = h.getSpoofPrefs();
+        final CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
+        boolean unlocked = addAvailabilityGateIfNeeded(screen, CompatChecker.CAT_HEALTH_ASSIST);
+        addXmlPrereqIfNeeded(screen, h);
+
+        PreferenceCategory ctl = addCategory(screen, "Health Assist");
+        addSwitchPref(ctl,
+                "Enable Health Assist AI",
+                "Unlocks Galaxy AI wellness insights and Energy Score summaries inside Samsung Health (AI-safe mode)",
+                prefs.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST),
+                unlocked,
+                checked -> {
+                    prefs.edit()
+                            .putBoolean(Config.K_HEALTH_ASSIST, checked)
+                            .putBoolean(Config.K_PRESET_PREFIX + "health_assist", checked)
+                            .commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addSwitchPref(ctl,
+                "Samsung Health app preset",
+                "Allows Features Unlocker to apply Health Assist flags inside Samsung Health",
+                h.isPresetOn("health_assist"),
+                unlocked,
+                checked -> {
+                    h.togglePresetWithFeatureSync("health_assist", checked);
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+
+        PreferenceCategory mood = addCategory(screen, "Mood analysis");
+        Intent health = h.safeLaunchIntent("com.sec.android.app.shealth");
+        addActionPref(mood, "Find Mood analysis in Samsung Health",
+                "Open Samsung Health → More options → Settings → Health assist → Mood analysis. The page can appear even if analysis is unavailable.",
+                null, health == null ? null : () -> {
+                    try { startActivity(health); }
+                    catch (RuntimeException e) { h.showToast("Could not open Samsung Health."); }
+                });
+        addActionPref(mood, "Samsung Health requirements",
+                "Samsung Core Services must provide DiaryMoodAnalysis. Health Assist leaves Samsung’s availability check in place.",
+                null, null);
+        addOfflineTool(mood, h, true);
+
+        PreferenceCategory det = addCategory(screen, "Detected App");
+        addVersionRow(det, "Samsung Health", device != null ? device.shealthVer : null);
+
+        addQuickActionsAndFlags(screen, h, "Samsung Health", "com.sec.android.app.shealth",
+                Collections.singletonList("com.sec.android.app.shealth"),
+                "Package: com.sec.android.app.shealth\n"
+                        + Config.FF_GENAI_LLM_VERSION + " = 0.81\n"
+                        + Config.FF_GENAI_FOUNDATION_MODEL + " = 3B\n"
+                        + Config.FF_GENAI_OFFLINE_LLM + " = TRUE\n"
+                        + Config.FF_COMMON_SUPPORT_GENAI + " = TRUE\n"
+                        + Config.FF_FRAMEWORK_PDC + " = TRUE\n"
+                        + Config.FF_COMMON_AWESOME_INTEL + " = (empty)");
+    }
+
+    // ==================== 5. NOW BRIEF, NOW NUDGE & AMBIENT ====================
+    private static final String SUITE_WIDGETS = "brief_options";
+
+    private void buildBriefOptions(PreferenceScreen screen, SettingsHost h) {
+        boolean ready = addAvailabilityGateIfNeeded(screen, CompatChecker.CAT_NOW_SUITE)
+                && h.getSpoofPrefs().getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE);
+        PreferenceCategory ctl = addCategory(screen, "Smart Suggestions experiments");
+        addGate(ctl, h, Config.AppGate.AUDIO, "Audio brief",
+                "Expose the audio option in Now brief settings. Playback depends on Samsung’s audio services.", ready);
+        addGate(ctl, h, Config.AppGate.WEATHER, "Weather in the 4×2 widget",
+                "Allow weather information in the large Now brief widget when data is available.", ready);
+        addGate(ctl, h, Config.AppGate.SCROLL, "Scroll to the selected card",
+                "Let Now brief scroll to a card selected from its widget.", ready);
+    }
+
+    private void buildNowSuite(PreferenceScreen screen, SettingsHost h) {
+        final SharedPreferences prefs = h.getSpoofPrefs();
+        final CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
+        boolean unlocked = addAvailabilityGateIfNeeded(screen, CompatChecker.CAT_NOW_SUITE);
+        addXmlPrereqIfNeeded(screen, h);
+
+        PreferenceCategory ctl = addCategory(screen, "Now Brief, Now Nudge & Ambient");
+        addSwitchPref(ctl,
+                "Enable Now Suite AI",
+                "Daily Now Brief summaries, contextual Now Nudge cards, Personal Agent Core, My Collection, and Photo Ambient wallpapers (AI-safe mode)",
+                prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE),
+                unlocked,
+                checked -> {
+                    prefs.edit()
+                            .putBoolean(Config.K_NOW_SUITE, checked)
+                            .putBoolean(Config.K_PRESET_PREFIX + "now_suite", checked)
+                            .commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addSwitchPref(ctl,
+                "PDI, Personal Agent Core, My Collection & Dressroom",
+                "Applies Now Suite flags to Smart Suggestions (PDI), Personal Agent Core (PAC), My Collection, Customization Service, and Dressroom",
+                h.isPresetOn("now_suite"),
+                unlocked,
+                checked -> {
+                    h.togglePresetWithFeatureSync("now_suite", checked);
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+
+        addGate(ctl, h, Config.AppGate.DAILY_BRIEF, "PAC Daily Brief",
+                "Let Smart Suggestions request a daily brief. Personal Agent Core still needs to provide the data.",
+                unlocked && prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE));
+
+        addActionPref(ctl, "More Now brief options", "Audio brief, weather and widget navigation", null,
+                () -> h.navigateToSubPage(newInstance(SUITE_WIDGETS), "Now brief options", "Smart Suggestions"));
+
+        PreferenceCategory ai = addCategory(screen, "My Collection and offline AI");
+        Intent memory = h.safeLaunchIntent("com.tjg.memorygemini");
+        addActionPref(ai, "Open Memory AI settings", memory == null
+                        ? "Memory AI is unavailable. Check its installation in Vector."
+                        : "Choose ChatGPT in Memory AI. Captures can go to OpenAI and plan limits apply. Keep Galaxy Labs’ Gemini option for My Collection off.",
+                null, memory == null ? null : () -> {
+                    try { startActivity(memory); }
+                    catch (RuntimeException e) { h.showToast("Could not open Memory AI."); }
+                });
+        addActionPref(ai, "Check Vector scope", "Memory AI needs My Collection in its scope. Use only one AI provider for it.",
+                null, h::openXposedManager);
+        addOfflineTool(ai, h, false);
+
+        PreferenceCategory det = addCategory(screen, "Detected Components");
+        addVersionRow(det, "Personal Data Intelligence (Smart Suggestions)", device != null ? device.smartSuggestionsVer : null);
+        addVersionRow(det, "Personal Agent Core (PAC)", device != null ? device.pacVer : h.pkgVersion("com.samsung.android.pac"));
+        addVersionRow(det, "My Collection", device != null ? device.memoryVer : h.pkgVersion("com.samsung.android.app.memory"));
+        addVersionRow(det, "Customization Service (Rubin)", h.pkgVersion("com.samsung.android.rubin.app"));
+        addVersionRow(det, "Wallpaper & Style (Dressroom)", device != null ? device.dressroomVer : null);
+
+        String appPkg = h.safeLaunchIntent("com.samsung.android.app.dressroom") != null
+                ? "com.samsung.android.app.dressroom" : "com.samsung.android.smartsuggestions";
+        String appLabel = h.safeLaunchIntent("com.samsung.android.app.dressroom") != null
+                ? "Wallpaper & Style" : "Smart Suggestions";
+        addQuickActionsAndFlags(screen, h, appLabel, appPkg,
+                Arrays.asList("com.samsung.android.smartsuggestions",
+                        "com.samsung.android.pac",
+                        "com.samsung.android.app.memory",
+                        "com.samsung.android.app.dressroom",
+                        "com.samsung.android.rubin.app"),
+                "Packages: smartsuggestions, pac, app.memory, dressroom, rubin.app\n"
+                        + Config.FF_FRAMEWORK_NOW_NUDGE + " = 2\n"
+                        + Config.FF_FRAMEWORK_PDC + " = TRUE\n"
+                        + Config.FF_SYSUI_BRIEF_NOTIF + " = TRUE\n"
+                        + Config.FF_COMMON_AI_AGENT + " = TRUE\n"
+                        + Config.FF_SAMSUNG_SEARCH_SEMANTIC_VERSION + " = 510\n"
+                        + Config.FF_MSCH_NLSEARCH + " = TRUE\n"
+                        + Config.FF_VISION_IMAGE_TRANSLATION_OVERLAY + " = 5\n"
+                        + Config.FF_GENAI_C2PA + " = TRUE\n"
+                        + Config.FF_VIDEO_CLIPPING_MODE + " = NPU,unifiedclipper,foundational_segmentation\n"
+                        + Config.FF_GENAI_LLM_VERSION + " = 0.81\n"
+                        + Config.FF_GENAI_FOUNDATION_MODEL + " = 3B\n"
+                        + Config.FF_GENAI_OFFLINE_LLM + " = TRUE\n"
+                        + Config.FF_COMMON_SEP_CATEGORY + " = sep_basic\n"
+                        + Config.FF_GENAI_TIME_WEATHER_WALLPAPER + " = V7");
+    }
+
+    // ==================== 6. CALL, BROWSING, INTERPRETER & VIDEO AI ====================
+    private void buildMoreAiSuite(PreferenceScreen screen, SettingsHost h) {
+        final SharedPreferences prefs = h.getSpoofPrefs();
+        boolean unlocked = addAvailabilityGateIfNeeded(screen, CompatChecker.CAT_MORE_AI);
+        addXmlPrereqIfNeeded(screen, h);
+
+        PreferenceCategory ctl = addCategory(screen, "Call, Browsing, Interpreter & Video AI");
+        addSwitchPref(ctl,
+                "Enable Call, Browsing, Interpreter & Video AI",
+                "Samsung Internet summarize/translate, Call Assist, In-Call UI, Interpreter, Audio Eraser & Video AI (AI-safe mode)",
+                h.isPresetOn("galaxy_ai_more"),
+                unlocked,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "galaxy_ai_more", checked).commit();
+                    h.onPrefChanged();
+                });
+
+        PreferenceCategory det = addCategory(screen, "Detected Samsung AI Apps");
+        String[][] apps = {
+                {"Samsung Internet", "com.sec.android.app.sbrowser"},
+                {"Samsung Phone (Call settings)", "com.samsung.android.app.telephonyui"},
+                {"Samsung Call Assist", "com.samsung.android.callassistant"},
+                {"Samsung In-Call UI (Live Translate)", "com.samsung.android.incallui"},
+                {"Samsung Interpreter", "com.samsung.android.app.interpreter"},
+                {"Samsung Studio (Video Editor)", "com.sec.android.app.vepreload"},
+                {"Samsung Video Player", "com.samsung.android.video"},
+                {"Audio Eraser / AI Service", "com.samsung.android.audioaiservice"}
+        };
+        for (String[] a : apps) {
+            addVersionRow(det, a[0], h.pkgVersion(a[1]));
+        }
+
+        String appPkg = h.safeLaunchIntent("com.sec.android.app.sbrowser") != null
+                ? "com.sec.android.app.sbrowser" : "com.samsung.android.app.interpreter";
+        String appLabel = h.safeLaunchIntent("com.sec.android.app.sbrowser") != null
+                ? "Samsung Internet" : "Samsung Interpreter";
+        addQuickActionsAndFlags(screen, h, appLabel, appPkg,
+                Arrays.asList("com.sec.android.app.sbrowser",
+                        "com.samsung.android.app.telephonyui",
+                        "com.samsung.android.callassistant",
+                        "com.samsung.android.incallui",
+                        "com.samsung.android.app.interpreter",
+                        "com.sec.android.app.vepreload",
+                        "com.samsung.android.video",
+                        "com.samsung.android.audioaiservice"),
+                "Packages: sbrowser, telephonyui, callassistant, incallui, interpreter, vepreload, video, audioaiservice\n"
+                        + Config.FF_AI_VERSION + " = " + prefs.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION) + "\n"
+                        + Config.FF_AUDIO_INTERPRETER + " = 1\n"
+                        + Config.FF_AUDIO_MULTISOURCE_SEPARATOR + " = {FastScanning_6, SourceSeparator_4, Version_1.3.0}\n"
+                        + Config.FF_VIDEO_CLIPPING_MODE + " = NPU,unifiedclipper,foundational_segmentation\n"
+                        + Config.FF_COMMON_AWESOME_INTEL + " = (empty)");
+    }
+
+    private void addGate(PreferenceCategory cat, SettingsHost h, Config.AppGate gate,
+                         String title, String summary, boolean suiteOn) {
+        SharedPreferences prefs = h.getSpoofPrefs();
+        boolean ready = suiteOn && h.isPresetOn(gate.preset);
+        addSwitchPref(cat, title,
+                ready ? summary + " Restart the target app after switching. Avoid enabling the same option in Galaxy Labs."
+                        : "Enable the suite and its app preset above to use this option.",
+                prefs.getBoolean(gate.key, false), ready, checked -> {
+                    prefs.edit().putBoolean(gate.key, checked).commit();
+                    h.onPrefChanged();
+                });
+    }
+
+    private void addOfflineTool(PreferenceCategory cat, SettingsHost h, boolean mood) {
+        addActionPref(cat, mood ? "Reflect on a note with Gemma" : "Summarise text with Gemma",
+                mood ? "A private mood label for text you enter here. Separate from Samsung Health. Nothing is saved."
+                        : "Enter a short note or try a sample. Runs on this phone, separate from My Collection.",
+                null, () -> OfflineNote.show(this, h, mood));
+        if (GemmaRuntime.pickModel(requireContext()) == null) {
+            addActionPref(cat, "Set up Gemma 4", "Open Proactive Smart Replies, then import the on-device model.",
+                    null, () -> startActivity(new Intent(requireContext(), SuggestionsSettingsActivity.class)));
+        }
+    }
+
+    private void addXmlPrereqIfNeeded(PreferenceScreen screen, SettingsHost h) {
+        CompatChecker.DeviceSnapshot d = h.getDeviceSnapshot();
+        if (d == null || d.floatingXmlPatched) return;
+        PreferenceCategory req = addCategory(screen, "ROM XML Prerequisite");
+        addActionPref(req,
+                "Apply Live Galaxy AI XML Patcher",
+                "ROM lacks built-in AI tags. Apply " + FloatingFeaturePatchHelper.SAFE_AI_TAGS.size()
+                        + " safe tags live (no reboot) and tick apps in Scope Checklist.",
+                R.color.oneui_warning,
+                () -> h.navigateToSubPage(new AiXmlPatchSubFragment(),
+                        "Live AI XML Patcher", FloatingFeaturePatchHelper.SAFE_AI_TAGS.size() + " safe tags \u00b7 zero reboot"));
+        addActionPref(req,
+                "Open Scope Checklist",
+                "Verify these apps are ticked in Vector or LSPosed",
+                R.color.oneui_primary,
+                () -> h.navigateToSubPage(new ScopeChecklistFragment(),
+                        "Scope Checklist", "Installed apps to tick"));
+    }
+
+    private void addVersionRow(PreferenceCategory cat, String label, String ver) {
+        boolean installed = ver != null && !ver.trim().isEmpty();
+        addActionPref(cat, label,
+                installed ? ("Installed \u00b7 v" + ver) : "Not installed",
+                installed ? R.color.oneui_success : R.color.oneui_text_secondary,
+                null);
+    }
+
+    private void addQuickActionsAndFlags(PreferenceScreen screen, SettingsHost h,
+                                         String appLabel, String appPkg,
+                                         List<String> restartPkgs, String flagsBody) {
+        PreferenceCategory act = addCategory(screen, "Quick Actions");
+        addActionPref(act,
+                "Open Samsung Galaxy AI settings",
+                "Jump to Settings > Galaxy AI",
+                R.color.oneui_primary,
+                h::openSamsungGalaxyAiSettings);
+        Intent launch = h.safeLaunchIntent(appPkg);
+        if (launch != null) {
+            addActionPref(act,
+                    "Open " + appLabel,
+                    appPkg,
+                    null,
+                    () -> {
+                        try {
+                            startActivity(launch);
+                        } catch (Throwable t) {
+                            h.showToast("Could not open " + appLabel + ".");
+                        }
+                    });
+        }
+        addActionPref(act,
+                "Restart this feature's apps",
+                "Force-stop target apps via root so changes apply right away",
+                null,
+                () -> h.promptRestartPackages(restartPkgs, false));
+        addActionPref(act,
+                "View technical flags",
+                "Inspect exact target packages and SemFloatingFeature keys",
+                null,
+                () -> h.showMonospaceDialog("Technical Flags", flagsBody, "Technical Flags"));
+    }
+}

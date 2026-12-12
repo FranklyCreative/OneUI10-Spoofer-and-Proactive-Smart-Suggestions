@@ -13,6 +13,10 @@ signing/
 source/out-apk/
 source/out-test/
 source/release/
+source/local.properties
+source/.gradle/
+source/app/build/
+source/build/
 out-apk/
 out-test/
 release/

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_bug_report"
+        android:icon="@drawable/ic_oui_report"
+        android:title="@string/sesl_menu_diagnostics"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_privacy_policy"
+        android:icon="@drawable/ic_oui_security_outline"
+        android:title="@string/sesl_menu_privacy_policy"
+        app:showAsAction="never" />
+</menu>

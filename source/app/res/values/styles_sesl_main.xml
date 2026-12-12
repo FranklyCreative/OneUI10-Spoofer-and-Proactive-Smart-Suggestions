@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Authentic SESL9 One UI 9 DayNight widget styles (Light, aligned with ScreenRig 2.0.0) -->
+    <style name="Widget.FeaturesUnlocker.CollapsingToolbar" parent="Widget.Design.Light.CollapsingToolbar">
+        <item name="android:background">@color/sesl_round_and_bgcolor_light</item>
+    </style>
+
+    <style name="Widget.FeaturesUnlocker.BottomNav" parent="Widget.Design.Light.BottomNavigationView.Floating.IconText">
+        <item name="seslBottomBarApplyBlur">false</item>
+        <item name="android:background">@android:color/transparent</item>
+        <item name="android:elevation">0dp</item>
+    </style>
+
+    <style name="Widget.FeaturesUnlocker.Button.Primary" parent="FeaturesUnlocker.OneUiPillButton">
+        <item name="android:background">@drawable/bg_sesl_btn_primary</item>
+        <item name="android:textColor">@color/sesl_btn_default_text_color_dark</item>
+        <item name="android:stateListAnimator">?attr/seslMediumTouchAnimator</item>
+    </style>
+
+    <style name="Widget.FeaturesUnlocker.Button.Secondary" parent="FeaturesUnlocker.OneUiPillButton">
+        <item name="android:background">@drawable/sesl_btn_default</item>
+        <item name="android:textColor">@color/oneui_text_primary</item>
+        <item name="android:stateListAnimator">?attr/seslMediumTouchAnimator</item>
+    </style>
+
+    <style name="Widget.FeaturesUnlocker.Button.Danger" parent="FeaturesUnlocker.OneUiPillButton">
+        <item name="android:background">@drawable/bg_sesl_btn_danger</item>
+        <item name="android:textColor">@color/sesl_btn_default_text_color_dark</item>
+        <item name="android:stateListAnimator">?attr/seslMediumTouchAnimator</item>
+    </style>
+</resources>

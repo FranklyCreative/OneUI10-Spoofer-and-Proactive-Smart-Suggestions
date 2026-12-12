@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- DayNight-aware SESL9 CollapsingToolbar style for companion activities (Light) -->
+    <style name="Widget.FeaturesUnlocker.Sub.CollapsingToolbar" parent="Widget.Design.Light.CollapsingToolbar">
+        <item name="android:background">@color/oneui_background</item>
+        <item name="contentScrim">@color/oneui_background</item>
+        <item name="statusBarScrim">@color/oneui_background</item>
+    </style>
+
+    <!-- Native SESL9 rounded section card container -->
+    <style name="Widget.FeaturesUnlocker.Sub.Card" parent="">
+        <item name="android:background">@drawable/sesl_sub_card_bg</item>
+        <item name="android:clipToOutline">true</item>
+    </style>
+</resources>

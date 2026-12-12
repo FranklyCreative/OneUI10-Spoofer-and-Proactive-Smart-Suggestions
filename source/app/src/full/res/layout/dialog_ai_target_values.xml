@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Galaxy AI version (20271 unlocks One UI 10 AI UI)"
+            android:textColor="@color/oneui_text_secondary"
+            android:textSize="13sp" />
+
+        <androidx.appcompat.widget.AppCompatEditText
+            android:id="@+id/input_ai_version"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:hint="20271"
+            android:inputType="number"
+            android:maxLines="1"
+            android:textColor="@color/oneui_text_primary" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="One UI version code (100000 = One UI 10.0)"
+            android:textColor="@color/oneui_text_secondary"
+            android:textSize="13sp" />
+
+        <androidx.appcompat.widget.AppCompatEditText
+            android:id="@+id/input_oneui_version"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:hint="100000"
+            android:inputType="number"
+            android:maxLines="1"
+            android:textColor="@color/oneui_text_primary" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Samsung SEP platform code (190000 = One UI 10)"
+            android:textColor="@color/oneui_text_secondary"
+            android:textSize="13sp" />
+
+        <androidx.appcompat.widget.AppCompatEditText
+            android:id="@+id/input_sep_version"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="190000"
+            android:inputType="number"
+            android:maxLines="1"
+            android:textColor="@color/oneui_text_primary" />
+
+    </LinearLayout>
+</ScrollView>
