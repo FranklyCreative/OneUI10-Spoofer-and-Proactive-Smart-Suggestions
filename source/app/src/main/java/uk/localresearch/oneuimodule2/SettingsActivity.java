@@ -3,6 +3,10 @@ package uk.localresearch.oneuimodule2;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import com.google.android.material.oneui.responsivepane.ResponsivePaneLayout;
+import com.google.android.material.oneui.responsivepane.ResponsiveDrawerLayout;
+import com.google.android.material.oneui.responsivepane.model.PaneState;
+import com.google.android.material.oneui.responsivepane.model.ResponsiveConfig;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
@@ -143,7 +147,9 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
-        setContentView(R.layout.activity_settings);
+        Configuration screen = getResources().getConfiguration();
+        wideNavigation = screen.smallestScreenWidthDp >= 600 && screen.screenWidthDp >= 600;
+        setContentView(wideNavigation ? R.layout.settings_drawer : R.layout.activity_settings);
 
         appBarLayout = findViewById(R.id.app_bar);
         collapsingToolbar = findViewById(R.id.collapsing_toolbar);
@@ -174,7 +180,12 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
         setSupportActionBar(toolbar);
         SeslGlassHelper.attachToolbarOverflowWatcher(toolbar);
+        if (wideNavigation) bindDrawer(savedInstanceState);
         toolbar.setNavigationOnClickListener(v -> {
+            if (pane != null && getSupportFragmentManager().getBackStackEntryCount() == 0) {
+                if (pane.isOpen()) pane.close(); else pane.open();
+                return;
+            }
             OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
             handleBackNavigation();
         });
@@ -230,8 +241,11 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
         // Authentic SESL9 Master SwitchBar (contextual per destination or SubPageSwitchController)
         syncMasterSwitchBar();
+        // The same bar controls different preferences across pages. Never replay a
+        // previous page's view state into the new page during a resize.
+        masterSwitchBar.setSaveFromParentEnabled(false);
         masterSwitchBar.addOnSwitchChangeListener((switchView, isChecked) -> {
-            if (suppressSwitchBarCallback) return;
+            if (suppressSwitchBarCallback || !masterSwitchBar.isShown()) return;
             OneUiHaptics.play(switchView, isChecked
                     ? OneUiHaptics.Effect.TOGGLE_ON : OneUiHaptics.Effect.TOGGLE_OFF);
             SubPageSwitchController subCtrl = findActiveSubPageSwitchController();
@@ -325,6 +339,10 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
+        if (pane != null) {
+            outState.putBoolean("drawerOpen",pane.isOpen());
+            outState.putBoolean("drawerWide",persistentDrawer());
+        }
         outState.putInt(STATE_SELECTED_TAB, currentTabId);
         java.util.ArrayList<String> titles = new java.util.ArrayList<>();
         java.util.ArrayList<String> subs = new java.util.ArrayList<>();
@@ -410,6 +428,10 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     }
 
     private void handleBackNavigation() {
+        if (pane != null && pane.isOpen() && !persistentDrawer()) {
+            pane.close();
+            return;
+        }
         FragmentManager fm = getSupportFragmentManager();
         if (fm.isDestroyed()) return;
         if (fm.getBackStackEntryCount() > 0) {
@@ -544,50 +566,124 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         }
     }
 
-    private void updateWideNavigation() {
-        int width = getResources().getConfiguration().screenWidthDp;
-        boolean wide = width >= 840;
-        if (wide == wideNavigation) return;
-        wideNavigation = wide;
-        int unit = Math.round(8 * getResources().getDisplayMetrics().density);
-        int panel = wide ? 30 * unit : 0;
-        if (wide && sideMenu == null) {
-            android.widget.ScrollView scroll = new android.widget.ScrollView(this);
-            sideMenu = new android.widget.LinearLayout(this);
-            sideMenu.setOrientation(android.widget.LinearLayout.VERTICAL);
-            scroll.addView(sideMenu);
-            Menu menu = bottomNav.getMenu();
-            for (int i=0;i<menu.size();i++) {
-                MenuItem item = menu.getItem(i);
-                if (!item.isVisible()) continue;
-                TextView row = new AppCompatButton(this);
-                row.setAllCaps(false);
-                row.setText(item.getTitle());
-                row.setTextSize(16);
-                row.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-                row.setMinHeight(7*unit);
-                row.setPadding(2*unit,unit,unit,unit);
-                row.setTag(item.getItemId());
-                row.setOnClickListener(v -> bottomNav.setSelectedItemId(item.getItemId()));
-                sideMenu.addView(row,-1,-2);
+    private ResponsivePaneLayout pane;
+
+    private boolean persistentDrawer() {
+        return getResources().getConfiguration().screenWidthDp >= 840;
+    }
+
+    private void bindDrawer(Bundle state) {
+        pane = findViewById(R.id.settings_pane);
+        ResponsiveDrawerLayout drawer = findViewById(R.id.responsive_pane_drawer);
+        sideMenu = findViewById(R.id.drawer_destinations);
+        float d = getResources().getDisplayMetrics().density;
+        int width = Math.round(d * Math.min(300, Math.max(244,
+                getResources().getConfiguration().screenWidthDp * .28f)));
+        drawer.setMaxWidth(width);
+        pane.setOutsideTouchEnabled(false);
+        for (PaneState mode : PaneState.values()) {
+            ResponsiveConfig defaults = pane.getPaneConfig(mode);
+            pane.setPaneConfig(mode, defaults.copy(mode == PaneState.OPENED ? width : Math.round(72*d),
+                    defaults.getElevation(), defaults.getBlur(), 1f));
+        }
+        View content = findViewById(R.id.responsive_pane_content);
+        // SESL clamps the closed width to an icon rail. Follow its actual measured
+        // edge instead of guessing the width from the animation fraction.
+        TextView heading = findViewById(R.id.drawer_label);
+        drawer.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
+            int measured = r-l;
+            int gap = Math.round(13*d);
+            int margin = measured + gap;
+            android.view.ViewGroup.MarginLayoutParams lp =
+                    (android.view.ViewGroup.MarginLayoutParams)content.getLayoutParams();
+            if (lp.getMarginStart()!=margin) {
+                lp.setMarginStart(margin);
+                content.setLayoutParams(lp);
             }
-            android.widget.FrameLayout root = findViewById(R.id.settings_root);
-            android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(panel,-1,android.view.Gravity.START);
-            root.addView(scroll,root.indexOfChild(settingsContentHost),lp);
-            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scroll,(v,insets)->{
-                androidx.core.graphics.Insets safe=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
-                v.setPadding(safe.left+unit,safe.top+3*unit,safe.right+unit,safe.bottom);
-                return insets;
+            boolean labels = measured >= width - Math.round(16*d);
+            heading.setVisibility(labels ? View.VISIBLE : View.INVISIBLE);
+            // ResponsiveDrawerLayout measures its children at the expanded width
+            // while clipping the outer frame. Keep the collapsed highlight circular.
+            android.view.ViewGroup.LayoutParams menuParams = sideMenu.getLayoutParams();
+            int menuWidth = labels ? -1 : Math.round(52*d);
+            if (menuParams.width != menuWidth) {
+                menuParams.width = menuWidth;
+                sideMenu.setLayoutParams(menuParams);
+            }
+            for (int i=0; i<sideMenu.getChildCount(); i++) {
+                TextView row=(TextView)sideMenu.getChildAt(i);
+                CharSequence text = labels ? row.getContentDescription() : "";
+                if (!android.text.TextUtils.equals(row.getText(),text)) row.setText(text);
+            }
+        });
+        pane.addResponsivePaneListener(new ResponsivePaneLayout.ResponsivePaneListener() {
+            @Override public void onDrawerOpened(View v) {
+                content.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+            }
+            @Override public void onDrawerClosed(View v) { }
+            @Override public void onDrawerSlide(View v,float fraction) { }
+        });
+        View scroll = findViewById(R.id.fold_drawer_scroll);
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scroll,(v,insets)->{
+            androidx.core.graphics.Insets safe=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                    | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(safe.left,safe.top,safe.right,safe.bottom);
+            return insets;
+        });
+        Menu menu = bottomNav.getMenu();
+        for (int i=0;i<menu.size();i++) {
+            MenuItem item = menu.getItem(i);
+            if (!item.isVisible()) continue;
+            TextView row = new androidx.appcompat.widget.AppCompatTextView(this);
+            row.setContentDescription(item.getTitle());
+            row.setTooltipText(item.getTitle());
+            row.setText(item.getTitle());
+            row.setTextSize(16);
+            row.setTextColor(ContextCompat.getColor(this,R.color.oneui_text_primary));
+            row.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+            row.setMinHeight(Math.round(54*d));
+            int pad = Math.round(14*d);
+            row.setPaddingRelative(pad,Math.round(8*d),pad,Math.round(8*d));
+            row.setCompoundDrawablePadding(pad);
+            if (item.getIcon()!=null && item.getIcon().getConstantState()!=null) {
+                Drawable icon = item.getIcon().getConstantState().newDrawable(getResources()).mutate();
+                icon.setTint(ContextCompat.getColor(this,R.color.oneui_text_primary));
+                icon.setBounds(0,0,Math.round(24*d),Math.round(24*d));
+                row.setCompoundDrawablesRelative(icon,null,null,null);
+            }
+            android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+            pill.setCornerRadius(28*d);
+            pill.setColor(SeslDesignHelper.tintedAccentContainer(this));
+            android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
+            states.addState(new int[]{android.R.attr.state_selected},pill);
+            states.addState(new int[]{},new android.graphics.drawable.ColorDrawable(0));
+            android.graphics.drawable.GradientDrawable mask = new android.graphics.drawable.GradientDrawable();
+            mask.setCornerRadius(28*d);
+            mask.setColor(android.graphics.Color.WHITE);
+            row.setBackground(new android.graphics.drawable.RippleDrawable(
+                    ColorStateList.valueOf(0x30808080), states, mask));
+            row.setFocusable(true);
+            row.setTag(item.getItemId());
+            row.setOnClickListener(v -> {
+                if (!persistentDrawer()) pane.close();
+                OneUiHaptics.play(v, OneUiHaptics.Effect.TICK);
+                selectTab(item.getItemId());
             });
-            scroll.requestApplyInsets();
+            sideMenu.addView(row,-1,-2);
         }
-        if(sideMenu!=null) ((View)sideMenu.getParent()).setVisibility(wide ? View.VISIBLE : View.GONE);
-        for(View host : new View[]{settingsContentHost,bottomChromeContainer}) {
-            android.view.ViewGroup.MarginLayoutParams lp=(android.view.ViewGroup.MarginLayoutParams)host.getLayoutParams();
-            lp.setMarginStart(panel);
-            host.setLayoutParams(lp);
+        boolean expanded = persistentDrawer();
+        boolean open = state != null && state.containsKey("drawerOpen") &&
+                state.getBoolean("drawerWide")==expanded ? state.getBoolean("drawerOpen") : expanded;
+        if (open && expanded) {
+            android.view.ViewGroup.MarginLayoutParams lp =
+                    (android.view.ViewGroup.MarginLayoutParams)content.getLayoutParams();
+            lp.setMarginStart(width + Math.round(13*d));
+            content.setLayoutParams(lp);
         }
-        syncFloatingBottomChrome();
+        pane.post(() -> {
+            if (open) pane.open(false); else pane.close(false);
+            appBarLayout.seslSetExpanded(false);
+        });
     }
 
     private void syncFloatingBottomChrome() {
@@ -606,7 +702,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 View row=sideMenu.getChildAt(i);
                 boolean selected = Integer.valueOf(currentTabId).equals(row.getTag());
                 row.setSelected(selected);
-                row.setBackgroundColor(selected ? SeslDesignHelper.tintedAccentContainer(this) : 0);
+
             }
         }
 
@@ -645,7 +741,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     }
 
     private void applyResponsiveFoldLayout(boolean collapseIfCompact) {
-        updateWideNavigation();
+
         if (settingsContentHost == null || contentColumn == null) return;
         int availWidth = settingsContentHost.getWidth();
         Configuration cfg = getResources().getConfiguration();
@@ -1043,7 +1139,11 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 syncMasterSwitchBar();
             }
         } else {
-            toolbar.setNavigationIcon(null);
+            if (pane == null) toolbar.setNavigationIcon(null);
+            else {
+                toolbar.setNavigationIcon(SeslDesignHelper.tintedIcon(this, R.drawable.ic_oui_drawer, R.color.oneui_text_primary));
+                toolbar.setNavigationContentDescription(R.string.toggle_drawer);
+            }
             String tabTitle = FlavorUiBridge.buildTabTitle(this, currentTabId);
             applyDestinationTitle(tabTitle, buildLiveStatusSubtitle());
             boolean showSwitch = FlavorUiBridge.shouldShowMasterSwitchBar(currentTabId, false);

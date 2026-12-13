@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.oneui.responsivepane.ResponsivePaneLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/settings_pane"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:saveEnabled="false" android:background="@color/oneui_background">
+    <FrameLayout android:id="@+id/responsive_pane_content"
+        android:layout_width="0dp" android:layout_height="0dp"
+        android:layout_marginStart="5dp"
+        app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent">
+        <include layout="@layout/activity_settings" />
+    </FrameLayout>
+    <com.google.android.material.oneui.responsivepane.ResponsiveDrawerLayout
+        android:id="@+id/responsive_pane_drawer" android:layout_width="0dp"
+        android:layout_height="0dp" android:layout_margin="8dp"
+        android:background="@drawable/fold_drawer_surface" android:clipToOutline="true">
+        <ScrollView android:id="@+id/fold_drawer_scroll" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:fillViewport="true">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:paddingHorizontal="10dp">
+                <TextView android:id="@+id/drawer_label" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:minHeight="64dp" android:gravity="center_vertical"
+                    android:paddingHorizontal="12dp" android:textSize="19sp"
+                    android:fontFamily="sans-serif-medium" android:accessibilityHeading="true"
+                    android:textColor="@color/oneui_text_primary" android:text="@string/drawer_heading"/>
+                <LinearLayout android:id="@+id/drawer_destinations" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:orientation="vertical"/>
+            </LinearLayout>
+        </ScrollView>
+    </com.google.android.material.oneui.responsivepane.ResponsiveDrawerLayout>
+</com.google.android.material.oneui.responsivepane.ResponsivePaneLayout>
