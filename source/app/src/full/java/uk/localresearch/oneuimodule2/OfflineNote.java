@@ -19,10 +19,11 @@ final class OfflineNote {
     static void show(Fragment page, SettingsHost host, boolean mood) {
         Activity activity = page.requireActivity();
         Context app = activity.getApplicationContext();
-        if (!GemmaRuntime.usable(app)) {
-            host.showToast("Import a Gemma model under System → Proactive Smart Replies → Gemma 4.");
+        if (!AiRouter.canUseAi(app)) {
+            host.showToast("Import a Gemma 4 model or enable ChatGPT fallback under System → Proactive Smart Replies.");
             return;
         }
+        boolean gemmaPrimary = AiRouter.isGemmaAvailableNow(app) && ChatGptAuthStore.isGemmaFirst(app);
         EditText input = new EditText(activity);
         input.setSaveEnabled(false);
         input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
@@ -35,9 +36,12 @@ final class OfflineNote {
         input.setMaxLines(6);
         input.setHint(mood ? "Enter 80–900 characters" : "Enter 10–900 characters");
         AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle(mood ? "Reflect with Gemma" : "Summarise with Gemma")
-                .setMessage(mood ? "Suggest a tone for this text only. This is separate from Samsung Health and cannot assess your health."
-                        : "Only this text goes to the model on your phone. Check the result for mistakes.")
+                .setTitle(mood ? "Reflect with AI" : "Summarise with AI")
+                .setMessage(gemmaPrimary
+                        ? (mood ? "Runs on-device Gemma 4 first (ChatGPT fallback only if opted in and Gemma cannot run). Cannot assess your health."
+                                : "Runs on-device Gemma 4 first. Only this text is processed. Check the result for mistakes.")
+                        : (mood ? "Gemma 4 is unavailable locally, so your opted-in ChatGPT fallback will process only this note. Cannot assess your health."
+                                : "Gemma 4 is unavailable locally, so your opted-in ChatGPT fallback will process only this note."))
                 .setView(input)
                 .setNeutralButton("Try sample", null)
                 .setNegativeButton("Cancel", null)
@@ -54,17 +58,20 @@ final class OfflineNote {
                 return;
             }
             if (host.runExclusiveAsync(() -> {
-                String result = generate(app, text, mood);
+                AiRouter.NoteOutcome outcome = AiRouter.generateNote(
+                        app, NoteTask.instruction(mood), text, raw -> NoteTask.parse(raw, mood));
                 activity.runOnUiThread(() -> {
                     if (!page.isResumed() || page.getActivity() != activity || activity.isFinishing()
                             || activity.isDestroyed()) return;
                     secureShow(new AlertDialog.Builder(activity)
-                            .setTitle(mood ? "Tone of the note · Gemma" : "Summary · Gemma")
-                            .setMessage(result).setPositiveButton("Done", null).create());
+                            .setTitle((mood ? "Tone of the note · " : "Summary · ") + outcome.sourceLabel)
+                            .setMessage(outcome.result).setPositiveButton("Done", null).create());
                 });
             })) {
                 dialog.dismiss();
-                host.showToast("Running Gemma on this phone. Stay on this page for the result.");
+                host.showToast(gemmaPrimary
+                        ? "Running Gemma on this phone. Stay on this page for the result."
+                        : "Running AI note (ChatGPT fallback). Stay on this page for the result.");
             }
         });
     }
@@ -74,16 +81,5 @@ final class OfflineNote {
             dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.show();
         SeslGlassHelper.styleDialog(dialog);
-    }
-
-    private static String generate(Context app, String text, boolean mood) {
-        try {
-            if (!GemmaRuntime.waitReady(app, 90000))
-                return "Gemma could not load. Check the model and available memory in Proactive Smart Replies.";
-            String result = NoteTask.parse(GemmaRuntime.runNote(NoteTask.instruction(mood), text), mood);
-            return result == null ? "The model returned an unexpected format. Try a shorter note." : result;
-        } catch (Exception | LinkageError failure) {
-            return "Gemma could not finish. Try again later or use CPU mode in the model settings.";
-        }
     }
 }

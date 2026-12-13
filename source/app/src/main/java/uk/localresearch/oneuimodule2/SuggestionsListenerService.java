@@ -165,21 +165,20 @@ public final class SuggestionsListenerService extends NotificationListenerServic
         }
         // v2.8: chats only debounce; they no longer share the hourly card cap that alerts used to fill up.
         if (!RateLimiter.allowChat(this, "reply|" + x.convKey(), 4)) { skip("debounce", x); return; }
-        if (GemmaRuntime.usable(this) && !GemmaRuntime.isCircuitOpen()) {
+        if (AiRouter.canUseAi(this)) {
             long t0 = SystemClock.elapsedRealtime();
             boolean allowInline = SuggestionsConfig.enabled(this) && SysUiBridge.inlineEnabled(this);
             // In-notification only when user explicitly opted in; otherwise safe standalone suggestion card.
             boolean inNotif = allowInline && x.canDirectReply() && x.key != null
                     && SysUiBridge.push(this, x.key, SysUiPayload.STATE_THINKING, null, 700);
             SuggestionStore.Entry e = inNotif ? SuggestionNotifier.newEntry(x) : SuggestionNotifier.postThinking(this, x);
-            GemmaRuntime.ensureStarted(this);
-            List<String> replies = GemmaRuntime.inferReplies(this, x, 25_000);
-            if (replies != null && !replies.isEmpty()) {
-                if (inNotif && allowInline && SysUiBridge.push(this, x.key, SysUiPayload.STATE_READY, replies, 1000)) {
-                    SuggestionNotifier.markInline(this, e, x, replies, SystemClock.elapsedRealtime() - t0);
+            AiRouter.ReplyOutcome out = AiRouter.generateReplies(this, x, 25_000);
+            if (out.replies != null && !out.replies.isEmpty()) {
+                if (inNotif && allowInline && SysUiBridge.push(this, x.key, SysUiPayload.STATE_READY, out.replies, 1000)) {
+                    SuggestionNotifier.markInline(this, e, x, out.replies, out.source, SystemClock.elapsedRealtime() - t0);
                     return;
                 }
-                SuggestionNotifier.postReplies(this, e, x, replies, "gemma", SystemClock.elapsedRealtime() - t0);
+                SuggestionNotifier.postReplies(this, e, x, out.replies, out.source, SystemClock.elapsedRealtime() - t0);
                 return;
             }
             if (inNotif && allowInline) SysUiBridge.push(this, x.key, SysUiPayload.STATE_CLEAR, null, 300);
@@ -212,11 +211,13 @@ public final class SuggestionsListenerService extends NotificationListenerServic
         SuggestionStore.Entry e = null;
         List<Suggestion> list = null;
         String source = "rules";
-        if (GemmaRuntime.usable(this) && !GemmaRuntime.isCircuitOpen()) {
+        if (AiRouter.canUseAi(this)) {
             e = SuggestionNotifier.postThinking(this, x);
-            GemmaRuntime.waitReady(this, 15_000);
-            list = GemmaRuntime.infer(this, x.pkg, x.title, x.text);
-            if (list != null && !list.isEmpty()) source = "gemma";
+            AiRouter.ActionOutcome out = AiRouter.generateActions(this, x.pkg, x.title, x.text);
+            if (out.actions != null && !out.actions.isEmpty()) {
+                list = out.actions;
+                source = out.source;
+            }
         }
         if (list == null || list.isEmpty()) list = SuggestionRules.fromNotification(x.pkg, x.title, x.text);
         if (list == null || list.isEmpty()) {

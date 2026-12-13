@@ -20,6 +20,16 @@ interface SettingsHost {
     Map<String, CompatChecker.FeatureStatus> getCompatMap();
     List<CompatChecker.DiagnosticTip> getDiagnosticTips();
     RestartHelper.RestartPlan getPendingRestartPlan();
+    int getBottomChromeClearancePx();
+    void openPendingRestartSheet();
+    void markPendingRestartsAppliedManually();
+
+    interface SubPageSwitchController {
+        int getSwitchOnTextRes();
+        int getSwitchOffTextRes();
+        boolean isSubPageSwitchChecked();
+        void onSubPageSwitchChanged(boolean checked);
+    }
 
     boolean isPresetOn(String presetId);
     boolean isCategoryAvailable(String catKey);

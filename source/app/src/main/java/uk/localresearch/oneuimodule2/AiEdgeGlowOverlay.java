@@ -28,6 +28,7 @@ final class AiEdgeGlowOverlay extends View {
 
     enum PulseKind {
         OPEN,
+        SETUP,
         SAVE,
         APPLY
     }
@@ -181,15 +182,16 @@ final class AiEdgeGlowOverlay extends View {
         }
     }
 
-    /** Pure-Java pulse duration table (ms). */
+    /** Pure-Java pulse duration table (ms), restrained One UI 9.5 choreography. */
     static long durationMs(PulseKind kind) {
-        if (kind == null) return 1100L;
+        if (kind == null) return 900L;
         switch (kind) {
-            case OPEN: return 1550L;
-            case APPLY: return 1850L;
+            case OPEN: return 1000L;
+            case SETUP: return 900L;
+            case APPLY: return 1300L;
             case SAVE:
             default:
-                return 1100L;
+                return 900L;
         }
     }
 
@@ -225,7 +227,7 @@ final class AiEdgeGlowOverlay extends View {
         if (OneUiSparkleView.isReduceMotion(getContext())) return;
         PulseKind effective = kind == null ? PulseKind.SAVE : kind;
         long dur = durationMs(effective);
-        kindBoost = effective == PulseKind.APPLY ? 1.15f : (effective == PulseKind.OPEN ? 1.05f : 0.95f);
+        kindBoost = effective == PulseKind.APPLY ? 1.08f : (effective == PulseKind.OPEN ? 1.0f : 0.92f);
         phaseBase = currentPhase;
 
         if (Build.VERSION.SDK_INT >= 31) {
@@ -236,7 +238,7 @@ final class AiEdgeGlowOverlay extends View {
             animator.cancel();
         }
         setVisibility(View.VISIBLE);
-        final float sweepSpan = effective == PulseKind.APPLY ? 5.6f : (effective == PulseKind.OPEN ? 4.4f : 3.6f);
+        final float sweepSpan = effective == PulseKind.APPLY ? 4.6f : (effective == PulseKind.OPEN ? 3.8f : 3.2f);
         animator = ValueAnimator.ofFloat(0f, 1f);
         animator.setDuration(dur);
         animator.setInterpolator(new LinearInterpolator());

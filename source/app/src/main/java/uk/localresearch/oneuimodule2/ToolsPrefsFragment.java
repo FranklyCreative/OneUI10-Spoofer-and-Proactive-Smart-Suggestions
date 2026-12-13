@@ -32,7 +32,7 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
                                @NonNull final SharedPreferences prefs,
                                @NonNull final SettingsHost h) {
         final Context ctx = requireContext();
-        PreferenceCategory crashCat = addCategory(screen, "Crash Reports & Privacy");
+        PreferenceCategory crashCat = addCategory(screen, "Crash reports & privacy");
 
         boolean autoCrash = prefs.getBoolean(Config.K_AUTO_CRASH_REPORTS, Config.D_AUTO_CRASH_REPORTS);
         addSwitchPref(crashCat,
@@ -43,13 +43,12 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
                 true,
                 checked -> {
                     prefs.edit().putBoolean(Config.K_AUTO_CRASH_REPORTS, checked).commit();
-                    h.pulseGlow(AiEdgeGlowOverlay.PulseKind.SAVE);
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 160L);
                 });
 
-        addActionPref(crashCat,
+        addNavigationPref(crashCat,
                 R.drawable.ic_oui_info_outline,
-                "Report status / Privacy",
+                "Report status & privacy",
                 CrashReporter.formatStatusSummary(ctx, prefs),
                 CrashReporter.hasPendingCrash(ctx) ? R.color.oneui_warning : null,
                 () -> showCrashPrivacyDialog(ctx, prefs, h));
@@ -74,24 +73,25 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
     }
 
     void addBackupSection(@NonNull PreferenceScreen screen, @NonNull final SettingsHost h) {
-        PreferenceCategory backupCat = addCategory(screen, "Settings Backup & Restore");
+        PreferenceCategory backupCat = addCategory(screen, "Settings backup & restore");
         addActionPref(backupCat,
                 R.drawable.ic_oui_accounts_backup,
                 "Backup settings (JSON)",
-                "Export your preferences via Android file picker",
-                R.color.oneui_primary,
+                "Export preferences via Android file picker (excludes private credentials)",
+                null,
                 h::startSettingsBackup);
         addActionPref(backupCat,
                 R.drawable.ic_oui_import,
                 "Restore settings (JSON)",
-                "Import a previously saved Features Unlocker JSON backup",
+                "Import a saved Features Unlocker JSON backup",
                 null,
                 h::startSettingsRestore);
-        addActionPref(backupCat,
+
+        PreferenceCategory resetCat = addCategory(screen, "Reset");
+        addDestructivePref(resetCat,
                 R.drawable.ic_oui_delete_outline,
                 "Reset to safe defaults",
-                "Restores default settings cleanly",
-                R.color.oneui_error,
+                "Restores module switches and presets to safe defaults",
                 h::promptResetDefaults);
     }
 

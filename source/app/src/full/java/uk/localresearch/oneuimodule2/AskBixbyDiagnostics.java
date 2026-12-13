@@ -1,0 +1,185 @@
+package uk.localresearch.oneuimodule2;
+
+import androidx.annotation.Nullable;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Pure-Java 3-gate diagnostic evaluator for AI Select & Ask Bixby.
+ * Strictly separates verified checks (PASSED) from unverified onboarding (UNKNOWN)
+ * and recoverable issues (WARNING) so unverified states are never displayed as confirmed green.
+ */
+final class AskBixbyDiagnostics {
+    private AskBixbyDiagnostics() {}
+
+    static final class GateResult {
+        final DiagState state;
+        final String title;
+        final String summary;
+        @Nullable final String badge;
+        final List<String[]> detailRows;
+
+        GateResult(DiagState state, String title, String summary,
+                   @Nullable String badge, List<String[]> detailRows) {
+            this.state = state;
+            this.title = title;
+            this.summary = summary;
+            this.badge = badge;
+            this.detailRows = Collections.unmodifiableList(new ArrayList<>(detailRows));
+        }
+
+        String formatTechnicalDetails() {
+            StringBuilder sb = new StringBuilder();
+            sb.append(title).append("\n");
+            sb.append("Status: ").append(state.name()).append("\n\n");
+            for (String[] row : detailRows) {
+                if (row != null && row.length >= 2) {
+                    sb.append(row[0]).append(": ").append(row[1]).append("\n");
+                }
+            }
+            return sb.toString().trim();
+        }
+    }
+
+    static final class Report {
+        final List<GateResult> gates;
+        final int passedCount;
+
+        Report(List<GateResult> gates, int passedCount) {
+            this.gates = Collections.unmodifiableList(new ArrayList<>(gates));
+            this.passedCount = passedCount;
+        }
+
+        String headerSummary() {
+            return passedCount + " of " + gates.size() + " checks passed";
+        }
+    }
+
+    static Report evaluate(int sdkInt,
+                           int realAiInt,
+                           boolean xmlPatchedOrMounted,
+                           String xmlStatusLabel,
+                           @Nullable String captureVer,
+                           @Nullable String bixbyVer,
+                           String bixbyInstallTier,
+                           boolean bixbyPrivileged,
+                           boolean launchProviderPresent,
+                           boolean settingsProviderPresent,
+                           boolean signatureMatch,
+                           @Nullable String sepCategory,
+                           @Nullable Boolean onboardingVerified) {
+        List<GateResult> gates = new ArrayList<>(3);
+
+        // Gate 1: Galaxy AI configuration
+        boolean gate1Ok = realAiInt >= 20271 || xmlPatchedOrMounted;
+        List<String[]> g1Rows = new ArrayList<>();
+        g1Rows.add(new String[]{"AI version (ROM)", realAiInt > 0 ? String.valueOf(realAiInt) : "Unset"});
+        g1Rows.add(new String[]{"Required minimum", "20271"});
+        g1Rows.add(new String[]{"Floating feature XML", xmlStatusLabel != null ? xmlStatusLabel : "Unknown"});
+        gates.add(new GateResult(
+                gate1Ok ? DiagState.PASSED : DiagState.WARNING,
+                "Galaxy AI configuration",
+                gate1Ok ? "Requirements met" : "Apply Live Galaxy AI XML Patcher",
+                gate1Ok ? null : "Needs setup",
+                g1Rows));
+
+        // Gate 2: Required Samsung apps
+        boolean sdkOk = sdkInt >= 35;
+        boolean capOk = captureVer != null && CompatChecker.compareDottedVersion(captureVer, CompatChecker.MIN_SMARTCAPTURE_VER) >= 0;
+        boolean bixOk = bixbyVer != null && CompatChecker.compareDottedVersion(bixbyVer, CompatChecker.MIN_BIXBY_VER) >= 0;
+        boolean providersOk = launchProviderPresent && settingsProviderPresent && signatureMatch;
+        DiagState g2State;
+        String g2Summary;
+        String g2Badge;
+        if (!sdkOk) {
+            g2State = DiagState.UNSUPPORTED;
+            g2Summary = "Requires Android 15 or newer";
+            g2Badge = "Unavailable";
+        } else if (capOk && bixOk && providersOk && bixbyPrivileged) {
+            g2State = DiagState.PASSED;
+            g2Summary = "Capture and Bixby detected";
+            g2Badge = null;
+        } else if (!capOk || !bixOk) {
+            g2State = DiagState.FAILED;
+            g2Summary = !capOk ? "Update Samsung Capture to 6.3.50+" : "Update Bixby to 5.0.10.86+";
+            g2Badge = "Failed";
+        } else {
+            g2State = DiagState.WARNING;
+            g2Summary = !signatureMatch ? "Signature mismatch between Capture and Bixby"
+                    : (!bixbyPrivileged ? "Bixby installed outside system partition"
+                    : "Bixby provider check incomplete");
+            g2Badge = "Needs setup";
+        }
+        List<String[]> g2Rows = new ArrayList<>();
+        g2Rows.add(new String[]{"Samsung Capture", captureVer != null ? captureVer : "Not installed"});
+        g2Rows.add(new String[]{"Bixby Agent", bixbyVer != null ? bixbyVer : "Not installed"});
+        g2Rows.add(new String[]{"Installation", bixbyInstallTier != null ? bixbyInstallTier : "Unknown"});
+        g2Rows.add(new String[]{"Launch provider", launchProviderPresent ? "Available" : "Missing"});
+        g2Rows.add(new String[]{"Settings provider", settingsProviderPresent ? "Available" : "Missing"});
+        g2Rows.add(new String[]{"Signature", signatureMatch ? "Matches" : "Mismatch"});
+        gates.add(new GateResult(g2State, "Required Samsung apps", g2Summary, g2Badge, g2Rows));
+
+        // Gate 3: Bixby setup (NEVER shows green PASSED until onboarding is genuinely verified)
+        String sep = (sepCategory != null && !sepCategory.trim().isEmpty()) ? sepCategory.trim() : "Unset";
+        boolean sepLite = CompatChecker.isSepLiteCategory(sep);
+        DiagState g3State;
+        String g3Summary;
+        String g3Badge;
+        String onboardingText;
+        if (sepLite) {
+            g3State = DiagState.WARNING;
+            g3Summary = "Enable sep_basic boost in Live XML Patcher";
+            g3Badge = "Needs setup";
+            onboardingText = onboardingVerified == null ? "Not checked"
+                    : (onboardingVerified ? "Completed" : "Not completed");
+        } else if (Boolean.TRUE.equals(onboardingVerified)) {
+            g3State = DiagState.PASSED;
+            g3Summary = "Onboarding verified";
+            g3Badge = null;
+            onboardingText = "Completed (verified)";
+        } else if (Boolean.FALSE.equals(onboardingVerified)) {
+            g3State = DiagState.WARNING;
+            g3Summary = "Complete Bixby onboarding once";
+            g3Badge = "Needs setup";
+            onboardingText = "Not completed";
+        } else {
+            g3State = DiagState.UNKNOWN;
+            g3Summary = "Onboarding not verified";
+            g3Badge = "Not verified";
+            onboardingText = "Not checked (run advanced check)";
+        }
+        List<String[]> g3Rows = new ArrayList<>();
+        g3Rows.add(new String[]{"SEP category", sep});
+        g3Rows.add(new String[]{"Bixby onboarding", onboardingText});
+        g3Rows.add(new String[]{"Requirement", "bixby_provision_completed = true"});
+        gates.add(new GateResult(g3State, "Bixby setup", g3Summary, g3Badge, g3Rows));
+
+        int passed = 0;
+        for (GateResult g : gates) {
+            if (g.state == DiagState.PASSED) passed++;
+        }
+        return new Report(gates, passed);
+    }
+
+    /** Extracts bixby_provision_completed from opt-in root probe output if present. */
+    @Nullable
+    static Boolean parseOnboardingFromProbe(@Nullable String rootProbeOutput) {
+        if (rootProbeOutput == null || rootProbeOutput.isEmpty()) return null;
+        String lo = rootProbeOutput.toLowerCase(java.util.Locale.ROOT);
+        if (lo.contains("bixby_provision_completed=true")
+                || lo.contains("bixby_provision_completed = true")
+                || lo.contains("bixby_provision_completed: true")
+                || lo.contains("bixby_provision_completed=1")) {
+            return Boolean.TRUE;
+        }
+        if (lo.contains("bixby_provision_completed=false")
+                || lo.contains("bixby_provision_completed = false")
+                || lo.contains("bixby_provision_completed: false")
+                || lo.contains("bixby_provision_completed=0")) {
+            return Boolean.FALSE;
+        }
+        return null;
+    }
+}

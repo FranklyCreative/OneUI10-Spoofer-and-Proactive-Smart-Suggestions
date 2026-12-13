@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- One UI 9.5 shared typography tokens -->
+    <dimen name="oneui_text_device_title">18sp</dimen>
+    <dimen name="oneui_line_device_title">24sp</dimen>
+    <dimen name="oneui_text_pref_title">16sp</dimen>
+    <dimen name="oneui_line_pref_title">22sp</dimen>
+    <dimen name="oneui_text_summary">14sp</dimen>
+    <dimen name="oneui_line_summary">20sp</dimen>
+    <dimen name="oneui_text_category">13sp</dimen>
+    <dimen name="oneui_line_category">18sp</dimen>
+    <dimen name="oneui_text_chip">12sp</dimen>
+    <dimen name="oneui_line_chip">16sp</dimen>
+    <dimen name="oneui_text_button">15sp</dimen>
+    <dimen name="oneui_line_button">20sp</dimen>
+    <dimen name="oneui_text_mono">13sp</dimen>
+    <dimen name="oneui_line_mono">19sp</dimen>
+
+    <!-- One UI 9.5 shared layout and touch tokens -->
+    <dimen name="oneui_icon_leading">24dp</dimen>
+    <dimen name="oneui_icon_gap">16dp</dimen>
+    <dimen name="oneui_row_min_single">56dp</dimen>
+    <dimen name="oneui_row_min_double">72dp</dimen>
+    <dimen name="oneui_card_radius">26dp</dimen>
+    <dimen name="oneui_card_margin_h">10dp</dimen>
+    <dimen name="oneui_card_gap">12dp</dimen>
+    <dimen name="oneui_card_pad_h">20dp</dimen>
+    <dimen name="oneui_card_pad_v">16dp</dimen>
+    <dimen name="oneui_touch_min">48dp</dimen>
+
+    <!-- Floating bottom navigation and pending restart bar -->
+    <dimen name="oneui_floating_max_width">430dp</dimen>
+    <dimen name="oneui_floating_margin_h">16dp</dimen>
+    <dimen name="oneui_pending_bar_min_height">56dp</dimen>
+    <dimen name="oneui_pending_bar_gap">8dp</dimen>
+    <dimen name="oneui_pending_bar_radius">24dp</dimen>
+</resources>

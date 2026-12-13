@@ -48,7 +48,12 @@ final class SettingsBackupHelper {
             Config.K_HAPTICS,
             Config.K_SETUP_GUIDE_DISMISSED,
             Config.K_FF_SEP_BASIC_BOOST,
-            Config.K_AUTO_CRASH_REPORTS
+            Config.K_FF_EDGE_PANEL_BOOST,
+            Config.K_AUTO_CRASH_REPORTS,
+            Config.K_LIVE_EFFECT_GS,
+            Config.K_GALLERY_ZOOM_ENHANCER,
+            Config.K_GALLERY_LIVE_WALLPAPER,
+            Config.K_SMART_VIEW
     )));
 
     private static final Set<String> KNOWN_CATEGORIES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
@@ -64,7 +69,9 @@ final class SettingsBackupHelper {
             CompatChecker.CAT_HEALTH_ASSIST,
             CompatChecker.CAT_NOW_SUITE,
             CompatChecker.CAT_MORE_AI,
-            CompatChecker.CAT_AI_XML_PATCH
+            CompatChecker.CAT_AI_XML_PATCH,
+            CompatChecker.CAT_SMART_VIEW,
+            CompatChecker.CAT_EDGE_PANEL
     )));
 
     private static boolean isKnownBooleanKey(String key) {

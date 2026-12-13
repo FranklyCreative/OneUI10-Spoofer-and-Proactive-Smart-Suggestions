@@ -11,6 +11,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,9 +39,24 @@ final class CompatChecker {
     static final String CAT_NOW_SUITE = "now_suite";
     static final String CAT_MORE_AI = "more_ai";
     static final String CAT_AI_XML_PATCH = "ai_xml_patch";
+    static final String CAT_SMART_VIEW = "smart_view";
+    static final String CAT_EDGE_PANEL = "edge_panel";
 
     static final String MIN_SMARTCAPTURE_VER = "6.3.50";
     static final String MIN_BIXBY_VER = "5.0.10.86";
+
+    static final String[] SIGNATURE_WALLPAPER_PACKAGES = {
+            "com.samsung.android.wallpaper.content.signature.infinity1",
+            "com.samsung.android.wallpaper.content.signature.infinity2",
+            "com.samsung.android.wallpaper.content.signature.infinity3",
+            "com.samsung.android.wallpaper.content.signature.infinity4",
+            "com.samsung.android.wallpaper.content.signature.infinity5",
+            "com.samsung.android.wallpaper.content.signature.dex_image1",
+            "com.samsung.android.wallpaper.content.signature.dex_image2",
+            "com.samsung.android.wallpaper.content.signature.dex_image3",
+            "com.samsung.android.wallpaper.content.signature.dex_image4",
+            "com.samsung.android.wallpaper.content.signature.dex_image5"
+    };
 
     static final class DeviceSnapshot {
         final int sdkInt;
@@ -68,6 +84,11 @@ final class CompatChecker {
         final String smartSuggestionsVer;
         final String pacVer;
         final String dressroomVer;
+        final String liveEffectVer;
+        final String spriteWallpaperVer;
+        final String smartMirroringVer;
+        final boolean wifiDirectSupported;
+        final String edgeConfig;
         final String galaxyLabsVer;
         final int systemUiTargetSdk;
         final String androidRelease;
@@ -76,6 +97,15 @@ final class CompatChecker {
         final boolean floatingXmlMounted;
         final String sepCategory;
         final boolean apkOnIncrementalFs;
+        final String sbrowserVer;
+        final String calendarVer;
+        final String contactsVer;
+        final String galaxyRawVer;
+        final String imageEnhancerVer;
+        final String fit4PluginVer;
+        final String galaxyPremiumVer;
+        final String budsUniteMgrVer;
+        final List<String> signatureWallpaperPacks;
 
         DeviceSnapshot(int sdkInt, int realOneUiInt, int realAiInt,
                        String smartCaptureVer, String bixbyVer, String memoryVer,
@@ -175,6 +205,60 @@ final class CompatChecker {
                        String galaxyLabsVer, int systemUiTargetSdk, String androidRelease,
                        boolean floatingXmlExists, boolean floatingXmlPatched, boolean floatingXmlMounted,
                        String sepCategory, boolean apkOnIncrementalFs, String pacVer) {
+            this(sdkInt, realOneUiInt, realAiInt, smartCaptureVer, bixbyVer, memoryVer,
+                    memoryGeminiInstalled, photoEditorVer, cameraXmlExists, torchFlagPresent, torchBindMounted,
+                    worldReadable, moduleActive, honeyboardVer, voiceNoteVer, intelliVoiceVer,
+                    visualCloudCoreVer, aiCoreVer, shealthVer, scsVer, bixbyWakeupVer,
+                    sketchbookVer, smartSuggestionsVer, dressroomVer, galaxyLabsVer,
+                    systemUiTargetSdk, androidRelease, floatingXmlExists, floatingXmlPatched, floatingXmlMounted,
+                    sepCategory, apkOnIncrementalFs, pacVer,
+                    null, null, null, false, "");
+        }
+
+        DeviceSnapshot(int sdkInt, int realOneUiInt, int realAiInt,
+                       String smartCaptureVer, String bixbyVer, String memoryVer,
+                       boolean memoryGeminiInstalled, String photoEditorVer,
+                       boolean cameraXmlExists, boolean torchFlagPresent, boolean torchBindMounted,
+                       boolean worldReadable, boolean moduleActive,
+                       String honeyboardVer, String voiceNoteVer, String intelliVoiceVer,
+                       String visualCloudCoreVer, String aiCoreVer,
+                       String shealthVer, String scsVer, String bixbyWakeupVer,
+                       String sketchbookVer, String smartSuggestionsVer, String dressroomVer,
+                       String galaxyLabsVer, int systemUiTargetSdk, String androidRelease,
+                       boolean floatingXmlExists, boolean floatingXmlPatched, boolean floatingXmlMounted,
+                       String sepCategory, boolean apkOnIncrementalFs, String pacVer,
+                       String liveEffectVer, String spriteWallpaperVer, String smartMirroringVer,
+                       boolean wifiDirectSupported, String edgeConfig) {
+            this(sdkInt, realOneUiInt, realAiInt, smartCaptureVer, bixbyVer, memoryVer,
+                    memoryGeminiInstalled, photoEditorVer, cameraXmlExists, torchFlagPresent, torchBindMounted,
+                    worldReadable, moduleActive, honeyboardVer, voiceNoteVer, intelliVoiceVer,
+                    visualCloudCoreVer, aiCoreVer, shealthVer, scsVer, bixbyWakeupVer,
+                    sketchbookVer, smartSuggestionsVer, dressroomVer, galaxyLabsVer,
+                    systemUiTargetSdk, androidRelease, floatingXmlExists, floatingXmlPatched,
+                    floatingXmlMounted, sepCategory, apkOnIncrementalFs, pacVer,
+                    liveEffectVer, spriteWallpaperVer, smartMirroringVer, wifiDirectSupported,
+                    edgeConfig, null, null, null, null, null, null, null, null,
+                    Collections.emptyList());
+        }
+
+        DeviceSnapshot(int sdkInt, int realOneUiInt, int realAiInt,
+                       String smartCaptureVer, String bixbyVer, String memoryVer,
+                       boolean memoryGeminiInstalled, String photoEditorVer,
+                       boolean cameraXmlExists, boolean torchFlagPresent, boolean torchBindMounted,
+                       boolean worldReadable, boolean moduleActive,
+                       String honeyboardVer, String voiceNoteVer, String intelliVoiceVer,
+                       String visualCloudCoreVer, String aiCoreVer,
+                       String shealthVer, String scsVer, String bixbyWakeupVer,
+                       String sketchbookVer, String smartSuggestionsVer, String dressroomVer,
+                       String galaxyLabsVer, int systemUiTargetSdk, String androidRelease,
+                       boolean floatingXmlExists, boolean floatingXmlPatched, boolean floatingXmlMounted,
+                       String sepCategory, boolean apkOnIncrementalFs, String pacVer,
+                       String liveEffectVer, String spriteWallpaperVer, String smartMirroringVer,
+                       boolean wifiDirectSupported, String edgeConfig,
+                       String sbrowserVer, String calendarVer, String contactsVer,
+                       String galaxyRawVer, String imageEnhancerVer, String fit4PluginVer,
+                       String galaxyPremiumVer, String budsUniteMgrVer,
+                       List<String> signatureWallpaperPacks) {
             this.sdkInt = sdkInt;
             this.realOneUiInt = realOneUiInt;
             this.realAiInt = realAiInt;
@@ -200,6 +284,11 @@ final class CompatChecker {
             this.smartSuggestionsVer = smartSuggestionsVer;
             this.pacVer = pacVer;
             this.dressroomVer = dressroomVer;
+            this.liveEffectVer = liveEffectVer;
+            this.spriteWallpaperVer = spriteWallpaperVer;
+            this.smartMirroringVer = smartMirroringVer;
+            this.wifiDirectSupported = wifiDirectSupported;
+            this.edgeConfig = edgeConfig == null ? "" : edgeConfig;
             this.galaxyLabsVer = galaxyLabsVer;
             this.systemUiTargetSdk = systemUiTargetSdk;
             this.androidRelease = androidRelease;
@@ -208,6 +297,17 @@ final class CompatChecker {
             this.floatingXmlMounted = floatingXmlMounted;
             this.sepCategory = sepCategory;
             this.apkOnIncrementalFs = apkOnIncrementalFs;
+            this.sbrowserVer = sbrowserVer;
+            this.calendarVer = calendarVer;
+            this.contactsVer = contactsVer;
+            this.galaxyRawVer = galaxyRawVer;
+            this.imageEnhancerVer = imageEnhancerVer;
+            this.fit4PluginVer = fit4PluginVer;
+            this.galaxyPremiumVer = galaxyPremiumVer;
+            this.budsUniteMgrVer = budsUniteMgrVer;
+            this.signatureWallpaperPacks = signatureWallpaperPacks == null
+                    ? Collections.emptyList()
+                    : Collections.unmodifiableList(new ArrayList<>(signatureWallpaperPacks));
         }
 
         boolean isOneUi95OrNewer() {
@@ -444,18 +544,23 @@ final class CompatChecker {
                     "Samsung Keyboard (honeyboard), Voice Recorder (voicenote), and Samsung Core Services (scs) were not detected on this device."));
         }
 
-        // 3. Photo Assist & Object Eraser (Gallery, Photo Editor, Visual Cloud Core, AI Core, Creative Studio)
-        if (d.photoEditorVer != null || d.visualCloudCoreVer != null || d.sketchbookVer != null) {
+        // 3. Photo Assist, Remaster, Live Effect & Zoom Enhancer
+        if (d.photoEditorVer != null || d.visualCloudCoreVer != null || d.sketchbookVer != null
+                || d.liveEffectVer != null || d.imageEnhancerVer != null) {
             String badge = d.photoEditorVer != null
                     ? "Photo Editor " + d.photoEditorVer
+                    : (d.imageEnhancerVer != null
+                    ? "Galaxy Enhance-X " + d.imageEnhancerVer
+                    : (d.liveEffectVer != null
+                    ? "Live Effect " + d.liveEffectVer
                     : (d.visualCloudCoreVer != null
                     ? "Visual Cloud Core " + d.visualCloudCoreVer
-                    : "Creative Studio " + d.sketchbookVer);
+                    : "Creative Studio " + d.sketchbookVer)));
             out.put(CAT_OBJECT_ERASER, new FeatureStatus(true, badge,
-                    "Spoofs Galaxy AI Photo Assist, Creative Studio, and Object Eraser flags inside Gallery, Photo Editor, Photo Remaster, Sketchbook, Visual Cloud Core, and AI Core in AI-safe mode."));
+                    "Spoofs Galaxy AI Photo Assist, Remaster, Live Effect, Object Eraser, and opt-in Zoom Enhancer flags across Gallery, Photo Editor, Photo Remaster, Sketchbook, Live Effect, Visual Cloud Core, and AI Core in AI-safe mode."));
         } else {
             out.put(CAT_OBJECT_ERASER, new FeatureStatus(false, "Photo Editor not found",
-                    "Samsung Photo Editor (com.sec.android.mimage.photoretouching), Visual Cloud Core, and Creative Studio were not detected on this device."));
+                    "Samsung Photo Editor (com.sec.android.mimage.photoretouching), Live Effect, Visual Cloud Core, and Creative Studio were not detected on this device."));
         }
 
         // 3b. Health Assist (Samsung Health)
@@ -467,22 +572,47 @@ final class CompatChecker {
                     "Samsung Health (com.sec.android.app.shealth) was not detected on this phone."));
         }
 
-        // 3c. Now Brief, Now Nudge, Personal Agent Core, My Collection & Ambient Wallpaper
-        if (d.smartSuggestionsVer != null || d.pacVer != null || d.memoryVer != null || d.dressroomVer != null) {
-            String badge = (d.smartSuggestionsVer != null && d.dressroomVer != null)
-                    ? "Smart Suggestions & Wallpaper ready"
+        // 3c. Now Brief, Now Nudge, Personal Agent Core, My Collection & Wallpaper Weather AI
+        if (d.smartSuggestionsVer != null || d.pacVer != null || d.memoryVer != null || d.dressroomVer != null || d.spriteWallpaperVer != null) {
+            String badge = (d.smartSuggestionsVer != null && (d.dressroomVer != null || d.spriteWallpaperVer != null))
+                    ? "Now Suite & Weather AI ready"
                     : (d.smartSuggestionsVer != null
                     ? "Smart Suggestions " + d.smartSuggestionsVer
                     : (d.pacVer != null
                     ? "Personal Agent Core " + d.pacVer
                     : (d.memoryVer != null
                     ? "My Collection " + d.memoryVer
-                    : "Ambient Wallpaper ready")));
+                    : "Wallpaper Weather AI ready")));
             out.put(CAT_NOW_SUITE, new FeatureStatus(true, badge,
-                    "Enables Now Brief, Now Nudge, Personal Agent Core (PAC), My Collection, Personalized Data Core, and Photo Ambient Wallpaper flags in AI-safe mode."));
+                    "Enables Now Brief, Now Nudge, Personal Agent Core (PAC), My Collection, Personalized Data Core, and Wallpaper Weather AI (GENWEATHER + SpriteWallpaper) in AI-safe mode."));
         } else {
             out.put(CAT_NOW_SUITE, new FeatureStatus(false, "Smart Suggestions missing",
-                    "Samsung Smart Suggestions (com.samsung.android.smartsuggestions), Personal Agent Core, My Collection, and Wallpaper Dressroom were not detected on this phone."));
+                    "Samsung Smart Suggestions (com.samsung.android.smartsuggestions), Personal Agent Core, My Collection, Dressroom, and SpriteWallpaper were not detected on this phone."));
+        }
+
+        // 3d. Smart View & Cast
+        if (d.smartMirroringVer != null && d.wifiDirectSupported) {
+            out.put(CAT_SMART_VIEW, new FeatureStatus(true, "Smart View " + d.smartMirroringVer,
+                    "Unlocks Smart View App Cast, D2D Quick Connect, VoIP audio routing, Continuity, and WFD property inside Smart Mirroring in AI-safe mode."));
+        } else if (!d.wifiDirectSupported) {
+            out.put(CAT_SMART_VIEW, new FeatureStatus(false, "No Wi-Fi Direct",
+                    "This device does not declare android.hardware.wifi.direct hardware support required for wireless Smart View casting."));
+        } else {
+            out.put(CAT_SMART_VIEW, new FeatureStatus(false, "Smart Mirroring missing",
+                    "Samsung Smart Mirroring (com.samsung.android.smartmirroring) was not detected on this phone."));
+        }
+
+        // 3e. Edge Panel (via AI XML Patcher only, never Xposed-hooking Launcher or Settings)
+        boolean edgeMissing = Config.needsEdgePanelBoost(d.edgeConfig);
+        if (!edgeMissing) {
+            out.put(CAT_EDGE_PANEL, new FeatureStatus(true, "Enabled in ROM",
+                    "Your ROM already enables SEC_FLOATING_FEATURE_COMMON_CONFIG_EDGE=panel without blocking Edge panel flags."));
+        } else if (d.floatingXmlExists) {
+            out.put(CAT_EDGE_PANEL, new FeatureStatus(true, "Boost available",
+                    "Edge panel is disabled or omitted in floating_feature.xml. Turn on Edge panel unlock boost in Live Galaxy AI XML Patcher and tap Apply live (never hooks Launcher or Settings)."));
+        } else {
+            out.put(CAT_EDGE_PANEL, new FeatureStatus(false, "System XML missing",
+                    "/system/etc/floating_feature.xml is missing; cannot apply Edge panel XML unlock."));
         }
 
         // 3d. Call, Browsing, Interpreter & Video AI
@@ -728,8 +858,8 @@ final class CompatChecker {
         out.put(Config.K_PRESET_PREFIX + "transcript_assist", Boolean.valueOf(sdkOk && transcriptInstalled));
         out.put(Config.K_PRESET_PREFIX + "bixby", Boolean.valueOf(sdkOk && bixbyInstalled));
 
-        // Photo Assist / Object Eraser only when Photo Editor, Visual Cloud Core, or Creative Studio is installed
-        boolean photoReady = sdkOk && (d.photoEditorVer != null || d.visualCloudCoreVer != null || d.sketchbookVer != null);
+        // Photo Assist / Object Eraser / Live Effect
+        boolean photoReady = sdkOk && (d.photoEditorVer != null || d.visualCloudCoreVer != null || d.sketchbookVer != null || d.liveEffectVer != null);
         out.put(Config.K_OBJECT_ERASER, Boolean.valueOf(photoReady));
         out.put(Config.K_PRESET_PREFIX + "photoeditor", Boolean.valueOf(photoReady));
         out.put(Config.K_PRESET_PREFIX + "samsungapps", Boolean.valueOf(photoReady));
@@ -739,10 +869,15 @@ final class CompatChecker {
         out.put(Config.K_HEALTH_ASSIST, Boolean.valueOf(healthReady));
         out.put(Config.K_PRESET_PREFIX + "health_assist", Boolean.valueOf(healthReady));
 
-        // Now Brief / Now Nudge / Personal Agent Core / My Collection / Ambient Wallpaper
-        boolean nowReady = sdkOk && (d.smartSuggestionsVer != null || d.pacVer != null || d.memoryVer != null || d.dressroomVer != null);
+        // Now Brief / Now Nudge / Personal Agent Core / My Collection / Wallpaper Weather AI
+        boolean nowReady = sdkOk && (d.smartSuggestionsVer != null || d.pacVer != null || d.memoryVer != null || d.dressroomVer != null || d.spriteWallpaperVer != null);
         out.put(Config.K_NOW_SUITE, Boolean.valueOf(nowReady));
         out.put(Config.K_PRESET_PREFIX + "now_suite", Boolean.valueOf(nowReady));
+
+        // Smart View when Smart Mirroring + Wi-Fi Direct hardware are present
+        boolean smartViewReady = sdkOk && d.smartMirroringVer != null && d.wifiDirectSupported;
+        out.put(Config.K_SMART_VIEW, Boolean.valueOf(smartViewReady));
+        out.put(Config.K_PRESET_PREFIX + "smart_view", Boolean.valueOf(smartViewReady));
 
         // Safe baseline presets
         out.put(Config.K_PRESET_PREFIX + "test", Boolean.valueOf(sdkOk));
@@ -752,6 +887,9 @@ final class CompatChecker {
 
         if (isSepLiteCategory(d.sepCategory)) {
             out.put(Config.K_FF_SEP_BASIC_BOOST, Boolean.TRUE);
+        }
+        if (d.floatingXmlExists && Config.needsEdgePanelBoost(d.edgeConfig)) {
+            out.put(Config.K_FF_EDGE_PANEL_BOOST, Boolean.TRUE);
         }
 
         return out;
@@ -873,8 +1011,8 @@ final class CompatChecker {
                         : "Use 5.9.11.38+ on Android 15-16 or your ROM's stock Samsung Keyboard on older One UI (AI-safe mode).");
 
         addCompanion(list, "Samsung Voice Recorder (Transcript)", "com.sec.android.app.voicenote",
-                "21.5.91.33+", d != null ? d.voiceNoteVer : null, 30, sdk,
-                "Provides Transcript Assist summaries and speaker labels (AI-safe mode).");
+                "21.5.96.15+", d != null ? d.voiceNoteVer : null, 35, sdk,
+                "Provides Transcript Assist, C2PA, and scheduled recording flags (AI-safe mode; yields to Galaxy Labs if active).");
 
         addCompanion(list, "Samsung Core Services (SCS)", "com.samsung.android.scs",
                 "4.x+", d != null ? d.scsVer : null, 30, sdk,
@@ -894,8 +1032,8 @@ final class CompatChecker {
                 "Refreshes Photo Assist options in Settings > Galaxy AI without hooking Android Settings.");
 
         addCompanion(list, "Samsung Health (Health Assist)", "com.sec.android.app.shealth",
-                "6.30+", d != null ? d.shealthVer : null, 30, sdk,
-                "Receives Health Assist Galaxy AI flags in AI-safe mode.");
+                "7.2.0.061+", d != null ? d.shealthVer : null, 29, sdk,
+                "Receives Health Assist, AI_BRIEF_FOR_UT, and C2PA Galaxy AI flags in AI-safe mode.");
 
         addCompanion(list, "Smart Suggestions (Now Brief & Nudge)", "com.samsung.android.smartsuggestions",
                 "7.4.02.9+", d != null ? d.smartSuggestionsVer : null, 34, sdk,
@@ -916,7 +1054,74 @@ final class CompatChecker {
                 sdk37 ? "On-device Galaxy AI foundation runtime for Android 17 (SDK 37)."
                         : "S26U AI Core 2.1.09.57+ requires Android 17 (SDK 37); keep your ROM's stock AI Core on Android 16 or earlier.");
 
+        addCompanion(list, "Live Effect Service", "com.samsung.android.liveeffectservice",
+                "1.x+", d != null ? d.liveEffectVer : null, 30, sdk,
+                "Powers 3D Photo Live Effect chips and bokeh effects in Samsung Gallery (AI-safe mode).");
+
+        addCompanion(list, "Live Wallpaper (Weather AI)", "com.samsung.android.wallpaper.live",
+                "1.x+", d != null ? d.spriteWallpaperVer : null, 30, sdk,
+                "Provides SpriteWallpaper generative Weather AI lock-screen and home wallpaper effects.");
+
+        addCompanion(list, "Smart Mirroring (Smart View)", "com.samsung.android.smartmirroring",
+                "8.x+", d != null ? d.smartMirroringVer : null, 30, sdk,
+                "Smart View screen casting, App Cast, and D2D continuity service (AI-safe mode; requires Wi-Fi Direct).");
+
+        addCompanion(list, "Samsung Internet (Browsing Assist)", "com.sec.android.app.sbrowser",
+                "31.0.2.58+", d != null ? d.sbrowserVer : null, 30, sdk,
+                "Browsing Assist, AI_BRIEF_FOR_UT, Image Translation Overlay, and sep_basic in AI-safe mode.");
+
+        addCompanion(list, "Samsung Calendar", "com.samsung.android.calendar",
+                "12.8.05.36+", d != null ? d.calendarVer : null, 35, sdk,
+                "Runs in AI-safe mode with yield-safe cal_sync6 projection compat on ROMs missing cal_sync6.");
+
+        addCompanion(list, "Samsung Contacts", "com.samsung.android.app.contacts",
+                "16.4.50.3+", d != null ? d.contactsVer : null, 35, sdk,
+                "Contacts AI-safe flags (AI_VERSION, BIXBY, PDC, LLM 0.81, sep_basic).");
+
+        addCompanion(list, "Expert RAW", "com.samsung.android.app.galaxyraw",
+                "6.0.04.4+", d != null ? d.galaxyRawVer : null, 37, sdk,
+                "Skips model/version spoofs to protect camera sensors; provides AI-safe flags and yield-safe One UI check.");
+
+        addCompanion(list, "Galaxy Enhance-X", "com.samsung.android.imageenhancer",
+                "17.5.00.21+", d != null ? d.imageEnhancerVer : null, 37, sdk,
+                "Skips model/version spoofs for NPU safety; provides Photo Assist, C2PA, and Video Clipping flags.");
+
+        addCompanion(list, "Galaxy Fit4 Plugin", "com.samsung.wearable.fit4plugin",
+                "2.2.18.26121051+", d != null ? d.fit4PluginVer : null, 33, sdk,
+                "Wearable plugin protected by AI-safe version spoof guard.");
+
+        addCompanion(list, "Galaxy Buds Manager", "com.samsung.accessory.budsunitemgr",
+                "9.5.00.2704+", d != null ? d.budsUniteMgrVer : null, 31, sdk,
+                "AI-safe companion receiving AI_VERSION, COMMON_SUPPORT_AI_AGENT, and COMMON_SUPPORT_BIXBY.");
+
+        addCompanion(list, "Galaxy Premium", "com.samsung.android.galaxypremium",
+                "1.0.00.46+", d != null ? d.galaxyPremiumVer : null, 33, sdk,
+                "AI-safe version spoof protection only; subscription and billing checks are never altered.");
+
+        addCompanion(list, "Signature Live Wallpapers (Optional)",
+                "com.samsung.android.wallpaper.content.signature.infinity1",
+                "on4.1010+ / on34.1004+",
+                summarizeSignatureWallpaperPacks(d != null ? d.signatureWallpaperPacks : null),
+                36, sdk,
+                "Optional SM-S958B signature.infinity1..5 & dex_image1..5 packs; any subset is supported and yields cleanly to Galaxy Labs.");
+
         return list;
+    }
+
+    static String summarizeSignatureWallpaperPacks(List<String> installedPacks) {
+        if (installedPacks == null || installedPacks.isEmpty()) return null;
+        List<String> labels = new ArrayList<>();
+        for (String p : installedPacks) {
+            if (p == null || p.trim().isEmpty()) continue;
+            int colon = p.indexOf(':');
+            String pkgOnly = colon >= 0 ? p.substring(0, colon) : p;
+            int dot = pkgOnly.lastIndexOf('.');
+            String shortName = (dot >= 0 && dot + 1 < pkgOnly.length())
+                    ? pkgOnly.substring(dot + 1) : pkgOnly;
+            labels.add(shortName);
+        }
+        if (labels.isEmpty()) return null;
+        return labels.size() + "/10 installed (" + String.join(", ", labels) + ")";
     }
 
     private static void addCompanion(List<CompanionRequirement> out, String featureName,
@@ -944,11 +1149,14 @@ final class CompatChecker {
             "com.samsung.android.aicore",
             "com.samsung.android.photoremasterservice",
             "com.samsung.android.app.sketchbook",
+            "com.samsung.android.liveeffectservice",
             "com.sec.android.app.shealth",
             "com.samsung.android.smartsuggestions",
             "com.samsung.android.pac",
             "com.samsung.android.app.memory",
             "com.samsung.android.app.dressroom",
+            "com.samsung.android.wallpaper.live",
+            "com.samsung.android.smartmirroring",
             "com.samsung.android.rubin.app",
             "com.sec.android.app.sbrowser",
             "com.samsung.android.app.telephonyui",
@@ -969,7 +1177,14 @@ final class CompatChecker {
             "com.samsung.android.app.tips",
             "com.samsung.android.app.notes",
             "com.samsung.android.voc",
-            "com.sec.android.app.soundalive"
+            "com.sec.android.app.soundalive",
+            "com.samsung.android.calendar",
+            "com.samsung.android.app.contacts",
+            "com.samsung.android.app.galaxyraw",
+            "com.samsung.android.imageenhancer",
+            "com.samsung.wearable.fit4plugin",
+            "com.samsung.android.galaxypremium",
+            "com.samsung.accessory.budsunitemgr"
     };
 
     /**
@@ -1008,8 +1223,50 @@ final class CompatChecker {
         boolean headline = prefs != null
                 ? prefs.getBoolean(Config.K_SYSUI_HEADLINE, Config.D_SYSUI_HEADLINE)
                 : Config.D_SYSUI_HEADLINE;
+        boolean liveEffectGs = prefs != null
+                ? prefs.getBoolean(Config.K_LIVE_EFFECT_GS, Config.D_LIVE_EFFECT_GS)
+                : Config.D_LIVE_EFFECT_GS;
+        boolean zoomEnhancer = prefs != null
+                ? prefs.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER)
+                : Config.D_GALLERY_ZOOM_ENHANCER;
+        boolean smartView = prefs != null
+                ? prefs.getBoolean(Config.K_SMART_VIEW, Config.D_SMART_VIEW)
+                : Config.D_SMART_VIEW;
+        boolean galleryLiveWallpaper = prefs != null
+                ? prefs.getBoolean(Config.K_GALLERY_LIVE_WALLPAPER, Config.D_GALLERY_LIVE_WALLPAPER)
+                : Config.D_GALLERY_LIVE_WALLPAPER;
         return buildScopeChecklist(installed, enabledPresets, aiSuite, photoAssist,
-                healthAssist, nowSuite, moreAi, headline);
+                healthAssist, nowSuite, moreAi, headline, liveEffectGs, zoomEnhancer, smartView,
+                galleryLiveWallpaper);
+    }
+
+    static List<ScopeEntry> buildScopeChecklist(
+            Set<String> installedPackages,
+            Set<String> enabledPresets,
+            boolean aiSuite,
+            boolean photoAssist,
+            boolean healthAssist,
+            boolean nowSuite,
+            boolean moreAi,
+            boolean headline) {
+        return buildScopeChecklist(installedPackages, enabledPresets, aiSuite, photoAssist,
+                healthAssist, nowSuite, moreAi, headline, false, false, false, false);
+    }
+
+    static List<ScopeEntry> buildScopeChecklist(
+            Set<String> installedPackages,
+            Set<String> enabledPresets,
+            boolean aiSuite,
+            boolean photoAssist,
+            boolean healthAssist,
+            boolean nowSuite,
+            boolean moreAi,
+            boolean headline,
+            boolean liveEffectGs,
+            boolean zoomEnhancer,
+            boolean smartView) {
+        return buildScopeChecklist(installedPackages, enabledPresets, aiSuite, photoAssist,
+                healthAssist, nowSuite, moreAi, headline, liveEffectGs, zoomEnhancer, smartView, false);
     }
 
     /**
@@ -1024,7 +1281,11 @@ final class CompatChecker {
             boolean healthAssist,
             boolean nowSuite,
             boolean moreAi,
-            boolean headline) {
+            boolean headline,
+            boolean liveEffectGs,
+            boolean zoomEnhancer,
+            boolean smartView,
+            boolean galleryLiveWallpaper) {
         Map<String, String[]> collected = new LinkedHashMap<>();
 
         addScope(collected, "Features Unlocker (self-check)", Config.PKG,
@@ -1066,10 +1327,10 @@ final class CompatChecker {
                     "Bixby voice wake & long-key flags (AI-safe mode)");
         }
 
-        boolean wantPhoto = photoAssist || hasPreset(enabledPresets, "photoeditor");
+        boolean wantPhoto = photoAssist || liveEffectGs || zoomEnhancer || hasPreset(enabledPresets, "photoeditor");
         if (wantPhoto) {
             addScope(collected, "Samsung Gallery", "com.sec.android.gallery3d",
-                    "Photo Assist, Object Eraser & Best Face");
+                    "Remaster, Live Effect, Best Face & Zoom Enhancer");
             addScope(collected, "Samsung Photo Editor", "com.sec.android.mimage.photoretouching",
                     "Object Eraser, Shadow/Reflection Eraser & Sketch to Image");
             addScope(collected, "Visual Cloud Core", "com.samsung.android.visual.cloudcore",
@@ -1080,6 +1341,18 @@ final class CompatChecker {
                     "Photo Remaster & AI image cleanup");
             addScope(collected, "Creative Studio (Sketchbook)", "com.samsung.android.app.sketchbook",
                     "Creative Studio & Sketch to Image");
+            addScope(collected, "Live Effect Service", "com.samsung.android.liveeffectservice",
+                    "3D Photo & Live Effect chips in Gallery (AI-safe mode)");
+            addScope(collected, "Galaxy Enhance-X", "com.samsung.android.imageenhancer",
+                    "AI upscaling, Live Focus, C2PA & Photo Assist (AI-safe mode)");
+        }
+        if (galleryLiveWallpaper) {
+            addScope(collected, "Samsung Gallery", "com.sec.android.gallery3d",
+                    "Gallery Live & Video Wallpapers (yields if Galaxy Labs active)");
+            addScope(collected, "Photo Ambient Wallpaper", "com.samsung.android.app.dressroom",
+                    "Live Wallpaper style support (yields if Galaxy Labs active)");
+            addScope(collected, "Live Wallpaper (Weather AI)", "com.samsung.android.wallpaper.live",
+                    "Live Wallpaper surface (AI-safe mode)");
         }
 
         if (healthAssist || hasPreset(enabledPresets, "health_assist")) {
@@ -1096,8 +1369,15 @@ final class CompatChecker {
                     "My Collection, C2PA & Image Translation Overlay flags (AI-safe mode)");
             addScope(collected, "Photo Ambient Wallpaper", "com.samsung.android.app.dressroom",
                     "Time & Weather Ambient Wallpaper (AI-safe mode)");
+            addScope(collected, "Live Wallpaper (Weather AI)", "com.samsung.android.wallpaper.live",
+                    "SpriteWallpaper generative Weather AI styles (AI-safe mode)");
             addScope(collected, "Customization Service", "com.samsung.android.rubin.app",
                     "Now Brief & Personalized Data Core (AI-safe mode)");
+        }
+
+        if (smartView || hasPreset(enabledPresets, "smart_view")) {
+            addScope(collected, "Smart Mirroring (Smart View)", "com.samsung.android.smartmirroring",
+                    "Smart View Cast, D2D & Continuity (AI-safe mode)");
         }
 
         if (moreAi || hasPreset(enabledPresets, "galaxy_ai_more")) {
@@ -1142,6 +1422,12 @@ final class CompatChecker {
             addScope(collected, "Samsung Members", "com.samsung.android.voc", "Samsung apps preset");
             addScope(collected, "Samsung Gallery", "com.sec.android.gallery3d", "Samsung apps preset");
             addScope(collected, "SoundAlive", "com.sec.android.app.soundalive", "Samsung apps preset");
+            addScope(collected, "Samsung Calendar", "com.samsung.android.calendar", "Samsung apps preset (AI-safe + cal_sync6 compat)");
+            addScope(collected, "Samsung Contacts", "com.samsung.android.app.contacts", "Samsung apps preset (AI-safe mode)");
+            addScope(collected, "Expert RAW", "com.samsung.android.app.galaxyraw", "Samsung apps preset (AI-safe + sensor safe)");
+            addScope(collected, "Galaxy Fit4 Plugin", "com.samsung.wearable.fit4plugin", "Samsung apps preset (AI-safe mode)");
+            addScope(collected, "Galaxy Premium", "com.samsung.android.galaxypremium", "Samsung apps preset (AI-safe mode)");
+            addScope(collected, "Galaxy Buds Manager", "com.samsung.accessory.budsunitemgr", "Samsung apps preset (AI-safe mode)");
         }
 
         List<ScopeEntry> installedList = new ArrayList<>();
@@ -1234,12 +1520,33 @@ final class CompatChecker {
         String smartSug = pkgVersion(ctx, "com.samsung.android.smartsuggestions");
         String pac = pkgVersion(ctx, "com.samsung.android.pac");
         String dress = pkgVersion(ctx, "com.samsung.android.app.dressroom");
+        String liveEff = pkgVersion(ctx, "com.samsung.android.liveeffectservice");
+        String spriteWp = pkgVersion(ctx, "com.samsung.android.wallpaper.live");
+        String smartMir = pkgVersion(ctx, "com.samsung.android.smartmirroring");
+        String sbrowser = pkgVersion(ctx, "com.sec.android.app.sbrowser");
+        String calendar = pkgVersion(ctx, "com.samsung.android.calendar");
+        String contacts = pkgVersion(ctx, "com.samsung.android.app.contacts");
+        String galaxyRaw = pkgVersion(ctx, "com.samsung.android.app.galaxyraw");
+        String imageEnhancer = pkgVersion(ctx, "com.samsung.android.imageenhancer");
+        String fit4 = pkgVersion(ctx, "com.samsung.wearable.fit4plugin");
+        String premium = pkgVersion(ctx, "com.samsung.android.galaxypremium");
+        String buds = pkgVersion(ctx, "com.samsung.accessory.budsunitemgr");
+        List<String> sigWp = new ArrayList<>();
+        for (String wpPkg : SIGNATURE_WALLPAPER_PACKAGES) {
+            String wpVer = pkgVersion(ctx, wpPkg);
+            if (wpVer != null) {
+                sigWp.add(wpPkg + ":" + wpVer);
+            }
+        }
+        boolean wifiDirect = ctx != null && ctx.getPackageManager() != null
+                && ctx.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WIFI_DIRECT);
         String galLabs = pkgVersion(ctx, "com.eddie.galaxylabs");
         int sysUiTargetSdk = pkgTargetSdk(ctx, "com.android.systemui");
         String androidRel = Build.VERSION.RELEASE;
         TorchFixHelper.TorchStatus torch = TorchFixHelper.probeReadOnly();
         FloatingFeaturePatchHelper.PatchStatus ff = FloatingFeaturePatchHelper.probeReadOnly();
-        String sepCat = readRealSepCategory();
+        String sepCat = readRealFloatingFeatureString(Config.FF_COMMON_SEP_CATEGORY);
+        String edgeCfg = readRealFloatingFeatureString(Config.FF_COMMON_CONFIG_EDGE);
         boolean apkIncFs = probeApkIncrementalFs(ctx);
         return new DeviceSnapshot(
                 Build.VERSION.SDK_INT, realOneUi, realAi,
@@ -1249,7 +1556,10 @@ final class CompatChecker {
                 hb, vn, iv, vcc, aic,
                 shealth, scs, bixWake, sketch, smartSug, dress,
                 galLabs, sysUiTargetSdk, androidRel,
-                ff.xmlExists, ff.aiPatched, ff.bindMounted, sepCat, apkIncFs, pac);
+                ff.xmlExists, ff.aiPatched, ff.bindMounted, sepCat, apkIncFs, pac,
+                liveEff, spriteWp, smartMir, wifiDirect, edgeCfg,
+                sbrowser, calendar, contacts, galaxyRaw, imageEnhancer,
+                fit4, premium, buds, sigWp);
     }
 
     /**
@@ -1423,20 +1733,26 @@ final class CompatChecker {
         return -1;
     }
 
-    /** Reads SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY safely without su. */
-    static String readRealSepCategory() {
+    /** Reads a SemFloatingFeature string safely without su. */
+    static String readRealFloatingFeatureString(String key) {
+        if (key == null || key.isEmpty()) return "";
         try {
             Class<?> c = Class.forName("com.samsung.android.feature.SemFloatingFeature");
             Object inst = c.getMethod("getInstance").invoke(null);
             Object v;
             try {
-                v = c.getMethod("getString", String.class, String.class).invoke(inst, Config.FF_COMMON_SEP_CATEGORY, "");
+                v = c.getMethod("getString", String.class, String.class).invoke(inst, key, "");
             } catch (NoSuchMethodException e) {
-                v = c.getMethod("getString", String.class).invoke(inst, Config.FF_COMMON_SEP_CATEGORY);
+                v = c.getMethod("getString", String.class).invoke(inst, key);
             }
             return v == null ? "" : v.toString().trim();
         } catch (Throwable ignored) {}
         return "";
+    }
+
+    /** Reads SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY safely without su. */
+    static String readRealSepCategory() {
+        return readRealFloatingFeatureString(Config.FF_COMMON_SEP_CATEGORY);
     }
 
     /** True when the ROM uses Samsung SEP Lite (sep_lite or sep_lite_new) on budget Galaxy A-series. */

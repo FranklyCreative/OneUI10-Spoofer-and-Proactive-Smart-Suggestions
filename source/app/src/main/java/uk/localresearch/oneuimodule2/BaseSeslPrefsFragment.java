@@ -2,33 +2,41 @@ package uk.localresearch.oneuimodule2;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.AppCompatButton;
 import androidx.core.content.ContextCompat;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceScreen;
+import androidx.preference.PreferenceViewHolder;
 import androidx.preference.SeslSwitchPreferenceScreen;
 import androidx.preference.SwitchPreferenceCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 /**
  * Base class for all SESL9 PreferenceFragmentCompat tabs and sub-pages.
- * Enables authentic One UI 9 grouped rounded cards, safe non-persistent prefs wired to Config.PREFS,
- * and automatic bottom clearance above the floating BottomNavigationView.
+ * Provides authentic One UI 9.5 grouped rounded cards, unified row patterns
+ * (Navigation, Split Switch, Simple Switch, Read-Only Value, Diagnostic, Destructive, Notice Card),
+ * and dynamic bottom clearance above the floating BottomNavigationView and pending restart bar.
  */
 abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
+
+    private int dynamicBottomInsetPx = -1;
 
     @Nullable
     protected SettingsHost host() {
         return getActivity() instanceof SettingsHost ? (SettingsHost) getActivity() : null;
     }
 
-    /** Override and return true on the 3 top-level preference tabs so the last card clears the floating bottom nav. */
+    /** Override and return true on top-level preference tabs so the last card clears floating bottom chrome. */
     protected boolean isTopLevelTab() {
         return false;
     }
@@ -47,19 +55,38 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        RecyclerView rv = getListView();
-        if (rv != null) {
-            float d = getResources().getDisplayMetrics().density;
-            int bottomPad = Math.round((isTopLevelTab() ? 120f : 32f) * d);
-            rv.setClipToPadding(false);
-            rv.setPadding(rv.getPaddingLeft(), rv.getPaddingTop(), rv.getPaddingRight(), bottomPad);
-        }
+        applyBottomClearance();
     }
 
     @Override
     public void onResume() {
         super.onResume();
+        applyBottomClearance();
         reloadScreen();
+    }
+
+    /** Called by SettingsActivity whenever floating bottom chrome height changes. */
+    final void setDynamicBottomInsetPx(int px) {
+        dynamicBottomInsetPx = Math.max(0, px);
+        applyBottomClearance();
+    }
+
+    protected void applyBottomClearance() {
+        RecyclerView rv = getListView();
+        if (rv == null || getContext() == null) return;
+        float d = getResources().getDisplayMetrics().density;
+        int minFallback = Math.round((isTopLevelTab() ? 120f : 32f) * d);
+        int extra = Math.round(16f * d);
+        int bottomPad;
+        if (dynamicBottomInsetPx > 0) {
+            bottomPad = dynamicBottomInsetPx + extra;
+        } else {
+            SettingsHost h = host();
+            int hostInset = h != null ? h.getBottomChromeClearancePx() : 0;
+            bottomPad = hostInset > 0 ? (hostInset + extra) : minFallback;
+        }
+        rv.setClipToPadding(false);
+        rv.setPadding(rv.getPaddingLeft(), rv.getPaddingTop(), rv.getPaddingRight(), bottomPad);
     }
 
     /** Rebuilds the preference hierarchy cleanly when underlying prefs or device state change. */
@@ -89,6 +116,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         return cat;
     }
 
+    /** Standard action/navigation row. Keeps neutral icon tint by default so colors stay calm and semantic. */
     protected Preference addActionPref(@NonNull PreferenceCategory cat,
                                        @NonNull String title,
                                        @Nullable String summary,
@@ -103,14 +131,13 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
                                        @Nullable String summary,
                                        @Nullable Integer summaryColorRes,
                                        @Nullable Runnable onClick) {
-        Preference p = new Preference(requireContext());
+        Preference p = (onClick == null)
+                ? new ReadOnlyInfoPreference(requireContext())
+                : new Preference(requireContext());
         p.setPersistent(false);
         if (iconRes != 0) {
             p.setIconSpaceReserved(true);
-            int tint = (summaryColorRes != null && (summaryColorRes == R.color.oneui_warning
-                    || summaryColorRes == R.color.oneui_error || summaryColorRes == R.color.oneui_success))
-                    ? ContextCompat.getColor(requireContext(), summaryColorRes)
-                    : SeslDesignHelper.accentColor(requireContext());
+            int tint = resolveCalmIconTint(summaryColorRes);
             p.setIcon(SeslDesignHelper.tintedIconColor(requireContext(), iconRes, tint));
         } else {
             p.setIconSpaceReserved(false);
@@ -118,10 +145,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         p.setTitle(title);
         if (summary != null) p.setSummary(summary);
         if (summaryColorRes != null) {
-            int colorVal = (summaryColorRes == R.color.oneui_primary)
-                    ? SeslDesignHelper.accentColor(requireContext())
-                    : ContextCompat.getColor(requireContext(), summaryColorRes);
-            p.seslSetSummaryColor(colorVal);
+            p.seslSetSummaryColor(resolveSemanticSummaryColor(summaryColorRes));
         }
         if (onClick != null) {
             p.setOnPreferenceClickListener(pref -> {
@@ -133,6 +157,228 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             p.setSelectable(false);
         }
+        cat.addPreference(p);
+        return p;
+    }
+
+    /**
+     * Navigation Row: 24dp One UI icon, title, optional summary, subtle trailing chevron.
+     */
+    protected Preference addNavigationPref(@NonNull PreferenceCategory cat,
+                                           int iconRes,
+                                           @NonNull String title,
+                                           @Nullable String summary,
+                                           @Nullable Integer summaryColorRes,
+                                           @NonNull Runnable onClick) {
+        Preference p = (onClick == null)
+                ? new ReadOnlyInfoPreference(requireContext())
+                : new Preference(requireContext());
+        p.setPersistent(false);
+        p.setWidgetLayoutResource(R.layout.pref_widget_chevron);
+        if (iconRes != 0) {
+            p.setIconSpaceReserved(true);
+            p.setIcon(SeslDesignHelper.tintedIconColor(
+                    requireContext(), iconRes, resolveCalmIconTint(summaryColorRes)));
+        } else {
+            p.setIconSpaceReserved(false);
+        }
+        p.setTitle(title);
+        if (summary != null && !summary.isEmpty()) p.setSummary(summary);
+        if (summaryColorRes != null) {
+            p.seslSetSummaryColor(resolveSemanticSummaryColor(summaryColorRes));
+        }
+        p.setOnPreferenceClickListener(pref -> {
+            View rv = getListView();
+            if (rv != null) OneUiHaptics.play(rv, OneUiHaptics.Effect.TAP);
+            onClick.run();
+            return true;
+        });
+        cat.addPreference(p);
+        return p;
+    }
+
+    /**
+     * Navigation Row with an explicit status badge for meaningful additional states only
+     * (e.g. Needs setup, Unavailable, Restart required, Not verified, Failed).
+     */
+    protected Preference addBadgeNavigationPref(@NonNull PreferenceCategory cat,
+                                                int iconRes,
+                                                @NonNull String title,
+                                                @Nullable String summary,
+                                                @Nullable String badgeText,
+                                                int badgeFgRes,
+                                                int badgeBgRes,
+                                                @Nullable Runnable onClick) {
+        StatusBadgePreference p = new StatusBadgePreference(requireContext(),
+                badgeText, badgeFgRes, badgeBgRes, onClick != null);
+        p.setPersistent(false);
+        if (iconRes != 0) {
+            p.setIconSpaceReserved(true);
+            p.setIcon(SeslDesignHelper.tintedIconColor(
+                    requireContext(), iconRes, resolveCalmIconTint(badgeFgRes == R.color.oneui_primary ? null : badgeFgRes)));
+        } else {
+            p.setIconSpaceReserved(false);
+        }
+        p.setTitle(title);
+        if (summary != null && !summary.isEmpty()) p.setSummary(summary);
+        if (onClick != null) {
+            p.setOnPreferenceClickListener(pref -> {
+                View rv = getListView();
+                if (rv != null) OneUiHaptics.play(rv, OneUiHaptics.Effect.TAP);
+                onClick.run();
+                return true;
+            });
+        } else {
+            p.setSelectable(false);
+        }
+        cat.addPreference(p);
+        return p;
+    }
+
+    /**
+     * Read-Only Value Row: label on the left, version or value aligned on the right,
+     * no chevron, no pressed state, setSelectable(false).
+     */
+    protected Preference addValuePref(@NonNull PreferenceCategory cat,
+                                      int iconRes,
+                                      @NonNull String title,
+                                      @Nullable String summary,
+                                      @NonNull String value,
+                                      @Nullable Integer valueColorRes) {
+        ValuePreference p = new ValuePreference(requireContext(), value, valueColorRes);
+        p.setPersistent(false);
+        p.setSelectable(false);
+        if (iconRes != 0) {
+            p.setIconSpaceReserved(true);
+            p.setIcon(SeslDesignHelper.tintedIconColor(
+                    requireContext(), iconRes, ContextCompat.getColor(requireContext(), R.color.oneui_text_secondary)));
+        } else {
+            p.setIconSpaceReserved(false);
+        }
+        p.setTitle(title);
+        if (summary != null && !summary.isEmpty()) {
+            p.setSummary(summary);
+        }
+        cat.addPreference(p);
+        return p;
+    }
+
+    /**
+     * Diagnostic Row: semantic status icon for the 6 DiagState states, clear title,
+     * short human-readable result, optional status chip, and one-tap access to technical details.
+     */
+    protected Preference addDiagnosticPref(@NonNull PreferenceCategory cat,
+                                           @NonNull DiagState state,
+                                           @NonNull String title,
+                                           @NonNull String resultSummary,
+                                           @Nullable String badgeText,
+                                           @Nullable Runnable onInspectDetails) {
+        int iconRes;
+        int tintColor;
+        int badgeFg = R.color.oneui_text_secondary;
+        int badgeBg = R.color.oneui_surface_variant;
+        switch (state) {
+            case PASSED:
+                iconRes = R.drawable.ic_oui_checkbox_checked_outline;
+                tintColor = ContextCompat.getColor(requireContext(), R.color.oneui_success);
+                badgeFg = R.color.oneui_success;
+                badgeBg = R.color.oneui_success_container;
+                break;
+            case WARNING:
+                iconRes = R.drawable.ic_oui_error;
+                tintColor = ContextCompat.getColor(requireContext(), R.color.oneui_warning);
+                badgeFg = R.color.oneui_warning;
+                badgeBg = R.color.oneui_warning_container;
+                break;
+            case FAILED:
+                iconRes = R.drawable.ic_oui_error;
+                tintColor = ContextCompat.getColor(requireContext(), R.color.oneui_error);
+                badgeFg = R.color.oneui_error;
+                badgeBg = R.color.oneui_error_container;
+                break;
+            case CHECKING:
+                iconRes = R.drawable.ic_oui_sync;
+                tintColor = SeslDesignHelper.accentColor(requireContext());
+                badgeFg = R.color.oneui_primary;
+                badgeBg = R.color.oneui_surface_variant;
+                break;
+            case UNSUPPORTED:
+                iconRes = R.drawable.ic_oui_info_outline;
+                tintColor = ContextCompat.getColor(requireContext(), R.color.oneui_text_secondary);
+                break;
+            case UNKNOWN:
+            default:
+                iconRes = R.drawable.ic_oui_info_outline;
+                tintColor = ContextCompat.getColor(requireContext(), R.color.oneui_text_secondary);
+                break;
+        }
+        StatusBadgePreference p = new StatusBadgePreference(requireContext(),
+                badgeText, badgeFg, badgeBg, onInspectDetails != null);
+        p.setPersistent(false);
+        p.setIconSpaceReserved(true);
+        p.setIcon(SeslDesignHelper.tintedIconColor(requireContext(), iconRes, tintColor));
+        p.setTitle(title);
+        p.setSummary(resultSummary);
+        if (onInspectDetails != null) {
+            p.setOnPreferenceClickListener(pref -> {
+                View rv = getListView();
+                if (rv != null) OneUiHaptics.play(rv, OneUiHaptics.Effect.TAP);
+                onInspectDetails.run();
+                return true;
+            });
+        } else {
+            p.setSelectable(false);
+        }
+        cat.addPreference(p);
+        return p;
+    }
+
+    /**
+     * Destructive Action Row: functional red treatment clearly separated from ordinary actions.
+     */
+    protected Preference addDestructivePref(@NonNull PreferenceCategory cat,
+                                            int iconRes,
+                                            @NonNull String title,
+                                            @Nullable String summary,
+                                            @NonNull Runnable onClick) {
+        DestructivePreference p = new DestructivePreference(requireContext());
+        p.setPersistent(false);
+        if (iconRes != 0) {
+            p.setIconSpaceReserved(true);
+            p.setIcon(SeslDesignHelper.tintedIcon(requireContext(), iconRes, R.color.oneui_error));
+        } else {
+            p.setIconSpaceReserved(false);
+        }
+        p.setTitle(title);
+        if (summary != null && !summary.isEmpty()) p.setSummary(summary);
+        p.setOnPreferenceClickListener(pref -> {
+            View rv = getListView();
+            if (rv != null) OneUiHaptics.play(rv, OneUiHaptics.Effect.TAP);
+            onClick.run();
+            return true;
+        });
+        cat.addPreference(p);
+        return p;
+    }
+
+    /**
+     * Compact contextual information or warning banner rendered cleanly inside a SESL9 category card.
+     */
+    protected Preference addNoticeCardPref(@NonNull PreferenceCategory cat,
+                                           int iconRes,
+                                           @Nullable Integer containerColorRes,
+                                           @Nullable Integer titleColorRes,
+                                           @NonNull String title,
+                                           @NonNull String body,
+                                           @Nullable String primaryLabel,
+                                           @Nullable Runnable onPrimary,
+                                           @Nullable String secondaryLabel,
+                                           @Nullable Runnable onSecondary) {
+        NoticeBannerPreference p = new NoticeBannerPreference(requireContext(),
+                iconRes, containerColorRes, titleColorRes, title, body,
+                primaryLabel, onPrimary, secondaryLabel, onSecondary);
+        p.setPersistent(false);
+        p.setSelectable(false);
         cat.addPreference(p);
         return p;
     }
@@ -158,7 +404,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         if (iconRes != 0) {
             sw.setIconSpaceReserved(true);
             sw.setIcon(SeslDesignHelper.tintedIconColor(
-                    requireContext(), iconRes, SeslDesignHelper.accentColor(requireContext())));
+                    requireContext(), iconRes, ContextCompat.getColor(requireContext(), R.color.oneui_text_primary)));
         } else {
             sw.setIconSpaceReserved(false);
         }
@@ -183,7 +429,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
 
     /**
      * Adds an authentic Samsung Settings split row (SeslSwitchPreferenceScreen) when the feature is
-     * available or manually overridden, or a clean dimmed inspectable Preference when unavailable.
+     * available or manually overridden, or a clean inspectable row with an Unavailable badge otherwise.
      */
     protected Preference addSplitSuitePref(@NonNull PreferenceCategory cat,
                                            @NonNull String title,
@@ -207,16 +453,16 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
                                            @NonNull Runnable onOpenDetail,
                                            @NonNull SwitchChangeHandler onToggle) {
         if (!availableOrOverridden) {
-            Preference p = addActionPref(cat, iconRes, title, summary, R.color.oneui_warning, onOpenDetail);
-            p.setDotVisibility(false);
-            return p;
+            return addBadgeNavigationPref(cat, iconRes, title, summary,
+                    getString(R.string.diag_state_unavailable),
+                    R.color.oneui_warning, R.color.oneui_warning_container, onOpenDetail);
         }
         SeslSwitchPreferenceScreen sw = new SeslSwitchPreferenceScreen(requireContext());
         sw.setPersistent(false);
         if (iconRes != 0) {
             sw.setIconSpaceReserved(true);
             int iconTint = checked
-                    ? SeslDesignHelper.accentColor(requireContext())
+                    ? ContextCompat.getColor(requireContext(), R.color.oneui_text_primary)
                     : ContextCompat.getColor(requireContext(), R.color.oneui_text_secondary);
             sw.setIcon(SeslDesignHelper.tintedIconColor(requireContext(), iconRes, iconTint));
         } else {
@@ -225,10 +471,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         sw.setTitle(title);
         sw.setSummary(summary);
         if (summaryColorRes != null) {
-            int colorVal = (summaryColorRes == R.color.oneui_primary)
-                    ? SeslDesignHelper.accentColor(requireContext())
-                    : ContextCompat.getColor(requireContext(), summaryColorRes);
-            sw.seslSetSummaryColor(colorVal);
+            sw.seslSetSummaryColor(resolveSemanticSummaryColor(summaryColorRes));
         }
         sw.setChecked(checked);
         sw.setOnPreferenceClickListener(pref -> {
@@ -259,11 +502,13 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
             return true;
         }
         PreferenceCategory gateCat = addCategory(screen, "Compatibility notice");
-        addActionPref(gateCat,
-                "Why this is unavailable on your phone",
-                st.detail,
+        addNoticeCardPref(gateCat,
+                R.drawable.ic_oui_info_outline,
+                R.color.oneui_warning_container,
                 R.color.oneui_warning,
-                null);
+                "Unavailable on this phone",
+                st.detail,
+                null, null, null, null);
         boolean overrideOn = h.isManualOverrideOn(catKey);
         addSwitchPref(gateCat,
                 "Manual override (advanced)",
@@ -273,10 +518,27 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
                 checked -> {
                     SharedPreferences p = h.getSpoofPrefs();
                     p.edit().putBoolean(Config.K_OVERRIDE_PREFIX + catKey, checked).commit();
-                    h.pulseGlow(AiEdgeGlowOverlay.PulseKind.SAVE);
                     reloadScreen();
                 });
         return overrideOn;
+    }
+
+    private int resolveCalmIconTint(@Nullable Integer colorRes) {
+        if (colorRes != null && (colorRes == R.color.oneui_warning
+                || colorRes == R.color.oneui_error || colorRes == R.color.oneui_success)) {
+            return ContextCompat.getColor(requireContext(), colorRes);
+        }
+        return ContextCompat.getColor(requireContext(), R.color.oneui_text_primary);
+    }
+
+    private int resolveSemanticSummaryColor(int colorRes) {
+        int surface = ContextCompat.getColor(requireContext(), R.color.oneui_surface);
+        int fallback = ContextCompat.getColor(requireContext(), R.color.oneui_text_secondary);
+        if (colorRes == R.color.oneui_primary) {
+            return SeslDesignHelper.ensureReadableTextColor(
+                    SeslDesignHelper.accentColor(requireContext()), surface, fallback);
+        }
+        return ContextCompat.getColor(requireContext(), colorRes);
     }
 
     protected int color(int colorRes) {
@@ -286,5 +548,215 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
 
     interface SwitchChangeHandler {
         void onChanged(boolean checked);
+    }
+
+    private static final class ValuePreference extends Preference {
+        private final String valueText;
+        @Nullable private final Integer valueColorRes;
+
+        ValuePreference(Context ctx, String valueText, @Nullable Integer valueColorRes) {
+            super(ctx);
+            this.valueText = valueText;
+            this.valueColorRes = valueColorRes;
+            setWidgetLayoutResource(R.layout.pref_widget_value);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
+            super.onBindViewHolder(holder);
+            TextView titleView = (TextView) holder.findViewById(android.R.id.title);
+            if (titleView != null) {
+                titleView.setTextColor(ContextCompat.getColor(getContext(), R.color.oneui_text_primary));
+            }
+            TextView summaryView = (TextView) holder.findViewById(android.R.id.summary);
+            if (summaryView != null) {
+                summaryView.setTextColor(ContextCompat.getColor(getContext(), R.color.oneui_text_secondary));
+            }
+            TextView tv = (TextView) holder.findViewById(R.id.pref_value_text);
+            if (tv != null) {
+                tv.setText(valueText);
+                int col = valueColorRes != null
+                        ? ContextCompat.getColor(getContext(), valueColorRes)
+                        : ContextCompat.getColor(getContext(), R.color.oneui_text_secondary);
+                tv.setTextColor(col);
+            }
+        }
+    }
+
+    private static final class ReadOnlyInfoPreference extends Preference {
+        ReadOnlyInfoPreference(Context ctx) {
+            super(ctx);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
+            super.onBindViewHolder(holder);
+            TextView titleView = (TextView) holder.findViewById(android.R.id.title);
+            if (titleView != null) {
+                titleView.setTextColor(ContextCompat.getColor(getContext(), R.color.oneui_text_primary));
+            }
+            TextView summaryView = (TextView) holder.findViewById(android.R.id.summary);
+            if (summaryView != null) {
+                summaryView.setTextColor(ContextCompat.getColor(getContext(), R.color.oneui_text_secondary));
+            }
+        }
+    }
+
+    private static final class StatusBadgePreference extends Preference {
+        @Nullable private final String badgeText;
+        private final int badgeFgRes;
+        private final int badgeBgRes;
+        private final boolean showChevron;
+
+        StatusBadgePreference(Context ctx, @Nullable String badgeText,
+                              int badgeFgRes, int badgeBgRes, boolean showChevron) {
+            super(ctx);
+            this.badgeText = badgeText;
+            this.badgeFgRes = badgeFgRes;
+            this.badgeBgRes = badgeBgRes;
+            this.showChevron = showChevron;
+            setWidgetLayoutResource(R.layout.pref_widget_status_badge);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
+            super.onBindViewHolder(holder);
+            TextView tvBadge = (TextView) holder.findViewById(R.id.pref_status_badge);
+            ImageView ivChevron = (ImageView) holder.findViewById(R.id.pref_status_chevron);
+            if (tvBadge != null) {
+                if (badgeText != null && !badgeText.isEmpty()) {
+                    tvBadge.setVisibility(View.VISIBLE);
+                    tvBadge.setText(badgeText);
+                    int bg = ContextCompat.getColor(getContext(), badgeBgRes);
+                    int fg = badgeFgRes == R.color.oneui_primary
+                            ? SeslDesignHelper.ensureReadableTextColor(
+                                    SeslDesignHelper.accentColor(getContext()), bg,
+                                    ContextCompat.getColor(getContext(), R.color.oneui_text_primary))
+                            : ContextCompat.getColor(getContext(), badgeFgRes);
+                    tvBadge.setTextColor(fg);
+                    tvBadge.setBackgroundTintList(ColorStateList.valueOf(bg));
+                } else {
+                    tvBadge.setVisibility(View.GONE);
+                }
+            }
+            if (ivChevron != null) {
+                ivChevron.setVisibility(showChevron ? View.VISIBLE : View.GONE);
+            }
+        }
+    }
+
+    private static final class DestructivePreference extends Preference {
+        DestructivePreference(Context ctx) {
+            super(ctx);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
+            super.onBindViewHolder(holder);
+            TextView titleView = (TextView) holder.findViewById(android.R.id.title);
+            if (titleView != null) {
+                titleView.setTextColor(ContextCompat.getColor(getContext(), R.color.oneui_error));
+            }
+        }
+    }
+
+    private static final class NoticeBannerPreference extends Preference {
+        private final int iconRes;
+        @Nullable private final Integer containerColorRes;
+        @Nullable private final Integer titleColorRes;
+        private final String bannerTitle;
+        private final String bannerBody;
+        @Nullable private final String primaryLabel;
+        @Nullable private final Runnable onPrimary;
+        @Nullable private final String secondaryLabel;
+        @Nullable private final Runnable onSecondary;
+
+        NoticeBannerPreference(Context ctx, int iconRes,
+                               @Nullable Integer containerColorRes, @Nullable Integer titleColorRes,
+                               String title, String body,
+                               @Nullable String primaryLabel, @Nullable Runnable onPrimary,
+                               @Nullable String secondaryLabel, @Nullable Runnable onSecondary) {
+            super(ctx);
+            this.iconRes = iconRes;
+            this.containerColorRes = containerColorRes;
+            this.titleColorRes = titleColorRes;
+            this.bannerTitle = title;
+            this.bannerBody = body;
+            this.primaryLabel = primaryLabel;
+            this.onPrimary = onPrimary;
+            this.secondaryLabel = secondaryLabel;
+            this.onSecondary = onSecondary;
+            setLayoutResource(R.layout.pref_info_banner);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
+            super.onBindViewHolder(holder);
+            Context ctx = getContext();
+            View inner = holder.findViewById(R.id.pref_banner_inner);
+            if (inner != null) {
+                int fill = containerColorRes != null
+                        ? ContextCompat.getColor(ctx, containerColorRes)
+                        : ContextCompat.getColor(ctx, R.color.oneui_surface);
+                inner.setBackgroundColor(fill);
+            }
+            ImageView iv = (ImageView) holder.findViewById(R.id.pref_banner_icon);
+            if (iv != null) {
+                if (iconRes != 0) {
+                    iv.setVisibility(View.VISIBLE);
+                    int tint = titleColorRes != null
+                            ? ContextCompat.getColor(ctx, titleColorRes)
+                            : ContextCompat.getColor(ctx, R.color.oneui_text_primary);
+                    iv.setImageDrawable(SeslDesignHelper.tintedIconColor(ctx, iconRes, tint));
+                } else {
+                    iv.setVisibility(View.GONE);
+                }
+            }
+            TextView tvTitle = (TextView) holder.findViewById(R.id.pref_banner_title);
+            if (tvTitle != null) {
+                tvTitle.setText(bannerTitle);
+                tvTitle.setTextColor(titleColorRes != null
+                        ? ContextCompat.getColor(ctx, titleColorRes)
+                        : ContextCompat.getColor(ctx, R.color.oneui_text_primary));
+            }
+            TextView tvBody = (TextView) holder.findViewById(R.id.pref_banner_body);
+            if (tvBody != null) {
+                tvBody.setText(bannerBody);
+            }
+            View actions = holder.findViewById(R.id.pref_banner_actions);
+            AppCompatButton btnP = (AppCompatButton) holder.findViewById(R.id.pref_banner_primary);
+            AppCompatButton btnS = (AppCompatButton) holder.findViewById(R.id.pref_banner_secondary);
+            boolean hasP = primaryLabel != null && onPrimary != null;
+            boolean hasS = secondaryLabel != null && onSecondary != null;
+            if (actions != null) {
+                actions.setVisibility((hasP || hasS) ? View.VISIBLE : View.GONE);
+            }
+            if (btnP != null) {
+                if (hasP) {
+                    btnP.setVisibility(View.VISIBLE);
+                    btnP.setText(primaryLabel);
+                    SeslDesignHelper.applyPrimaryPill(btnP);
+                    btnP.setOnClickListener(v -> {
+                        OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
+                        onPrimary.run();
+                    });
+                } else {
+                    btnP.setVisibility(View.GONE);
+                }
+            }
+            if (btnS != null) {
+                if (hasS) {
+                    btnS.setVisibility(View.VISIBLE);
+                    btnS.setText(secondaryLabel);
+                    SeslDesignHelper.applySecondaryPill(btnS);
+                    btnS.setOnClickListener(v -> {
+                        OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
+                        onSecondary.run();
+                    });
+                } else {
+                    btnS.setVisibility(View.GONE);
+                }
+            }
+        }
     }
 }

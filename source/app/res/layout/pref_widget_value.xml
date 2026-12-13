@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/pref_value_text"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center_vertical|end"
+    android:ellipsize="end"
+    android:gravity="end"
+    android:maxLines="2"
+    android:maxWidth="176dp"
+    android:textAlignment="viewEnd"
+    android:textColor="@color/oneui_text_secondary"
+    android:textSize="@dimen/oneui_text_summary" />

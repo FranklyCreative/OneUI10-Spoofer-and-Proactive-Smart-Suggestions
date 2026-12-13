@@ -29,6 +29,9 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
     static final String SUITE_NOW = "now";
     static final String SUITE_MORE_AI = "more_ai";
 
+    private Boolean bixbyOnboardingVerified = null;
+    private boolean bixbyProbeRunning = false;
+
     static AiSuiteSubFragment newInstance(String suiteId) {
         AiSuiteSubFragment f = new AiSuiteSubFragment();
         Bundle args = new Bundle();
@@ -91,25 +94,8 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 unlocked,
                 checked -> h.togglePresetWithFeatureSync("bixby", checked));
 
-        // Live 3-Gate Ask Bixby Diagnostics (zero-su)
-        PreferenceCategory gates = addCategory(screen, "Live 3-Gate Ask Bixby Diagnostics");
+        // Redesigned Ask Bixby compatibility diagnostics (distinct states; never green when unverified)
         FloatingFeaturePatchHelper.PatchStatus ff = FloatingFeaturePatchHelper.probeReadOnly();
-        boolean gate1Ok = (device != null && device.realAiInt >= 20271) || ff.aiPatched || ff.bindMounted;
-        addActionPref(gates,
-                "Gate 1: AI_VERSION >= 20271 & XML",
-                gate1Ok
-                        ? ("Ready \u00b7 " + ff.shortLabel())
-                        : ("Real AI=" + (device != null && device.realAiInt > 0 ? device.realAiInt : "unset")
-                        + " \u00b7 Tap to apply Live XML Patcher"),
-                gate1Ok ? R.color.oneui_success : R.color.oneui_warning,
-                () -> h.navigateToSubPage(new AiXmlPatchSubFragment(),
-                        "Live AI XML Patcher", FloatingFeaturePatchHelper.SAFE_AI_TAGS.size() + " safe tags \u00b7 zero reboot"));
-
-        boolean capOk = device != null && device.smartCaptureVer != null
-                && CompatChecker.compareDottedVersion(device.smartCaptureVer, CompatChecker.MIN_SMARTCAPTURE_VER) >= 0;
-        boolean bixOk = device != null && device.bixbyVer != null
-                && CompatChecker.compareDottedVersion(device.bixbyVer, CompatChecker.MIN_BIXBY_VER) >= 0;
-
         String bixTier = "Not installed";
         boolean bixPrivileged = false;
         boolean launchProv = false;
@@ -128,44 +114,66 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     == PackageManager.SIGNATURE_MATCH;
         } catch (Throwable ignored) {}
 
-        boolean gate2Ok = capOk && bixOk && launchProv && settingsProv && sigMatch;
-        addActionPref(gates,
-                "Gate 2: Capture, Bixby & Providers",
-                "Capture: " + (device != null && device.smartCaptureVer != null ? "v" + device.smartCaptureVer : "missing")
-                        + " \u00b7 Bixby: " + (device != null && device.bixbyVer != null ? "v" + device.bixbyVer : "missing")
-                        + " (" + bixTier + ")\n"
-                        + "LaunchProvider=" + (launchProv ? "OK" : "missing")
-                        + " \u00b7 SettingsProvider=" + (settingsProv ? "OK" : "missing")
-                        + " \u00b7 Sig=" + (sigMatch ? "MATCH" : "MISMATCH"),
-                gate2Ok && bixPrivileged ? R.color.oneui_success : R.color.oneui_warning,
-                null);
+        AskBixbyDiagnostics.Report report = AskBixbyDiagnostics.evaluate(
+                device != null ? device.sdkInt : android.os.Build.VERSION.SDK_INT,
+                device != null ? device.realAiInt : 0,
+                ff.aiPatched || ff.bindMounted,
+                ff.shortLabel(),
+                device != null ? device.smartCaptureVer : null,
+                device != null ? device.bixbyVer : null,
+                bixTier,
+                bixPrivileged,
+                launchProv,
+                settingsProv,
+                sigMatch,
+                device != null ? device.sepCategory : null,
+                bixbyOnboardingVerified);
 
-        String sepCat = (device != null && device.sepCategory != null && !device.sepCategory.isEmpty())
-                ? device.sepCategory : "unset";
-        boolean sepLite = CompatChecker.isSepLiteCategory(sepCat);
-        addActionPref(gates,
-                "Gate 3: SEP Category & Onboarding",
-                "SEP: " + sepCat + (sepLite ? " (enable sep_basic boost in Live XML Patcher)" : " (OK)")
-                        + "\nComplete Bixby onboarding once so bixby_provision_completed is true.",
-                sepLite ? R.color.oneui_warning : R.color.oneui_success,
-                sepLite ? () -> h.navigateToSubPage(new AiXmlPatchSubFragment(),
-                        "Live AI XML Patcher", "Enable sep_basic boost") : null);
+        PreferenceCategory gates = addCategory(screen,
+                getString(R.string.diag_ask_bixby_header) + " \u00b7 " + report.headerSummary());
+        for (int i = 0; i < report.gates.size(); i++) {
+            final AskBixbyDiagnostics.GateResult gate = report.gates.get(i);
+            final boolean isGate1 = (i == 0);
+            final boolean isGate3 = (i == 2);
+            DiagState displayState = (isGate3 && bixbyProbeRunning) ? DiagState.CHECKING : gate.state;
+            String displaySummary = (isGate3 && bixbyProbeRunning)
+                    ? "Checking Bixby onboarding..." : gate.summary;
+            addDiagnosticPref(gates,
+                    displayState,
+                    gate.title,
+                    displaySummary,
+                    bixbyProbeRunning && isGate3 ? "Checking" : gate.badge,
+                    () -> showDiagnosticDetailDialog(h, gate, isGate1, isGate3));
+        }
 
-        addActionPref(gates,
-                "Run opt-in root Ask Bixby probe (su)",
-                "Queries LaunchBixbyProvider getVersion & bixby_provision_completed live",
-                R.color.oneui_primary,
+        // Put the opt-in advanced check ahead of general quick actions
+        addNavigationPref(gates,
+                R.drawable.ic_oui_labs_outline,
+                getString(R.string.diag_run_advanced),
+                bixbyProbeRunning
+                        ? "Running opt-in root probe..."
+                        : "Opt-in root check for Bixby onboarding and LaunchBixbyProvider",
+                null,
                 () -> {
+                    if (bixbyProbeRunning) return;
                     if (!h.runExclusiveAsync(() -> {
                         final String res = BugReportCollector.collectRootLogs();
+                        final Boolean parsed = AskBixbyDiagnostics.parseOnboardingFromProbe(res);
                         if (getActivity() != null) {
                             getActivity().runOnUiThread(() -> {
+                                bixbyProbeRunning = false;
+                                if (parsed != null) {
+                                    bixbyOnboardingVerified = parsed;
+                                }
                                 if (!isAdded()) return;
-                                h.showMonospaceDialog("Ask Bixby Live Root Probe", res, "Ask Bixby Probe");
+                                reloadScreen();
+                                h.showMonospaceDialog("Ask Bixby advanced check", res, "Ask Bixby Probe");
                             });
                         }
                     })) return;
-                    h.showToast("Running opt-in Ask Bixby root probe...");
+                    bixbyProbeRunning = true;
+                    reloadScreen();
+                    h.showToast("Running opt-in Ask Bixby advanced check...");
                 });
 
         addQuickActionsAndFlags(screen, h, "Bixby", "com.samsung.android.bixby.agent",
@@ -176,6 +184,54 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                         + Config.FF_AI_VERSION + " = " + prefs.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION) + "\n"
                         + Config.FF_COMMON_SUPPORT_BIXBY + " = TRUE\n"
                         + Config.FF_DISABLE_NATIVE_AI + " = FALSE");
+    }
+
+    private void showDiagnosticDetailDialog(SettingsHost h, AskBixbyDiagnostics.GateResult gate,
+                                            boolean offerXmlPatcher, boolean offerSepHint) {
+        android.content.Context ctx = requireContext();
+        float d = getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout wrap = new android.widget.LinearLayout(ctx);
+        wrap.setOrientation(android.widget.LinearLayout.VERTICAL);
+        wrap.setPadding(Math.round(22f * d), Math.round(12f * d), Math.round(22f * d), Math.round(8f * d));
+
+        for (int i = 0; i < gate.detailRows.size(); i++) {
+            String[] pair = gate.detailRows.get(i);
+            android.widget.LinearLayout row = new android.widget.LinearLayout(ctx);
+            row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            row.setPadding(0, Math.round(6f * d), 0, Math.round(6f * d));
+
+            android.widget.TextView k = new android.widget.TextView(ctx);
+            k.setText(pair[0]);
+            k.setTextSize(14f);
+            k.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.oneui_text_secondary));
+            row.addView(k, new android.widget.LinearLayout.LayoutParams(
+                    0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            android.widget.TextView v = new android.widget.TextView(ctx);
+            v.setText(pair[1]);
+            v.setTextSize(14f);
+            v.setGravity(android.view.Gravity.END);
+            v.setTextAlignment(android.view.View.TEXT_ALIGNMENT_VIEW_END);
+            v.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.oneui_text_primary));
+            v.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+            row.addView(v, new android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT));
+            wrap.addView(row);
+        }
+
+        androidx.appcompat.app.AlertDialog.Builder b = new androidx.appcompat.app.AlertDialog.Builder(ctx)
+                .setTitle(gate.title)
+                .setView(wrap)
+                .setPositiveButton(R.string.diag_copy_details, (dlg, w) ->
+                        h.copyToClipboard(gate.title, gate.formatTechnicalDetails(), "Technical details copied."))
+                .setNegativeButton("Close", null);
+        if ((offerXmlPatcher || offerSepHint) && gate.state == DiagState.WARNING) {
+            b.setNeutralButton("Open XML Patcher", (dlg, w) ->
+                    h.navigateToSubPage(new AiXmlPatchSubFragment(),
+                            "Live AI XML Patcher", FloatingFeaturePatchHelper.SAFE_AI_TAGS.size() + " safe tags \u00b7 zero reboot"));
+        }
+        SeslGlassHelper.showGlassDialog(b);
     }
 
     // ==================== 2. WRITING, TRANSCRIPT & BIXBY AI ====================
@@ -236,7 +292,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 "Show scheduling in Voice Recorder on One UI 9.5 or later. No recording starts here.",
                 unlocked && prefs.getBoolean(Config.K_AI_ASSIST_SUITE, Config.D_AI_ASSIST_SUITE));
 
-        PreferenceCategory det = addCategory(screen, "Detected Components");
+        PreferenceCategory det = addCategory(screen, "Detected components");
         addVersionRow(det, "Samsung Keyboard", device != null ? device.honeyboardVer : null);
         addVersionRow(det, "Samsung Voice Recorder", device != null ? device.voiceNoteVer : null);
         addVersionRow(det, "Samsung Core Services (SCS)", device != null ? device.scsVer : null);
@@ -271,8 +327,8 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
 
         PreferenceCategory ctl = addCategory(screen, "Photo Assist & Creative Studio");
         addSwitchPref(ctl,
-                "Enable Photo Assist, Erasers & Studio",
-                "Object, Shadow & Reflection Eraser, Best Face, Sketchbook, Visual Cloud Core & AI Core (AI-safe mode)",
+                "Enable Photo Assist, Remaster & Live Effect",
+                "Remaster, Live effect 3D chips, Object/Shadow/Reflection Eraser, Best Face & Creative Studio (AI-safe mode)",
                 prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER),
                 unlocked,
                 checked -> {
@@ -288,8 +344,63 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
         addSwitchPref(ctl,
-                "Photo Editor, Remaster, Studio & Cloud Core",
-                "Applies Photo Assist flags inside photo editing and AI core services",
+                "Live effect 3D Gaussian Splatting (experimental)",
+                "Optional opt-in for high-end devices (SAIV_SUPPORT_3DPHOTO_GS). Regular Live effect chips stay enabled above without this.",
+                prefs.getBoolean(Config.K_LIVE_EFFECT_GS, Config.D_LIVE_EFFECT_GS),
+                unlocked,
+                checked -> {
+                    SharedPreferences.Editor ed = prefs.edit().putBoolean(Config.K_LIVE_EFFECT_GS, checked);
+                    if (checked) ed.putBoolean(Config.K_PRESET_PREFIX + "photoeditor", true);
+                    ed.commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addSwitchPref(ctl,
+                "Gallery Zoom Enhancer (Galaxy AI / SPAC)",
+                "Unlocks the Zoom Enhancer toggle in Gallery Settings and widens zoom triggers. Actual enhance skips when 'Process data only on device' is on and requires a signed-in Samsung Account + eligible 12 MP zoomed telephoto shot.",
+                prefs.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER),
+                unlocked,
+                checked -> {
+                    SharedPreferences.Editor ed = prefs.edit().putBoolean(Config.K_GALLERY_ZOOM_ENHANCER, checked);
+                    if (checked) ed.putBoolean(Config.K_PRESET_PREFIX + "photoeditor", true);
+                    ed.commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addSwitchPref(ctl,
+                "Gallery Live Wallpapers",
+                "Unlocks Live Effect and Video Wallpaper actions in Samsung Gallery and Wallpaper & Style (non-destructive VIDEO wallpaper style + 3D Photo). Automatically yields if Galaxy Labs handles wallpapers.",
+                prefs.getBoolean(Config.K_GALLERY_LIVE_WALLPAPER, Config.D_GALLERY_LIVE_WALLPAPER),
+                unlocked,
+                checked -> {
+                    SharedPreferences.Editor ed = prefs.edit().putBoolean(Config.K_GALLERY_LIVE_WALLPAPER, checked);
+                    if (checked) ed.putBoolean(Config.K_PRESET_PREFIX + "samsungapps", true);
+                    ed.commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        GalaxyLabsOverlapHelper.OverlapReport glOverlap = GalaxyLabsOverlapHelper.detect(requireContext());
+        if (glOverlap.galaxyLabsInstalled || glOverlap.hasAnyOverlap()) {
+            boolean galleryGlConflict = glOverlap.hasGalleryOrWallpaperOverlap();
+            String glTitle = galleryGlConflict
+                    ? "Galaxy Labs overlap detected"
+                    : "Galaxy Labs installed — auto-yield active";
+            String glBody = glOverlap.describeSummary()
+                    + " Features Unlocker checks Galaxy Labs preferences, S27 wallpaper overlays, and runtime states so Gallery Zoom, Live Wallpapers, Calendar, Voice Recorder, and Expert RAW never clash.";
+            addNoticeCardPref(ctl,
+                    galleryGlConflict ? R.drawable.ic_oui_error : R.drawable.ic_oui_info_outline,
+                    galleryGlConflict ? R.color.oneui_warning_container : R.color.oneui_surface,
+                    galleryGlConflict ? R.color.oneui_warning : R.color.oneui_text_primary,
+                    glTitle,
+                    glBody,
+                    "Scope checklist",
+                    () -> h.navigateToSubPage(new ScopeChecklistFragment(),
+                            "Scope Checklist", "Installed apps to tick"),
+                    null, null);
+        }
+        addSwitchPref(ctl,
+                "Photo Editor, Remaster, Live Effect & Studio",
+                "Applies Photo Assist flags inside photo editing, remaster, live effect, and AI core services",
                 h.isPresetOn("photoeditor"),
                 unlocked,
                 checked -> {
@@ -306,10 +417,14 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                 });
 
-        PreferenceCategory det = addCategory(screen, "Detected Components");
+        PreferenceCategory det = addCategory(screen, "Detected components");
         addVersionRow(det, "Samsung Photo Editor", device != null ? device.photoEditorVer : null);
+        addVersionRow(det, "Live Effect Service", device != null ? device.liveEffectVer : h.pkgVersion("com.samsung.android.liveeffectservice"));
         addVersionRow(det, "Creative Studio (Sketchbook)", device != null ? device.sketchbookVer : null);
         addVersionRow(det, "Photo Remaster Service", h.pkgVersion("com.samsung.android.photoremasterservice"));
+        addVersionRow(det, "Galaxy Enhance-X", device != null ? device.imageEnhancerVer : h.pkgVersion("com.samsung.android.imageenhancer"));
+        addVersionRow(det, "Wallpaper & Style (Dressroom)", device != null ? device.dressroomVer : h.pkgVersion("com.samsung.android.app.dressroom"));
+        addVersionRow(det, "Live Wallpaper (SpriteWallpaper)", device != null ? device.spriteWallpaperVer : h.pkgVersion("com.samsung.android.wallpaper.live"));
         addVersionRow(det, "Visual Cloud Core", device != null ? device.visualCloudCoreVer : null);
         addVersionRow(det, "Samsung AI Core", device != null ? device.aiCoreVer : null);
 
@@ -317,10 +432,22 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 Arrays.asList("com.sec.android.gallery3d",
                         "com.sec.android.mimage.photoretouching",
                         "com.samsung.android.photoremasterservice",
+                        "com.samsung.android.imageenhancer",
+                        "com.samsung.android.liveeffectservice",
                         "com.samsung.android.app.sketchbook",
+                        "com.samsung.android.app.dressroom",
+                        "com.samsung.android.wallpaper.live",
                         "com.samsung.android.visual.cloudcore",
                         "com.samsung.android.aicore"),
-                "Packages: gallery3d, photoretouching, photoremasterservice, sketchbook, visual.cloudcore, aicore\n"
+                "Packages: gallery3d, photoretouching, photoremasterservice, imageenhancer, liveeffectservice, sketchbook, dressroom, wallpaper.live, visual.cloudcore, aicore\n"
+                        + Config.FF_SAIV_SUPPORT_AI_REVITAL + " = TRUE\n"
+                        + Config.FF_SAIV_CONFIG_AI_REVITAL_VERSION + " = 1.9,4\n"
+                        + Config.FF_MMFW_SUPPORT_AI_UPSCALER + " = TRUE\n"
+                        + Config.FF_SAIV_SUPPORT_3DPHOTO + " = TRUE\n"
+                        + Config.FF_SAIV_SUPPORT_3DPHOTO_VIEW + " = TRUE\n"
+                        + Config.FF_LOCKSCREEN_WALLPAPER_STYLE + " += VIDEO\n"
+                        + Config.FF_VIDEO_CLIPPING_MODE + " = NPU,unifiedclipper,foundational_segmentation\n"
+                        + Config.FF_GALLERY_ZOOM_TYPE + " = ZOOM_2K\n"
                         + Config.FF_GENAI_OBJECT_ERASER + " = TRUE\n"
                         + Config.FF_GENAI_SHADOW_ERASER + " = TRUE\n"
                         + Config.FF_GENAI_REFLECTION_ERASER + " = TRUE\n"
@@ -375,7 +502,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 null, null);
         addOfflineTool(mood, h, true);
 
-        PreferenceCategory det = addCategory(screen, "Detected App");
+        PreferenceCategory det = addCategory(screen, "Detected app");
         addVersionRow(det, "Samsung Health", device != null ? device.shealthVer : null);
 
         addQuickActionsAndFlags(screen, h, "Samsung Health", "com.sec.android.app.shealth",
@@ -454,12 +581,13 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 null, h::openXposedManager);
         addOfflineTool(ai, h, false);
 
-        PreferenceCategory det = addCategory(screen, "Detected Components");
+        PreferenceCategory det = addCategory(screen, "Detected components");
         addVersionRow(det, "Personal Data Intelligence (Smart Suggestions)", device != null ? device.smartSuggestionsVer : null);
         addVersionRow(det, "Personal Agent Core (PAC)", device != null ? device.pacVer : h.pkgVersion("com.samsung.android.pac"));
         addVersionRow(det, "My Collection", device != null ? device.memoryVer : h.pkgVersion("com.samsung.android.app.memory"));
         addVersionRow(det, "Customization Service (Rubin)", h.pkgVersion("com.samsung.android.rubin.app"));
         addVersionRow(det, "Wallpaper & Style (Dressroom)", device != null ? device.dressroomVer : null);
+        addVersionRow(det, "Live Wallpaper (SpriteWallpaper)", device != null ? device.spriteWallpaperVer : h.pkgVersion("com.samsung.android.wallpaper.live"));
 
         String appPkg = h.safeLaunchIntent("com.samsung.android.app.dressroom") != null
                 ? "com.samsung.android.app.dressroom" : "com.samsung.android.smartsuggestions";
@@ -470,8 +598,9 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                         "com.samsung.android.pac",
                         "com.samsung.android.app.memory",
                         "com.samsung.android.app.dressroom",
+                        "com.samsung.android.wallpaper.live",
                         "com.samsung.android.rubin.app"),
-                "Packages: smartsuggestions, pac, app.memory, dressroom, rubin.app\n"
+                "Packages: smartsuggestions, pac, app.memory, dressroom, wallpaper.live, rubin.app\n"
                         + Config.FF_FRAMEWORK_NOW_NUDGE + " = 2\n"
                         + Config.FF_FRAMEWORK_PDC + " = TRUE\n"
                         + Config.FF_SYSUI_BRIEF_NOTIF + " = TRUE\n"
@@ -485,6 +614,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                         + Config.FF_GENAI_FOUNDATION_MODEL + " = 3B\n"
                         + Config.FF_GENAI_OFFLINE_LLM + " = TRUE\n"
                         + Config.FF_COMMON_SEP_CATEGORY + " = sep_basic\n"
+                        + Config.FF_LOCKSCREEN_WALLPAPER_STYLE + " += VIDEO,GENWEATHER\n"
                         + Config.FF_GENAI_TIME_WEATHER_WALLPAPER + " = V7");
     }
 
@@ -505,7 +635,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                 });
 
-        PreferenceCategory det = addCategory(screen, "Detected Samsung AI Apps");
+        PreferenceCategory det = addCategory(screen, "Detected Samsung AI apps");
         String[][] apps = {
                 {"Samsung Internet", "com.sec.android.app.sbrowser"},
                 {"Samsung Phone (Call settings)", "com.samsung.android.app.telephonyui"},
@@ -536,6 +666,9 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 "Packages: sbrowser, telephonyui, callassistant, incallui, interpreter, vepreload, video, audioaiservice\n"
                         + Config.FF_AI_VERSION + " = " + prefs.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION) + "\n"
                         + Config.FF_AUDIO_INTERPRETER + " = 1\n"
+                        + Config.FF_FRAMEWORK_AI_BRIEF_FOR_UT + " = TRUE\n"
+                        + Config.FF_VISION_IMAGE_TRANSLATION_OVERLAY + " = 5\n"
+                        + Config.FF_COMMON_SEP_CATEGORY + " = sep_basic\n"
                         + Config.FF_AUDIO_MULTISOURCE_SEPARATOR + " = {FastScanning_6, SourceSeparator_4, Version_1.3.0}\n"
                         + Config.FF_VIDEO_CLIPPING_MODE + " = NPU,unifiedclipper,foundational_segmentation\n"
                         + Config.FF_COMMON_AWESOME_INTEL + " = (empty)");
@@ -586,26 +719,25 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
 
     private void addVersionRow(PreferenceCategory cat, String label, String ver) {
         boolean installed = ver != null && !ver.trim().isEmpty();
-        addActionPref(cat, label,
-                installed ? ("Installed \u00b7 v" + ver) : "Not installed",
-                installed ? R.color.oneui_success : R.color.oneui_text_secondary,
-                null);
+        addValuePref(cat, 0, label, null,
+                installed ? ver.trim() : "Not installed",
+                installed ? R.color.oneui_text_secondary : R.color.oneui_warning);
     }
 
     private void addQuickActionsAndFlags(PreferenceScreen screen, SettingsHost h,
                                          String appLabel, String appPkg,
                                          List<String> restartPkgs, String flagsBody) {
-        PreferenceCategory act = addCategory(screen, "Quick Actions");
-        addActionPref(act,
+        PreferenceCategory act = addCategory(screen, "Quick actions");
+        addNavigationPref(act, 0,
                 "Open Samsung Galaxy AI settings",
                 "Jump to Settings > Galaxy AI",
-                R.color.oneui_primary,
+                null,
                 h::openSamsungGalaxyAiSettings);
         Intent launch = h.safeLaunchIntent(appPkg);
         if (launch != null) {
-            addActionPref(act,
+            addNavigationPref(act, 0,
                     "Open " + appLabel,
-                    appPkg,
+                    null,
                     null,
                     () -> {
                         try {
@@ -620,10 +752,10 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 "Force-stop target apps via root so changes apply right away",
                 null,
                 () -> h.promptRestartPackages(restartPkgs, false));
-        addActionPref(act,
-                "View technical flags",
-                "Inspect exact target packages and SemFloatingFeature keys",
+        addNavigationPref(act, 0,
+                "Technical details & packages",
+                "Inspect package names and SemFloatingFeature keys",
                 null,
-                () -> h.showMonospaceDialog("Technical Flags", flagsBody, "Technical Flags"));
+                () -> h.showMonospaceDialog("Technical details", flagsBody, "Technical details"));
     }
 }

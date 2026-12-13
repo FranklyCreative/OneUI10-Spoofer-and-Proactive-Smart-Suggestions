@@ -27,12 +27,7 @@ import java.util.Set;
 
 /**
  * Dedicated non-root Google Play flavor UI coordinator.
- * Delivers a clean 3-tab experience:
- *   1. Home: read-only Galaxy AI & One UI Compatibility Checker + Companion APK Matrix
- *   2. Smart Replies: on-device Gemma 4 Proactive Smart Replies with prominent in-app
- *      NotificationListenerService disclosure before opening Notification Access settings
- *   3. Tools: Compatibility Guide, Diagnostics, Live App Logs (sandbox only), Privacy Policy,
- *      Opt-in Crash Reports, Backup/Restore, Edge Glow + Haptics, and About.
+ * Delivers a clean 3-tab experience: Home, Smart Replies, and Tools.
  * Contains ZERO root, ZERO system-modification hooks, and ZERO off-Play APK update links.
  */
 final class FlavorUiBridge {
@@ -45,15 +40,15 @@ final class FlavorUiBridge {
 
     private static final String[][] PLAY_COMPAT_ROWS = {
             {"Galaxy S26 series (One UI 9.5, Android 17)",
-                    "Full Galaxy AI companion suite compatibility and smooth on-device Gemma 4 E2B Proactive Smart Replies."},
+                    "Full Galaxy AI companion compatibility and smooth on-device Gemma 4 E2B Smart Replies."},
             {"Galaxy S25 / S24 / S23 / Z Fold & Flip (One UI 7.0 - 9.0, Android 15 - 16)",
-                    "Compatible with core Samsung companion apps, Companion APK Matrix diagnostics, and local Gemma 4 / rules Smart Replies (8 GB+ RAM recommended for Gemma 4)."},
+                    "Compatible with core Samsung companion diagnostics and local Gemma 4 or rules Smart Replies (8 GB+ RAM recommended for Gemma 4)."},
             {"Galaxy S23 / S22 / S21 / A-series (One UI 6.1, Android 14)",
-                    "Read-only One UI & Galaxy AI companion diagnostics and local deterministic Proactive Smart Replies run cleanly without special permissions."},
+                    "Read-only One UI and Galaxy AI companion diagnostics and local deterministic Smart Replies run cleanly."},
             {"Galaxy S21 / S20 / Note 20 / A-series (One UI 3.1 - 5.1, Android 11 - 13)",
-                    "Supported from Android 11 (SDK 30). Companion version inspection and lightweight rules-based Smart Replies run locally on-device."},
+                    "Supported from Android 11 (SDK 30). Companion inspection and lightweight rules-based Smart Replies run locally on-device."},
             {"Other Android 11+ devices",
-                    "Local Proactive Smart Replies (deterministic rules + optional on-device Gemma 4 E2B) and read-only Android/SDK diagnostics work cleanly on any Android 11+ device."}
+                    "Local Smart Replies (deterministic rules plus optional on-device Gemma 4 E2B) and read-only Android diagnostics work cleanly."}
     };
 
     private FlavorUiBridge() {}
@@ -82,6 +77,14 @@ final class FlavorUiBridge {
         return !inSubPage && currentTabId == R.id.nav_smart_replies;
     }
 
+    static int getMasterSwitchOnTextRes(int currentTabId) {
+        return R.string.switchbar_smart_replies_on;
+    }
+
+    static int getMasterSwitchOffTextRes(int currentTabId) {
+        return R.string.switchbar_smart_replies_off;
+    }
+
     static boolean getMasterSwitchChecked(Context ctx, SharedPreferences spoofPrefs, int currentTabId) {
         return SuggestionsConfig.prefs(ctx).getBoolean(SuggestionsConfig.K_ENABLED, SuggestionsConfig.D_ENABLED);
     }
@@ -89,7 +92,6 @@ final class FlavorUiBridge {
     static void onMasterSwitchChanged(SettingsActivity act, SharedPreferences spoofPrefs,
                                       int currentTabId, boolean checked) {
         SuggestionsConfig.prefs(act).edit().putBoolean(SuggestionsConfig.K_ENABLED, checked).commit();
-        act.pulseGlow(AiEdgeGlowOverlay.PulseKind.SAVE);
         act.refreshHeaderAndChrome();
         act.refreshCurrentFragmentPublic();
         if (checked && !PlaySmartRepliesTabFragment.hasListenerAccess(act)) {
@@ -97,21 +99,33 @@ final class FlavorUiBridge {
         }
     }
 
-    static String buildMainSubtitle(Context ctx, SharedPreferences prefs,
-                                    CompatChecker.DeviceSnapshot device,
-                                    boolean worldReadable, boolean moduleActive) {
-        String oneUiPart = (device != null && device.realOneUiInt > 0)
-                ? ("One UI " + Config.pretty(device.realOneUiInt))
-                : ("Android " + Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")");
-        boolean repliesOn = SuggestionsConfig.enabled(ctx);
-        if (repliesOn && PlaySmartRepliesTabFragment.hasListenerAccess(ctx)) {
-            return oneUiPart + " \u00b7 Smart Replies active";
+    static String buildTabTitle(Context ctx, int navId) {
+        if (navId == R.id.nav_smart_replies) return ctx.getString(R.string.dest_smart_replies);
+        if (navId == R.id.nav_tools) return ctx.getString(R.string.dest_tools);
+        return ctx.getString(R.string.dest_home);
+    }
+
+    static String buildTabSubtitle(Context ctx, int navId, SharedPreferences prefs,
+                                   CompatChecker.DeviceSnapshot device,
+                                   boolean worldReadable, boolean moduleActive) {
+        if (navId == R.id.nav_smart_replies) {
+            boolean on = SuggestionsConfig.enabled(ctx);
+            if (!on) return ctx.getString(R.string.sub_smart_replies_short);
+            if (!PlaySmartRepliesTabFragment.hasListenerAccess(ctx)) return "Notification access needed";
+            return GemmaRuntime.usable(ctx) ? "Active \u00b7 Gemma 4 on-device" : "Active \u00b7 On-device rules";
         }
-        return oneUiPart + " \u00b7 Compatibility & Smart Replies";
+        if (navId == R.id.nav_tools) {
+            return ctx.getString(R.string.sub_tools);
+        }
+        String osPart = (device != null && device.realOneUiInt > 0)
+                ? ("One UI " + Config.pretty(device.realOneUiInt))
+                : ("Android " + Build.VERSION.RELEASE);
+        boolean repliesOn = SuggestionsConfig.enabled(ctx) && PlaySmartRepliesTabFragment.hasListenerAccess(ctx);
+        return repliesOn ? ("Ready \u00b7 " + osPart) : osPart;
     }
 
     static void prepareToolbarMenu(SettingsActivity act, Menu menu) {
-        // No dynamic restart badges in Play flavor
+        // Standard Play overflow menu only
     }
 
     static boolean handleToolbarOptionsItem(SettingsActivity act, int itemId) {
@@ -126,14 +140,8 @@ final class FlavorUiBridge {
         return false;
     }
 
-    static void openXposedManager(SettingsActivity act) {
-        // Not used in non-root Play flavor
-    }
+    static void openXposedManager(SettingsActivity act) {}
 
-    /**
-     * Google Play prominent in-app NotificationListenerService disclosure shown BEFORE
-     * opening Android Notification Access settings.
-     */
     static void openNotificationAccessWithDisclosure(final Context ctx,
                                                      boolean alreadyGranted,
                                                      final Runnable openSystemSettings) {
@@ -163,9 +171,7 @@ final class FlavorUiBridge {
         return PLAY_COMPAT_ROWS;
     }
 
-    static void refreshExtraFragment(@Nullable Fragment f) {
-        // No extra Play-specific custom fragments beyond BaseSeslPrefsFragment & CompanionMatrixFragment
-    }
+    static void refreshExtraFragment(@Nullable Fragment f) {}
 
     static void bindHomeFragment(final HomeFragment frag, final View rootView, final SettingsHost host) {
         final Context ctx = frag.requireContext();
@@ -179,99 +185,112 @@ final class FlavorUiBridge {
             if (r.installed) installedCount++;
         }
 
+        // Hide Full-only cards completely
+        View blockerCard = rootView.findViewById(R.id.home_blocker_card);
+        View pendingCard = rootView.findViewById(R.id.home_pending_card);
+        LinearLayout tipsContainer = rootView.findViewById(R.id.home_tips_container);
+        if (blockerCard != null) blockerCard.setVisibility(View.GONE);
+        if (pendingCard != null) pendingCard.setVisibility(View.GONE);
+        if (tipsContainer != null) {
+            tipsContainer.removeAllViews();
+            tipsContainer.setVisibility(View.GONE);
+        }
+
         TextView devTitle = rootView.findViewById(R.id.home_device_title);
         TextView devSub = rootView.findViewById(R.id.home_device_sub);
         TextView badge = rootView.findViewById(R.id.home_status_badge);
         TextView headline = rootView.findViewById(R.id.home_summary_headline);
         TextView detail = rootView.findViewById(R.id.home_summary_detail);
+        View heroActions = rootView.findViewById(R.id.home_hero_actions);
         AppCompatButton btnPrimary = rootView.findViewById(R.id.btn_auto_setup);
         AppCompatButton btnSecondary = rootView.findViewById(R.id.btn_apply_restart);
+        View compatDivider = rootView.findViewById(R.id.home_compat_divider);
+        View compatRow = rootView.findViewById(R.id.home_compat_row);
+        TextView scopeCountView = rootView.findViewById(R.id.home_scope_count);
 
-        String oneUiPretty = (device != null && device.realOneUiInt > 0)
-                ? (" \u00b7 One UI " + Config.pretty(device.realOneUiInt))
-                : "";
-        devTitle.setText(Build.MODEL);
-        devSub.setText("Android " + Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")" + oneUiPretty);
+        devTitle.setText(SeslDesignHelper.friendlyCurrentDeviceName());
+        String osText = (device != null && device.realOneUiInt > 0)
+                ? ("One UI " + Config.pretty(device.realOneUiInt) + " \u00b7 Android " + Build.VERSION.RELEASE)
+                : ("Android " + Build.VERSION.RELEASE + " \u00b7 SDK " + Build.VERSION.SDK_INT);
+        devSub.setText(osText);
 
         boolean repliesReady = SuggestionsConfig.enabled(ctx)
                 && PlaySmartRepliesTabFragment.hasListenerAccess(ctx);
         badge.setText(repliesReady ? "Ready" : "Companion");
-        badge.setTextColor(ContextCompat.getColor(ctx,
-                repliesReady ? R.color.oneui_success : R.color.oneui_primary));
-        badge.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(ctx,
-                repliesReady ? R.color.oneui_success_container : R.color.oneui_surface_variant)));
+        int bg = ContextCompat.getColor(ctx,
+                repliesReady ? R.color.oneui_success_container : R.color.oneui_surface_variant);
+        int fg = repliesReady
+                ? ContextCompat.getColor(ctx, R.color.oneui_success)
+                : ContextCompat.getColor(ctx, R.color.oneui_text_secondary);
+        badge.setTextColor(fg);
+        badge.setBackgroundTintList(ColorStateList.valueOf(bg));
 
-        String aiVerLabel = (device != null && device.realAiInt > 0)
-                ? ("Galaxy AI " + device.realAiInt)
-                : "On-device AI companion";
-        headline.setText(aiVerLabel + " \u00b7 " + installedCount + " of " + reqs.size() + " Samsung companions detected");
-        headline.setTextColor(SeslDesignHelper.accentColor(ctx));
-        detail.setText(compatCount + " of " + reqs.size()
-                + " Samsung Galaxy AI companion packages match Android SDK " + Build.VERSION.SDK_INT
-                + ". Explore read-only compatibility details or enable 100% local Gemma 4 Proactive Smart Replies.");
+        headline.setText(installedCount + " of " + reqs.size() + " Samsung companions detected");
+        detail.setText(compatCount + " companion packages match Android " + Build.VERSION.RELEASE
+                + ". Smart Replies and optional Gemma 4 run locally on your phone.");
 
-        btnPrimary.setText("Open Smart Replies");
-        SeslDesignHelper.applyPrimaryPill(btnPrimary);
-        btnPrimary.setOnClickListener(v -> {
-            OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
-            host.selectTab(R.id.nav_smart_replies);
-        });
+        if (!repliesReady) {
+            heroActions.setVisibility(View.VISIBLE);
+            btnPrimary.setVisibility(View.VISIBLE);
+            btnPrimary.setText("Set up Smart Replies");
+            SeslDesignHelper.applyPrimaryPill(btnPrimary);
+            btnPrimary.setOnClickListener(v -> {
+                OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
+                host.selectTab(R.id.nav_smart_replies);
+            });
+            btnSecondary.setVisibility(View.GONE);
+            compatDivider.setVisibility(View.VISIBLE);
+            compatRow.setVisibility(View.VISIBLE);
+        } else {
+            heroActions.setVisibility(View.GONE);
+            compatDivider.setVisibility(View.VISIBLE);
+            compatRow.setVisibility(View.VISIBLE);
+        }
 
-        btnSecondary.setText("Companion APK Matrix");
-        SeslDesignHelper.applySecondaryPill(btnSecondary);
-        btnSecondary.setOnClickListener(v -> {
+        if (scopeCountView != null) {
+            scopeCountView.setText(compatCount + " compatible");
+        }
+        compatRow.setOnClickListener(v -> {
             OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
             host.navigateToSubPage(new CompanionMatrixFragment(),
-                    "Companion APK Matrix", "Tailored to " + Build.MODEL);
+                    "Companion apps", SeslDesignHelper.friendlyCurrentDeviceName());
         });
-
-        // Hide root/module warning cards completely in Play flavor
-        View incFsCard = rootView.findViewById(R.id.home_incfs_card);
-        View inactiveCard = rootView.findViewById(R.id.home_inactive_card);
-        LinearLayout tipsContainer = rootView.findViewById(R.id.home_tips_container);
-        incFsCard.setVisibility(View.GONE);
-        inactiveCard.setVisibility(View.GONE);
-        tipsContainer.removeAllViews();
-        tipsContainer.setVisibility(View.GONE);
 
         SeslLinearLayoutCompat quickCard = rootView.findViewById(R.id.home_quick_card);
         quickCard.removeAllViews();
 
         frag.addQuickRow(quickCard,
                 R.drawable.ic_oui_apps_outline,
-                "Companion APK Matrix",
-                installedCount + " installed \u00b7 Recommended versions for Android SDK " + Build.VERSION.SDK_INT,
-                "SDK " + Build.VERSION.SDK_INT,
-                R.color.oneui_primary, R.color.oneui_surface_variant,
+                "Companion apps",
+                installedCount + " installed \u00b7 Recommended versions for Android " + Build.VERSION.RELEASE,
+                null, 0, 0,
                 () -> host.navigateToSubPage(new CompanionMatrixFragment(),
-                        "Companion APK Matrix", "Tailored to " + Build.MODEL),
+                        "Companion apps", SeslDesignHelper.friendlyCurrentDeviceName()),
                 true);
 
         frag.addQuickRow(quickCard,
                 R.drawable.ic_oui_message_bot,
-                "Proactive Smart Replies",
+                "Smart Replies",
                 repliesReady
-                        ? "Active \u00b7 Running 100% locally on this device"
-                        : "Configure local Gemma 4 & rules quick replies",
-                repliesReady ? "On" : "Local AI",
-                repliesReady ? R.color.oneui_success : R.color.oneui_primary,
-                repliesReady ? R.color.oneui_success_container : R.color.oneui_surface_variant,
+                        ? "Running locally on this device"
+                        : "Private suggestions generated on your phone",
+                null, 0, 0,
                 () -> frag.startActivity(new Intent(ctx, SuggestionsSettingsActivity.class)),
                 true);
 
         frag.addQuickRow(quickCard,
                 R.drawable.ic_oui_device_outline,
-                "Device Compatibility Guide",
+                "Device compatibility",
                 "Galaxy S, Z, and A-series support from One UI 3.1 to 9.5",
                 null, 0, 0,
                 () -> host.navigateToSubPage(new ToolsSubFragments.CompatGuideFragment(),
-                        "Compatibility Guide", "One UI 3.1 to 9.5 matrix"),
+                        "Device compatibility", "One UI 3.1 to 9.5 matrix"),
                 true);
 
         frag.addQuickRow(quickCard,
                 R.drawable.ic_oui_security_outline,
                 "Privacy Policy",
-                "Zero ads, zero tracking, 100% on-device notification processing",
+                "Zero ads, zero tracking, on-device notification processing",
                 null, 0, 0,
                 () -> host.openUrl(Config.URL_PRIVACY_POLICY),
                 false);
@@ -281,84 +300,73 @@ final class FlavorUiBridge {
                                       @NonNull PreferenceScreen screen,
                                       @NonNull final SettingsHost h) {
         final SharedPreferences prefs = h.getSpoofPrefs();
-        final CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
         final String ver = h.installedVersionName();
 
-        // Category 1: Compatibility & Diagnostics
-        PreferenceCategory compatCat = frag.addCategory(screen, "Compatibility & Diagnostics");
-        int sdk = device != null ? device.sdkInt : Build.VERSION.SDK_INT;
-        frag.addActionPref(compatCat,
+        PreferenceCategory compatCat = frag.addCategory(screen, "Compatibility & diagnostics");
+        frag.addNavigationPref(compatCat,
                 R.drawable.ic_oui_apps_outline,
-                "Companion APK Matrix",
-                "Read-only Samsung companion version check for Android SDK " + sdk,
-                R.color.oneui_primary,
+                "Companion apps",
+                "Read-only Samsung companion version check for Android " + Build.VERSION.RELEASE,
+                null,
                 () -> h.navigateToSubPage(new CompanionMatrixFragment(),
-                        "Companion APK Matrix", "Tailored to " + Build.MODEL));
+                        "Companion apps", SeslDesignHelper.friendlyCurrentDeviceName()));
 
-        frag.addActionPref(compatCat,
+        frag.addNavigationPref(compatCat,
                 R.drawable.ic_oui_device_outline,
-                "Device Compatibility Guide",
-                "Galaxy S, Z, and A-series One UI 3.1 to 9.5 compatibility overview",
+                "Device compatibility",
+                "Galaxy S, Z, and A-series One UI 3.1 to 9.5 overview",
                 null,
                 () -> h.navigateToSubPage(new ToolsSubFragments.CompatGuideFragment(),
-                        "Compatibility Guide", "One UI 3.1 to 9.5 matrix"));
+                        "Device compatibility", "One UI 3.1 to 9.5 matrix"));
 
-        frag.addActionPref(compatCat,
+        frag.addNavigationPref(compatCat,
                 R.drawable.ic_oui_report,
-                "Device Diagnostics Report",
-                "Privacy-sanitized read-only device & companion report (Copy / Share)",
+                "Device diagnostics report",
+                "Privacy-sanitised read-only device and companion report",
                 null,
                 h::runBugReport);
 
-        frag.addActionPref(compatCat,
+        frag.addNavigationPref(compatCat,
                 R.drawable.ic_oui_document_outline,
-                "Live App Logs",
-                "Searchable local app-sandbox logs (redacted)",
+                "App logs",
+                "Structured local app-sandbox logs (sanitised)",
                 null,
                 () -> h.navigateToSubPage(new LiveLogsFragment(),
-                        "Live App Logs", "Sanitized app logs"));
+                        "App logs", "Sanitised app logs"));
 
-        // Category 2: Opt-in Crash Reports & Privacy
         frag.addCrashReportSection(screen, prefs, h);
-
-        // Category 3: Settings Backup & Restore
         frag.addBackupSection(screen, h);
 
-        // Category 4: Appearance & Haptics
-        PreferenceCategory feelCat = frag.addCategory(screen, "Appearance & Haptics");
+        PreferenceCategory feelCat = frag.addCategory(screen, "Appearance & haptics");
         frag.addSwitchPref(feelCat,
                 R.drawable.ic_oui_edge_light,
-                "Screen-Edge Aurora Glow",
-                "Subtle screen-edge pulse when opening or saving preferences",
+                "Screen-edge aurora glow",
+                "Subtle bezel pulse on launch and major actions",
                 prefs.getBoolean(Config.K_EDGE_GLOW, Config.D_EDGE_GLOW),
                 true,
-                checked -> {
-                    prefs.edit().putBoolean(Config.K_EDGE_GLOW, checked).commit();
-                    h.pulseGlow(AiEdgeGlowOverlay.PulseKind.SAVE);
-                });
+                checked -> prefs.edit().putBoolean(Config.K_EDGE_GLOW, checked).commit());
         frag.addActionPref(feelCat,
                 R.drawable.ic_oui_star,
-                "Preview Edge Glow",
-                "Play the bezel-hugging aurora edge glow once",
-                R.color.oneui_primary,
+                "Preview edge glow",
+                "Play the screen-edge aurora animation once",
+                null,
                 h::previewEdgeGlow);
         frag.addHapticsPreferencesInto(feelCat, prefs);
 
-        // Category 5: About & Privacy Policy
         PreferenceCategory aboutCat = frag.addCategory(screen, "About");
-        frag.addActionPref(aboutCat,
+        frag.addNavigationPref(aboutCat,
                 R.drawable.ic_oui_security_outline,
                 "Privacy Policy",
-                "Read how Features Unlocker keeps notifications and diagnostics private",
-                R.color.oneui_primary,
+                "How Features Unlocker keeps notifications and diagnostics private",
+                null,
                 () -> h.openUrl(Config.URL_PRIVACY_POLICY));
-        frag.addActionPref(aboutCat,
+        frag.addNavigationPref(aboutCat,
                 R.drawable.ic_oui_info_outline,
-                "About Features Unlocker v" + ver,
-                "Device firmware status, SESL9 & Gemma 4 open-source credits",
+                "About Features Unlocker",
+                "Version " + ver + " \u00b7 Firmware details and open-source credits",
                 null,
                 () -> h.navigateToSubPage(new ToolsSubFragments.AboutFragment(),
-                        "About", "Features Unlocker v" + ver));
+                        "About", "Version " + ver));
     }
 
     static void buildAboutPreferences(@NonNull final ToolsSubFragments.AboutFragment frag,
@@ -368,45 +376,40 @@ final class FlavorUiBridge {
         String ver = h.installedVersionName();
 
         PreferenceCategory verCat = frag.addCategory(screen, "Features Unlocker");
-        frag.addActionPref(verCat,
-                "Features Unlocker v" + ver + " (Google Play Edition)",
-                "Non-root Samsung One UI & Galaxy AI compatibility companion and on-device Gemma 4 Proactive Smart Replies.",
-                R.color.oneui_primary,
-                null);
+        frag.addValuePref(verCat, 0, "Version", "Google Play edition", "v" + ver, null);
+        frag.addValuePref(verCat, 0, "Developer", null, "FrankOneDigital", null);
 
-        PreferenceCategory statCat = frag.addCategory(screen, "Device Status");
-        frag.addActionPref(statCat,
-                "Firmware & Android",
-                Build.MODEL + " \u00b7 One UI " + (device != null ? Config.pretty(device.realOneUiInt) : "?")
-                        + " (Android " + Build.VERSION.RELEASE + ", SDK " + Build.VERSION.SDK_INT + ") \u00b7 AI "
-                        + (device != null && device.realAiInt > 0 ? device.realAiInt : "n/a"),
-                R.color.oneui_primary,
-                null);
+        PreferenceCategory statCat = frag.addCategory(screen, "Device status");
+        frag.addValuePref(statCat, 0, "Device", Build.MODEL, SeslDesignHelper.friendlyCurrentDeviceName(), null);
+        String osText = (device != null && device.realOneUiInt > 0)
+                ? ("One UI " + Config.pretty(device.realOneUiInt) + " \u00b7 Android " + Build.VERSION.RELEASE)
+                : ("Android " + Build.VERSION.RELEASE + " \u00b7 SDK " + Build.VERSION.SDK_INT);
+        frag.addValuePref(statCat, 0, "Device software", "SDK " + Build.VERSION.SDK_INT, osText, null);
 
-        PreferenceCategory creditsCat = frag.addCategory(screen, "Open-Source Credits");
-        frag.addActionPref(creditsCat,
+        PreferenceCategory creditsCat = frag.addCategory(screen, "Open-source credits");
+        frag.addNavigationPref(creditsCat, 0,
                 "Samsung One UI 9 UI (SESL9)",
-                "Built with tribalfs/sesl-androidx and tribalfs/sesl-material-components-android.",
+                "tribalfs/sesl-androidx and sesl-material-components-android",
                 null,
                 () -> h.openUrl("https://github.com/tribalfs/sesl-androidx"));
-        frag.addActionPref(creditsCat,
-                "On-Device AI (LiteRT-LM & Gemma 4)",
-                "Optional local Proactive Smart Replies powered by Google AI Edge LiteRT-LM & Gemma 4 E2B (Apache 2.0).",
+        frag.addNavigationPref(creditsCat, 0,
+                "On-device AI (LiteRT-LM & Gemma 4)",
+                "Google AI Edge LiteRT-LM and Gemma 4 E2B (Apache 2.0)",
                 null,
                 () -> h.openUrl(Config.URL_GEMMA_MODEL));
 
-        PreferenceCategory linksCat = frag.addCategory(screen, "Privacy & Community");
-        frag.addActionPref(linksCat,
+        PreferenceCategory linksCat = frag.addCategory(screen, "Privacy & community");
+        frag.addNavigationPref(linksCat, 0,
                 "Privacy Policy",
                 Config.URL_PRIVACY_POLICY,
-                R.color.oneui_primary,
+                null,
                 () -> h.openUrl(Config.URL_PRIVACY_POLICY));
-        frag.addActionPref(linksCat,
+        frag.addNavigationPref(linksCat, 0,
                 "Follow @frankonedigital on X",
-                "Release news, One UI guides, and updates",
+                "Release news and One UI guides",
                 null,
                 () -> h.openUrl(Config.URL_X_PROFILE));
-        frag.addActionPref(linksCat,
+        frag.addNavigationPref(linksCat, 0,
                 "FrankOneDigital.com",
                 "Guides and projects",
                 null,

@@ -52,7 +52,7 @@ final class SubUiStyle {
     }
 
     static int accentOnPrimaryColor(int accent) {
-        return ColorUtils.calculateLuminance(accent) > 0.55 ? Color.BLACK : Color.WHITE;
+        return SeslDesignHelper.accentOnPrimaryColor(accent);
     }
 
     static Drawable stadiumPillDrawable(Context ctx, int fillColor) {
@@ -72,7 +72,7 @@ final class SubUiStyle {
         int accent = accentColor(ctx);
         view.setBackground(stadiumPillDrawable(ctx, accent));
         if (view instanceof TextView) {
-            ((TextView) view).setTextColor(accentOnPrimaryColor(accent));
+            ((TextView) view).setTextColor(SeslDesignHelper.accentOnPrimaryColor(ctx, accent));
         }
     }
 

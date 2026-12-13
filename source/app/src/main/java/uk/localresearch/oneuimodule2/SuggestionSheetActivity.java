@@ -58,6 +58,7 @@ public final class SuggestionSheetActivity extends AppCompatActivity {
     private TextView footer;
     private ImageView bigStar;
     private ImageView cardStar;
+    private View gradientBar;
     private ImageButton openBtn;
     private AnimationDrawable bigAnim;
     private ObjectAnimator bigTwinkle;
@@ -94,6 +95,7 @@ public final class SuggestionSheetActivity extends AppCompatActivity {
         subline = findViewById(R.id.sheet_subline);
         context = findViewById(R.id.sheet_context);
         cardStar = findViewById(R.id.sheet_card_star);
+        gradientBar = findViewById(R.id.sheet_gradient_bar);
         title = findViewById(R.id.sheet_title);
         bars = findViewById(R.id.sheet_bars);
         chips = findViewById(R.id.sheet_chips);
@@ -189,7 +191,9 @@ public final class SuggestionSheetActivity extends AppCompatActivity {
             if (shownState != SuggestionStore.THINKING) {
                 gradientTitle(e.isMessage ? "Writing replies\u2026" : "Looking for suggestions\u2026");
                 chips.removeAllViews();
-                footer.setText("Running on this phone. Nothing leaves the device.");
+                footer.setText(AiRouter.isGemmaAvailableNow(this)
+                        ? "Running on this phone. Nothing leaves the device."
+                        : "Generating suggestion (Gemma 4 first)...");
                 setThinking(true, false);
                 shownState = SuggestionStore.THINKING;
             }
@@ -209,18 +213,26 @@ public final class SuggestionSheetActivity extends AppCompatActivity {
         if (shownState == SuggestionStore.READY) return;
         boolean landedNow = shownState == SuggestionStore.THINKING;
         shownState = SuggestionStore.READY;
-        setThinking(false, true);
-        gradientTitle(e.title);
+        setThinking(false, landedNow);
+        // Restrict gradient strictly to the processing state; use calm native title once ready.
+        plainTitle(e.title);
         chips.removeAllViews();
 
+        boolean canDirectSend = e.canSend() || e.sourceKey != null;
+        String engineTag = "chatgpt".equals(e.source)
+                ? "ChatGPT fallback"
+                : ("gemma".equals(e.source) ? "Gemma 4 on device" : "Instant rules");
         List<TextView> added = new ArrayList<>();
         if (!e.replies.isEmpty()) {
-            for (String r : e.replies) added.add(addReplyChip(e, r));
-            footer.setText((e.canSend() || e.sourceKey != null ? "Tap to send, hold to copy" : "Tap to copy")
-                    + " · " + ("gemma".equals(e.source) ? "Gemma 4 on device" : "Rules") + latency(e));
+            for (String r : e.replies) added.add(addReplyChip(e, r, canDirectSend));
+            footer.setText((canDirectSend
+                    ? "Tap a reply to send directly \u00b7 Hold to copy without sending"
+                    : "Tap a reply to copy and insert without sending")
+                    + " \u00b7 " + engineTag + latency(e));
         } else {
             for (Suggestion s : e.actions) added.add(addActionChip(e, s));
-            footer.setText(("gemma".equals(e.source) ? "Gemma 4 on device" : "Rules") + latency(e));
+            footer.setText(("chatgpt".equals(e.source) ? "Generated via ChatGPT fallback" : "Runs locally")
+                    + " \u00b7 " + engineTag + latency(e));
         }
 
         boolean reduceMotion = OneUiSparkleView.isReduceMotion(this);
@@ -230,13 +242,9 @@ public final class SuggestionSheetActivity extends AppCompatActivity {
                 t.setAlpha(0f);
                 t.setTranslationY(dp(8));
                 t.animate().alpha(1f).translationY(0)
-                        .setStartDelay((landedNow ? 60 : 0) + i * 90L)
-                        .setDuration(240)
+                        .setStartDelay((landedNow ? 60 : 0) + i * 70L)
+                        .setDuration(220)
                         .start();
-            }
-            final Drawable d = t.getCompoundDrawablesRelative()[0];
-            if (d instanceof Animatable) {
-                ui.postDelayed(((Animatable) d)::start, (landedNow ? 60 : 0) + i * 90L);
             }
         }
     }
@@ -247,6 +255,17 @@ public final class SuggestionSheetActivity extends AppCompatActivity {
 
     private void setThinking(boolean on, boolean burst) {
         bars.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (gradientBar != null) {
+            if (on) {
+                gradientBar.setVisibility(View.VISIBLE);
+                gradientBar.setBackgroundResource(R.drawable.gai_accent_bar);
+                gradientBar.setAlpha(0.85f);
+            } else {
+                gradientBar.setVisibility(View.VISIBLE);
+                gradientBar.setBackgroundColor(ContextCompat.getColor(this, R.color.oneui_divider));
+                gradientBar.setAlpha(1f);
+            }
+        }
         boolean reduceMotion = OneUiSparkleView.isReduceMotion(this);
         if (on) {
             bigAnim = SparkleFlavor.bindSheetBigStar(bigStar, true, reduceMotion);
@@ -264,16 +283,17 @@ public final class SuggestionSheetActivity extends AppCompatActivity {
             if (!reduceMotion) startAvd(cardStar.getDrawable());
         } else {
             stopBigStar();
+            Drawable cd = cardStar.getDrawable();
+            if (cd instanceof Animatable) ((Animatable) cd).stop();
             SparkleFlavor.bindSheetBigStar(bigStar, false, reduceMotion);
             bigStar.setScaleX(1f);
             bigStar.setScaleY(1f);
             bigStar.setRotation(0f);
             if (burst && !reduceMotion) {
-                bigStar.setScaleX(0.6f);
-                bigStar.setScaleY(0.6f);
-                bigStar.setRotation(-45f);
-                bigStar.animate().scaleX(1f).scaleY(1f).rotation(0f).setDuration(480)
-                        .setInterpolator(new OvershootInterpolator(2.0f)).start();
+                bigStar.setScaleX(0.75f);
+                bigStar.setScaleY(0.75f);
+                bigStar.animate().scaleX(1f).scaleY(1f).setDuration(300)
+                        .setInterpolator(new OvershootInterpolator(1.4f)).start();
                 cardStar.setImageResource(R.drawable.sparkle_burst);
                 startAvd(cardStar.getDrawable());
             } else {
@@ -296,23 +316,32 @@ public final class SuggestionSheetActivity extends AppCompatActivity {
         bigTwinkle = null;
     }
 
-    private TextView createChip(String text) {
+    private TextView createChip(String text, int trailingIconRes) {
         TextView t = new TextView(this);
         t.setText(text);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
         t.setTypeface(Typeface.create(getString(R.string.sesl_font_family_medium), Typeface.NORMAL));
         t.setTextColor(ContextCompat.getColor(this, R.color.oneui_text_primary));
         t.setBackgroundResource(R.drawable.sesl_sub_chip_bg);
-        Drawable rawStar = ContextCompat.getDrawable(this, R.drawable.sparkle_burst);
+        Drawable rawStar = ContextCompat.getDrawable(this, R.drawable.sparkle_vec);
+        Drawable startDrawable = null;
         if (rawStar != null) {
-            Drawable star = rawStar.mutate();
-            star.setBounds(0, 0, dp(16), dp(16));
-            t.setCompoundDrawablesRelative(star, null, null, null);
-            t.setCompoundDrawablePadding(dp(8));
+            startDrawable = rawStar.mutate();
+            startDrawable.setBounds(0, 0, dp(16), dp(16));
         }
-        t.setMinHeight(dp(42));
+        Drawable endDrawable = null;
+        if (trailingIconRes != 0) {
+            Drawable rawEnd = SeslDesignHelper.tintedIcon(this, trailingIconRes, R.color.oneui_text_secondary);
+            if (rawEnd != null) {
+                endDrawable = rawEnd;
+                endDrawable.setBounds(0, 0, dp(16), dp(16));
+            }
+        }
+        t.setCompoundDrawablesRelative(startDrawable, null, endDrawable, null);
+        t.setCompoundDrawablePadding(dp(10));
+        t.setMinHeight(dp(48));
         t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setPadding(dp(14), dp(9), dp(16), dp(9));
+        t.setPadding(dp(14), dp(10), dp(16), dp(10));
         t.setClickable(true);
         t.setFocusable(true);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
@@ -322,11 +351,12 @@ public final class SuggestionSheetActivity extends AppCompatActivity {
         return t;
     }
 
-    private TextView addReplyChip(SuggestionStore.Entry e, String reply) {
-        TextView t = createChip(reply);
+    private TextView addReplyChip(SuggestionStore.Entry e, String reply, boolean canDirectSend) {
+        TextView t = createChip(reply, canDirectSend ? R.drawable.ic_oui_send : R.drawable.ic_oui_copy);
+        t.setContentDescription((canDirectSend ? "Send reply: " : "Copy reply: ") + reply);
         t.setOnClickListener(v -> {
             OneUiHaptics.play(v, OneUiHaptics.Effect.CONFIRM);
-            if (e.canSend() || e.sourceKey != null) {
+            if (canDirectSend) {
                 SuggestionActionReceiver.sendAsync(this, e, e.sourceKey, reply, null);
                 done(e);
             } else {
@@ -344,7 +374,7 @@ public final class SuggestionSheetActivity extends AppCompatActivity {
     }
 
     private TextView addActionChip(SuggestionStore.Entry e, Suggestion s) {
-        TextView t = createChip(s.actionLabel + (s.body.isEmpty() ? "" : "  ·  " + NotifContext.clip(s.body, 60)));
+        TextView t = createChip(s.actionLabel + (s.body.isEmpty() ? "" : "  \u00b7  " + NotifContext.clip(s.body, 60)), 0);
         t.setOnClickListener(v -> {
             OneUiHaptics.play(v, OneUiHaptics.Effect.CONFIRM);
             Intent i = new Intent(this, SuggestionActionReceiver.class)

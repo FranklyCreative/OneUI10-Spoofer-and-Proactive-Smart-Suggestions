@@ -10,16 +10,59 @@ final class RestartHelper {
     private RestartHelper() {}
 
     static final class PrefsSnapshot {
+        final boolean enabled = false;
+        final int oneui = 0;
+        final int sep = 0;
+        final boolean features = false;
+        final boolean getprop = false;
+        final boolean aiVersionOn = false;
+        final int aiVersion = 0;
+        final boolean sysuiHeadline = false;
+        final boolean modelOn = false;
+        final String model = "";
+        final String marketName = "";
+        final String device = "";
+        final String product = "";
+        final boolean anyScoped = false;
+        final Map<String, Boolean> presets = Collections.emptyMap();
+        final boolean objectEraser = false;
+        final boolean aiAssistSuite = false;
+        final boolean healthAssist = false;
+        final boolean nowSuite = false;
+        final boolean liveEffectGs = false;
+        final boolean zoomEnhancer = false;
+        final boolean smartView = false;
+        final boolean galleryLiveWallpaper = false;
+
         PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
                       boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
                       boolean modelOn, String model, String marketName, String device, String product,
                       boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser,
                       boolean aiAssistSuite, boolean healthAssist, boolean nowSuite) {}
+
+        PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
+                      boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
+                      boolean modelOn, String model, String marketName, String device, String product,
+                      boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser,
+                      boolean aiAssistSuite, boolean healthAssist, boolean nowSuite,
+                      boolean liveEffectGs, boolean zoomEnhancer, boolean smartView) {}
+
+        PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
+                      boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
+                      boolean modelOn, String model, String marketName, String device, String product,
+                      boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser,
+                      boolean aiAssistSuite, boolean healthAssist, boolean nowSuite,
+                      boolean liveEffectGs, boolean zoomEnhancer, boolean smartView,
+                      boolean galleryLiveWallpaper) {}
     }
 
     static final class RestartPlan {
         final List<String> packagesToForceStop = Collections.emptyList();
         final boolean needsSystemUiRestart = false;
+
+        RestartPlan() {}
+
+        RestartPlan(List<String> pkgs, boolean needsSysUi) {}
 
         boolean hasActions() {
             return false;
@@ -35,6 +78,18 @@ final class RestartHelper {
         final int stoppedCount = 0;
         final boolean systemUiRestarted = false;
         final String message = "Unavailable in standard non-root edition.";
+        final List<String> succeededPackages = Collections.emptyList();
+        final List<String> failedPackages = Collections.emptyList();
+        final boolean systemUiAttempted = false;
+        final boolean systemUiSucceeded = false;
+
+        boolean allSucceeded() {
+            return false;
+        }
+    }
+
+    static boolean isSafePackageToStop(String pkg) {
+        return false;
     }
 
     static RestartPlan computePlan(PrefsSnapshot before, PrefsSnapshot after) {

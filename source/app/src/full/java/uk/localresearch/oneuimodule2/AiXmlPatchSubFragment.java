@@ -56,7 +56,19 @@ public final class AiXmlPatchSubFragment extends BaseSeslPrefsFragment {
                 unlocked,
                 checked -> {
                     prefs.edit().putBoolean(Config.K_FF_SEP_BASIC_BOOST, checked).commit();
-                    h.pulseGlow(AiEdgeGlowOverlay.PulseKind.SAVE);
+                });
+
+        boolean edgeNeeds = device != null && Config.needsEdgePanelBoost(device.edgeConfig);
+        String edgeDesc = edgeNeeds
+                ? "Detected missing or disabled Edge panel flag in ROM XML. Merges 'panel' safely into SEC_FLOATING_FEATURE_COMMON_CONFIG_EDGE and enables Edge Lighting frame effect without hooking Launcher or Settings."
+                : "Optional non-destructive Edge panel XML unlock (adds 'panel', removes 'off' / '-edge_panel', preserves landscape/notch tokens). Never Xposed-hooks Launcher or Settings.";
+        addSwitchPref(optCat,
+                "Edge panel unlock boost",
+                edgeDesc,
+                prefs.getBoolean(Config.K_FF_EDGE_PANEL_BOOST, Config.D_FF_EDGE_PANEL_BOOST),
+                unlocked,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_FF_EDGE_PANEL_BOOST, checked).commit();
                 });
 
         // Actions
@@ -106,7 +118,9 @@ public final class AiXmlPatchSubFragment extends BaseSeslPrefsFragment {
                                 .append(e.getValue().isEmpty() ? "(empty)" : e.getValue()).append("\n");
                     }
                     sb.append("(optional boost) ").append(FloatingFeaturePatchHelper.SEP_CATEGORY_KEY)
-                            .append(" = ").append(FloatingFeaturePatchHelper.SEP_CATEGORY_VALUE);
+                            .append(" = ").append(FloatingFeaturePatchHelper.SEP_CATEGORY_VALUE).append("\n");
+                    sb.append("(optional boost) ").append(Config.FF_COMMON_CONFIG_EDGE)
+                            .append(" += panel (strips off/-edge_panel)");
                     h.showMonospaceDialog("Safe Galaxy AI XML Tags", sb.toString(), "Galaxy AI XML Tags");
                 });
     }
@@ -114,8 +128,11 @@ public final class AiXmlPatchSubFragment extends BaseSeslPrefsFragment {
     private void runApplyLive(final SettingsHost h) {
         final boolean sepBasic = h.getSpoofPrefs().getBoolean(
                 Config.K_FF_SEP_BASIC_BOOST, Config.D_FF_SEP_BASIC_BOOST);
+        final boolean edgePanel = h.getSpoofPrefs().getBoolean(
+                Config.K_FF_EDGE_PANEL_BOOST, Config.D_FF_EDGE_PANEL_BOOST);
         if (!h.runExclusiveAsync(() -> {
-            final FloatingFeaturePatchHelper.ActionResult r = FloatingFeaturePatchHelper.applyLiveWithRoot(sepBasic);
+            final FloatingFeaturePatchHelper.ActionResult r =
+                    FloatingFeaturePatchHelper.applyLiveWithRoot(sepBasic, edgePanel);
             if (getActivity() != null) {
                 getActivity().runOnUiThread(() -> showResultDialog(h,
                         r.ok ? "Galaxy AI XML patch active" : "Galaxy AI XML patch", r.ok, r.message));
@@ -127,9 +144,11 @@ public final class AiXmlPatchSubFragment extends BaseSeslPrefsFragment {
     private void runInstallPersistent(final SettingsHost h) {
         final boolean sepBasic = h.getSpoofPrefs().getBoolean(
                 Config.K_FF_SEP_BASIC_BOOST, Config.D_FF_SEP_BASIC_BOOST);
+        final boolean edgePanel = h.getSpoofPrefs().getBoolean(
+                Config.K_FF_EDGE_PANEL_BOOST, Config.D_FF_EDGE_PANEL_BOOST);
         if (!h.runExclusiveAsync(() -> {
             final FloatingFeaturePatchHelper.ActionResult r = FloatingFeaturePatchHelper.installWithRoot(
-                    requireContext().getApplicationContext(), sepBasic);
+                    requireContext().getApplicationContext(), sepBasic, edgePanel);
             if (getActivity() != null) {
                 getActivity().runOnUiThread(() -> showResultDialog(h,
                         r.ok ? "Boot module installed" : "Boot module install", r.ok, r.message));

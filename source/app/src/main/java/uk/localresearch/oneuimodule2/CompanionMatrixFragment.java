@@ -53,7 +53,9 @@ public final class CompanionMatrixFragment extends Fragment {
 
         TextView bTitle = rootView.findViewById(R.id.matrix_banner_title);
         TextView bDetail = rootView.findViewById(R.id.matrix_banner_detail);
-        bTitle.setText("Tailored for " + Build.MODEL + " \u00b7 " + summary.androidLabel);
+        String friendlyModel = SeslDesignHelper.friendlyDeviceName(
+                CompatChecker.readProp("ro.config.marketing_name"), Build.MODEL);
+        bTitle.setText("Tailored for " + friendlyModel + " \u00b7 " + summary.androidLabel);
         bDetail.setText("Recommended Samsung companion APK versions for Android SDK "
                 + (device != null ? device.sdkInt : Build.VERSION.SDK_INT) + ".");
 

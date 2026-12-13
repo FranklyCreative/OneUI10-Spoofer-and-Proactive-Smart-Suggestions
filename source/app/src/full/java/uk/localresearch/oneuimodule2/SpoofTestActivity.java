@@ -126,6 +126,9 @@ public final class SpoofTestActivity extends AppCompatActivity {
             collapsingToolbar.seslSetSubtitle("Checking isolated :spoofcheck process...");
         }
         toolbar.setTitle("Built-in Spoof Check");
+        if (ab != null) {
+            ab.setTitle("Built-in Spoof Check");
+        }
 
         View copyBtn = findViewById(R.id.spoof_copy_btn);
         if (copyBtn != null) {
@@ -158,11 +161,6 @@ public final class SpoofTestActivity extends AppCompatActivity {
             aiGlow = new AiEdgeGlowOverlay(this, night);
             rootFrame.addView(aiGlow, new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-            rootFrame.post(() -> {
-                if (!isFinishing() && !isDestroyed() && aiGlow != null) {
-                    aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.OPEN, isEdgeGlowEnabled());
-                }
-            });
         }
 
         refreshAsync(false);
@@ -218,7 +216,6 @@ public final class SpoofTestActivity extends AppCompatActivity {
             cm.setPrimaryClip(ClipData.newPlainText("Features Unlocker Check", lastReport));
             if (anchor != null) OneUiHaptics.play(anchor, OneUiHaptics.Effect.CONFIRM);
             else OneUiHaptics.play(this, OneUiHaptics.Effect.CONFIRM);
-            if (aiGlow != null) aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.SAVE, isEdgeGlowEnabled());
             Toast.makeText(this, "Report copied to clipboard", Toast.LENGTH_SHORT).show();
         }
     }
@@ -257,7 +254,6 @@ public final class SpoofTestActivity extends AppCompatActivity {
                     renderWithGetprop(gpOneUiStr, gpSepStr, gpModel);
                     if (showToast) {
                         OneUiHaptics.play(this, OneUiHaptics.Effect.CONFIRM);
-                        if (aiGlow != null) aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.SAVE, isEdgeGlowEnabled());
                         Toast.makeText(this, "Refreshed", Toast.LENGTH_SHORT).show();
                     }
                 });

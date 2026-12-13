@@ -38,7 +38,7 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                             if (getActivity() != null) {
                                 getActivity().runOnUiThread(() -> {
                                     if (!isAdded()) return;
-                                    h.pulseGlow(AiEdgeGlowOverlay.PulseKind.SAVE);
+                                    if (getListView() != null) OneUiHaptics.play(getListView(), OneUiHaptics.Effect.CONFIRM);
                                     h.showToast("Safe-mode pause cleared. Restart System UI when ready.");
                                     reloadScreen();
                                 });

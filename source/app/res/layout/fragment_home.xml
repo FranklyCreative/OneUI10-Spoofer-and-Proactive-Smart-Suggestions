@@ -15,233 +15,279 @@
         android:orientation="vertical"
         android:paddingTop="4dp">
 
-        <!-- Hero & Live Readiness Card -->
+        <!-- Priority 1: Blocking Installation / Activation Recovery Card (above general info) -->
         <androidx.appcompat.widget.SeslLinearLayoutCompat
-            android:id="@+id/home_hero_card"
+            android:id="@+id/home_blocker_card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="10dp"
-            android:layout_marginBottom="12dp"
-            android:background="@color/oneui_surface"
+            android:layout_marginHorizontal="@dimen/oneui_card_margin_h"
+            android:layout_marginBottom="@dimen/oneui_card_gap"
+            android:background="@color/oneui_warning_container"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp"
-            android:paddingVertical="18dp"
+            android:paddingHorizontal="@dimen/oneui_card_pad_h"
+            android:paddingVertical="@dimen/oneui_card_pad_v"
+            android:visibility="gone"
             app:seslLayoutRoundedCorner="corner_all">
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/home_blocker_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:fontFamily="sans-serif-medium"
+                android:lineHeight="@dimen/oneui_line_pref_title"
+                android:textColor="@color/oneui_warning"
+                android:textSize="@dimen/oneui_text_pref_title" />
 
-                <ImageView
-                    android:id="@+id/home_emblem"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_marginEnd="14dp"
-                    android:contentDescription="@string/sesl_main_title"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/hero_emblem_v3" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/home_device_title"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:textColor="@color/oneui_text_primary"
-                        android:textSize="16sp" />
-
-                    <TextView
-                        android:id="@+id/home_device_sub"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:textColor="@color/oneui_text_secondary"
-                        android:textSize="13sp" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/home_status_badge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_sesl_badge_pill"
-                    android:fontFamily="sans-serif-medium"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="4dp"
-                    android:textSize="12sp" />
-            </LinearLayout>
+            <TextView
+                android:id="@+id/home_blocker_detail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:lineHeight="@dimen/oneui_line_summary"
+                android:textColor="@color/oneui_text_primary"
+                android:textSize="@dimen/oneui_text_summary" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="vertical">
 
-                <FrameLayout
-                    android:id="@+id/home_sparkle_host"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:layout_marginEnd="6dp" />
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/home_blocker_primary"
+                    style="@style/Widget.FeaturesUnlocker.Button.Primary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/home_blocker_secondary"
+                    style="@style/Widget.FeaturesUnlocker.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" />
+            </LinearLayout>
+
+        </androidx.appcompat.widget.SeslLinearLayoutCompat>
+
+        <!-- Compact Device Readiness Hero Card -->
+        <androidx.appcompat.widget.SeslLinearLayoutCompat
+            android:id="@+id/home_hero_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/oneui_card_margin_h"
+            android:layout_marginBottom="@dimen/oneui_card_gap"
+            android:background="@color/oneui_surface"
+            android:orientation="vertical"
+            app:seslLayoutRoundedCorner="corner_all">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="@dimen/oneui_card_pad_h"
+                android:paddingTop="18dp"
+                android:paddingBottom="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/home_emblem"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_marginEnd="14dp"
+                        android:contentDescription="@string/dest_home"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/hero_emblem_v3" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/home_device_title"
+                            style="@style/FeaturesUnlocker.DeviceTitleText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content" />
+
+                        <TextView
+                            android:id="@+id/home_device_sub"
+                            style="@style/FeaturesUnlocker.SecondaryText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/home_status_badge"
+                        style="@style/FeaturesUnlocker.ChipText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_sesl_badge_pill"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="4dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:id="@+id/home_sparkle_host"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_marginEnd="8dp" />
+
+                    <TextView
+                        android:id="@+id/home_summary_headline"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:lineHeight="@dimen/oneui_line_summary"
+                        android:textColor="@color/oneui_text_primary"
+                        android:textSize="15sp" />
+                </LinearLayout>
 
                 <TextView
-                    android:id="@+id/home_summary_headline"
+                    android:id="@+id/home_summary_detail"
+                    style="@style/FeaturesUnlocker.SecondaryText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" />
+
+                <!-- Adaptive CTA container (ONLY visible in Setup Required or Play Home) -->
+                <LinearLayout
+                    android:id="@+id/home_hero_actions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btn_auto_setup"
+                        style="@style/Widget.FeaturesUnlocker.Button.Primary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/home_cta_setup" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btn_apply_restart"
+                        style="@style/Widget.FeaturesUnlocker.Button.Secondary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/home_cta_setup_guide" />
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <!-- Subtle divider + View compatibility action row (Healthy / Paused / Pending states) -->
+            <View
+                android:id="@+id/home_compat_divider"
+                android:layout_width="match_parent"
+                android:layout_height="0.75dp"
+                android:layout_marginHorizontal="@dimen/oneui_card_pad_h"
+                android:background="@color/oneui_divider"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/home_compat_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="@dimen/oneui_row_min_single"
+                android:orientation="horizontal"
+                android:paddingHorizontal="@dimen/oneui_card_pad_h"
+                android:paddingVertical="12dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/home_compat_label"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:fontFamily="sans-serif-medium"
-                    android:textColor="@color/oneui_primary"
-                    android:textSize="14sp" />
-            </LinearLayout>
+                    android:text="@string/home_cta_view_compat"
+                    android:textColor="@color/oneui_text_primary"
+                    android:textSize="@dimen/oneui_text_button" />
 
-            <TextView
-                android:id="@+id/home_summary_detail"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:lineSpacingExtra="2dp"
-                android:textColor="@color/oneui_text_secondary"
-                android:textSize="13sp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:orientation="vertical">
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btn_auto_setup"
-                    style="@style/Widget.FeaturesUnlocker.Button.Primary"
-                    android:layout_width="match_parent"
+                <TextView
+                    android:id="@+id/home_scope_count"
+                    style="@style/FeaturesUnlocker.SecondaryText"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Auto-set up for my phone" />
+                    android:layout_marginEnd="6dp" />
 
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btn_apply_restart"
-                    style="@style/Widget.FeaturesUnlocker.Button.Secondary"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Apply &amp; restart" />
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_oui_keyboard_arrow_right"
+                    app:tint="@color/oneui_text_secondary" />
             </LinearLayout>
 
         </androidx.appcompat.widget.SeslLinearLayoutCompat>
 
-        <!-- Conditional IncFS Blocked Recovery Card -->
+        <!-- State D: Prominent Contextual Pending-Restart Card -->
         <androidx.appcompat.widget.SeslLinearLayoutCompat
-            android:id="@+id/home_incfs_card"
+            android:id="@+id/home_pending_card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="10dp"
-            android:layout_marginBottom="12dp"
-            android:background="@color/oneui_error_container"
+            android:layout_marginHorizontal="@dimen/oneui_card_margin_h"
+            android:layout_marginBottom="@dimen/oneui_card_gap"
+            android:background="@color/oneui_surface"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp"
-            android:paddingVertical="16dp"
+            android:paddingHorizontal="@dimen/oneui_card_pad_h"
+            android:paddingVertical="@dimen/oneui_card_pad_v"
             android:visibility="gone"
             app:seslLayoutRoundedCorner="corner_all">
 
             <TextView
+                android:id="@+id/home_pending_title"
+                style="@style/FeaturesUnlocker.TitleText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:text="APK mounted on incremental-fs (Vector cannot load)"
-                android:textColor="@color/oneui_error"
-                android:textSize="15sp" />
+                android:text="@string/home_restart_title" />
 
             <TextView
-                android:id="@+id/home_incfs_detail"
+                android:id="@+id/home_pending_summary"
+                style="@style/FeaturesUnlocker.BodyText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:lineSpacingExtra="2dp"
-                android:textColor="@color/oneui_text_primary"
-                android:textSize="13sp" />
+                android:layout_marginTop="4dp" />
+
+            <TextView
+                android:id="@+id/home_pending_apps"
+                style="@style/FeaturesUnlocker.SecondaryText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" />
 
             <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btn_copy_incfs_adb"
-                style="@style/Widget.FeaturesUnlocker.Button.Danger"
+                android:id="@+id/btn_home_review_apply"
+                style="@style/Widget.FeaturesUnlocker.Button.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="Copy ADB fix command" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btn_incfs_setup"
-                style="@style/Widget.FeaturesUnlocker.Button.Secondary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Open Setup &amp; Downloads" />
+                android:layout_marginTop="14dp"
+                android:text="@string/home_cta_review_apply" />
 
         </androidx.appcompat.widget.SeslLinearLayoutCompat>
 
-        <!-- Conditional Module Inactive Card -->
-        <androidx.appcompat.widget.SeslLinearLayoutCompat
-            android:id="@+id/home_inactive_card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="10dp"
-            android:layout_marginBottom="12dp"
-            android:background="@color/oneui_warning_container"
-            android:orientation="vertical"
-            android:paddingHorizontal="20dp"
-            android:paddingVertical="16dp"
-            android:visibility="gone"
-            app:seslLayoutRoundedCorner="corner_all">
-
-            <TextView
-                android:id="@+id/home_inactive_title"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:textColor="@color/oneui_warning"
-                android:textSize="15sp" />
-
-            <TextView
-                android:id="@+id/home_inactive_detail"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:lineSpacingExtra="2dp"
-                android:textColor="@color/oneui_text_primary"
-                android:textSize="13sp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="horizontal">
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btn_open_manager"
-                    style="@style/Widget.FeaturesUnlocker.Button.Primary"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:text="Open Vector" />
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btn_open_setup"
-                    style="@style/Widget.FeaturesUnlocker.Button.Secondary"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
-                    android:text="Setup guide" />
-            </LinearLayout>
-
-        </androidx.appcompat.widget.SeslLinearLayoutCompat>
-
-        <!-- Conditional Diagnostic Tips Container (hidden when healthy) -->
+        <!-- Conditional Advisories Container (e.g. Possible module overlap) -->
         <LinearLayout
             android:id="@+id/home_tips_container"
             android:layout_width="match_parent"
@@ -249,26 +295,26 @@
             android:orientation="vertical"
             android:visibility="gone" />
 
-        <!-- Section Header: Quick Access -->
+        <!-- Quick Access Section -->
         <TextView
+            android:id="@+id/home_quick_header"
             style="@style/FeaturesUnlocker.SectionSubheader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingHorizontal="24dp"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
-            android:text="Quick access" />
+            android:layout_marginHorizontal="24dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/home_quick_access" />
 
         <androidx.appcompat.widget.SeslLinearLayoutCompat
             android:id="@+id/home_quick_card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="10dp"
-            android:layout_marginBottom="12dp"
+            android:layout_marginHorizontal="@dimen/oneui_card_margin_h"
+            android:layout_marginBottom="@dimen/oneui_card_gap"
             android:background="@color/oneui_surface"
             android:orientation="vertical"
             app:seslLayoutRoundedCorner="corner_all" />
 
     </LinearLayout>
-
 </androidx.core.widget.NestedScrollView>

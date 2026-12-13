@@ -45,6 +45,8 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
                 "Good Lock, QuickStar, Home Up, MultiStar & LockStar");
         addPresetSwitch(cat, h, "samsungapps", "Samsung Apps",
                 "Tips, Notes, Members, Gallery & SoundAlive");
+        addPresetSwitch(cat, h, "smart_view", "Smart View & Cast (AI-safe)",
+                "Smart Mirroring App Cast, D2D Quick Connect & wireless display support");
 
         PreferenceCategory noteCat = addCategory(screen, "Built-in Safety Blocklist");
         addActionPref(noteCat,

@@ -8,10 +8,10 @@
                 android:bottom="@dimen/sesl_menu_popup_bottom_padding"
                 android:top="@dimen/sesl_menu_popup_top_padding" />
             <corners android:radius="@dimen/sesl_menu_popup_corner_radius" />
-            <solid android:color="#7CFCFCFF" />
+            <solid android:color="#8CFCFCFF" />
             <stroke
                 android:width="1dp"
-                android:color="#80FFFFFF" />
+                android:color="#99FFFFFF" />
         </androidx.appcompat.util.SeslShapeDrawable>
     </item>
 </layer-list>

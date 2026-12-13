@@ -41,6 +41,10 @@ final class RestartHelper {
         final boolean aiAssistSuite;
         final boolean healthAssist;
         final boolean nowSuite;
+        final boolean liveEffectGs;
+        final boolean zoomEnhancer;
+        final boolean smartView;
+        final boolean galleryLiveWallpaper;
 
         PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
                       boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
@@ -77,6 +81,34 @@ final class RestartHelper {
                       boolean modelOn, String model, String marketName, String device, String product,
                       boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser,
                       boolean aiAssistSuite, boolean healthAssist, boolean nowSuite) {
+            this(enabled, oneui, sep, features, getprop, aiVersionOn, aiVersion, sysuiHeadline,
+                    modelOn, model, marketName, device, product, anyScoped, presets,
+                    objectEraser, aiAssistSuite, healthAssist, nowSuite,
+                    Config.D_LIVE_EFFECT_GS, Config.D_GALLERY_ZOOM_ENHANCER, Config.D_SMART_VIEW);
+        }
+
+        PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
+                      boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
+                      boolean modelOn, String model, String marketName, String device, String product,
+                      boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser,
+                      boolean aiAssistSuite, boolean healthAssist, boolean nowSuite,
+                      boolean liveEffectGs, boolean zoomEnhancer, boolean smartView) {
+            this(enabled, oneui, sep, features, getprop, aiVersionOn, aiVersion, sysuiHeadline,
+                    modelOn, model, marketName, device, product, anyScoped, presets,
+                    objectEraser, aiAssistSuite, healthAssist, nowSuite, liveEffectGs, zoomEnhancer,
+                    smartView,
+                    presets != null && presets.containsKey(Config.K_GALLERY_LIVE_WALLPAPER)
+                            ? Boolean.TRUE.equals(presets.get(Config.K_GALLERY_LIVE_WALLPAPER))
+                            : Config.D_GALLERY_LIVE_WALLPAPER);
+        }
+
+        PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
+                      boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
+                      boolean modelOn, String model, String marketName, String device, String product,
+                      boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser,
+                      boolean aiAssistSuite, boolean healthAssist, boolean nowSuite,
+                      boolean liveEffectGs, boolean zoomEnhancer, boolean smartView,
+                      boolean galleryLiveWallpaper) {
             this.enabled = enabled;
             this.oneui = oneui;
             this.sep = sep;
@@ -96,6 +128,10 @@ final class RestartHelper {
             this.aiAssistSuite = aiAssistSuite;
             this.healthAssist = healthAssist;
             this.nowSuite = nowSuite;
+            this.liveEffectGs = liveEffectGs;
+            this.zoomEnhancer = zoomEnhancer;
+            this.smartView = smartView;
+            this.galleryLiveWallpaper = galleryLiveWallpaper;
         }
     }
 
@@ -139,12 +175,37 @@ final class RestartHelper {
         final int stoppedCount;
         final boolean systemUiRestarted;
         final String message;
+        final List<String> succeededPackages;
+        final List<String> failedPackages;
+        final boolean systemUiAttempted;
+        final boolean systemUiSucceeded;
 
         ExecResult(boolean rootAvailable, int stoppedCount, boolean systemUiRestarted, String message) {
+            this(rootAvailable, stoppedCount, systemUiRestarted, message,
+                    Collections.emptyList(), Collections.emptyList(), systemUiRestarted, systemUiRestarted);
+        }
+
+        ExecResult(boolean rootAvailable, int stoppedCount, boolean systemUiRestarted, String message,
+                   List<String> succeededPackages, List<String> failedPackages,
+                   boolean systemUiAttempted, boolean systemUiSucceeded) {
             this.rootAvailable = rootAvailable;
             this.stoppedCount = stoppedCount;
             this.systemUiRestarted = systemUiRestarted;
             this.message = message;
+            this.succeededPackages = succeededPackages == null
+                    ? Collections.emptyList()
+                    : Collections.unmodifiableList(new ArrayList<>(succeededPackages));
+            this.failedPackages = failedPackages == null
+                    ? Collections.emptyList()
+                    : Collections.unmodifiableList(new ArrayList<>(failedPackages));
+            this.systemUiAttempted = systemUiAttempted;
+            this.systemUiSucceeded = systemUiSucceeded;
+        }
+
+        boolean allSucceeded() {
+            return rootAvailable
+                    && failedPackages.isEmpty()
+                    && (!systemUiAttempted || systemUiSucceeded);
         }
     }
 
@@ -209,13 +270,30 @@ final class RestartHelper {
         }
         boolean eraserChanged = (before == null && after.objectEraser)
                 || (before != null && before.objectEraser != after.objectEraser);
-        if (eraserChanged) {
+        boolean liveGsChanged = (before == null && after.liveEffectGs)
+                || (before != null && before.liveEffectGs != after.liveEffectGs);
+        boolean zoomChanged = (before == null && after.zoomEnhancer)
+                || (before != null && before.zoomEnhancer != after.zoomEnhancer);
+        boolean liveWpChanged = (before == null && after.galleryLiveWallpaper)
+                || (before != null && before.galleryLiveWallpaper != after.galleryLiveWallpaper);
+        if (eraserChanged || liveGsChanged) {
             if (isSafePackageToStop("com.sec.android.gallery3d")) pkgs.add("com.sec.android.gallery3d");
             if (isSafePackageToStop("com.sec.android.mimage.photoretouching")) pkgs.add("com.sec.android.mimage.photoretouching");
             if (isSafePackageToStop("com.samsung.android.photoremasterservice")) pkgs.add("com.samsung.android.photoremasterservice");
+            if (isSafePackageToStop("com.samsung.android.imageenhancer")) pkgs.add("com.samsung.android.imageenhancer");
             if (isSafePackageToStop("com.samsung.android.app.sketchbook")) pkgs.add("com.samsung.android.app.sketchbook");
+            if (isSafePackageToStop("com.samsung.android.liveeffectservice")) pkgs.add("com.samsung.android.liveeffectservice");
             if (isSafePackageToStop("com.samsung.android.visual.cloudcore")) pkgs.add("com.samsung.android.visual.cloudcore");
             if (isSafePackageToStop("com.samsung.android.aicore")) pkgs.add("com.samsung.android.aicore");
+        }
+        if (zoomChanged) {
+            if (isSafePackageToStop("com.sec.android.gallery3d")) pkgs.add("com.sec.android.gallery3d");
+            if (isSafePackageToStop("com.samsung.android.photoremasterservice")) pkgs.add("com.samsung.android.photoremasterservice");
+        }
+        if (liveWpChanged) {
+            if (isSafePackageToStop("com.sec.android.gallery3d")) pkgs.add("com.sec.android.gallery3d");
+            if (isSafePackageToStop("com.samsung.android.app.dressroom")) pkgs.add("com.samsung.android.app.dressroom");
+            if (isSafePackageToStop("com.samsung.android.wallpaper.live")) pkgs.add("com.samsung.android.wallpaper.live");
         }
         boolean aiAssistChanged = (before == null && after.aiAssistSuite)
                 || (before != null && before.aiAssistSuite != after.aiAssistSuite);
@@ -239,7 +317,13 @@ final class RestartHelper {
             if (isSafePackageToStop("com.samsung.android.pac")) pkgs.add("com.samsung.android.pac");
             if (isSafePackageToStop("com.samsung.android.app.memory")) pkgs.add("com.samsung.android.app.memory");
             if (isSafePackageToStop("com.samsung.android.app.dressroom")) pkgs.add("com.samsung.android.app.dressroom");
+            if (isSafePackageToStop("com.samsung.android.wallpaper.live")) pkgs.add("com.samsung.android.wallpaper.live");
             if (isSafePackageToStop("com.samsung.android.rubin.app")) pkgs.add("com.samsung.android.rubin.app");
+        }
+        boolean smartViewChanged = (before == null && after.smartView)
+                || (before != null && before.smartView != after.smartView);
+        if (smartViewChanged) {
+            if (isSafePackageToStop("com.samsung.android.smartmirroring")) pkgs.add("com.samsung.android.smartmirroring");
         }
         return new RestartPlan(new ArrayList<>(pkgs), needsSystemUi);
     }
@@ -272,22 +356,27 @@ final class RestartHelper {
         return new RestartPlan(new ArrayList<>(safe), includeSystemUi);
     }
 
-    /** Executes force-stops and optional System UI restart via su. Call only from a background thread after user taps Yes. */
+    /** Executes force-stops and optional System UI restart via su. Call only from a background thread after user confirms. */
     static ExecResult executeWithRoot(RestartPlan plan) {
         if (plan == null || !plan.hasActions()) {
-            return new ExecResult(true, 0, false, "Nothing needed restarting.");
+            return new ExecResult(true, 0, false, "Nothing needed restarting.",
+                    Collections.emptyList(), Collections.emptyList(), false, false);
         }
         String idOut = runSu("id");
         if (idOut == null || !idOut.contains("uid=0")) {
             return new ExecResult(false, 0, false,
-                    "Root permission was not granted to Features Unlocker. Grant root in KernelSU or Magisk for automatic resets, or force-stop the ticked apps manually.");
+                    "Root permission was not granted to Features Unlocker. Grant root in KernelSU or Magisk for automatic restarts, or force-stop the affected apps manually.",
+                    Collections.emptyList(), plan.packagesToForceStop, plan.needsSystemUiRestart, false);
         }
 
-        int stopped = 0;
+        List<String> succeeded = new ArrayList<>();
+        List<String> failed = new ArrayList<>();
         for (String pkg : plan.packagesToForceStop) {
             if (!isSafePackageToStop(pkg)) continue;
             if (runSuCode("am force-stop " + pkg) == 0) {
-                stopped++;
+                succeeded.add(pkg);
+            } else {
+                failed.add(pkg);
             }
         }
 
@@ -299,14 +388,40 @@ final class RestartHelper {
             }
         }
 
-        StringBuilder msg = new StringBuilder("Done: ");
-        msg.append("force-stopped ").append(stopped).append(stopped == 1 ? " app" : " apps");
-        if (plan.needsSystemUiRestart) {
-            msg.append(sysuiDone ? " and restarted System UI." : " (System UI restart command failed).");
+        int totalApps = succeeded.size() + failed.size();
+        boolean allOk = failed.isEmpty() && (!plan.needsSystemUiRestart || sysuiDone);
+        String msg;
+        if (allOk) {
+            StringBuilder sb = new StringBuilder("All changes applied: restarted ");
+            if (totalApps > 0) {
+                sb.append(totalApps).append(totalApps == 1 ? " app" : " apps");
+                if (plan.needsSystemUiRestart) sb.append(" and System UI.");
+                else sb.append(".");
+            } else if (plan.needsSystemUiRestart) {
+                sb.append("System UI.");
+            } else {
+                sb.append("all targets.");
+            }
+            msg = sb.toString();
         } else {
-            msg.append(".");
+            StringBuilder sb = new StringBuilder();
+            if (totalApps > 0) {
+                sb.append("Restarted ").append(succeeded.size()).append(" of ").append(totalApps)
+                        .append(totalApps == 1 ? " app" : " apps").append(".");
+                if (!failed.isEmpty()) {
+                    sb.append(" ").append(failed.size())
+                            .append(failed.size() == 1 ? " app remains" : " apps remain")
+                            .append(" pending for retry.");
+                }
+            }
+            if (plan.needsSystemUiRestart && !sysuiDone) {
+                if (sb.length() > 0) sb.append(" ");
+                sb.append("System UI restart failed and remains pending for retry.");
+            }
+            msg = sb.toString();
         }
-        return new ExecResult(true, stopped, sysuiDone, msg.toString());
+        return new ExecResult(true, succeeded.size(), sysuiDone, msg,
+                succeeded, failed, plan.needsSystemUiRestart, sysuiDone);
     }
 
     static final long SU_TIMEOUT_SECONDS = 15L;

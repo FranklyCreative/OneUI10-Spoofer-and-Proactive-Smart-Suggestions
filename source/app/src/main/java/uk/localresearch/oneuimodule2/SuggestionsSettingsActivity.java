@@ -78,6 +78,8 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
 
     private String currentSubTitle = null;
     private String currentSubSubtitle = null;
+    private static final String STATE_SUB_TITLE = "sub_title";
+    private static final String STATE_SUB_SUBTITLE = "sub_subtitle";
 
     private final ActivityResultLauncher<Intent> modelPickerLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -140,21 +142,20 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
             aiGlow = new AiEdgeGlowOverlay(this, night);
             rootFrame.addView(aiGlow, new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-            rootFrame.post(() -> {
-                if (!isFinishing() && !isDestroyed() && aiGlow != null) {
-                    aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.OPEN, isEdgeGlowEnabled());
-                }
-            });
+        }
+
+        if (savedInstanceState != null) {
+            currentSubTitle = savedInstanceState.getString(STATE_SUB_TITLE);
+            currentSubSubtitle = savedInstanceState.getString(STATE_SUB_SUBTITLE);
         }
 
         if (switchBar != null) {
-            switchBar.setSwitchBarText(R.string.sesl_switchbar_on_text, R.string.sesl_switchbar_off_text);
+            switchBar.setSwitchBarText(R.string.switchbar_smart_replies_on, R.string.switchbar_smart_replies_off);
             boolean enabled = prefs.getBoolean(SuggestionsConfig.K_ENABLED, SuggestionsConfig.D_ENABLED);
             switchBar.setCheckedInternal(enabled);
             switchBar.addOnSwitchChangeListener((switchCompat, checked) -> {
                 prefs.edit().putBoolean(SuggestionsConfig.K_ENABLED, checked).commit();
                 OneUiHaptics.play(switchCompat, checked ? OneUiHaptics.Effect.TOGGLE_ON : OneUiHaptics.Effect.TOGGLE_OFF);
-                pulseGlow(AiEdgeGlowOverlay.PulseKind.SAVE);
                 syncHeaderForCurrentPage();
                 notifyActiveFragment();
                 if (checked && !hasListenerAccess()) {
@@ -176,6 +177,13 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
         if (SysUiBridge.inlineEnabled(this)) {
             pingSysUiBridgeAsync();
         }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (currentSubTitle != null) outState.putString(STATE_SUB_TITLE, currentSubTitle);
+        if (currentSubSubtitle != null) outState.putString(STATE_SUB_SUBTITLE, currentSubSubtitle);
     }
 
     @Override
@@ -244,32 +252,28 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
         int count = fm.getBackStackEntryCount();
         if (count == 0) {
             boolean on = prefs.getBoolean(SuggestionsConfig.K_ENABLED, SuggestionsConfig.D_ENABLED);
-            String sub;
-            if (!on) {
-                sub = "Off · Tap the switch above to enable";
-            } else if (!hasListenerAccess()) {
-                sub = "On · Notification access needed";
-            } else if (GemmaRuntime.usable(this)) {
-                sub = "On · Gemma 4 ready";
-            } else {
-                sub = "On · Instant rules engine";
-            }
-            applyHeader("Proactive Smart Replies", sub, true);
+            String sub = SmartRepliesUiModel.headerSubtitle(this, on, hasListenerAccess());
+            applyHeader(getString(R.string.dest_smart_replies), sub, true);
         } else {
             FragmentManager.BackStackEntry top = fm.getBackStackEntryAt(count - 1);
             String title = top.getName() != null ? top.getName() : currentSubTitle;
-            String sub = currentSubSubtitle != null ? currentSubSubtitle : "Proactive Smart Replies";
+            String sub = currentSubSubtitle != null ? currentSubSubtitle : getString(R.string.dest_smart_replies);
             applyHeader(title, sub, false);
         }
     }
 
     private void applyHeader(String title, String subtitle, boolean showSwitchBar) {
+        String safeTitle = title != null && !title.isEmpty() ? title : getString(R.string.dest_smart_replies);
         if (collapsingToolbar != null) {
-            collapsingToolbar.setTitle(title);
+            collapsingToolbar.setTitle(safeTitle);
             collapsingToolbar.seslSetSubtitle(subtitle != null ? subtitle : "");
         }
         if (toolbar != null) {
-            toolbar.setTitle(title);
+            toolbar.setTitle(safeTitle);
+        }
+        ActionBar ab = getSupportActionBar();
+        if (ab != null) {
+            ab.setTitle(safeTitle);
         }
         if (switchBar != null) {
             switchBar.setVisibility(showSwitchBar ? View.VISIBLE : View.GONE);
@@ -397,7 +401,7 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
                                 importPercent = 100;
                                 importMessage = "Saved " + file.getName() + " (" + GemmaRuntime.formatSize(file.length()) + ")";
                                 OneUiHaptics.play(SuggestionsSettingsActivity.this, OneUiHaptics.Effect.CONFIRM);
-                                pulseGlow(AiEdgeGlowOverlay.PulseKind.APPLY);
+                                pulseGlow(AiEdgeGlowOverlay.PulseKind.SETUP);
                                 syncHeaderForCurrentPage();
                                 notifyActiveFragment();
                                 toast("Model imported");
@@ -457,7 +461,6 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
                             || finalRes.contains("NOT ready") || finalRes.contains("Run failed"));
                     OneUiHaptics.play(SuggestionsSettingsActivity.this,
                             failed ? OneUiHaptics.Effect.REJECT : OneUiHaptics.Effect.CONFIRM);
-                    pulseGlow(AiEdgeGlowOverlay.PulseKind.APPLY);
                     syncHeaderForCurrentPage();
                     notifyActiveFragment();
                 });
@@ -490,7 +493,6 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
         entry.isMessage = true;
 
         OneUiHaptics.play(this, OneUiHaptics.Effect.AI_PULSE);
-        pulseGlow(AiEdgeGlowOverlay.PulseKind.SAVE);
         notifyActiveFragment();
 
         if (openSheetImmediately) {

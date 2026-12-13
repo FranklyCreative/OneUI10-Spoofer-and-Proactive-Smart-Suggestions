@@ -46,6 +46,7 @@ import androidx.fragment.app.FragmentTransaction;
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.appbar.CollapsingToolbarLayout;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -77,6 +78,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     private static final int REQ_BACKUP_JSON = 79;
     private static final int REQ_RESTORE_JSON = 80;
     private static final String STATE_SELECTED_TAB = "sesl_selected_tab";
+    private static final String STATE_SUB_TITLES = "sesl_sub_titles";
+    private static final String STATE_SUB_SUBTITLES = "sesl_sub_subtitles";
 
     private static final class SubPageHeader {
         final String title;
@@ -92,13 +95,16 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     private boolean worldReadable;
     private CompatChecker.DeviceSnapshot device;
     private Map<String, CompatChecker.FeatureStatus> compat;
-    private RestartHelper.PrefsSnapshot sessionBaseline;
+    private PendingRestartStore.State pendingState;
 
     private AppBarLayout appBarLayout;
     private CollapsingToolbarLayout collapsingToolbar;
     private Toolbar toolbar;
     private SeslSwitchBar masterSwitchBar;
     private View bottomChromeContainer;
+    private View pendingRestartBar;
+    private TextView pendingBarText;
+    private AppCompatButton pendingBarAction;
     private BottomNavigationView bottomNav;
     private AiEdgeGlowOverlay aiGlow;
 
@@ -106,6 +112,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     private String activeTabTag = null;
     private boolean suppressSwitchBarCallback = false;
     private boolean suppressNavCallback = false;
+    private boolean imeVisible = false;
+    private int bottomChromeClearancePx = 0;
     private int subPageSeq = 0;
     private final Deque<SubPageHeader> subPageHeaders = new ArrayDeque<>();
     private String updateStatusText = null;
@@ -135,9 +143,28 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         toolbar = findViewById(R.id.toolbar);
         masterSwitchBar = findViewById(R.id.master_switch_bar);
         bottomChromeContainer = findViewById(R.id.bottom_chrome_container);
+        pendingRestartBar = findViewById(R.id.pending_restart_bar);
+        pendingBarText = findViewById(R.id.pending_bar_text);
+        pendingBarAction = findViewById(R.id.pending_bar_action);
         bottomNav = findViewById(R.id.bottom_navigation);
 
+        if (pendingRestartBar != null) {
+            SeslGlassHelper.applyPendingBarSurface(pendingRestartBar);
+            pendingRestartBar.setOnClickListener(v -> {
+                OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
+                openPendingRestartSheet();
+            });
+        }
+        if (pendingBarAction != null) {
+            SeslDesignHelper.applyPrimaryPill(pendingBarAction);
+            pendingBarAction.setOnClickListener(v -> {
+                OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
+                openPendingRestartSheet();
+            });
+        }
+
         setSupportActionBar(toolbar);
+        SeslGlassHelper.attachToolbarOverflowWatcher(toolbar);
         toolbar.setNavigationOnClickListener(v -> {
             OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
             handleBackNavigation();
@@ -162,24 +189,40 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             Insets sysBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
             Insets safeBars = windowInsets.getInsets(
                     WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-            contentHost.setPadding(safeBars.left, safeBars.top, safeBars.right, 0);
+            Insets imeInsets = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+            imeVisible = imeInsets.bottom > sysBars.bottom;
+            contentHost.setPadding(safeBars.left, safeBars.top, safeBars.right,
+                    imeVisible ? imeInsets.bottom : 0);
             bottomChromeContainer.setPadding(
                     padH + safeBars.left,
                     padTop,
                     padH + safeBars.right,
                     padBottom + sysBars.bottom);
+            syncFloatingBottomChrome();
             return windowInsets;
         });
         ViewCompat.requestApplyInsets(settingsRoot);
 
-        // Authentic SESL9 Master SwitchBar
-        masterSwitchBar.setSwitchBarText(R.string.sesl_switchbar_on, R.string.sesl_switchbar_off);
+        bottomChromeContainer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            int h = (v.getVisibility() == View.VISIBLE) ? (b - t) : 0;
+            if (h != bottomChromeClearancePx) {
+                bottomChromeClearancePx = h;
+                pushBottomClearanceToActiveFragment();
+            }
+        });
+
+        // Authentic SESL9 Master SwitchBar (contextual per destination or SubPageSwitchController)
         syncMasterSwitchBar();
         masterSwitchBar.addOnSwitchChangeListener((switchView, isChecked) -> {
             if (suppressSwitchBarCallback) return;
             OneUiHaptics.play(switchView, isChecked
                     ? OneUiHaptics.Effect.TOGGLE_ON : OneUiHaptics.Effect.TOGGLE_OFF);
-            FlavorUiBridge.onMasterSwitchChanged(this, prefs, currentTabId, isChecked);
+            SubPageSwitchController subCtrl = findActiveSubPageSwitchController();
+            if (subCtrl != null) {
+                subCtrl.onSubPageSwitchChanged(isChecked);
+            } else {
+                FlavorUiBridge.onMasterSwitchChanged(this, prefs, currentTabId, isChecked);
+            }
         });
 
         // Authentic SESL9 Floating Pill BottomNavigationView (ScreenRig 2.0.0 pattern + active tab accent)
@@ -231,18 +274,34 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             }
         });
 
+        if (savedInstanceState != null) {
+            java.util.ArrayList<String> titles = savedInstanceState.getStringArrayList(STATE_SUB_TITLES);
+            java.util.ArrayList<String> subs = savedInstanceState.getStringArrayList(STATE_SUB_SUBTITLES);
+            if (titles != null) {
+                for (int i = titles.size() - 1; i >= 0; i--) {
+                    String t = titles.get(i);
+                    String s = (subs != null && i < subs.size()) ? subs.get(i) : "";
+                    subPageHeaders.push(new SubPageHeader(t, s));
+                }
+            }
+        }
         currentTabId = savedInstanceState != null
                 ? savedInstanceState.getInt(STATE_SELECTED_TAB, R.id.nav_home)
                 : R.id.nav_home;
         if (!FlavorUiBridge.isTopTabId(currentTabId)) {
             currentTabId = R.id.nav_home;
         }
-        showTopLevelTab(currentTabId);
+        if (savedInstanceState == null || getSupportFragmentManager().getBackStackEntryCount() == 0) {
+            showTopLevelTab(currentTabId);
+        }
         syncBottomNavSelection(currentTabId);
 
         refreshHeaderAndChrome();
+        final boolean isColdLaunch = (savedInstanceState == null);
         settingsRoot.post(() -> {
-            pulseGlow(AiEdgeGlowOverlay.PulseKind.OPEN);
+            if (isColdLaunch) {
+                pulseGlow(AiEdgeGlowOverlay.PulseKind.OPEN);
+            }
             CrashReporterUi.checkPendingCrashOnLaunch(this, prefs, bgExec);
         });
     }
@@ -251,12 +310,20 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt(STATE_SELECTED_TAB, currentTabId);
+        java.util.ArrayList<String> titles = new java.util.ArrayList<>();
+        java.util.ArrayList<String> subs = new java.util.ArrayList<>();
+        for (SubPageHeader h : subPageHeaders) {
+            titles.add(h.title);
+            subs.add(h.subtitle != null ? h.subtitle : "");
+        }
+        outState.putStringArrayList(STATE_SUB_TITLES, titles);
+        outState.putStringArrayList(STATE_SUB_SUBTITLES, subs);
     }
 
     @Override
     protected void onRestart() {
         super.onRestart();
-        pulseGlow(AiEdgeGlowOverlay.PulseKind.OPEN);
+        // Restrained One UI 9.5 motion: ordinary resume does not replay the full-screen edge glow.
     }
 
     @Override
@@ -388,10 +455,100 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     private void syncMasterSwitchBar() {
         if (masterSwitchBar == null || prefs == null) return;
+        SubPageSwitchController subCtrl = findActiveSubPageSwitchController();
+        if (subCtrl != null) {
+            masterSwitchBar.setSwitchBarText(subCtrl.getSwitchOnTextRes(), subCtrl.getSwitchOffTextRes());
+            suppressSwitchBarCallback = true;
+            masterSwitchBar.setCheckedInternal(subCtrl.isSubPageSwitchChecked());
+            suppressSwitchBarCallback = false;
+            return;
+        }
+        masterSwitchBar.setSwitchBarText(
+                FlavorUiBridge.getMasterSwitchOnTextRes(currentTabId),
+                FlavorUiBridge.getMasterSwitchOffTextRes(currentTabId));
         boolean enabled = FlavorUiBridge.getMasterSwitchChecked(this, prefs, currentTabId);
         suppressSwitchBarCallback = true;
         masterSwitchBar.setCheckedInternal(enabled);
         suppressSwitchBarCallback = false;
+    }
+
+    @Nullable
+    private SubPageSwitchController findActiveSubPageSwitchController() {
+        FragmentManager fm = getSupportFragmentManager();
+        if (fm.isDestroyed() || fm.getBackStackEntryCount() == 0) return null;
+        List<Fragment> fragments = fm.getFragments();
+        for (int i = fragments.size() - 1; i >= 0; i--) {
+            Fragment f = fragments.get(i);
+            if (f != null && f.isAdded() && !f.isHidden() && f instanceof SubPageSwitchController) {
+                return (SubPageSwitchController) f;
+            }
+        }
+        return null;
+    }
+
+    private void pushBottomClearanceToActiveFragment() {
+        FragmentManager fm = getSupportFragmentManager();
+        if (fm.isDestroyed()) return;
+        List<Fragment> fragments = fm.getFragments();
+        for (int i = fragments.size() - 1; i >= 0; i--) {
+            Fragment f = fragments.get(i);
+            if (f != null && f.isAdded() && !f.isHidden()) {
+                if (f instanceof HomeFragment) {
+                    ((HomeFragment) f).setDynamicBottomInsetPx(bottomChromeClearancePx);
+                } else if (f instanceof BaseSeslPrefsFragment) {
+                    ((BaseSeslPrefsFragment) f).setDynamicBottomInsetPx(bottomChromeClearancePx);
+                }
+                return;
+            }
+        }
+    }
+
+    private void syncFloatingBottomChrome() {
+        if (bottomChromeContainer == null) return;
+        FragmentManager fm = getSupportFragmentManager();
+        boolean inSubPage = !fm.isDestroyed() && fm.getBackStackEntryCount() > 0;
+        boolean onHomeTop = !inSubPage && currentTabId == R.id.nav_home;
+        RestartHelper.RestartPlan plan = getPendingRestartPlan();
+        boolean hasPending = !BuildConfig.IS_PLAY_FLAVOR && plan != null && plan.hasActions();
+        // Avoid duplicating Home's prominent Restart Required card while on Home top-level.
+        boolean showPendingBar = hasPending && !onHomeTop && !imeVisible;
+        boolean showBottomNav = !inSubPage && !imeVisible;
+
+        if (pendingRestartBar != null) {
+            if (showPendingBar) {
+                boolean wasHidden = pendingRestartBar.getVisibility() != View.VISIBLE;
+                pendingRestartBar.setVisibility(View.VISIBLE);
+                if (wasHidden) {
+                    SeslGlassHelper.applyPendingBarSurface(pendingRestartBar);
+                }
+                if (pendingBarText != null) {
+                    pendingBarText.setText(HomeUiState.formatPendingBarLabel(
+                            plan.packagesToForceStop.size(), plan.needsSystemUiRestart));
+                }
+            } else {
+                pendingRestartBar.setVisibility(View.GONE);
+            }
+        }
+        if (bottomNav != null) {
+            bottomNav.setVisibility(showBottomNav ? View.VISIBLE : View.GONE);
+        }
+        bottomChromeContainer.setVisibility((showPendingBar || showBottomNav) ? View.VISIBLE : View.GONE);
+        bottomChromeContainer.post(() -> {
+            int h = bottomChromeContainer.getVisibility() == View.VISIBLE ? bottomChromeContainer.getHeight() : 0;
+            if (h != bottomChromeClearancePx) {
+                bottomChromeClearancePx = h;
+                pushBottomClearanceToActiveFragment();
+            }
+        });
+    }
+
+    int getCurrentTabId() {
+        return currentTabId;
+    }
+
+    boolean isInSubPage() {
+        FragmentManager fm = getSupportFragmentManager();
+        return !fm.isDestroyed() && fm.getBackStackEntryCount() > 0;
     }
 
     void refreshCurrentFragmentPublic() {
@@ -415,8 +572,10 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     private void refreshFragmentInstance(@Nullable Fragment f) {
         if (f == null || !f.isAdded() || f.isDetached()) return;
         if (f instanceof HomeFragment) {
+            ((HomeFragment) f).setDynamicBottomInsetPx(bottomChromeClearancePx);
             ((HomeFragment) f).refreshUi();
         } else if (f instanceof BaseSeslPrefsFragment) {
+            ((BaseSeslPrefsFragment) f).setDynamicBottomInsetPx(bottomChromeClearancePx);
             ((BaseSeslPrefsFragment) f).reloadScreen();
         } else if (f instanceof CompanionMatrixFragment) {
             ((CompanionMatrixFragment) f).refreshUi();
@@ -426,7 +585,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     }
 
     private String buildLiveStatusSubtitle() {
-        return FlavorUiBridge.buildMainSubtitle(this, prefs, device, worldReadable, isModuleActive());
+        return FlavorUiBridge.buildTabSubtitle(
+                this, currentTabId, prefs, device, worldReadable, isModuleActive());
     }
 
     @SuppressWarnings("deprecation")
@@ -452,8 +612,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         if (compat == null && !BuildConfig.IS_PLAY_FLAVOR) {
             compat = CompatChecker.evaluate(device);
         }
-        if (sessionBaseline == null && !BuildConfig.IS_PLAY_FLAVOR) {
-            sessionBaseline = readSnapshot();
+        if (pendingState == null && !BuildConfig.IS_PLAY_FLAVOR) {
+            pendingState = PendingRestartStore.loadOrInit(this, readSnapshot());
         }
     }
 
@@ -504,7 +664,38 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     @Override
     public RestartHelper.RestartPlan getPendingRestartPlan() {
-        return RestartHelper.computePlan(sessionBaseline, readSnapshot());
+        if (BuildConfig.IS_PLAY_FLAVOR) return new RestartHelper.RestartPlan(java.util.Collections.emptyList(), false);
+        ensureCoreState();
+        return PendingRestartStore.computePending(pendingState, readSnapshot());
+    }
+
+    @Override
+    public int getBottomChromeClearancePx() {
+        return bottomChromeClearancePx;
+    }
+
+    @Override
+    public void openPendingRestartSheet() {
+        if (BuildConfig.IS_PLAY_FLAVOR) return;
+        RestartHelper.RestartPlan plan = getPendingRestartPlan();
+        if (!plan.hasActions()) {
+            showToast("All settings are already applied.");
+            return;
+        }
+        showRestartReviewSheet(plan, true);
+    }
+
+    @Override
+    public void markPendingRestartsAppliedManually() {
+        if (BuildConfig.IS_PLAY_FLAVOR) return;
+        RestartHelper.PrefsSnapshot cur = readSnapshot();
+        pendingState = new PendingRestartStore.State(cur, java.util.Collections.emptyList(), false);
+        PendingRestartStore.save(this, pendingState);
+        syncFloatingBottomChrome();
+        refreshHeaderAndChrome();
+        refreshCurrentFragment();
+        invalidateOptionsMenu();
+        showToast("Marked pending restarts as applied.");
     }
 
     @Override
@@ -569,7 +760,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 return pi.versionName.trim();
             }
         } catch (Throwable ignored) {}
-        return "4.1.1";
+        return "4.3.0";
     }
 
     private long installedVersionCode() {
@@ -577,7 +768,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
             if (pi != null) return pi.getLongVersionCode();
         } catch (Throwable ignored) {}
-        return 29L;
+        return 31L;
     }
 
     @Override
@@ -594,7 +785,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     public void onPrefChanged() {
         syncMasterSwitchBar();
         refreshHeaderAndChrome();
-        pulseGlow(AiEdgeGlowOverlay.PulseKind.SAVE);
+        syncFloatingBottomChrome();
         invalidateOptionsMenu();
     }
 
@@ -619,6 +810,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             ed.putBoolean(Config.K_HEALTH_ASSIST, checked);
         } else if ("now_suite".equals(presetId)) {
             ed.putBoolean(Config.K_NOW_SUITE, checked);
+        } else if ("smart_view".equals(presetId)) {
+            ed.putBoolean(Config.K_SMART_VIEW, checked);
         }
         ed.commit();
         onPrefChanged();
@@ -675,20 +868,35 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             toolbar.setNavigationIcon(SeslDesignHelper.tintedIcon(
                     this, R.drawable.ic_oui_back, R.color.oneui_text_primary));
             toolbar.setNavigationContentDescription("Back");
-            collapsingToolbar.setTitle(hdr.title);
-            collapsingToolbar.seslSetSubtitle(hdr.subtitle != null ? hdr.subtitle : "");
-            masterSwitchBar.setVisibility(View.GONE);
-            bottomChromeContainer.setVisibility(View.GONE);
+            applyDestinationTitle(hdr.title, hdr.subtitle != null ? hdr.subtitle : "");
+            SubPageSwitchController subCtrl = findActiveSubPageSwitchController();
+            masterSwitchBar.setVisibility(subCtrl != null ? View.VISIBLE : View.GONE);
+            if (subCtrl != null) {
+                syncMasterSwitchBar();
+            }
         } else {
             toolbar.setNavigationIcon(null);
-            collapsingToolbar.setTitle(getString(R.string.sesl_main_title));
-            collapsingToolbar.seslSetSubtitle(buildLiveStatusSubtitle());
+            String tabTitle = FlavorUiBridge.buildTabTitle(this, currentTabId);
+            applyDestinationTitle(tabTitle, buildLiveStatusSubtitle());
             boolean showSwitch = FlavorUiBridge.shouldShowMasterSwitchBar(currentTabId, false);
             masterSwitchBar.setVisibility(showSwitch ? View.VISIBLE : View.GONE);
             if (showSwitch) {
                 syncMasterSwitchBar();
             }
-            bottomChromeContainer.setVisibility(View.VISIBLE);
+        }
+        syncFloatingBottomChrome();
+    }
+
+    private void applyDestinationTitle(String title, String subtitle) {
+        String safeTitle = (title != null && !title.trim().isEmpty())
+                ? title.trim() : getString(R.string.dest_home);
+        String safeSub = subtitle != null ? subtitle : "";
+        collapsingToolbar.setTitle(safeTitle);
+        collapsingToolbar.seslSetSubtitle(safeSub);
+        toolbar.setTitle(safeTitle);
+        ActionBar ab = getSupportActionBar();
+        if (ab != null) {
+            ab.setTitle(safeTitle);
         }
     }
 
@@ -715,6 +923,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         tx.commitAllowingStateLoss();
         appBarLayout.seslSetExpanded(true);
         refreshHeaderAndChrome();
+        toolbar.post(this::refreshHeaderAndChrome);
     }
 
     @Override
@@ -744,13 +953,14 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 ed.putString(k, (String) v);
             }
         }
+        ed.putBoolean(Config.K_SETUP_GUIDE_DISMISSED, true);
         ed.commit();
         syncMasterSwitchBar();
         refreshHeaderAndChrome();
         refreshCurrentFragment();
         invalidateOptionsMenu();
-        pulseGlow(AiEdgeGlowOverlay.PulseKind.APPLY);
-        showToast("Auto-setup applied (" + enabledCount + " safe options enabled). Tap Apply & restart when ready.");
+        pulseGlow(AiEdgeGlowOverlay.PulseKind.SETUP);
+        showToast("Setup complete (" + enabledCount + " safe options configured). Review restarts when ready.");
     }
 
     @Override
@@ -771,7 +981,11 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         if (BuildConfig.IS_PLAY_FLAVOR) return;
         RestartHelper.RestartPlan plan = forceAll
                 ? RestartHelper.computePlan(null, readSnapshot())
-                : RestartHelper.computePlan(sessionBaseline, readSnapshot());
+                : getPendingRestartPlan();
+        if (!plan.hasActions() && forceAll) {
+            showToast("No scoped apps or System UI toggles are enabled.");
+            return;
+        }
         if (!plan.hasActions()) {
             plan = RestartHelper.computePlan(null, readSnapshot());
         }
@@ -779,7 +993,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             showToast("No scoped apps or System UI toggles are enabled.");
             return;
         }
-        promptRestart(plan);
+        showRestartReviewSheet(plan, !forceAll);
     }
 
     @Override
@@ -792,38 +1006,120 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             showToast("No apps need restarting for this feature.");
             return;
         }
-        promptRestart(plan);
+        showRestartReviewSheet(plan, false);
     }
 
-    private void promptRestart(final RestartHelper.RestartPlan plan) {
-        SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
-                .setTitle("Restart apps to apply changes?")
-                .setMessage(plan.describeForUser()
-                        + "\n\nGrant root (KernelSU or Magisk) if prompted. Apply these restarts now?")
-                .setPositiveButton("Restart now", (d, w) -> {
-                    if (!runExclusiveAsync(() -> {
-                        final RestartHelper.ExecResult res = RestartHelper.executeWithRoot(plan);
-                        runOnUiThread(() -> {
-                            if (isFinishing() || isDestroyed()) return;
-                            if (res.rootAvailable) {
-                                sessionBaseline = readSnapshot();
-                                invalidateOptionsMenu();
-                                refreshCurrentFragment();
-                                pulseGlow(AiEdgeGlowOverlay.PulseKind.APPLY);
-                                showToast(res.message);
-                            } else {
-                                OneUiHaptics.play(toolbar, OneUiHaptics.Effect.REJECT);
-                                SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
-                                        .setTitle("Root permission needed")
-                                        .setMessage(res.message)
-                                        .setPositiveButton("OK", null));
-                            }
-                        });
-                    })) return;
-                    showToast("Restarting changed apps...");
-                })
-                .setNegativeButton("Later", (d, w) ->
-                        showToast("Saved. Force-stop changed apps manually when ready.")));
+    private void showRestartReviewSheet(final RestartHelper.RestartPlan plan, final boolean coversFullPendingDiff) {
+        final BottomSheetDialog sheet = new BottomSheetDialog(this);
+        View content = getLayoutInflater().inflate(R.layout.sheet_pending_restarts, null);
+        sheet.setContentView(content);
+
+        TextView subtitle = content.findViewById(R.id.sheet_pending_subtitle);
+        View appsSection = content.findViewById(R.id.sheet_apps_section);
+        TextView appsHeader = content.findViewById(R.id.sheet_apps_header);
+        TextView appsList = content.findViewById(R.id.sheet_apps_list);
+        View sysuiSection = content.findViewById(R.id.sheet_sysui_section);
+        AppCompatButton btnApply = content.findViewById(R.id.sheet_btn_apply);
+        AppCompatButton btnLater = content.findViewById(R.id.sheet_btn_later);
+        AppCompatButton btnMarkDone = content.findViewById(R.id.sheet_btn_mark_done);
+
+        subtitle.setText(HomeUiState.formatPendingCardSummary(
+                plan.packagesToForceStop.size(), plan.needsSystemUiRestart));
+
+        if (!plan.packagesToForceStop.isEmpty()) {
+            appsSection.setVisibility(View.VISIBLE);
+            int count = plan.packagesToForceStop.size();
+            appsHeader.setText(getString(R.string.pending_sheet_apps_header) + " (" + count + ")");
+            List<String> labels = resolveFriendlyAppLabels(plan.packagesToForceStop);
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < labels.size(); i++) {
+                if (i > 0) sb.append("\n");
+                sb.append("\u2022 ").append(labels.get(i));
+            }
+            appsList.setText(sb.toString());
+        } else {
+            appsSection.setVisibility(View.GONE);
+        }
+
+        sysuiSection.setVisibility(plan.needsSystemUiRestart ? View.VISIBLE : View.GONE);
+
+        SeslDesignHelper.applyPrimaryPill(btnApply);
+        SeslDesignHelper.applySecondaryPill(btnLater);
+        SeslDesignHelper.applySecondaryPill(btnMarkDone);
+        btnMarkDone.setVisibility(coversFullPendingDiff ? View.VISIBLE : View.GONE);
+
+        btnApply.setOnClickListener(v -> {
+            OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
+            sheet.dismiss();
+            executeRestartPlan(plan, coversFullPendingDiff);
+        });
+        btnLater.setOnClickListener(v -> {
+            OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
+            sheet.dismiss();
+        });
+        btnMarkDone.setOnClickListener(v -> {
+            OneUiHaptics.play(v, OneUiHaptics.Effect.CONFIRM);
+            sheet.dismiss();
+            markPendingRestartsAppliedManually();
+        });
+
+        sheet.show();
+        SeslGlassHelper.styleBottomSheet(sheet);
+    }
+
+    private void executeRestartPlan(final RestartHelper.RestartPlan plan, final boolean coversFullPendingDiff) {
+        final RestartHelper.PrefsSnapshot snapshotAtAttempt = readSnapshot();
+        if (!runExclusiveAsync(() -> {
+            final RestartHelper.ExecResult res = RestartHelper.executeWithRoot(plan);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (!res.rootAvailable) {
+                    OneUiHaptics.play(toolbar, OneUiHaptics.Effect.REJECT);
+                    SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
+                            .setTitle("Root permission needed")
+                            .setMessage(res.message)
+                            .setPositiveButton("OK", null));
+                    return;
+                }
+                pendingState = PendingRestartStore.afterExecution(
+                        pendingState, snapshotAtAttempt, plan, res, coversFullPendingDiff);
+                PendingRestartStore.save(this, pendingState);
+                syncFloatingBottomChrome();
+                refreshHeaderAndChrome();
+                refreshCurrentFragment();
+                invalidateOptionsMenu();
+                if (res.allSucceeded()) {
+                    pulseGlow(AiEdgeGlowOverlay.PulseKind.APPLY);
+                    showToast(res.message);
+                } else {
+                    OneUiHaptics.play(toolbar, OneUiHaptics.Effect.REJECT);
+                    SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
+                            .setTitle("Some restarts could not finish")
+                            .setMessage(res.message)
+                            .setPositiveButton("Review pending", (d, w) -> openPendingRestartSheet())
+                            .setNegativeButton("Close", null));
+                }
+            });
+        })) return;
+        showToast("Applying restarts...");
+    }
+
+    List<String> resolveFriendlyAppLabels(List<String> pkgs) {
+        List<String> out = new java.util.ArrayList<>();
+        if (pkgs == null) return out;
+        PackageManager pm = getPackageManager();
+        for (String pkg : pkgs) {
+            String label = null;
+            try {
+                android.content.pm.ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
+                CharSequence cs = pm.getApplicationLabel(ai);
+                if (cs != null && cs.length() > 0 && !pkg.contentEquals(cs)) {
+                    label = cs.toString().trim();
+                }
+            } catch (Throwable ignored) {}
+            out.add(label != null && !label.isEmpty() ? label : HomeUiState.friendlyPackageName(pkg));
+        }
+        return out;
     }
 
     @Override
@@ -873,7 +1169,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                                 tv.setText(activeReport[0]);
                                 rootLogsBtn.setText("Root probes & crash logs included");
                                 rootLogsBtn.setAlpha(0.6f);
-                                pulseGlow(AiEdgeGlowOverlay.PulseKind.SAVE);
+                                OneUiHaptics.play(rootLogsBtn, OneUiHaptics.Effect.CONFIRM);
                             });
                         })) return;
                         rootLogsBtn.setEnabled(false);
@@ -943,7 +1239,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                     return;
                 }
                 final UpdateChecker.ReleaseInfo info = res.info;
-                pulseGlow(AiEdgeGlowOverlay.PulseKind.APPLY);
+                OneUiHaptics.play(toolbar, OneUiHaptics.Effect.CONFIRM);
                 if (UpdateChecker.isNewer(installedVer, info.tagName)) {
                     updateStatusText = "Update available: " + info.tagName;
                     refreshCurrentFragment();
@@ -1068,11 +1364,13 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             });
         } else if (!BuildConfig.IS_PLAY_FLAVOR && requestCode == REQ_EXPORT_AI_XML_ZIP) {
             final boolean sepBasic = prefs.getBoolean(Config.K_FF_SEP_BASIC_BOOST, Config.D_FF_SEP_BASIC_BOOST);
+            final boolean edgeBoost = prefs.getBoolean(Config.K_FF_EDGE_PANEL_BOOST, Config.D_FF_EDGE_PANEL_BOOST);
             runExclusiveAsync(() -> {
                 String err = null;
                 try (OutputStream os = getContentResolver().openOutputStream(uri)) {
                     if (os == null) throw new IllegalStateException("Output stream unavailable");
-                    os.write(FloatingFeaturePatchHelper.buildZipFromAssets(getApplicationContext(), sepBasic));
+                    os.write(FloatingFeaturePatchHelper.buildZipFromAssets(
+                            getApplicationContext(), sepBasic, edgeBoost));
                     os.flush();
                 } catch (Throwable t) {
                     err = t.getMessage();
@@ -1129,11 +1427,11 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                     int count = SettingsBackupHelper.applyToPrefs(prefs, finalParsed);
                     OneUiHaptics.setEnabledCache(prefs.getBoolean(Config.K_HAPTICS, Config.D_HAPTICS));
                     syncMasterSwitchBar();
-                    refreshHeaderAndChrome();
+                    onPrefChanged();
                     refreshCurrentFragment();
                     invalidateOptionsMenu();
-                    pulseGlow(AiEdgeGlowOverlay.PulseKind.APPLY);
-                    showToast("Restored " + count + " settings. Tap Apply & restart if needed.");
+                    pulseGlow(AiEdgeGlowOverlay.PulseKind.SETUP);
+                    showToast("Restored " + count + " settings.");
                 });
             });
         }
@@ -1142,7 +1440,6 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     private void finishSafWrite(@Nullable String err, String okMsg) {
         if (isFinishing() || isDestroyed()) return;
         if (err == null) {
-            pulseGlow(AiEdgeGlowOverlay.PulseKind.SAVE);
             OneUiHaptics.play(toolbar, OneUiHaptics.Effect.CONFIRM);
             showToast(okMsg);
         } else {
@@ -1184,7 +1481,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         if (cm != null) {
             cm.setPrimaryClip(ClipData.newPlainText(label, text));
-            pulseGlow(AiEdgeGlowOverlay.PulseKind.SAVE);
+            OneUiHaptics.play(toolbar, OneUiHaptics.Effect.CONFIRM);
             showToast(toastMsg);
         }
     }
@@ -1275,7 +1572,10 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER),
                 prefs.getBoolean(Config.K_AI_ASSIST_SUITE, Config.D_AI_ASSIST_SUITE),
                 prefs.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST),
-                prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE)
+                prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE),
+                prefs.getBoolean(Config.K_LIVE_EFFECT_GS, Config.D_LIVE_EFFECT_GS),
+                prefs.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER),
+                prefs.getBoolean(Config.K_SMART_VIEW, Config.D_SMART_VIEW)
         );
     }
 }

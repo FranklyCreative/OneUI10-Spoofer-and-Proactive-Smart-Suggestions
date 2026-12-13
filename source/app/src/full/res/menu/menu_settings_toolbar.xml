@@ -2,10 +2,10 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
-        android:id="@+id/action_apply_restart"
-        android:icon="@drawable/ic_oui_restart"
-        android:title="@string/sesl_menu_apply"
-        app:showAsAction="ifRoom" />
+        android:id="@+id/action_run_auto_setup"
+        android:icon="@drawable/ic_oui_star_outline"
+        android:title="@string/menu_run_auto_setup"
+        app:showAsAction="never" />
     <item
         android:id="@+id/action_bug_report"
         android:icon="@drawable/ic_oui_report"

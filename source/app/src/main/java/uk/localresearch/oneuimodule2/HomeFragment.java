@@ -14,17 +14,18 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.SeslLinearLayoutCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.widget.NestedScrollView;
 import androidx.fragment.app.Fragment;
 
 /**
- * Calm, uncluttered One UI 9 (SESL9) Home tab.
- * Delegates flavor-specific content cleanly to FlavorUiBridge:
- *   - full: live module readiness, Auto-Setup, Apply & Restart, IncFS guard, Scope & Spoof Check
- *   - play: non-root Galaxy AI & One UI Compatibility Checker, Companion APK Matrix & Smart Replies
+ * Calm, adaptive One UI 9.5 (SESL9) Home tab.
+ * Delegates flavor-specific dashboard rendering to FlavorUiBridge and adjusts bottom padding
+ * dynamically so content clears floating bottom navigation and any pending restart bar.
  */
 public final class HomeFragment extends Fragment {
 
     private View rootView;
+    private int dynamicBottomInsetPx = -1;
 
     @Nullable
     @Override
@@ -41,17 +42,44 @@ public final class HomeFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        applyBottomClearance();
         refreshUi();
     }
 
     @Override
     public void onResume() {
         super.onResume();
+        applyBottomClearance();
         refreshUi();
+    }
+
+    void setDynamicBottomInsetPx(int px) {
+        dynamicBottomInsetPx = Math.max(0, px);
+        applyBottomClearance();
+    }
+
+    private void applyBottomClearance() {
+        if (rootView == null || getContext() == null) return;
+        NestedScrollView scroll = rootView.findViewById(R.id.home_scroll);
+        if (scroll == null) return;
+        float d = getResources().getDisplayMetrics().density;
+        int fallback = Math.round(120f * d);
+        int extra = Math.round(16f * d);
+        int bottomPad;
+        if (dynamicBottomInsetPx > 0) {
+            bottomPad = dynamicBottomInsetPx + extra;
+        } else if (getActivity() instanceof SettingsHost) {
+            int hostInset = ((SettingsHost) getActivity()).getBottomChromeClearancePx();
+            bottomPad = hostInset > 0 ? (hostInset + extra) : fallback;
+        } else {
+            bottomPad = fallback;
+        }
+        scroll.setPadding(scroll.getPaddingLeft(), scroll.getPaddingTop(), scroll.getPaddingRight(), bottomPad);
     }
 
     void refreshUi() {
         if (rootView == null || !isAdded() || !(getActivity() instanceof SettingsHost)) return;
+        applyBottomClearance();
         FlavorUiBridge.bindHomeFragment(this, rootView, (SettingsHost) getActivity());
     }
 
@@ -67,7 +95,7 @@ public final class HomeFragment extends Fragment {
         if (ivIcon != null && iconRes != 0) {
             ivIcon.setVisibility(View.VISIBLE);
             ivIcon.setImageDrawable(SeslDesignHelper.tintedIconColor(
-                    requireContext(), iconRes, SeslDesignHelper.accentColor(requireContext())));
+                    requireContext(), iconRes, ContextCompat.getColor(requireContext(), R.color.oneui_text_primary)));
         }
         if (ivChevron != null) {
             ivChevron.setVisibility(View.VISIBLE);
@@ -77,12 +105,14 @@ public final class HomeFragment extends Fragment {
         if (badgeText != null && !badgeText.isEmpty()) {
             tvBadge.setVisibility(View.VISIBLE);
             tvBadge.setText(badgeText);
+            int bg = ContextCompat.getColor(requireContext(), badgeBgRes);
             int fg = (badgeFgRes == R.color.oneui_primary)
-                    ? SeslDesignHelper.accentColor(requireContext())
+                    ? SeslDesignHelper.ensureReadableTextColor(
+                            SeslDesignHelper.accentColor(requireContext()), bg,
+                            ContextCompat.getColor(requireContext(), R.color.oneui_text_primary))
                     : ContextCompat.getColor(requireContext(), badgeFgRes);
             tvBadge.setTextColor(fg);
-            tvBadge.setBackgroundTintList(ColorStateList.valueOf(
-                    ContextCompat.getColor(requireContext(), badgeBgRes)));
+            tvBadge.setBackgroundTintList(ColorStateList.valueOf(bg));
         } else {
             tvBadge.setVisibility(View.GONE);
         }

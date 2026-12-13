@@ -43,7 +43,7 @@ final class FloatingFeaturePatchHelper {
     private static final String XML_CLOSE = "</SecFloatingFeatureSet>";
     private static final Pattern COMMENT_RE = Pattern.compile("<!--.*?-->", Pattern.DOTALL);
 
-    /** The 30 Safe Galaxy AI tags patched into floating_feature.xml (ordered deterministically). */
+    /** The 36 Safe Galaxy AI tags patched into floating_feature.xml (ordered deterministically). */
     static final Map<String, String> SAFE_AI_TAGS;
     static {
         Map<String, String> m = new LinkedHashMap<>();
@@ -66,6 +66,11 @@ final class FloatingFeaturePatchHelper {
         m.put("SEC_FLOATING_FEATURE_GENAI_SUPPORT_MIDAS_PRO", "TRUE");
         m.put("SEC_FLOATING_FEATURE_GALLERY_CONFIG_PBE", "TRUE");
         m.put("SEC_FLOATING_FEATURE_GALLERY_CONFIG_BEST_FACE_MODE", "GENIMAGE");
+        m.put("SEC_FLOATING_FEATURE_SAIV_SUPPORT_AI_REVITAL", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_SAIV_CONFIG_AI_REVITAL_VERSION", "1.9,4");
+        m.put("SEC_FLOATING_FEATURE_MMFW_SUPPORT_AI_UPSCALER", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO_VIEW", "TRUE");
         m.put("SEC_FLOATING_FEATURE_BIXBY_SUPPORT_LONG_KEY_SERVICE", "TRUE");
         m.put("SEC_FLOATING_FEATURE_FRAMEWORK_SUPPORT_PERSONALIZED_DATA_CORE", "TRUE");
         m.put("SEC_FLOATING_FEATURE_FRAMEWORK_CONFIG_NOW_NUDGE_VERSION", "2");
@@ -77,6 +82,7 @@ final class FloatingFeaturePatchHelper {
         m.put("SEC_FLOATING_FEATURE_SAMSUNG_SEARCH_SEMANTIC_SEARCH_VERSION", "510");
         m.put("SEC_FLOATING_FEATURE_MSCH_SUPPORT_NLSEARCH", "TRUE");
         m.put("SEC_FLOATING_FEATURE_VISION_CONFIG_IMAGE_TRANSLATION_OVERLAY_VERSION", "5");
+        m.put("SEC_FLOATING_FEATURE_FRAMEWORK_SUPPORT_AI_BRIEF_FOR_UT", "TRUE");
         SAFE_AI_TAGS = Collections.unmodifiableMap(m);
     }
 
@@ -92,12 +98,15 @@ final class FloatingFeaturePatchHelper {
             "com.sec.android.gallery3d",
             "com.sec.android.mimage.photoretouching",
             "com.samsung.android.app.sketchbook",
+            "com.samsung.android.liveeffectservice",
             "com.samsung.android.app.smartcapture",
             "com.sec.android.app.shealth",
             "com.samsung.android.smartsuggestions",
             "com.samsung.android.pac",
             "com.samsung.android.app.memory",
             "com.samsung.android.app.dressroom",
+            "com.samsung.android.wallpaper.live",
+            "com.samsung.android.smartmirroring",
             "com.samsung.android.rubin.app",
             "com.samsung.android.callassistant",
             "com.samsung.android.incallui",
@@ -105,33 +114,45 @@ final class FloatingFeaturePatchHelper {
             "com.samsung.android.app.interpreter",
             "com.sec.android.app.vepreload",
             "com.samsung.android.video",
-            "com.sec.android.app.soundalive"
+            "com.sec.android.app.soundalive",
+            "com.samsung.android.imageenhancer",
+            "com.samsung.android.app.contacts",
+            "com.samsung.android.calendar",
+            "com.samsung.android.app.galaxyraw",
+            "com.samsung.accessory.budsunitemgr"
     };
 
     static final class PatchStatus {
         final boolean xmlExists;
         final boolean aiPatched;
         final boolean sepBasicPresent;
+        final boolean edgePanelPresent;
         final boolean bindMounted;
         final boolean bootModuleInstalled;
 
         PatchStatus(boolean xmlExists, boolean aiPatched, boolean sepBasicPresent,
                     boolean bindMounted, boolean bootModuleInstalled) {
+            this(xmlExists, aiPatched, sepBasicPresent, false, bindMounted, bootModuleInstalled);
+        }
+
+        PatchStatus(boolean xmlExists, boolean aiPatched, boolean sepBasicPresent,
+                    boolean edgePanelPresent, boolean bindMounted, boolean bootModuleInstalled) {
             this.xmlExists = xmlExists;
             this.aiPatched = aiPatched;
             this.sepBasicPresent = sepBasicPresent;
+            this.edgePanelPresent = edgePanelPresent;
             this.bindMounted = bindMounted;
             this.bootModuleInstalled = bootModuleInstalled;
         }
 
         String shortLabel() {
+            String extras = (sepBasicPresent ? " + sep_basic" : "")
+                    + (edgePanelPresent ? " + edge" : "");
             if (bindMounted && aiPatched) {
-                return sepBasicPresent
-                        ? "Active (live bind-mounted + sep_basic)"
-                        : "Active (live bind-mounted)";
+                return "Active (live bind-mounted" + extras + ")";
             }
             if (aiPatched) {
-                return sepBasicPresent ? "Active in ROM (+ sep_basic)" : "Active in ROM";
+                return "Active in ROM" + (extras.isEmpty() ? "" : " (" + extras.substring(3) + ")");
             }
             if (bootModuleInstalled) {
                 return "Boot module installed (tap Apply live)";
@@ -168,7 +189,14 @@ final class FloatingFeaturePatchHelper {
      * inserts missing tags before </SecFloatingFeatureSet>.
      * Returns null when originalXml is null or malformed.
      */
+    /** Pure-Java XML patcher preserving non-AI tags, updating scalar AI tags, and CSV-merging multi-token tags. */
     static String patchFloatingFeatureXml(String originalXml, boolean includeSepBasic) {
+        return patchFloatingFeatureXml(originalXml, includeSepBasic, false);
+    }
+
+    /** Complete pure-Java XML patcher with optional sep_basic and opt-in Edge Panel boost. */
+    static String patchFloatingFeatureXml(String originalXml, boolean includeSepBasic,
+                                          boolean includeEdgePanel) {
         if (originalXml == null || originalXml.isEmpty()) return null;
         int openIdx = originalXml.indexOf(XML_OPEN);
         int closeIdx = originalXml.lastIndexOf(XML_CLOSE);
@@ -182,6 +210,28 @@ final class FloatingFeaturePatchHelper {
         Map<String, String> targetTags = new LinkedHashMap<>(SAFE_AI_TAGS);
         if (includeSepBasic) {
             targetTags.put(SEP_CATEGORY_KEY, SEP_CATEGORY_VALUE);
+        }
+
+        // Non-destructive CSV merges (preserve device tokens outside our required set)
+        targetTags.put(Config.FF_LOCKSCREEN_WALLPAPER_STYLE,
+                Config.mergeCsvTokens(readTagValue(originalXml, Config.FF_LOCKSCREEN_WALLPAPER_STYLE),
+                        Config.WEATHER_WALLPAPER_TOKENS));
+        targetTags.put(Config.FF_SAIV_CONFIG_MIDAS,
+                Config.mergeCsvTokens(readTagValue(originalXml, Config.FF_SAIV_CONFIG_MIDAS),
+                        Config.MIDAS_REQUIRED_TOKENS));
+        targetTags.put(Config.FF_GALLERY_LIVEFOCUS_DUAL_BOKEH,
+                Config.mergeCsvTokens(readTagValue(originalXml, Config.FF_GALLERY_LIVEFOCUS_DUAL_BOKEH),
+                        Config.LIVEFOCUS_REQUIRED_TOKENS));
+
+        String existingZoom = readTagValue(originalXml, Config.FF_GALLERY_ZOOM_TYPE);
+        if (existingZoom == null || existingZoom.trim().isEmpty()) {
+            targetTags.put(Config.FF_GALLERY_ZOOM_TYPE, "ZOOM_2K");
+        }
+
+        if (includeEdgePanel) {
+            targetTags.put(Config.FF_COMMON_CONFIG_EDGE,
+                    Config.mergeEdgePanelConfig(readTagValue(originalXml, Config.FF_COMMON_CONFIG_EDGE)));
+            targetTags.put(Config.FF_SYSUI_EDGELIGHTING_FRAME_EFFECT, "frame_effect");
         }
 
         StringBuilder missing = new StringBuilder();
@@ -267,6 +317,12 @@ final class FloatingFeaturePatchHelper {
         return SEP_CATEGORY_VALUE.equalsIgnoreCase(readTagValue(xml, SEP_CATEGORY_KEY));
     }
 
+    /** Pure-Java check whether floating_feature.xml enables Edge Panel ("panel" without "off"/"-edge_panel"). */
+    static boolean hasEdgePanelEnabled(String xml) {
+        if (xml == null || xml.isEmpty()) return false;
+        return !Config.needsEdgePanelBoost(readTagValue(xml, Config.FF_COMMON_CONFIG_EDGE));
+    }
+
     /** Pure-Java check whether /proc/mounts shows a bind mount on /system/etc/floating_feature.xml. */
     static boolean isFloatingFeatureBindMounted(String procMounts) {
         if (procMounts == null || procMounts.isEmpty()) return false;
@@ -298,10 +354,12 @@ final class FloatingFeaturePatchHelper {
         boolean exists = xml.exists();
         boolean aiPatched = false;
         boolean sepBasic = false;
+        boolean edgePanel = false;
         if (exists && xml.canRead()) {
             String txt = readFileUtf8(xml, MAX_XML_BYTES);
             aiPatched = hasPatchedAiFlags(txt);
             sepBasic = hasSepBasicFlag(txt);
+            edgePanel = hasEdgePanelEnabled(txt);
         }
         String mounts = readFileUtf8(new File("/proc/mounts"), 256 * 1024);
         boolean mounted = isFloatingFeatureBindMounted(mounts);
@@ -320,26 +378,39 @@ final class FloatingFeaturePatchHelper {
                 bootMod = true;
             }
         }
-        return new PatchStatus(exists, aiPatched, sepBasic, mounted, bootMod);
+        return new PatchStatus(exists, aiPatched, sepBasic, edgePanel, mounted, bootMod);
     }
 
     static byte[] buildZipFromAssets(Context ctx, boolean includeSepBasic) throws IOException {
+        return buildZipFromAssets(ctx, includeSepBasic, false);
+    }
+
+    static byte[] buildZipFromAssets(Context ctx, boolean includeSepBasic, boolean includeEdgePanel) throws IOException {
         byte[] prop = readAsset(ctx, "ai-ff-fix/module.prop");
         byte[] cust = readAsset(ctx, "ai-ff-fix/customize.sh");
         byte[] post = readAsset(ctx, "ai-ff-fix/post-fs-data.sh");
-        if (includeSepBasic) {
-            String postStr = new String(post, StandardCharsets.UTF_8)
-                    .replace("INCLUDE_SEP_BASIC=0", "INCLUDE_SEP_BASIC=1");
+        if (includeSepBasic || includeEdgePanel) {
+            String postStr = new String(post, StandardCharsets.UTF_8);
+            if (includeSepBasic) {
+                postStr = postStr.replace("INCLUDE_SEP_BASIC=0", "INCLUDE_SEP_BASIC=1");
+            }
+            if (includeEdgePanel) {
+                postStr = postStr.replace("INCLUDE_EDGE_PANEL=0", "INCLUDE_EDGE_PANEL=1");
+            }
             post = postStr.getBytes(StandardCharsets.UTF_8);
         }
         return buildModuleZipBytes(prop, cust, post);
     }
 
     /**
-     * Applies the 30 Safe Galaxy AI floating_feature.xml flags LIVE in the global mount namespace
+     * Applies the Safe Galaxy AI floating_feature.xml flags LIVE in the global mount namespace
      * with ZERO reboot. Safe for DirtyFrag and temporary root setups.
      */
     static ActionResult applyLiveWithRoot(boolean includeSepBasic) {
+        return applyLiveWithRoot(includeSepBasic, false);
+    }
+
+    static ActionResult applyLiveWithRoot(boolean includeSepBasic, boolean includeEdgePanel) {
         String idOut = runSu("id");
         if (idOut == null || !idOut.contains("uid=0")) {
             return new ActionResult(false, false, "none",
@@ -362,7 +433,7 @@ final class FloatingFeaturePatchHelper {
             SuResult readRes = runSuFull("cat '" + FLOATING_FEATURE_PATH + "'");
             if (readRes.exitCode == 0) orig = readRes.output;
         }
-        String patched = patchFloatingFeatureXml(orig, includeSepBasic);
+        String patched = patchFloatingFeatureXml(orig, includeSepBasic, includeEdgePanel);
         if (patched == null) {
             return new ActionResult(false, true, "live",
                     "Could not patch floating_feature.xml (missing <SecFloatingFeatureSet> wrapper).");
@@ -386,7 +457,10 @@ final class FloatingFeaturePatchHelper {
 
         SuResult r = runSuMountMasterWithInput(cmd, payload);
         if (r.exitCode == 0 && r.output.contains("LIVE_MOUNT_OK")) {
-            String modeNote = includeSepBasic ? " (Safe Galaxy AI + sep_basic boost)" : " (Safe Galaxy AI mode)";
+            String modeNote = " (Safe Galaxy AI"
+                    + (includeSepBasic ? " + sep_basic" : "")
+                    + (includeEdgePanel ? " + Edge panel" : "")
+                    + ")";
             return new ActionResult(true, true, "live",
                     "Galaxy AI floating_feature.xml patch applied LIVE" + modeNote
                             + " with no reboot needed. Your root stays intact.\n\n"
@@ -398,6 +472,10 @@ final class FloatingFeaturePatchHelper {
 
     /** Installs the persistent KernelSU/Magisk boot module AND applies the bind-mount live right now. */
     static ActionResult installWithRoot(Context ctx, boolean includeSepBasic) {
+        return installWithRoot(ctx, includeSepBasic, false);
+    }
+
+    static ActionResult installWithRoot(Context ctx, boolean includeSepBasic, boolean includeEdgePanel) {
         String idOut = runSu("id");
         if (idOut == null || !idOut.contains("uid=0")) {
             return new ActionResult(false, false, "none",
@@ -405,7 +483,7 @@ final class FloatingFeaturePatchHelper {
         }
         File tmp = new File(ctx.getCacheDir(), ZIP_FILENAME);
         try {
-            byte[] zipBytes = buildZipFromAssets(ctx, includeSepBasic);
+            byte[] zipBytes = buildZipFromAssets(ctx, includeSepBasic, includeEdgePanel);
             try (FileOutputStream fos = new FileOutputStream(tmp)) {
                 fos.write(zipBytes);
             }
@@ -425,7 +503,7 @@ final class FloatingFeaturePatchHelper {
         String mgr = r.output.contains("MGR:KernelSU") ? "KernelSU"
                 : (r.output.contains("MGR:Magisk") ? "Magisk" : "unknown");
         if (r.exitCode == 0) {
-            ActionResult live = applyLiveWithRoot(includeSepBasic);
+            ActionResult live = applyLiveWithRoot(includeSepBasic, includeEdgePanel);
             String liveNote = live.ok
                     ? "\n\nAlso applied LIVE right now with no reboot required. Do NOT do a full restart if you use DirtyFrag or temporary root."
                     : "\n\nBoot module installed. Do NOT do a full restart if you use DirtyFrag or temporary root; tap Apply AI XML patch live instead.";

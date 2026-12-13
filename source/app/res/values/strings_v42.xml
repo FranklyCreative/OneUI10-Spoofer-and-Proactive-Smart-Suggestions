@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Destination titles -->
+    <string name="dest_home">Features Unlocker</string>
+    <string name="dest_galaxy_ai">Galaxy AI</string>
+    <string name="dest_system">System</string>
+    <string name="dest_tools">Tools</string>
+    <string name="dest_smart_replies">Smart Replies</string>
+    <string name="dest_collections_ai">My Collections AI</string>
+
+    <!-- Destination subtitles -->
+    <string name="sub_tools">Diagnostics and maintenance</string>
+    <string name="sub_smart_replies_local">Private suggestions generated on your phone</string>
+    <string name="sub_smart_replies_short">On-device suggestions</string>
+    <string name="sub_collections_ai">Connect an AI provider</string>
+
+    <!-- Master switch labels -->
+    <string name="switchbar_module_hooks_on">Module hooks</string>
+    <string name="switchbar_module_hooks_off">Module hooks off</string>
+    <string name="switchbar_ai_bridge_on">AI bridge</string>
+    <string name="switchbar_ai_bridge_off">AI bridge off</string>
+    <string name="switchbar_smart_replies_on">Smart Replies</string>
+    <string name="switchbar_smart_replies_off">Smart Replies off</string>
+
+    <!-- Home adaptive dashboard -->
+    <string name="home_status_active">Active</string>
+    <string name="home_status_paused">Off</string>
+    <string name="home_status_setup">Setup required</string>
+    <string name="home_status_inactive">Inactive</string>
+    <string name="home_status_blocked">Reinstall required</string>
+    <string name="home_cta_setup">Set up my phone</string>
+    <string name="home_cta_setup_guide">Setup guide</string>
+    <string name="home_cta_view_reinstall">View reinstall instructions</string>
+    <string name="home_cta_copy_command">Copy command</string>
+    <string name="home_cta_view_compat">View compatibility</string>
+    <string name="home_cta_review_apply">Review &amp; apply</string>
+    <string name="home_paused_title">Module hooks are turned off</string>
+    <string name="home_paused_body">Your saved settings are kept. Live system patches and Smart Replies use their own controls.</string>
+    <string name="home_restart_title">Restart required</string>
+    <string name="home_overlap_title">Possible module overlap</string>
+    <string name="home_overlap_body">Galaxy Labs is also installed. Features Unlocker automatically yields shared Gallery, Calendar, Voice Recorder, and Expert RAW hooks at runtime to avoid clashes.</string>
+    <string name="home_overlap_action">Review scope</string>
+    <string name="home_overlap_details">Details</string>
+    <string name="home_quick_access">Quick access</string>
+    <string name="menu_run_auto_setup">Run automatic setup again</string>
+
+    <!-- Galaxy AI contextual hooks-off banner -->
+    <string name="ai_hooks_off_title">Module hooks are off</string>
+    <string name="ai_hooks_off_body">Your saved choices stay here, but scoped Samsung apps will not receive them until module hooks are turned on.</string>
+    <string name="ai_hooks_off_action">Go to Home</string>
+    <string name="ai_device_software">Device software</string>
+    <string name="ai_target_software">Target software</string>
+
+    <!-- Floating pending restart bar and review sheet -->
+    <string name="pending_review">Review</string>
+    <string name="pending_sheet_title">Review pending restarts</string>
+    <string name="pending_sheet_apps_header">Apps to restart</string>
+    <string name="pending_sheet_sysui_header">System UI restart</string>
+    <string name="pending_sheet_sysui_note">Reloads the status bar and notification shade for about 2 seconds. Never performs a phone reboot.</string>
+    <string name="pending_sheet_apply">Apply restarts</string>
+    <string name="pending_sheet_later">Later</string>
+    <string name="pending_sheet_mark_done">Already restarted</string>
+    <string name="pending_all_applied">All changes applied.</string>
+
+    <!-- Diagnostics states -->
+    <string name="diag_ask_bixby_header">Ask Bixby compatibility</string>
+    <string name="diag_run_advanced">Run advanced check</string>
+    <string name="diag_copy_details">Copy technical details</string>
+    <string name="diag_state_not_verified">Not verified</string>
+    <string name="diag_state_needs_setup">Needs setup</string>
+    <string name="diag_state_unavailable">Unavailable</string>
+    <string name="diag_state_failed">Failed</string>
+
+    <!-- Live logs -->
+    <string name="logs_mode_structured">Structured</string>
+    <string name="logs_mode_raw">Raw</string>
+    <string name="logs_pause">Pause</string>
+    <string name="logs_resume">Resume</string>
+    <string name="logs_export">Export</string>
+    <string name="logs_copy_entry">Copy entry</string>
+
+    <!-- Gemma 4 card -->
+    <string name="gemma_title_clean">Gemma 4 E2B</string>
+    <string name="gemma_badge_installed">Installed</string>
+    <string name="gemma_badge_missing">Not installed</string>
+    <string name="gemma_badge_paused">Paused</string>
+    <string name="gemma_action_test">Test model</string>
+    <string name="gemma_action_import">Import model</string>
+    <string name="gemma_model_details">Model details</string>
+    <string name="gemma_cat_storage">Storage &amp; removal</string>
+
+    <!-- My Collections AI -->
+    <string name="collections_cat_header">AI connections</string>
+    <string name="collections_intro_title">Use your own AI provider</string>
+    <string name="collections_intro_body">Extract items, organise saved content and ask questions about your collections.</string>
+    <string name="collections_intro_privacy">How your data is used</string>
+    <string name="collections_cat_connection">Connection</string>
+    <string name="collections_provider">Provider</string>
+    <string name="collections_model">Model</string>
+    <string name="collections_api_key">API key</string>
+    <string name="collections_custom_endpoint">Custom endpoint URL</string>
+    <string name="collections_custom_model">Custom model ID</string>
+    <string name="collections_test_connection">Test connection</string>
+    <string name="collections_cat_features">Features</string>
+    <string name="collections_feat_extract">Extract items</string>
+    <string name="collections_feat_insights">Collection insights</string>
+    <string name="collections_feat_ask">Ask about collections</string>
+    <string name="collections_feat_auto">Automatic collections</string>
+    <string name="collections_cat_advanced">Advanced</string>
+    <string name="collections_adv_details">Connection details</string>
+    <string name="collections_adv_compat">Compatibility checks</string>
+    <string name="collections_adv_remove_keys">Remove saved credentials</string>
+    <string name="collections_state_need_key">Add an API key to continue</string>
+    <string name="collections_state_not_tested">Connection not tested</string>
+    <string name="collections_state_connecting">Connecting</string>
+    <string name="collections_state_verified">Connection verified</string>
+    <string name="collections_state_rejected">API key rejected</string>
+    <string name="collections_state_model_unavailable">Model unavailable</string>
+    <string name="collections_state_quota">Usage limit reached</string>
+    <string name="collections_state_network">Network unavailable</string>
+    <string name="collections_state_changed">Configuration changed — test again</string>
+</resources>

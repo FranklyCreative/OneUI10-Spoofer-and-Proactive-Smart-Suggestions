@@ -7,23 +7,23 @@
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_vertical"
-    android:minHeight="62dp"
+    android:minHeight="@dimen/oneui_row_min_double"
     android:orientation="horizontal"
-    android:paddingHorizontal="20dp"
-    android:paddingVertical="12dp">
+    android:paddingHorizontal="@dimen/oneui_card_pad_h"
+    android:paddingVertical="14dp">
 
     <ImageView
         android:id="@+id/row_icon"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:layout_marginEnd="14dp"
+        android:layout_width="@dimen/oneui_icon_leading"
+        android:layout_height="@dimen/oneui_icon_leading"
+        android:layout_marginEnd="@dimen/oneui_icon_gap"
         android:contentDescription="@null"
         android:visibility="gone" />
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="10dp"
+        android:layout_marginEnd="12dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
@@ -31,16 +31,18 @@
             android:id="@+id/row_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:lineHeight="@dimen/oneui_line_pref_title"
             android:textColor="@color/oneui_text_primary"
-            android:textSize="16sp" />
+            android:textSize="@dimen/oneui_text_pref_title" />
 
         <TextView
             android:id="@+id/row_subtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
+            android:lineHeight="@dimen/oneui_line_summary"
             android:textColor="@color/oneui_text_secondary"
-            android:textSize="13sp" />
+            android:textSize="@dimen/oneui_text_summary" />
     </LinearLayout>
 
     <TextView
@@ -49,18 +51,19 @@
         android:layout_height="wrap_content"
         android:background="@drawable/bg_sesl_badge_pill"
         android:fontFamily="sans-serif-medium"
+        android:lineHeight="@dimen/oneui_line_chip"
         android:paddingHorizontal="10dp"
         android:paddingVertical="4dp"
-        android:textSize="12sp"
+        android:textSize="@dimen/oneui_text_chip"
         android:visibility="gone" />
 
     <ImageView
         android:id="@+id/row_chevron"
-        android:layout_width="18dp"
-        android:layout_height="18dp"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
         android:layout_marginStart="6dp"
         android:contentDescription="@null"
-        android:src="@drawable/ic_oui_arrow_right"
+        android:src="@drawable/ic_oui_keyboard_arrow_right"
         android:visibility="gone"
         app:tint="@color/oneui_text_secondary" />
 

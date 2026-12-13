@@ -3,11 +3,18 @@
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones with a native **Samsung One UI 9 (SESL9)** interface that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, a manual GitHub Releases OTA update checker, and optional on-device Gemma 4 reply suggestions.
 
 - Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "Features Unlocker"; package ID is unchanged so v2.x/v3.x installs upgrade cleanly in place)
-- Source version 4.1.1 (versionCode 29)
+- Source version 4.3.1 (versionCode 33)
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
 
 **Use at your own risk.** This is a personal test module, not an official or supported tool, and it is not affiliated with Samsung or Google.
+
+### Features Unlocker 4.3.1
+
+- **One UI 9.5 SESL9 Redesign & Frosted Glass UI**: Unified all Home, Galaxy AI, System, Tools, diagnostics, checklist, companion matrix, logs, and Smart Replies screens on Samsung SESL9 with adaptive Home readiness states, contextual collapsing toolbars, dynamic contrast checks, refined `AiEdgeGlowOverlay` choreography, and subtle frosted glass on popup menus, dialogs, bottom sheets, pending-restart bar, and the floating bottom navigation pill.
+- **Concept C Flat One UI 9.5 Adaptive Icon**: Updated the app launcher (`ic_launcher`, including monochrome themed-icon layer) and Home emblem to a flat geometric unlocked padlock with subtle shading and Samsung One UI 9.5 palette harmony.
+- **Latest Samsung APK Compatibility & Gallery Live Wallpapers**: Verified compatibility across the latest Samsung app updates (`Calendar 12.8.05.36`, `Samsung Internet 31.0.2.58`, `Expert RAW 6.0.04.4`, `Samsung Health 7.2.0.061`, `Fit4Manager 2.2.18.26121051`, `GalaxyPremium 1.0.00.46`, `VoiceRecorder 21.5.96.15`, `GalaxyBuds 9.5.00.2704`, `Galaxy Enhance-X 17.5.00.21`, `Contacts 16.4.50.3`, and S27 signature wallpaper packs) plus Gallery Live Wallpapers (`Photo Assist & Studio`) with automatic runtime yielding when Galaxy Labs manages overlapping hooks.
+- **My Collections AI Bridge**: Added a dedicated Full-edition `Galaxy AI → AI connections → My Collections AI` screen supporting Gemini, OpenAI, Claude, and custom OpenAI-compatible endpoints backed by Android Keystore credential storage and Galaxy Labs / external module overlap checks.
 
 ### Features Unlocker 4.1.1
 
@@ -81,7 +88,7 @@ A separate KernelSU module that can restore the flashlight is in [extras/torch-f
 1. Download the signed APK from the [Releases](../../releases) page. Check it against the SHA-256 listed there.
 2. Copy it to the phone and tap it to install, or run:
    ```bash
-   adb install --no-incremental -r FeaturesUnlocker-v4.1.1.apk
+   adb install --no-incremental -r oneuimodule2-v4.3.1.apk
    ```
    Always include `--no-incremental` when installing over ADB: default ADB incremental installs mount the APK on `incremental-fs` (IncFS), which Vector's daemon cannot see from its isolated mount namespace ("the framework could not find its APK to load").
 3. Open **LSPosed** (or **Vector**) > **Modules** and switch on **Features Unlocker**.

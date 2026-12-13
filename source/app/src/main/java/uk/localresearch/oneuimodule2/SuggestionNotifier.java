@@ -77,10 +77,15 @@ final class SuggestionNotifier {
 
     /** Replies were placed in the source notification by the System UI hook; no separate card. */
     static void markInline(Context c, SuggestionStore.Entry e, NotifContext x, List<String> replies, long ms) {
+        markInline(c, e, x, replies, "gemma", ms);
+    }
+
+    /** Replies were placed in the source notification by the System UI hook, recording the AI source. */
+    static void markInline(Context c, SuggestionStore.Entry e, NotifContext x, List<String> replies, String source, long ms) {
         e.replies.clear();
         e.replies.addAll(replies);
         e.title = (x.isGroup ? "Reply in " : "Reply to ") + NotifContext.clip(x.who(), 40);
-        e.source = "gemma";
+        e.source = source == null || source.isEmpty() ? "gemma" : source;
         e.latencyMs = ms;
         e.state = SuggestionStore.READY;
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -214,6 +219,9 @@ final class SuggestionNotifier {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         String sourceLabel = e.sourceLabel == null || e.sourceLabel.isEmpty() ? null : e.sourceLabel;
+        if (!thinking && "chatgpt".equals(e.source)) {
+            sourceLabel = sourceLabel == null ? "ChatGPT fallback" : (sourceLabel + " · ChatGPT fallback");
+        }
         Notification.Builder b = new Notification.Builder(c, SuggestionsConfig.CHANNEL_ID)
                 .setSmallIcon(Icon.createWithResource(c, R.drawable.sparkle_small))
                 .setColor(ACCENT)

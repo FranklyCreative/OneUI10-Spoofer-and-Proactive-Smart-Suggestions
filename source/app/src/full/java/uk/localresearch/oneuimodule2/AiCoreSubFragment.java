@@ -22,10 +22,23 @@ public final class AiCoreSubFragment extends BaseSeslPrefsFragment {
         final SettingsHost h = host();
         if (h == null) return;
         final SharedPreferences prefs = h.getSpoofPrefs();
+        final CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
         final boolean unlocked = addAvailabilityGateIfNeeded(screen, CompatChecker.CAT_AI_CORE);
 
+        // Actual vs Configured software clarity
+        PreferenceCategory swCat = addCategory(screen, "Software overview");
+        addValuePref(swCat, R.drawable.ic_oui_device_outline,
+                getString(R.string.ai_device_software), "Real phone firmware (SDK " + Build.VERSION.SDK_INT + ")",
+                FlavorUiBridge.formatDeviceSoftwareFull(device), null);
+        int oneUi = prefs.getInt(Config.K_ONEUI, Config.D_ONEUI);
+        int sep = prefs.getInt(Config.K_SEP, Config.D_SEP);
+        int aiVer = prefs.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION);
+        addValuePref(swCat, R.drawable.ic_oui_star_outline,
+                getString(R.string.ai_target_software), "SEP " + sep,
+                "One UI " + Config.pretty(oneUi) + " \u00b7 AI " + aiVer, null);
+
         // Core Hooks
-        PreferenceCategory hooksCat = addCategory(screen, "Core Spoof Hooks");
+        PreferenceCategory hooksCat = addCategory(screen, "Core spoof hooks");
         addSwitchPref(hooksCat,
                 "Enable Galaxy AI version spoof (AI " + prefs.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION) + ")",
                 "Hooks SemFloatingFeature AI version, GenAI support, and native AI flags inside scoped apps",
@@ -57,16 +70,13 @@ public final class AiCoreSubFragment extends BaseSeslPrefsFragment {
                 });
 
         // Custom Target Values
-        PreferenceCategory targetCat = addCategory(screen, "Custom Target Values");
-        int oneUi = prefs.getInt(Config.K_ONEUI, Config.D_ONEUI);
-        int sep = prefs.getInt(Config.K_SEP, Config.D_SEP);
-        int aiVer = prefs.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION);
-
-        addActionPref(targetCat,
+        PreferenceCategory targetCat = addCategory(screen, "Target versions");
+        addNavigationPref(targetCat,
+                R.drawable.ic_oui_settings_outline,
                 "Edit One UI, SEP & AI version targets",
-                "One UI " + oneUi + " (" + Config.pretty(oneUi) + ") \u00b7 SEP " + sep + " \u00b7 AI " + aiVer,
-                R.color.oneui_primary,
-                unlocked ? () -> showTargetValuesDialog(h) : null);
+                "One UI " + Config.pretty(oneUi) + " (" + oneUi + ") \u00b7 SEP " + sep + " \u00b7 AI " + aiVer,
+                null,
+                unlocked ? () -> showTargetValuesDialog(h) : () -> {});
 
         // Device Identity (Opt-in)
         PreferenceCategory idCat = addCategory(screen, "Device Identity (Opt-in)");

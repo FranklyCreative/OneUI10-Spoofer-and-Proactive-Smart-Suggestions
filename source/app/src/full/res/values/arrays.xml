@@ -6,6 +6,7 @@
         <item>com.samsung.android.app.smartcapture</item>
         <item>com.sec.android.app.clockpackage</item>
         <item>com.sec.android.daemonapp</item>
+        <item>com.sec.android.gallery3d</item>
         <item>com.sec.android.mimage.photoretouching</item>
         <item>com.samsung.android.honeyboard</item>
         <item>com.sec.android.app.voicenote</item>
@@ -16,12 +17,15 @@
         <item>com.samsung.android.bixby.wakeup</item>
         <item>com.samsung.android.scs</item>
         <item>com.samsung.android.app.sketchbook</item>
+        <item>com.samsung.android.liveeffectservice</item>
         <item>com.samsung.android.photoremasterservice</item>
         <item>com.sec.android.app.shealth</item>
         <item>com.samsung.android.smartsuggestions</item>
         <item>com.samsung.android.pac</item>
         <item>com.samsung.android.app.memory</item>
         <item>com.samsung.android.app.dressroom</item>
+        <item>com.samsung.android.wallpaper.live</item>
+        <item>com.samsung.android.smartmirroring</item>
         <item>com.samsung.android.rubin.app</item>
         <item>com.sec.android.app.sbrowser</item>
         <item>com.samsung.android.app.telephonyui</item>
@@ -31,5 +35,12 @@
         <item>com.sec.android.app.vepreload</item>
         <item>com.samsung.android.video</item>
         <item>com.samsung.android.audioaiservice</item>
+        <item>com.samsung.android.calendar</item>
+        <item>com.samsung.android.app.contacts</item>
+        <item>com.samsung.android.app.galaxyraw</item>
+        <item>com.samsung.android.imageenhancer</item>
+        <item>com.samsung.wearable.fit4plugin</item>
+        <item>com.samsung.android.galaxypremium</item>
+        <item>com.samsung.accessory.budsunitemgr</item>
     </string-array>
 </resources>

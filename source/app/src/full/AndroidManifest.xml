@@ -26,6 +26,8 @@
         <package android:name="com.samsung.android.app.sketchbook" />
         <package android:name="com.samsung.android.photoremasterservice" />
         <package android:name="com.samsung.android.app.dressroom" />
+        <package android:name="com.samsung.android.wallpaper.live" />
+        <package android:name="com.samsung.android.smartmirroring" />
         <package android:name="com.samsung.android.rubin.app" />
         <package android:name="com.sec.android.app.sbrowser" />
         <package android:name="com.samsung.android.app.telephonyui" />
@@ -44,10 +46,27 @@
         <package android:name="com.samsung.android.settings" />
         <package android:name="com.tjg.memorygemini" />
         <package android:name="com.eddie.galaxylabs" />
+        <package android:name="com.samsung.android.calendar" />
+        <package android:name="com.samsung.android.app.contacts" />
+        <package android:name="com.samsung.android.app.galaxyraw" />
+        <package android:name="com.samsung.android.imageenhancer" />
+        <package android:name="com.samsung.wearable.fit4plugin" />
+        <package android:name="com.samsung.android.galaxypremium" />
+        <package android:name="com.samsung.accessory.budsunitemgr" />
+        <package android:name="com.samsung.android.wallpaper.content.signature.infinity1" />
+        <package android:name="com.samsung.android.wallpaper.content.signature.infinity2" />
+        <package android:name="com.samsung.android.wallpaper.content.signature.infinity3" />
+        <package android:name="com.samsung.android.wallpaper.content.signature.infinity4" />
+        <package android:name="com.samsung.android.wallpaper.content.signature.infinity5" />
+        <package android:name="com.samsung.android.wallpaper.content.signature.dex_image1" />
+        <package android:name="com.samsung.android.wallpaper.content.signature.dex_image2" />
+        <package android:name="com.samsung.android.wallpaper.content.signature.dex_image3" />
+        <package android:name="com.samsung.android.wallpaper.content.signature.dex_image4" />
+        <package android:name="com.samsung.android.wallpaper.content.signature.dex_image5" />
     </queries>
     <application>
         <meta-data android:name="xposedmodule" android:value="true" />
-        <meta-data android:name="xposeddescription" android:value="Features Unlocker v4.1.1: Native Samsung One UI 9 (SESL9) interface with collapsing AppBarLayout, SeslSwitchBar, grouped One UI 9 PreferenceFragmentCompat cards, One UI 9 Color Palette, HD linear-motor haptics, Galaxy AI screen-edge glow, 1-tap auto-setup, dimmed unsupported features with opt-in manual override, live zero-reboot 30-tag floating_feature.xml AI patcher with A-series sep_lite auto-detection, zero-su Incremental-FS Vector safeguard, SmartSuggestions 7.4.02.9+/PAC/My Collection/Health/VoiceNote AI flags, AWESOME_INTELLIGENCE getInt() fix for Bixby 5.0.10.86, and live Ask Bixby 3-gate diagnostics. Adds Health Assist, Now Brief &amp; Now Nudge (PDI/PAC/My Collection), Call Assist, Samsung Core Services (SCS), Creative Studio &amp; Photo Remaster, Writing/Transcript/Photo Assist with early One UI 3.1+ version-spoof protection, One UI 10 &amp; AI 20271 spoofing, opt-in Samsung Headline System UI pill with crash-loop guard, built-in Torch Fix, Spoof Check (:spoofcheck), settings JSON backup/restore, manual GitHub OTA checker, opt-in privacy-sanitized crash reports, and optional on-device Gemma 4 proactive replies." />
+        <meta-data android:name="xposeddescription" android:value="Features Unlocker v4.3.0: One UI 9.5 visual and UX refinement built on Samsung SESL9 with adaptive Home readiness dashboard, Home-scoped Module hooks switch bar, persistent floating pending-restart review bar and sheet, contextual destination titles and live subtitles, WCAG contrast-verified dynamic Color Palette, refined frosted glass and restrained Galaxy AI edge glow, 6-state Ask Bixby diagnostics, structured live module logs, redesigned Gemma 4 on-device model management with opt-in ChatGPT fallback, and My Collections AI with ChatGPT account sign-in and Keystore storage. Preserves all One UI 10 &amp; AI 20271 spoofing, 35-tag live floating_feature.xml AI &amp; Edge Panel patcher, Gallery Remaster / Live Effect / Zoom Enhancer, Smart View &amp; Wallpaper Weather AI unlocks, Ask Bixby / Writing / Photo / Health / Now Brief / Call Assist suites, Samsung Headline pill with crash-loop guard, Torch Fix, Spoof Check, JSON backup/restore, and local Gemma 4 Smart Replies." />
         <meta-data android:name="xposedminversion" android:value="93" />
         <meta-data android:name="xposedsharedprefs" android:value="true" />
         <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />

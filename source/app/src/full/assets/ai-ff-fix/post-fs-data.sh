@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# Patches 30 safe Galaxy AI flags into the device's own /system/etc/floating_feature.xml
+# Patches 36 safe Galaxy AI flags + non-destructive CSV merges into /system/etc/floating_feature.xml
 # and bind-mounts the result. Preserves all hardware, camera, and display tags untouched.
 # Does not rely on KernelSU magic-mount or a metamodule.
 MODDIR="${0%/*}"
@@ -7,14 +7,67 @@ LOG="$MODDIR/mount.log"
 SRC="$MODDIR/floating_feature.xml"
 DST="/system/etc/floating_feature.xml"
 INCLUDE_SEP_BASIC=0
+INCLUDE_EDGE_PANEL=0
 
 log() {
   ts=$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || cat /proc/uptime)
   echo "$ts $*" >> "$LOG"
 }
 
+tag_val() {
+  raw="$1"
+  tag="$2"
+  v="${raw#*<${tag}>}"
+  if [ "$v" = "$raw" ]; then
+    printf ''
+  else
+    printf '%s' "${v%%</${tag}>*}"
+  fi
+}
+
+merge_csv() {
+  cur="$1"
+  req="$2"
+  out=""
+  old_ifs="$IFS"
+  IFS=','
+  for tok in $cur; do
+    tok=$(printf '%s' "$tok" | tr -d ' \t\r')
+    [ -z "$tok" ] && continue
+    case ",$out," in *",$tok,"*) ;; *) out="${out:+$out,}$tok" ;; esac
+  done
+  for tok in $req; do
+    tok=$(printf '%s' "$tok" | tr -d ' \t\r')
+    [ -z "$tok" ] && continue
+    case ",$out," in *",$tok,"*) ;; *) out="${out:+$out,}$tok" ;; esac
+  done
+  IFS="$old_ifs"
+  printf '%s' "$out"
+}
+
+merge_edge() {
+  cur="$1"
+  out=""
+  has_panel=0
+  old_ifs="$IFS"
+  IFS=','
+  for tok in $cur; do
+    tok=$(printf '%s' "$tok" | tr -d ' \t\r')
+    [ -z "$tok" ] && continue
+    low=$(printf '%s' "$tok" | tr 'A-Z' 'a-z')
+    case "$low" in
+      off|-edge_panel) continue ;;
+      panel) has_panel=1 ;;
+    esac
+    case ",$out," in *",$tok,"*) ;; *) out="${out:+$out,}$tok" ;; esac
+  done
+  IFS="$old_ifs"
+  [ "$has_panel" -eq 0 ] && out="${out:+$out,}panel"
+  printf '%s' "$out"
+}
+
 : > "$LOG"
-log "post-fs-data start (sep_basic=$INCLUDE_SEP_BASIC)"
+log "post-fs-data start (sep_basic=$INCLUDE_SEP_BASIC, edge_panel=$INCLUDE_EDGE_PANEL)"
 
 if [ -f "$MODDIR/disable" ] || [ -f "$MODDIR/remove" ]; then
   log "skip: disable or remove present"
@@ -43,8 +96,14 @@ fi
 
 s1=0; s2=0; s3=0; s4=0; s5=0; s6=0; s7=0; s8=0; s9=0; s10=0
 s11=0; s12=0; s13=0; s14=0; s15=0; s16=0; s17=0; s18=0; s19=0; s20=0
-s21=0; s22=0; s23=0; s24=0; s25=0; s26=0; s27=0; s28=0; s29=0; s30=0; s_sep=0
+s21=0; s22=0; s23=0; s24=0; s25=0; s26=0; s27=0; s28=0; s29=0; s30=0
+s31=0; s32=0; s33=0; s34=0; s35=0; s36=0
+s_sep=0; s_wp=0; s_midas=0; s_bokeh=0; s_zoom=0; s_edge=0; s_edgefx=0
 inserted=0
+
+REQ_WP='VIDEO,GENWEATHER'
+REQ_MIDAS='UPSCALE,UPSCALE_ULTRA,UPSCALE_CAMERA_ZOOM,LOWLIGHT,HDR,DEBLUR,MULTI_FRAME_DEBLUR,MOIRE,DENOISE,SHADOW,REFLECTION,UWDC,FLARE,FACERESTORATION'
+REQ_BOKEH='BLUR,EFFECT,BIGBOKEH,PORTRAIT,RELIGHT,REFOCUS,LIGHT360,GENERIC_REFOCUS,GENERIC_REEDIT,LIGHT_MAP'
 
 : > "$OUT"
 while IFS= read -r line || [ -n "$line" ]; do
@@ -172,10 +231,79 @@ while IFS= read -r line || [ -n "$line" ]; do
       printf '    <SEC_FLOATING_FEATURE_VISION_CONFIG_IMAGE_TRANSLATION_OVERLAY_VERSION>5</SEC_FLOATING_FEATURE_VISION_CONFIG_IMAGE_TRANSLATION_OVERLAY_VERSION>\n' >> "$OUT"
       s30=1
       ;;
+    *"<SEC_FLOATING_FEATURE_SAIV_SUPPORT_AI_REVITAL>"*|*"<SEC_FLOATING_FEATURE_SAIV_SUPPORT_AI_REVITAL/"*|*"<SEC_FLOATING_FEATURE_SAIV_SUPPORT_AI_REVITAL /"*)
+      printf '    <SEC_FLOATING_FEATURE_SAIV_SUPPORT_AI_REVITAL>TRUE</SEC_FLOATING_FEATURE_SAIV_SUPPORT_AI_REVITAL>\n' >> "$OUT"
+      s31=1
+      ;;
+    *"<SEC_FLOATING_FEATURE_SAIV_CONFIG_AI_REVITAL_VERSION>"*|*"<SEC_FLOATING_FEATURE_SAIV_CONFIG_AI_REVITAL_VERSION/"*|*"<SEC_FLOATING_FEATURE_SAIV_CONFIG_AI_REVITAL_VERSION /"*)
+      printf '    <SEC_FLOATING_FEATURE_SAIV_CONFIG_AI_REVITAL_VERSION>1.9,4</SEC_FLOATING_FEATURE_SAIV_CONFIG_AI_REVITAL_VERSION>\n' >> "$OUT"
+      s32=1
+      ;;
+    *"<SEC_FLOATING_FEATURE_MMFW_SUPPORT_AI_UPSCALER>"*|*"<SEC_FLOATING_FEATURE_MMFW_SUPPORT_AI_UPSCALER/"*|*"<SEC_FLOATING_FEATURE_MMFW_SUPPORT_AI_UPSCALER /"*)
+      printf '    <SEC_FLOATING_FEATURE_MMFW_SUPPORT_AI_UPSCALER>TRUE</SEC_FLOATING_FEATURE_MMFW_SUPPORT_AI_UPSCALER>\n' >> "$OUT"
+      s33=1
+      ;;
+    *"<SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO>"*|*"<SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO/"*|*"<SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO /"*)
+      printf '    <SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO>TRUE</SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO>\n' >> "$OUT"
+      s34=1
+      ;;
+    *"<SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO_VIEW>"*|*"<SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO_VIEW/"*|*"<SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO_VIEW /"*)
+      printf '    <SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO_VIEW>TRUE</SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO_VIEW>\n' >> "$OUT"
+      s35=1
+      ;;
+    *"<SEC_FLOATING_FEATURE_FRAMEWORK_SUPPORT_AI_BRIEF_FOR_UT>"*|*"<SEC_FLOATING_FEATURE_FRAMEWORK_SUPPORT_AI_BRIEF_FOR_UT/"*|*"<SEC_FLOATING_FEATURE_FRAMEWORK_SUPPORT_AI_BRIEF_FOR_UT /"*)
+      printf '    <SEC_FLOATING_FEATURE_FRAMEWORK_SUPPORT_AI_BRIEF_FOR_UT>TRUE</SEC_FLOATING_FEATURE_FRAMEWORK_SUPPORT_AI_BRIEF_FOR_UT>\n' >> "$OUT"
+      s36=1
+      ;;
+    *"<SEC_FLOATING_FEATURE_LOCKSCREEN_CONFIG_WALLPAPER_STYLE>"*|*"<SEC_FLOATING_FEATURE_LOCKSCREEN_CONFIG_WALLPAPER_STYLE/"*|*"<SEC_FLOATING_FEATURE_LOCKSCREEN_CONFIG_WALLPAPER_STYLE /"*)
+      cur=$(tag_val "$line" 'SEC_FLOATING_FEATURE_LOCKSCREEN_CONFIG_WALLPAPER_STYLE')
+      merged=$(merge_csv "$cur" "$REQ_WP")
+      printf '    <SEC_FLOATING_FEATURE_LOCKSCREEN_CONFIG_WALLPAPER_STYLE>%s</SEC_FLOATING_FEATURE_LOCKSCREEN_CONFIG_WALLPAPER_STYLE>\n' "$merged" >> "$OUT"
+      s_wp=1
+      ;;
+    *"<SEC_FLOATING_FEATURE_SAIV_CONFIG_MIDAS>"*|*"<SEC_FLOATING_FEATURE_SAIV_CONFIG_MIDAS/"*|*"<SEC_FLOATING_FEATURE_SAIV_CONFIG_MIDAS /"*)
+      cur=$(tag_val "$line" 'SEC_FLOATING_FEATURE_SAIV_CONFIG_MIDAS')
+      merged=$(merge_csv "$cur" "$REQ_MIDAS")
+      printf '    <SEC_FLOATING_FEATURE_SAIV_CONFIG_MIDAS>%s</SEC_FLOATING_FEATURE_SAIV_CONFIG_MIDAS>\n' "$merged" >> "$OUT"
+      s_midas=1
+      ;;
+    *"<SEC_FLOATING_FEATURE_GALLERY_CONFIG_LIVEFOCUS_EFFECT_DUAL_BOKEH>"*|*"<SEC_FLOATING_FEATURE_GALLERY_CONFIG_LIVEFOCUS_EFFECT_DUAL_BOKEH/"*|*"<SEC_FLOATING_FEATURE_GALLERY_CONFIG_LIVEFOCUS_EFFECT_DUAL_BOKEH /"*)
+      cur=$(tag_val "$line" 'SEC_FLOATING_FEATURE_GALLERY_CONFIG_LIVEFOCUS_EFFECT_DUAL_BOKEH')
+      merged=$(merge_csv "$cur" "$REQ_BOKEH")
+      printf '    <SEC_FLOATING_FEATURE_GALLERY_CONFIG_LIVEFOCUS_EFFECT_DUAL_BOKEH>%s</SEC_FLOATING_FEATURE_GALLERY_CONFIG_LIVEFOCUS_EFFECT_DUAL_BOKEH>\n' "$merged" >> "$OUT"
+      s_bokeh=1
+      ;;
+    *"<SEC_FLOATING_FEATURE_GALLERY_CONFIG_ZOOM_TYPE>"*|*"<SEC_FLOATING_FEATURE_GALLERY_CONFIG_ZOOM_TYPE/"*|*"<SEC_FLOATING_FEATURE_GALLERY_CONFIG_ZOOM_TYPE /"*)
+      cur=$(tag_val "$line" 'SEC_FLOATING_FEATURE_GALLERY_CONFIG_ZOOM_TYPE' | tr -d ' \t\r')
+      if [ -z "$cur" ]; then
+        printf '    <SEC_FLOATING_FEATURE_GALLERY_CONFIG_ZOOM_TYPE>ZOOM_2K</SEC_FLOATING_FEATURE_GALLERY_CONFIG_ZOOM_TYPE>\n' >> "$OUT"
+      else
+        printf '%s\n' "$line" >> "$OUT"
+      fi
+      s_zoom=1
+      ;;
     *"<SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY>"*|*"<SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY/"*|*"<SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY /"*)
       if [ "$INCLUDE_SEP_BASIC" -eq 1 ]; then
         printf '    <SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY>sep_basic</SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY>\n' >> "$OUT"
         s_sep=1
+      else
+        printf '%s\n' "$line" >> "$OUT"
+      fi
+      ;;
+    *"<SEC_FLOATING_FEATURE_COMMON_CONFIG_EDGE>"*|*"<SEC_FLOATING_FEATURE_COMMON_CONFIG_EDGE/"*|*"<SEC_FLOATING_FEATURE_COMMON_CONFIG_EDGE /"*)
+      if [ "$INCLUDE_EDGE_PANEL" -eq 1 ]; then
+        cur=$(tag_val "$line" 'SEC_FLOATING_FEATURE_COMMON_CONFIG_EDGE')
+        merged=$(merge_edge "$cur")
+        printf '    <SEC_FLOATING_FEATURE_COMMON_CONFIG_EDGE>%s</SEC_FLOATING_FEATURE_COMMON_CONFIG_EDGE>\n' "$merged" >> "$OUT"
+        s_edge=1
+      else
+        printf '%s\n' "$line" >> "$OUT"
+      fi
+      ;;
+    *"<SEC_FLOATING_FEATURE_SYSTEMUI_CONFIG_EDGELIGHTING_FRAME_EFFECT>"*|*"<SEC_FLOATING_FEATURE_SYSTEMUI_CONFIG_EDGELIGHTING_FRAME_EFFECT/"*|*"<SEC_FLOATING_FEATURE_SYSTEMUI_CONFIG_EDGELIGHTING_FRAME_EFFECT /"*)
+      if [ "$INCLUDE_EDGE_PANEL" -eq 1 ]; then
+        printf '    <SEC_FLOATING_FEATURE_SYSTEMUI_CONFIG_EDGELIGHTING_FRAME_EFFECT>frame_effect</SEC_FLOATING_FEATURE_SYSTEMUI_CONFIG_EDGELIGHTING_FRAME_EFFECT>\n' >> "$OUT"
+        s_edgefx=1
       else
         printf '%s\n' "$line" >> "$OUT"
       fi
@@ -211,8 +339,22 @@ while IFS= read -r line || [ -n "$line" ]; do
       [ "$s28" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_SAMSUNG_SEARCH_SEMANTIC_SEARCH_VERSION>510</SEC_FLOATING_FEATURE_SAMSUNG_SEARCH_SEMANTIC_SEARCH_VERSION>\n' >> "$OUT"
       [ "$s29" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_MSCH_SUPPORT_NLSEARCH>TRUE</SEC_FLOATING_FEATURE_MSCH_SUPPORT_NLSEARCH>\n' >> "$OUT"
       [ "$s30" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_VISION_CONFIG_IMAGE_TRANSLATION_OVERLAY_VERSION>5</SEC_FLOATING_FEATURE_VISION_CONFIG_IMAGE_TRANSLATION_OVERLAY_VERSION>\n' >> "$OUT"
+      [ "$s31" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_SAIV_SUPPORT_AI_REVITAL>TRUE</SEC_FLOATING_FEATURE_SAIV_SUPPORT_AI_REVITAL>\n' >> "$OUT"
+      [ "$s32" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_SAIV_CONFIG_AI_REVITAL_VERSION>1.9,4</SEC_FLOATING_FEATURE_SAIV_CONFIG_AI_REVITAL_VERSION>\n' >> "$OUT"
+      [ "$s33" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_MMFW_SUPPORT_AI_UPSCALER>TRUE</SEC_FLOATING_FEATURE_MMFW_SUPPORT_AI_UPSCALER>\n' >> "$OUT"
+      [ "$s34" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO>TRUE</SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO>\n' >> "$OUT"
+      [ "$s35" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO_VIEW>TRUE</SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO_VIEW>\n' >> "$OUT"
+      [ "$s36" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_FRAMEWORK_SUPPORT_AI_BRIEF_FOR_UT>TRUE</SEC_FLOATING_FEATURE_FRAMEWORK_SUPPORT_AI_BRIEF_FOR_UT>\n' >> "$OUT"
+      [ "$s_wp" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_LOCKSCREEN_CONFIG_WALLPAPER_STYLE>%s</SEC_FLOATING_FEATURE_LOCKSCREEN_CONFIG_WALLPAPER_STYLE>\n' "$REQ_WP" >> "$OUT"
+      [ "$s_midas" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_SAIV_CONFIG_MIDAS>%s</SEC_FLOATING_FEATURE_SAIV_CONFIG_MIDAS>\n' "$REQ_MIDAS" >> "$OUT"
+      [ "$s_bokeh" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_GALLERY_CONFIG_LIVEFOCUS_EFFECT_DUAL_BOKEH>%s</SEC_FLOATING_FEATURE_GALLERY_CONFIG_LIVEFOCUS_EFFECT_DUAL_BOKEH>\n' "$REQ_BOKEH" >> "$OUT"
+      [ "$s_zoom" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_GALLERY_CONFIG_ZOOM_TYPE>ZOOM_2K</SEC_FLOATING_FEATURE_GALLERY_CONFIG_ZOOM_TYPE>\n' >> "$OUT"
       if [ "$INCLUDE_SEP_BASIC" -eq 1 ] && [ "$s_sep" -eq 0 ]; then
         printf '    <SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY>sep_basic</SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY>\n' >> "$OUT"
+      fi
+      if [ "$INCLUDE_EDGE_PANEL" -eq 1 ]; then
+        [ "$s_edge" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_COMMON_CONFIG_EDGE>panel</SEC_FLOATING_FEATURE_COMMON_CONFIG_EDGE>\n' >> "$OUT"
+        [ "$s_edgefx" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_SYSTEMUI_CONFIG_EDGELIGHTING_FRAME_EFFECT>frame_effect</SEC_FLOATING_FEATURE_SYSTEMUI_CONFIG_EDGELIGHTING_FRAME_EFFECT>\n' >> "$OUT"
       fi
       printf '%s\n' "$line" >> "$OUT"
       inserted=1

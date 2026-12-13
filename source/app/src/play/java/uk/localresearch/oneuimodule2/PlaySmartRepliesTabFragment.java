@@ -15,13 +15,11 @@ import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceScreen;
 
-import java.io.File;
 import java.util.Set;
 
 /**
  * Dedicated Google Play flavor Smart Replies tab.
- * Presents on-device Gemma 4 + Rules Proactive Smart Replies with a Google Play compliant
- * prominent in-app NotificationListenerService disclosure before opening Notification Access.
+ * Shares presentation and state formatting via SmartRepliesUiModel with SuggestionsSettingsActivity.
  * Contains zero System UI hooks, zero root controls, and zero external APK downloads.
  */
 public final class PlaySmartRepliesTabFragment extends BaseSeslPrefsFragment {
@@ -37,108 +35,124 @@ public final class PlaySmartRepliesTabFragment extends BaseSeslPrefsFragment {
         if (h == null) return;
         final Context ctx = requireContext();
         final SharedPreferences sp = SuggestionsConfig.prefs(ctx);
-        final boolean enabled = sp.getBoolean(SuggestionsConfig.K_ENABLED, SuggestionsConfig.D_ENABLED);
         final boolean listenerGranted = hasListenerAccess(ctx);
         final boolean postAllowed = hasPostNotificationPermission(ctx);
 
-        // Category 1: Permissions & Disclosure
-        PreferenceCategory permCat = addCategory(screen, "Permissions & Privacy");
+        // Category 1: Permissions & privacy
+        PreferenceCategory permCat = addCategory(screen, "Permissions & privacy");
 
-        addActionPref(permCat,
-                R.drawable.ic_oui_notification_outline,
-                "Notification access",
-                listenerGranted
-                        ? "Granted \u00b7 Processes allowlisted chat alerts strictly on-device"
-                        : "Required for Smart Replies \u00b7 Tap to review disclosure & enable",
-                listenerGranted ? R.color.oneui_success : R.color.oneui_warning,
-                () -> FlavorUiBridge.openNotificationAccessWithDisclosure(ctx, listenerGranted, () -> {
-                    try {
-                        startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
-                    } catch (Throwable t) {
-                        h.showToast("Could not open Notification Access settings.");
-                    }
-                }));
+        if (listenerGranted) {
+            addNavigationPref(permCat,
+                    R.drawable.ic_oui_notification_outline,
+                    "Notification access",
+                    "Granted \u00b7 Processes allowlisted chat alerts strictly on your phone",
+                    null,
+                    () -> openListenerWithDisclosure(ctx, true, h));
+        } else {
+            addBadgeNavigationPref(permCat,
+                    R.drawable.ic_oui_notification_outline,
+                    "Notification access",
+                    "Required for Smart Replies \u00b7 Review disclosure to enable",
+                    getString(R.string.diag_state_needs_setup),
+                    R.color.oneui_warning, R.color.oneui_warning_container,
+                    () -> openListenerWithDisclosure(ctx, false, h));
+        }
 
         if (Build.VERSION.SDK_INT >= 33) {
-            addActionPref(permCat,
-                    R.drawable.ic_oui_notice,
-                    "Suggestion notifications",
-                    postAllowed
-                            ? "Allowed \u00b7 Standalone quick-reply cards can appear"
-                            : "Tap to configure in Proactive Smart Replies settings",
-                    postAllowed ? R.color.oneui_success : R.color.oneui_warning,
+            if (postAllowed) {
+                addNavigationPref(permCat,
+                        R.drawable.ic_oui_notice,
+                        "Suggestion notifications",
+                        "Allowed \u00b7 Standalone quick-reply cards can appear",
+                        null,
+                        () -> startActivity(new Intent(ctx, SuggestionsSettingsActivity.class)));
+            } else {
+                addBadgeNavigationPref(permCat,
+                        R.drawable.ic_oui_notice,
+                        "Suggestion notifications",
+                        "Allow notifications so suggestion cards can appear",
+                        getString(R.string.diag_state_needs_setup),
+                        R.color.oneui_warning, R.color.oneui_warning_container,
+                        () -> startActivity(new Intent(ctx, SuggestionsSettingsActivity.class)));
+            }
+        }
+
+        // Category 2: On-device intelligence & filtering
+        PreferenceCategory aiCat = addCategory(screen, "On-device AI engine");
+
+        SmartRepliesUiModel.GemmaCardInfo gemmaInfo = SmartRepliesUiModel.inspectGemma(ctx);
+        if (gemmaInfo.badgeState == DiagState.WARNING) {
+            addBadgeNavigationPref(aiCat,
+                    R.drawable.ic_oui_star_outline,
+                    "Gemma 4 model & settings",
+                    SmartRepliesUiModel.gemmaCompactSummary(ctx),
+                    gemmaInfo.badgeText,
+                    R.color.oneui_warning, R.color.oneui_warning_container,
+                    () -> startActivity(new Intent(ctx, SuggestionsSettingsActivity.class)));
+        } else {
+            addNavigationPref(aiCat,
+                    R.drawable.ic_oui_star_outline,
+                    "Gemma 4 model & settings",
+                    SmartRepliesUiModel.gemmaCompactSummary(ctx),
+                    null,
                     () -> startActivity(new Intent(ctx, SuggestionsSettingsActivity.class)));
         }
 
-        // Category 2: On-Device Gemma 4 & Rules Engine
-        PreferenceCategory aiCat = addCategory(screen, "On-Device AI Engine");
-
-        File model = GemmaRuntime.pickModel(ctx);
-        String backend = SuggestionsPrefsFragment.backendShortLabel(SuggestionsConfig.gemmaBackend(ctx));
-        String modelSummary;
-        Integer modelColor;
-        if (GemmaRuntime.isCircuitOpen()) {
-            long mins = Math.max(1L, (GemmaRuntime.circuitCooldownSec() + 59L) / 60L);
-            modelSummary = "Safety pause active (" + mins + " min left) \u00b7 Using instant rules";
-            modelColor = R.color.oneui_warning;
-        } else if (model != null) {
-            modelSummary = model.getName() + " (" + GemmaRuntime.formatSize(model.length()) + ") \u00b7 " + backend;
-            modelColor = R.color.oneui_primary;
-        } else {
-            modelSummary = "No Gemma 4 model imported yet \u00b7 Instant rules engine ready \u00b7 " + backend;
-            modelColor = null;
-        }
-        addActionPref(aiCat,
-                R.drawable.ic_oui_star_outline,
-                "Gemma 4 model & full settings",
-                modelSummary,
-                modelColor,
+        addNavigationPref(aiCat,
+                R.drawable.ic_oui_labs_outline,
+                "ChatGPT fallback (Gemma 4 first)",
+                ChatGptAuthStore.isFallbackActive(ctx)
+                        ? AiRouter.activeRouteSummary(ctx)
+                        : "Off by default \u00b7 Optional fallback if Gemma 4 cannot run",
+                null,
                 () -> startActivity(new Intent(ctx, SuggestionsSettingsActivity.class)));
 
         Set<String> allowed = SuggestionsConfig.allowlist(ctx);
         Set<String> seen = SuggestionsConfig.seenApps(ctx);
         seen.addAll(allowed);
         String appsSummary = seen.isEmpty()
-                ? "No chat apps discovered yet \u00b7 Opt-in per app after granting access"
+                ? "No chat apps discovered yet \u00b7 Opt in per app after granting access"
                 : (allowed.size() + " allowed \u00b7 " + seen.size() + " discovered");
-        addActionPref(aiCat,
+        addNavigationPref(aiCat,
                 R.drawable.ic_oui_apps_outline,
                 "Allowed messaging apps",
                 appsSummary,
                 null,
                 () -> startActivity(new Intent(ctx, SuggestionsSettingsActivity.class)));
 
-        boolean quietOn = sp.getBoolean(SuggestionsConfig.K_QUIET, SuggestionsConfig.D_QUIET);
-        int maxHr = sp.getInt(SuggestionsConfig.K_MAX_PER_HOUR, SuggestionsConfig.D_MAX_PER_HOUR);
-        int debSec = sp.getInt(SuggestionsConfig.K_DEBOUNCE_SEC, SuggestionsConfig.D_DEBOUNCE_SEC);
-        String quietPart = quietOn
-                ? ("Quiet " + SuggestionsConfig.formatMinutes(sp.getInt(SuggestionsConfig.K_QUIET_START, SuggestionsConfig.D_QUIET_START))
-                + "-" + SuggestionsConfig.formatMinutes(sp.getInt(SuggestionsConfig.K_QUIET_END, SuggestionsConfig.D_QUIET_END)))
-                : "Quiet hours off";
-        addActionPref(aiCat,
+        addNavigationPref(aiCat,
                 R.drawable.ic_oui_settings_outline,
                 "Rules, quiet hours & rate limits",
-                quietPart + " \u00b7 Max " + maxHr + "/hr \u00b7 " + debSec + "s debounce",
+                SmartRepliesUiModel.gatesCompactSummary(sp),
                 null,
                 () -> startActivity(new Intent(ctx, SuggestionsSettingsActivity.class)));
 
         int logCount = SuggestionLog.size(ctx);
-        addActionPref(aiCat,
+        addNavigationPref(aiCat,
                 R.drawable.ic_oui_list,
                 "Recent local suggestion log",
-                logCount + " auto-pruned local card" + (logCount == 1 ? "" : "s")
-                        + (enabled ? " \u00b7 Master switch ON" : " \u00b7 Master switch OFF"),
+                logCount + " auto-pruned local card" + (logCount == 1 ? "" : "s"),
                 null,
                 () -> startActivity(new Intent(ctx, SuggestionsSettingsActivity.class)));
 
-        // Category 3: On-Device Privacy Guarantee
-        PreferenceCategory privCat = addCategory(screen, "100% On-Device Privacy");
-        addActionPref(privCat,
+        // Category 3: On-device privacy
+        PreferenceCategory privCat = addCategory(screen, "On-device privacy");
+        addNavigationPref(privCat,
                 R.drawable.ic_oui_security_outline,
-                "How Proactive Smart Replies handles notifications",
-                "Incoming messages from your chosen apps are processed strictly locally on this device using deterministic rules or an optional local Gemma 4 model. Notification text is never uploaded, logged to crash reports, or shared.",
+                "How Smart Replies handles notifications",
+                "Messages from chosen apps are processed strictly locally using rules or an optional local Gemma 4 model. Notification text never leaves your phone.",
                 null,
                 () -> h.openUrl(Config.URL_PRIVACY_POLICY));
+    }
+
+    private void openListenerWithDisclosure(Context ctx, boolean granted, SettingsHost h) {
+        FlavorUiBridge.openNotificationAccessWithDisclosure(ctx, granted, () -> {
+            try {
+                startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+            } catch (Throwable t) {
+                h.showToast("Could not open Notification Access settings.");
+            }
+        });
     }
 
     static boolean hasListenerAccess(Context ctx) {

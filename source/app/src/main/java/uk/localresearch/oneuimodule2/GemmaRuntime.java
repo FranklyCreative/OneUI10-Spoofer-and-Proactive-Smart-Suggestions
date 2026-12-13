@@ -183,6 +183,36 @@ final class GemmaRuntime {
         }
     }
 
+    static boolean isEngineLoaded() {
+        synchronized (LOCK) {
+            return engine != null;
+        }
+    }
+
+    static boolean isInitInFlight() {
+        synchronized (LOCK) {
+            return initInFlight;
+        }
+    }
+
+    static String activeBackend() {
+        synchronized (LOCK) {
+            return engineBackend != null ? engineBackend : "none";
+        }
+    }
+
+    static long lastInitDurationMs() {
+        synchronized (LOCK) {
+            return lastInitMs;
+        }
+    }
+
+    static String lastErrorMessage() {
+        synchronized (LOCK) {
+            return lastError;
+        }
+    }
+
     static void onBackendPreferenceChanged(String mode) {
         synchronized (LOCK) {
             if ("gpu".equals(mode) || "auto".equals(mode)) {

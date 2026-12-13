@@ -1,9 +1,15 @@
 package uk.localresearch.oneuimodule2;
 
+import android.app.Application;
+import android.content.Context;
+import android.database.Cursor;
 import android.os.Build;
+import android.provider.CalendarContract;
 import android.util.Log;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,13 +70,31 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
     /** Pure-Java list of active AI-safe suite identifiers for a hooked target package. */
     static List<String> activeAiSuites(String targetPkg, boolean aiVersionOn, boolean photoAssistOn,
                                        boolean aiAssistOn, boolean healthAssistOn, boolean nowSuiteOn) {
+        return activeAiSuites(targetPkg, aiVersionOn, photoAssistOn, aiAssistOn,
+                healthAssistOn, nowSuiteOn, false);
+    }
+
+    /** Pure-Java list of active AI-safe suite identifiers including Smart View. */
+    static List<String> activeAiSuites(String targetPkg, boolean aiVersionOn, boolean photoAssistOn,
+                                       boolean aiAssistOn, boolean healthAssistOn, boolean nowSuiteOn,
+                                       boolean smartViewOn) {
+        return activeAiSuites(targetPkg, aiVersionOn, photoAssistOn, aiAssistOn,
+                healthAssistOn, nowSuiteOn, smartViewOn, false);
+    }
+
+    /** Pure-Java list of active AI-safe suite identifiers including Smart View and Gallery Live Wallpapers. */
+    static List<String> activeAiSuites(String targetPkg, boolean aiVersionOn, boolean photoAssistOn,
+                                       boolean aiAssistOn, boolean healthAssistOn, boolean nowSuiteOn,
+                                       boolean smartViewOn, boolean galleryLiveWallpaperOn) {
         List<String> suites = new ArrayList<>();
         if (aiVersionOn) suites.add("ai_core");
         if (aiVersionOn && Config.isBixbyOrCaptureTarget(targetPkg)) suites.add("ai_select");
         if (aiAssistOn && Config.isAiAssistTarget(targetPkg)) suites.add("writing_transcript");
         if (photoAssistOn && Config.isObjectEraserTarget(targetPkg)) suites.add("photo_assist");
+        if (galleryLiveWallpaperOn && Config.isGalleryLiveWallpaperTarget(targetPkg)) suites.add("gallery_live_wallpaper");
         if (healthAssistOn && Config.isHealthAssistTarget(targetPkg)) suites.add("health_assist");
         if (nowSuiteOn && Config.isNowSuiteTarget(targetPkg)) suites.add("now_suite");
+        if (smartViewOn && Config.isSmartViewTarget(targetPkg)) suites.add("smart_view");
         if (aiVersionOn && Config.isMoreAiTarget(targetPkg)) suites.add("more_ai");
         return suites;
     }
@@ -79,8 +103,26 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
     static String formatActiveSuitesSummary(String targetPkg, String processName, boolean skipVersionSpoof,
                                             boolean aiVersionOn, int aiVersion, boolean photoAssistOn,
                                             boolean aiAssistOn, boolean healthAssistOn, boolean nowSuiteOn) {
+        return formatActiveSuitesSummary(targetPkg, processName, skipVersionSpoof,
+                aiVersionOn, aiVersion, photoAssistOn, aiAssistOn, healthAssistOn, nowSuiteOn, false, false);
+    }
+
+    /** Formats a single structured verbose summary line for the Live Log Viewer including Smart View. */
+    static String formatActiveSuitesSummary(String targetPkg, String processName, boolean skipVersionSpoof,
+                                            boolean aiVersionOn, int aiVersion, boolean photoAssistOn,
+                                            boolean aiAssistOn, boolean healthAssistOn, boolean nowSuiteOn,
+                                            boolean smartViewOn) {
+        return formatActiveSuitesSummary(targetPkg, processName, skipVersionSpoof,
+                aiVersionOn, aiVersion, photoAssistOn, aiAssistOn, healthAssistOn, nowSuiteOn, smartViewOn, false);
+    }
+
+    /** Formats a single structured verbose summary line for the Live Log Viewer including Smart View and Gallery Live Wallpapers. */
+    static String formatActiveSuitesSummary(String targetPkg, String processName, boolean skipVersionSpoof,
+                                            boolean aiVersionOn, int aiVersion, boolean photoAssistOn,
+                                            boolean aiAssistOn, boolean healthAssistOn, boolean nowSuiteOn,
+                                            boolean smartViewOn, boolean galleryLiveWallpaperOn) {
         List<String> suites = activeAiSuites(targetPkg, aiVersionOn, photoAssistOn,
-                aiAssistOn, healthAssistOn, nowSuiteOn);
+                aiAssistOn, healthAssistOn, nowSuiteOn, smartViewOn, galleryLiveWallpaperOn);
         String safePkg = (targetPkg == null || targetPkg.isEmpty()) ? "?" : targetPkg;
         String safeProc = (processName == null || processName.isEmpty()) ? safePkg : processName;
         String suitesStr = suites.isEmpty() ? "none" : String.join(", ", suites);
@@ -99,17 +141,48 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                                              boolean aiVersionOn, boolean objectEraserOn,
                                              boolean aiAssistOn, boolean healthAssistOn,
                                              boolean nowSuiteOn, String targetPkg) {
+        return resolveFloatingFeatureArgs(methodName, args, aiVersion, aiVersionOn, objectEraserOn,
+                aiAssistOn, healthAssistOn, nowSuiteOn, targetPkg, null, false, false, false, false);
+    }
+
+    /** Hardened pure-Java argument validator supporting real-value CSV merging and v4.3.0 opt-in unlocks. */
+    static Object resolveFloatingFeatureArgs(String methodName, Object[] args, int aiVersion,
+                                             boolean aiVersionOn, boolean objectEraserOn,
+                                             boolean aiAssistOn, boolean healthAssistOn,
+                                             boolean nowSuiteOn, String targetPkg,
+                                             Object realResult, boolean liveEffectGsOn,
+                                             boolean zoomEnhancerOn, boolean smartViewOn) {
+        return resolveFloatingFeatureArgs(methodName, args, aiVersion, aiVersionOn, objectEraserOn,
+                aiAssistOn, healthAssistOn, nowSuiteOn, targetPkg, realResult, liveEffectGsOn,
+                zoomEnhancerOn, smartViewOn, false);
+    }
+
+    /** Complete pure-Java argument validator including Gallery Live Wallpapers. */
+    static Object resolveFloatingFeatureArgs(String methodName, Object[] args, int aiVersion,
+                                             boolean aiVersionOn, boolean objectEraserOn,
+                                             boolean aiAssistOn, boolean healthAssistOn,
+                                             boolean nowSuiteOn, String targetPkg,
+                                             Object realResult, boolean liveEffectGsOn,
+                                             boolean zoomEnhancerOn, boolean smartViewOn,
+                                             boolean galleryLiveWallpaperOn) {
         if (methodName == null || methodName.isEmpty()) return null;
         if (args == null || args.length < 1 || args.length > 2) return null;
         if (!(args[0] instanceof String)) return null;
         String key = (String) args[0];
         if (key.isEmpty()) return null;
         return Config.resolveFloatingFeature(methodName, key, aiVersion, aiVersionOn,
-                objectEraserOn, aiAssistOn, healthAssistOn, nowSuiteOn, targetPkg);
+                objectEraserOn, aiAssistOn, healthAssistOn, nowSuiteOn, targetPkg,
+                realResult, liveEffectGsOn, zoomEnhancerOn, smartViewOn, galleryLiveWallpaperOn);
     }
 
     private void installAppGate(ClassLoader cl, Config.AppGate gate) {
         try {
+            if (gate == Config.AppGate.SCHEDULE
+                    && GalaxyLabsOverlapHelper.shouldYieldInHook(
+                            GalaxyLabsOverlapHelper.KEY_VOICE_SCHEDULE, pkg)) {
+                log(gate.key + " yielded to Galaxy Labs (voicerecorder.schedule)");
+                return;
+            }
             Class<?> owner = XposedHelpers.findClass(gate.owner, cl);
             java.lang.reflect.Method method = owner.getDeclaredMethod(gate.method);
             if (method.getReturnType() != boolean.class) return;
@@ -124,6 +197,12 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                 @Override protected void afterHookedMethod(MethodHookParam param) {
                     if (param.hasThrowable()) return;
                     boolean previous = Boolean.TRUE.equals(param.getResult());
+                    if (gate == Config.AppGate.SCHEDULE && previous) {
+                        if (seen.compareAndSet(false, true)) {
+                            log(gate.key + " already true; yielding cleanly without overwriting");
+                        }
+                        return;
+                    }
                     param.setResult(Boolean.TRUE);
                     if (seen.compareAndSet(false, true)) log(gate.key + " observed=" + previous + " effective=true");
                 }
@@ -192,9 +271,13 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             boolean aiVersionOn = p.getBoolean(Config.K_AI_VERSION_ON, Config.D_AI_VERSION_ON);
             int aiVersion = p.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION);
             boolean objectEraserOn = p.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER);
+            boolean liveEffectGsOn = p.getBoolean(Config.K_LIVE_EFFECT_GS, Config.D_LIVE_EFFECT_GS);
+            boolean zoomEnhancerOn = p.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER);
+            boolean galleryLiveWallpaperOn = p.getBoolean(Config.K_GALLERY_LIVE_WALLPAPER, Config.D_GALLERY_LIVE_WALLPAPER);
             boolean aiAssistOn = p.getBoolean(Config.K_AI_ASSIST_SUITE, Config.D_AI_ASSIST_SUITE);
             boolean healthAssistOn = p.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST);
             boolean nowSuiteOn = p.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE);
+            boolean smartViewOn = p.getBoolean(Config.K_SMART_VIEW, Config.D_SMART_VIEW);
             if (!Config.validAiVersion(aiVersion)) {
                 log("ignoring invalid AI version '" + aiVersion + "', using default " + Config.D_AI_VERSION);
                 aiVersion = Config.D_AI_VERSION;
@@ -252,18 +335,25 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
 
             boolean effectiveModelOn = modelOn && !Config.shouldSkipModelSpoof(lp.packageName);
             boolean skipVersionSpoof = Config.shouldSkipVersionSpoof(lp.packageName, Build.VERSION.SDK_INT);
+            boolean effectiveSmartView = smartViewOn || "smart_view".equals(preset);
+            boolean applySmartViewWfd = effectiveSmartView && Config.isSmartViewTarget(lp.packageName);
 
             StringBuilder status = new StringBuilder();
             status.append(saved ? "settings loaded" : "settings not readable or never saved, using safe defaults");
 
             if (skipVersionSpoof) {
                 status.append("; version spoof skipped (early-One-UI AI-safe mode)");
-                if (effectiveModelOn) {
-                    Map<String, String> allOverrides = Config.buildPropertyOverrides(
-                            oneui, sep, true, model, device, marketName, product);
-                    allOverrides.remove("ro.build.version.oneui");
-                    allOverrides.remove("ro.build.version.sep");
-                    overrides.putAll(allOverrides);
+                if (effectiveModelOn || applySmartViewWfd) {
+                    if (effectiveModelOn) {
+                        Map<String, String> allOverrides = Config.buildPropertyOverrides(
+                                oneui, sep, true, model, device, marketName, product);
+                        allOverrides.remove("ro.build.version.oneui");
+                        allOverrides.remove("ro.build.version.sep");
+                        overrides.putAll(allOverrides);
+                    }
+                    if (applySmartViewWfd) {
+                        overrides.put(Config.PROP_WFD_ENABLE, "1");
+                    }
                     status.append("; SystemProperties ").append(hookProps(sysProps));
                     Class<?> sem = XposedHelpers.findClassIfExists("android.os.SemSystemProperties", cl);
                     if (sem == null) sem = XposedHelpers.findClassIfExists("com.samsung.android.os.SemSystemProperties", cl);
@@ -271,6 +361,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                 }
             } else {
                 overrides.putAll(Config.buildPropertyOverrides(oneui, sep, effectiveModelOn, model, device, marketName, product));
+                if (applySmartViewWfd) overrides.put(Config.PROP_WFD_ENABLE, "1");
                 status.append("; oneui ").append(realOneui).append("->").append(oneui);
                 status.append(", sep ").append(realSep).append("->").append(sep);
 
@@ -299,13 +390,36 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             boolean effectiveHealthAssist = healthAssistOn || "health_assist".equals(preset);
             boolean effectiveNowSuite = nowSuiteOn || "now_suite".equals(preset);
             boolean hookFf = aiVersionOn
-                    || (effectivePhotoAssist && Config.isObjectEraserTarget(lp.packageName))
+                    || ((effectivePhotoAssist || liveEffectGsOn || zoomEnhancerOn) && Config.isObjectEraserTarget(lp.packageName))
+                    || ((galleryLiveWallpaperOn || effectivePhotoAssist) && Config.isGalleryLiveWallpaperTarget(lp.packageName))
                     || (effectiveAiAssist && Config.isAiAssistTarget(lp.packageName))
                     || (effectiveHealthAssist && Config.isHealthAssistTarget(lp.packageName))
-                    || (effectiveNowSuite && Config.isNowSuiteTarget(lp.packageName));
+                    || (effectiveNowSuite && Config.isNowSuiteTarget(lp.packageName))
+                    || (effectiveSmartView && Config.isSmartViewTarget(lp.packageName));
             status.append("; floating AI ").append(
                     hookFf ? hookFloatingFeature(cl, aiVersion, aiVersionOn, effectivePhotoAssist,
-                            effectiveAiAssist, effectiveHealthAssist, effectiveNowSuite, lp.packageName) : "off");
+                            effectiveAiAssist, effectiveHealthAssist, effectiveNowSuite, lp.packageName,
+                            liveEffectGsOn, zoomEnhancerOn, effectiveSmartView, galleryLiveWallpaperOn) : "off");
+
+            if (!isSelfTest && "com.sec.android.gallery3d".equals(lp.packageName)
+                    && (zoomEnhancerOn || galleryLiveWallpaperOn)) {
+                status.append("; gallery features ").append(
+                        hookGalleryFeatures(cl, zoomEnhancerOn, galleryLiveWallpaperOn));
+            }
+            if (!isSelfTest && Config.isGalleryLiveWallpaperTarget(lp.packageName)
+                    && !"com.sec.android.gallery3d".equals(lp.packageName)
+                    && galleryLiveWallpaperOn
+                    && GalaxyLabsOverlapHelper.shouldYieldInHook(
+                            GalaxyLabsOverlapHelper.KEY_DRESSROOM_S27_WALLPAPERS, lp.packageName)) {
+                log("Galaxy Labs dressroom.s27wallpapers / S27 overlay active; yielding overlapping wallpaper hooks");
+                status.append("; dressroom overlap=yielded");
+            }
+            if (!isSelfTest && "com.samsung.android.calendar".equals(lp.packageName)) {
+                status.append("; calendar cal_sync6 ").append(hookCalendarCalSync6(cl));
+            }
+            if (!isSelfTest && "com.samsung.android.app.galaxyraw".equals(lp.packageName)) {
+                status.append("; galaxyraw stub ").append(hookGalaxyRawStubGate(cl));
+            }
 
             // 6. Optional identity spoof (skipped in Camera for hardware/sensor safety)
             if (effectiveModelOn) {
@@ -325,7 +439,8 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                 if (SUMMARY_LOGGED.putIfAbsent(procKey, Boolean.TRUE) == null) {
                     String summary = formatActiveSuitesSummary(lp.packageName, lp.processName, skipVersionSpoof,
                             aiVersionOn, aiVersion, effectivePhotoAssist, effectiveAiAssist,
-                            effectiveHealthAssist, effectiveNowSuite);
+                            effectiveHealthAssist, effectiveNowSuite, effectiveSmartView,
+                            galleryLiveWallpaperOn);
                     try { XposedBridge.log("[" + Config.TAG + "] " + summary); } catch (Throwable ignored) {}
                     try { Log.i(Config.TAG, summary); } catch (Throwable ignored) {}
                 }
@@ -374,6 +489,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                     Object out;
                     if ("getInt".equals(name)) out = Integer.parseInt(val);
                     else if ("getLong".equals(name)) out = Long.parseLong(val);
+                    else if ("getBoolean".equals(name)) out = "1".equals(val) || Boolean.parseBoolean(val);
                     else if ("get".equals(name)) out = val;
                     else return;
                     hit(cls.getSimpleName() + "." + name + "(" + key + ")", param.getResult(), out);
@@ -383,7 +499,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                 }
             }
         };
-        for (String m : new String[]{"get", "getInt", "getLong"}) {
+        for (String m : new String[]{"get", "getInt", "getLong", "getBoolean"}) {
             try { n += XposedBridge.hookAllMethods(cls, m, h).size(); } catch (Throwable ignored) {}
         }
         return n > 0 ? "OK (" + n + " methods)" : "FAILED";
@@ -436,10 +552,232 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
         }
     }
 
+    /**
+     * Pure-Java cal_sync6 SQL projection compat patcher for Samsung Calendar (`mg.m.a`).
+     * Replaces `"cal_sync6"` with `"NULL AS cal_sync6"` in place and yields (returns false)
+     * when `"NULL AS cal_sync6"` is already present or no `"cal_sync6"` entry exists.
+     */
+    static boolean patchCalSync6Projection(String[] projection) {
+        if (projection == null || projection.length == 0) return false;
+        for (String col : projection) {
+            if ("NULL AS cal_sync6".equals(col)) {
+                return false;
+            }
+        }
+        boolean patched = false;
+        for (int i = 0; i < projection.length; i++) {
+            if ("cal_sync6".equals(projection[i])) {
+                projection[i] = "NULL AS cal_sync6";
+                patched = true;
+            }
+        }
+        return patched;
+    }
+
+    /** Yield-safe Gallery Live Wallpapers and Zoom Enhancer hook on Features.isEnabled and enum getEnabling. */
+    private String hookGalleryFeatures(ClassLoader cl, final boolean zoomEnhancerOn,
+                                       final boolean galleryLiveWallpaperOn) {
+        try {
+            final boolean yieldZoom = zoomEnhancerOn && GalaxyLabsOverlapHelper.shouldYieldInHook(
+                    GalaxyLabsOverlapHelper.KEY_GALLERY_ZOOM, pkg);
+            final boolean yieldLiveWp = galleryLiveWallpaperOn && GalaxyLabsOverlapHelper.shouldYieldInHook(
+                    GalaxyLabsOverlapHelper.KEY_DRESSROOM_S27_WALLPAPERS, pkg);
+            if (yieldZoom) {
+                log("gallery zoom enhancer yielded to Galaxy Labs (gallery.zoom)");
+            }
+            if (yieldLiveWp) {
+                log("gallery live wallpaper yielded to Galaxy Labs (dressroom.s27wallpapers / S27 overlay)");
+            }
+            final boolean activeZoom = zoomEnhancerOn && !yieldZoom;
+            final boolean activeLiveWp = galleryLiveWallpaperOn && !yieldLiveWp;
+            if (!activeZoom && !activeLiveWp) {
+                return "yielded (Galaxy Labs)";
+            }
+
+            Class<?> cls = XposedHelpers.findClassIfExists(
+                    "com.samsung.android.gallery.support.utils.Features", cl);
+            if (cls == null) return "absent";
+
+            XC_MethodHook hook = new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        if (param == null || param.hasThrowable()) return;
+                        Object target = param.thisObject != null ? param.thisObject
+                                : (param.args != null && param.args.length > 0 ? param.args[0] : null);
+                        if (!(target instanceof Enum<?>)) return;
+                        String name = ((Enum<?>) target).name();
+                        boolean matchedZoom = activeZoom && Config.isGalleryZoomEnhancerFeatureName(name);
+                        boolean matchedLiveWp = activeLiveWp && Config.isGalleryLiveWallpaperFeatureName(name);
+                        if (!matchedZoom && !matchedLiveWp) return;
+
+                        if (Boolean.TRUE.equals(param.getResult())) {
+                            // Already enabled natively or by Galaxy Labs — yield cleanly without overwriting.
+                            return;
+                        }
+                        String overlapKey = matchedZoom
+                                ? GalaxyLabsOverlapHelper.KEY_GALLERY_ZOOM
+                                : GalaxyLabsOverlapHelper.KEY_DRESSROOM_S27_WALLPAPERS;
+                        if (GalaxyLabsOverlapHelper.shouldYieldInHook(overlapKey, pkg, param.getResult(), Boolean.TRUE)) {
+                            return;
+                        }
+                        String mName = param.method != null ? param.method.getName() : "isEnabled";
+                        hit("Features." + mName + "(" + name + ")", param.getResult(), Boolean.TRUE);
+                        param.setResult(Boolean.TRUE);
+                    } catch (Throwable ignored) {}
+                }
+            };
+
+            int n = XposedBridge.hookAllMethods(cls, "isEnabled", hook).size();
+            List<String> targetEnums = new ArrayList<>();
+            if (activeZoom) {
+                targetEnums.add("SUPPORT_REMASTER_ZOOM_ENHANCER");
+                targetEnums.add("SUPPORT_ZOOM_ENHANCER_TIMESTAMP");
+            }
+            if (activeLiveWp) {
+                targetEnums.add("SUPPORT_LIVE_EFFECT_WALLPAPER");
+                targetEnums.add("USE_SET_AS_VIDEO_WALLPAPER");
+            }
+            for (String enumField : targetEnums) {
+                try {
+                    Field f = cls.getDeclaredField(enumField);
+                    f.setAccessible(true);
+                    Object enumObj = f.get(null);
+                    if (enumObj != null && enumObj.getClass() != cls) {
+                        n += XposedBridge.hookAllMethods(enumObj.getClass(), "getEnabling", hook).size();
+                    }
+                } catch (Throwable ignored) {}
+            }
+            return n > 0 ? "OK (" + n + " methods)" : "absent";
+        } catch (Throwable t) {
+            return "FAILED (" + t.getClass().getSimpleName() + ")";
+        }
+    }
+
+    /**
+     * Yield-safe Calendar cal_sync6 compat hook for ROMs whose CalendarProvider lacks `cal_sync6`.
+     * Runs once after Application.attach(Context) and yields cleanly if Galaxy Labs `calendar.events`
+     * is active, `NULL AS cal_sync6` is already patched, or the ROM supports `cal_sync6` natively.
+     */
+    private String hookCalendarCalSync6(final ClassLoader cl) {
+        try {
+            if (GalaxyLabsOverlapHelper.shouldYieldInHook(
+                    GalaxyLabsOverlapHelper.KEY_CALENDAR_EVENTS, pkg)) {
+                log("calendar cal_sync6 compat yielded to Galaxy Labs (calendar.events)");
+                return "yielded (Galaxy Labs)";
+            }
+            XposedHelpers.findAndHookMethod(Application.class, "attach", Context.class, new XC_MethodHook() {
+                private final java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean();
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    if (!done.compareAndSet(false, true)) return;
+                    try {
+                        if (GalaxyLabsOverlapHelper.shouldYieldInHook(
+                                GalaxyLabsOverlapHelper.KEY_CALENDAR_EVENTS, pkg)) {
+                            log("calendar cal_sync6 compat yielded to Galaxy Labs (calendar.events)");
+                            return;
+                        }
+                        Context ctx = (Context) (param.args != null && param.args.length > 0 ? param.args[0] : null);
+                        if (ctx == null || romHasCalSync6Column(ctx)) {
+                            return;
+                        }
+                        Class<?> projCls = XposedHelpers.findClassIfExists("mg.m", cl);
+                        if (projCls == null) return;
+                        Field f = projCls.getDeclaredField("a");
+                        f.setAccessible(true);
+                        Object raw = f.get(null);
+                        if (!(raw instanceof String[])) return;
+                        String[] arr = (String[]) raw;
+                        if (patchCalSync6Projection(arr)) {
+                            log("calendar cal_sync6 projection patched to NULL AS cal_sync6");
+                        }
+                    } catch (Throwable t) {
+                        log("calendar cal_sync6 skipped (" + t.getClass().getSimpleName() + ")");
+                    }
+                }
+            });
+            return "armed";
+        } catch (Throwable t) {
+            return "FAILED (" + t.getClass().getSimpleName() + ")";
+        }
+    }
+
+    private static boolean romHasCalSync6Column(Context ctx) {
+        if (ctx == null || ctx.getContentResolver() == null) return true;
+        Cursor c = null;
+        try {
+            c = ctx.getContentResolver().query(
+                    CalendarContract.Calendars.CONTENT_URI,
+                    new String[]{"cal_sync6"},
+                    "0=1",
+                    null,
+                    null);
+            return true;
+        } catch (IllegalArgumentException missingCol) {
+            String msg = missingCol.getMessage();
+            return msg == null || !msg.contains("cal_sync6");
+        } catch (android.database.sqlite.SQLiteException sqlMissing) {
+            String msg = sqlMissing.getMessage();
+            return msg == null || (!msg.contains("cal_sync6") && !msg.contains("no such column"));
+        } catch (Throwable ignored) {
+            // SecurityException or transient provider unavailability: do not assume column is missing.
+            return true;
+        } finally {
+            if (c != null) {
+                try { c.close(); } catch (Throwable ignored) {}
+            }
+        }
+    }
+
+    /**
+     * Yield-safe Expert RAW compatibility gate (`AppsStubUtil.isApkOneUiVersionNewerThanSystem -> false`).
+     * Only overrides TRUE when needed and yields cleanly if Galaxy Labs `raw.device` is active or result is already FALSE.
+     */
+    private String hookGalaxyRawStubGate(ClassLoader cl) {
+        try {
+            if (GalaxyLabsOverlapHelper.shouldYieldInHook(
+                    GalaxyLabsOverlapHelper.KEY_RAW_DEVICE, pkg)) {
+                log("galaxyraw AppsStubUtil bypass yielded to Galaxy Labs (raw.device)");
+                return "yielded (Galaxy Labs)";
+            }
+            Class<?> cls = XposedHelpers.findClassIfExists(
+                    "com.samsung.android.app.galaxyraw.util.AppsStubUtil", cl);
+            if (cls == null) return "absent";
+            int n = XposedBridge.hookAllMethods(cls, "isApkOneUiVersionNewerThanSystem", new XC_MethodHook() {
+                private final java.util.concurrent.atomic.AtomicBoolean seen = new java.util.concurrent.atomic.AtomicBoolean();
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        if (param == null || param.hasThrowable()) return;
+                        if (GalaxyLabsOverlapHelper.shouldYieldInHook(
+                                GalaxyLabsOverlapHelper.KEY_RAW_DEVICE, pkg, param.getResult(), Boolean.FALSE)) {
+                            if (Boolean.FALSE.equals(param.getResult()) && seen.compareAndSet(false, true)) {
+                                log("galaxyraw AppsStubUtil already false; yielding cleanly");
+                            }
+                            return;
+                        }
+                        if (Boolean.TRUE.equals(param.getResult())) {
+                            hit("AppsStubUtil.isApkOneUiVersionNewerThanSystem", Boolean.TRUE, Boolean.FALSE);
+                            param.setResult(Boolean.FALSE);
+                            if (seen.compareAndSet(false, true)) {
+                                log("galaxyraw AppsStubUtil bypassed (true -> false)");
+                            }
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            }).size();
+            return n > 0 ? "OK (" + n + " methods)" : "absent";
+        } catch (Throwable t) {
+            return "FAILED (" + t.getClass().getSimpleName() + ")";
+        }
+    }
+
     private String hookFloatingFeature(ClassLoader cl, final int aiVersion,
                                        final boolean aiVersionOn, final boolean objectEraserOn,
                                        final boolean aiAssistOn, final boolean healthAssistOn,
-                                       final boolean nowSuiteOn, final String targetPkg) {
+                                       final boolean nowSuiteOn, final String targetPkg,
+                                       final boolean liveEffectGsOn, final boolean zoomEnhancerOn,
+                                       final boolean smartViewOn, final boolean galleryLiveWallpaperOn) {
         int n = 0;
         XC_MethodHook h = new XC_MethodHook() {
             @Override
@@ -448,7 +786,9 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                     if (param == null || param.hasThrowable() || param.method == null) return;
                     Object out = resolveFloatingFeatureArgs(param.method.getName(), param.args,
                             aiVersion, aiVersionOn, objectEraserOn, aiAssistOn,
-                            healthAssistOn, nowSuiteOn, targetPkg);
+                            healthAssistOn, nowSuiteOn, targetPkg,
+                            param.getResult(), liveEffectGsOn, zoomEnhancerOn, smartViewOn,
+                            galleryLiveWallpaperOn);
                     if (out == null) return;
                     String clsLabel = param.method.getDeclaringClass() != null
                             ? param.method.getDeclaringClass().getSimpleName() : "SemFloatingFeature";
@@ -470,9 +810,13 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
         }
         String tag = (aiVersionOn ? String.valueOf(aiVersion) : "ai-off")
                 + (objectEraserOn && Config.isObjectEraserTarget(targetPkg) ? "+photo" : "")
+                + (liveEffectGsOn && Config.isObjectEraserTarget(targetPkg) ? "+gs" : "")
+                + (zoomEnhancerOn && Config.isObjectEraserTarget(targetPkg) ? "+zoom" : "")
+                + (galleryLiveWallpaperOn && Config.isGalleryLiveWallpaperTarget(targetPkg) ? "+livewp" : "")
                 + (aiAssistOn && Config.isAiAssistTarget(targetPkg) ? "+assist" : "")
                 + (healthAssistOn && Config.isHealthAssistTarget(targetPkg) ? "+health" : "")
                 + (nowSuiteOn && Config.isNowSuiteTarget(targetPkg) ? "+now" : "")
+                + (smartViewOn && Config.isSmartViewTarget(targetPkg) ? "+smartview" : "")
                 + (aiVersionOn && Config.isMoreAiTarget(targetPkg) ? "+moreai" : "");
         return n > 0 ? "OK (" + tag + ", " + n + " methods)" : "absent";
     }

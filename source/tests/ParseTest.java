@@ -621,9 +621,9 @@ public class ParseTest {
         && "auto".equals(SuggestionsConfig.normalizeBackend("tpu"))
         && "auto".equals(SuggestionsConfig.normalizeBackend(null)));
 
-    // 5. FloatingFeaturePatchHelper (30 Safe Galaxy AI tags + sep_basic + zip + LF scripts)
-    check("v4.0 ffpatch: SAFE_AI_TAGS contains exact 30 verified Galaxy AI flags",
-        FloatingFeaturePatchHelper.SAFE_AI_TAGS.size() == 30
+    // 5. FloatingFeaturePatchHelper (36 Safe Galaxy AI tags + sep_basic + zip + LF scripts)
+    check("v4.0 ffpatch: SAFE_AI_TAGS contains exact 36 verified Galaxy AI flags",
+        FloatingFeaturePatchHelper.SAFE_AI_TAGS.size() == 36
         && "20271".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION"))
         && "FALSE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI"))
         && "".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE"))
@@ -634,7 +634,8 @@ public class ParseTest {
         && "NPU,unifiedclipper,foundational_segmentation".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_VIDEO_CONFIG_VIDEO_CLIPPING_MODE"))
         && "510".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_SAMSUNG_SEARCH_SEMANTIC_SEARCH_VERSION"))
         && "TRUE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_MSCH_SUPPORT_NLSEARCH"))
-        && "5".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_VISION_CONFIG_IMAGE_TRANSLATION_OVERLAY_VERSION")));
+        && "5".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_VISION_CONFIG_IMAGE_TRANSLATION_OVERLAY_VERSION"))
+        && "TRUE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_FRAMEWORK_SUPPORT_AI_BRIEF_FOR_UT")));
     check("v3.0 ffpatch: malformed or null XML rejected cleanly",
         FloatingFeaturePatchHelper.patchFloatingFeatureXml(null, false) == null
         && FloatingFeaturePatchHelper.patchFloatingFeatureXml("", false) == null
@@ -783,8 +784,8 @@ public class ParseTest {
       if ("com.samsung.android.honeyboard".equals(cr.packageName)) hbRec90 = cr.recommendedVersion;
       if ("com.samsung.android.aicore".equals(cr.packageName)) aiCoreOk90 = cr.compatibleWithDevice;
     }
-    check("v4.0 compat: companionRequirements returns 14 SDK-tailored Samsung companion entries",
-        compS26.size() == 14 && "5.9.50.10".equals(hbRecS26) && "5.9.11.38+".equals(hbRec90)
+    check("v4.3.1 compat: companionRequirements returns 26 SDK-tailored Samsung companion entries",
+        compS26.size() == 26 && "5.9.50.10".equals(hbRecS26) && "5.9.11.38+".equals(hbRec90)
         && aiCoreOkS26 && !aiCoreOk90);
     java.util.Set<String> instSet = new java.util.HashSet<>(java.util.Arrays.asList(
         Config.PKG, "com.samsung.android.honeyboard", "com.sec.android.app.shealth"));
@@ -1410,7 +1411,7 @@ public class ParseTest {
       String xmlLine = "<" + tag.getKey() + ">" + tag.getValue() + "</" + tag.getKey() + ">";
       if (!postFsText.contains(xmlLine)) postFsParity = false;
     }
-    check("v4.0 pdi: post-fs-data.sh stays LF-only and mirrors all 30 SAFE_AI_TAGS byte-for-byte", postFsParity);
+    check("v4.0 pdi: post-fs-data.sh stays LF-only and mirrors all 35 SAFE_AI_TAGS byte-for-byte", postFsParity);
     RestartHelper.PrefsSnapshot snapNowOff = new RestartHelper.PrefsSnapshot(
         true, 100000, 190000, true, true, true, 20271, true, false, "SM-S958B", "Galaxy S27 Ultra", "", "", false, pBase, false, false, false, false);
     RestartHelper.PrefsSnapshot snapNowOn = new RestartHelper.PrefsSnapshot(
@@ -1465,6 +1466,586 @@ public class ParseTest {
     }
     check("v4.0 pdi: buildScopeChecklist includes PDI, PAC, and My Collection when Now Suite is active",
         hasPdiScope && hasPacScope && hasMemScope);
+
+    // 18. v4.2.0 One UI 9.5 redesign: HomeUiState, PendingRestartStore, WCAG contrast,
+    //     AskBixbyDiagnostics, LogEntryParser, Collections AI bridge, and AiEdgeGlowOverlay timings
+    HomeUiState.Snapshot hIncFs = HomeUiState.resolve(false, true, true, true, false, 2, false);
+    HomeUiState.Snapshot hInactive = HomeUiState.resolve(false, true, false, true, false, 2, false);
+    HomeUiState.Snapshot hSetup = HomeUiState.resolve(true, true, false, true, false, 2, false);
+    HomeUiState.Snapshot hPaused = HomeUiState.resolve(true, true, false, false, true, 2, false);
+    HomeUiState.Snapshot hPending = HomeUiState.resolve(true, true, false, true, true, 1, true);
+    HomeUiState.Snapshot hHealthy = HomeUiState.resolve(true, true, false, true, true, 0, false);
+    check("v4.2 home: HomeUiState enforces strict 5-tier priority (blocked > setup > paused > pending > healthy)",
+        hIncFs.mode == HomeUiState.Mode.BLOCKED_INCFS
+        && hInactive.mode == HomeUiState.Mode.BLOCKED_INACTIVE
+        && hSetup.mode == HomeUiState.Mode.SETUP_REQUIRED
+        && hPaused.mode == HomeUiState.Mode.PAUSED_BY_USER
+        && hPending.mode == HomeUiState.Mode.CHANGES_PENDING
+        && hHealthy.mode == HomeUiState.Mode.HEALTHY
+        && "Samsung Capture".equals(HomeUiState.friendlyPackageName("com.samsung.android.app.smartcapture"))
+        && "Bixby".equals(HomeUiState.friendlyPackageName("com.samsung.android.bixby.agent"))
+        && HomeUiState.formatPendingBarLabel(1, true).contains("System UI")
+        && HomeUiState.formatPendingCardSummary(3, false).contains("3 apps"));
+
+    String snapJson42 = PendingRestartStore.serializeSnapshot(snapNowOff);
+    RestartHelper.PrefsSnapshot roundTripSnap = PendingRestartStore.deserializeSnapshot(snapJson42);
+    check("v4.2 restart: PendingRestartStore serializes and deserializes PrefsSnapshot cleanly",
+        roundTripSnap != null
+        && roundTripSnap.enabled == snapNowOff.enabled
+        && roundTripSnap.oneui == snapNowOff.oneui
+        && roundTripSnap.aiVersion == snapNowOff.aiVersion
+        && roundTripSnap.nowSuite == snapNowOff.nowSuite);
+
+    PendingRestartStore.State st42 = new PendingRestartStore.State(snapNowOff, java.util.Collections.emptyList(), false);
+    RestartHelper.RestartPlan pending42 = PendingRestartStore.computePending(st42, snapNowOn);
+    check("v4.2 restart: computePending detects Now Suite diff targets",
+        pending42.hasActions() && pending42.packagesToForceStop.contains("com.samsung.android.smartsuggestions"));
+
+    // No-root failure must keep all targets pending (never clear baseline when root fails or is denied)
+    RestartHelper.ExecResult noRootRes = new RestartHelper.ExecResult(
+        false, 0, false, "no root",
+        java.util.Collections.emptyList(), pending42.packagesToForceStop, false, false);
+    PendingRestartStore.State afterNoRoot = PendingRestartStore.afterExecution(st42, snapNowOn, pending42, noRootRes, true);
+    check("v4.2 restart: failed/no-root restart preserves baseline and pending targets",
+        !noRootRes.allSucceeded()
+        && PendingRestartStore.computePending(afterNoRoot, snapNowOn).packagesToForceStop.size() == pending42.packagesToForceStop.size());
+
+    // Partial failure retains only failed package + failed System UI for retry
+    RestartHelper.RestartPlan partialAttempt = new RestartHelper.RestartPlan(pending42.packagesToForceStop, true);
+    RestartHelper.ExecResult partialRes = new RestartHelper.ExecResult(
+        true, 1, false, "partial failure",
+        java.util.Collections.singletonList("com.samsung.android.smartsuggestions"),
+        java.util.Collections.singletonList("com.samsung.android.app.memory"),
+        true, false);
+    PendingRestartStore.State afterPartial = PendingRestartStore.afterExecution(st42, snapNowOn, partialAttempt, partialRes, true);
+    RestartHelper.RestartPlan retryPlan = PendingRestartStore.computePending(afterPartial, snapNowOn);
+    check("v4.2 restart: partial failure retains only failed packages and failed System UI for retry",
+        !partialRes.allSucceeded()
+        && retryPlan.packagesToForceStop.equals(java.util.Collections.singletonList("com.samsung.android.app.memory"))
+        && retryPlan.needsSystemUiRestart);
+
+    // Full success advances baseline and clears all pending items
+    RestartHelper.ExecResult fullOkRes = new RestartHelper.ExecResult(
+        true, 1, true, "All changes applied.",
+        java.util.Collections.singletonList("com.samsung.android.app.memory"),
+        java.util.Collections.emptyList(),
+        true, true);
+    PendingRestartStore.State afterFullOk = PendingRestartStore.afterExecution(afterPartial, snapNowOn, retryPlan, fullOkRes, true);
+    check("v4.2 restart: full success clears pending targets and reports allSucceeded()",
+        fullOkRes.allSucceeded()
+        && !PendingRestartStore.computePending(afterFullOk, snapNowOn).hasActions());
+
+    // WCAG contrast math & friendly device name
+    double bwContrast = SeslDesignHelper.contrastRatio(0xFF000000, 0xFFFFFFFF);
+    int onLightAccent = SeslDesignHelper.accessibleOnColor(0xFFE0ECFF, 0xFFFFFFFF);
+    int onDarkAccent = SeslDesignHelper.accessibleOnColor(0xFF1452CC, 0xFFFFFFFF);
+    int onMidAccent = SeslDesignHelper.accessibleOnColor(0xFF387AFF, 0xFFFFFFFF);
+    int readableOnWhite = SeslDesignHelper.ensureReadableTextColor(0xFF9EC5FF, 0xFFFFFFFF, 0xFF1C1C1E);
+    check("v4.2 contrast: WCAG contrastRatio, accessibleOnColor, ensureReadableTextColor >= 4.5:1, and friendlyDeviceName",
+        bwContrast > 20.9
+        && SeslDesignHelper.contrastRatio(onLightAccent, 0xFFE0ECFF) >= 4.5
+        && SeslDesignHelper.contrastRatio(onDarkAccent, 0xFF1452CC) >= 4.5
+        && SeslDesignHelper.contrastRatio(onMidAccent, 0xFF387AFF) >= 4.5
+        && SeslDesignHelper.contrastRatio(readableOnWhite, 0xFFFFFFFF) >= 4.5
+        && "Galaxy S26 Ultra".equals(SeslDesignHelper.friendlyDeviceName("", "SM-S948B"))
+        && "Galaxy S25 Ultra".equals(SeslDesignHelper.friendlyDeviceName(null, "SM-S938U")));
+
+    // Ask Bixby 6-state diagnostics: Gate 3 MUST be UNKNOWN (not PASSED) until verified via opt-in probe
+    AskBixbyDiagnostics.Report bixUnverified = AskBixbyDiagnostics.evaluate(
+        37, 20271, true, "Patched", "6.3.50", "5.0.20.6",
+        "system/priv-app", true, true, true, true, "sep_basic", null);
+    AskBixbyDiagnostics.Report bixVerified = AskBixbyDiagnostics.evaluate(
+        37, 20271, true, "Patched", "6.3.50", "5.0.20.6",
+        "system/priv-app", true, true, true, true, "sep_basic", Boolean.TRUE);
+    AskBixbyDiagnostics.Report bixSepLite = AskBixbyDiagnostics.evaluate(
+        37, 20263, false, "Stock", "6.3.50", "5.0.20.6",
+        "user /data/app (missing priv-app permissions)", false, true, true, false, "sep_lite_new", Boolean.FALSE);
+    AskBixbyDiagnostics.Report bixMissing = AskBixbyDiagnostics.evaluate(
+        37, 20271, true, "Patched", "6.3.50", null,
+        "missing", false, false, false, false, "sep_basic", null);
+    check("v4.2 diagnostics: AskBixbyDiagnostics marks unverified Gate 3 as UNKNOWN, verified as PASSED, sep_lite as WARNING, missing app as FAILED",
+        bixUnverified.passedCount == 2 && bixUnverified.gates.size() == 3
+        && bixUnverified.gates.get(0).state == DiagState.PASSED
+        && bixUnverified.gates.get(1).state == DiagState.PASSED
+        && bixUnverified.gates.get(2).state == DiagState.UNKNOWN
+        && bixVerified.passedCount == 3 && bixVerified.gates.get(2).state == DiagState.PASSED
+        && bixSepLite.gates.get(0).state == DiagState.WARNING
+        && bixSepLite.gates.get(1).state == DiagState.WARNING
+        && bixSepLite.gates.get(2).state == DiagState.WARNING
+        && bixMissing.gates.get(1).state == DiagState.FAILED
+        && Boolean.TRUE.equals(AskBixbyDiagnostics.parseOnboardingFromProbe("bixby_provision_completed=1"))
+        && Boolean.FALSE.equals(AskBixbyDiagnostics.parseOnboardingFromProbe("bixby_provision_completed=0"))
+        && AskBixbyDiagnostics.parseOnboardingFromProbe("bixby_provision_completed=null") == null);
+
+    // Structured log parser
+    LogEntryParser.Entry logE1 = LogEntryParser.parseLine(
+        "12-13 07:31:42.105  2410  2410 I OneUI10Spoof: hooked AI_VERSION=20271");
+    LogEntryParser.Entry logE2 = LogEntryParser.parseLine(
+        "E/OneUI10SysUiReplies(2410): inline bridge failed");
+    check("v4.2 logs: LogEntryParser parses threadtime and brief lines with friendly sources and error flags",
+        logE1 != null && "07:31:42".equals(logE1.timestamp) && "Module hooks".equals(logE1.source) && !logE1.isError()
+        && logE2 != null && "Smart Replies".equals(logE2.source) && logE2.isError());
+
+    // My Collections AI Bridge: key masking, config fingerprint invalidation, HTTPS check, HTTP classification, conflict resolver
+    String fp1 = CollectionsKeyStore.computeConfigFingerprint("gemini", "gemini-2.5-flash", "", "9a4f", 1);
+    String fp2 = CollectionsKeyStore.computeConfigFingerprint("gemini", "gemini-2.5-pro", "", "9a4f", 1);
+    String fp3 = CollectionsKeyStore.computeConfigFingerprint("gemini", "gemini-2.5-flash", "", "9a4f", 2);
+    check("v4.2 collections: key mask, fingerprint invalidation, HTTPS validation, probe URLs, HTTP status & conflict states",
+        "Saved \u00b7 ending 9a4f".equals(CollectionsKeyStore.maskKeyLast4("sk-test-key-9a4f"))
+        && "Not added".equals(CollectionsKeyStore.maskKeyLast4(""))
+        && !fp1.equals(fp2) && !fp1.equals(fp3)
+        && CollectionsKeyStore.isValidHttpsEndpoint("https://api.example.com/v1")
+        && !CollectionsKeyStore.isValidHttpsEndpoint("http://api.example.com/v1")
+        && !CollectionsKeyStore.isValidHttpsEndpoint("https://bad host/v1")
+        && "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash".equals(
+            CollectionsAiClient.buildProbeUrl("gemini", "gemini-2.5-flash", ""))
+        && "https://api.example.com/v1/models".equals(
+            CollectionsAiClient.buildProbeUrl("custom", "my-model", "https://api.example.com/v1/chat/completions"))
+        && CollectionsAiClient.classifyHttpStatus(200, "{}") == CollectionsAiClient.TestState.VERIFIED
+        && CollectionsAiClient.classifyHttpStatus(401, "unauthorized") == CollectionsAiClient.TestState.REJECTED
+        && CollectionsAiClient.classifyHttpStatus(403, "quota exceeded") == CollectionsAiClient.TestState.QUOTA_REACHED
+        && CollectionsAiClient.classifyHttpStatus(403, "forbidden") == CollectionsAiClient.TestState.REJECTED
+        && CollectionsAiClient.classifyHttpStatus(404, "not found") == CollectionsAiClient.TestState.MODEL_UNAVAILABLE
+        && CollectionsAiClient.classifyHttpStatus(429, "rate limit") == CollectionsAiClient.TestState.QUOTA_REACHED
+        && CollectionsAiClient.classifyHttpStatus(503, "down") == CollectionsAiClient.TestState.NETWORK_UNAVAILABLE
+        && CollectionsAiClient.resolveConflictState(false, null) == CollectionsAiClient.ConflictState.NONE
+        && CollectionsAiClient.resolveConflictState(true, Boolean.FALSE) == CollectionsAiClient.ConflictState.INSTALLED_ONLY
+        && CollectionsAiClient.resolveConflictState(true, Boolean.TRUE) == CollectionsAiClient.ConflictState.CONFIRMED_ACTIVE
+        && CollectionsAiClient.resolveConflictState(true, null) == CollectionsAiClient.ConflictState.UNABLE_TO_VERIFY);
+
+    // AiEdgeGlowOverlay refined durations (Section 12)
+    check("v4.2 motion: AiEdgeGlowOverlay durations match One UI 9.5 choreography",
+        AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.OPEN) >= 900L
+        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.OPEN) <= 1100L
+        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.SETUP) == 900L
+        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.APPLY) >= 1200L
+        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.APPLY) <= 1400L);
+
+    // 19. v4.3.0: Gallery Remaster/Live Effect/Zoom Enhancer, Edge Panel, Smart View, Weather AI, ChatGPT Fallback
+    check("v4.3 csv & edge helpers: mergeCsvTokens, mergeEdgePanelConfig, needsEdgePanelBoost",
+        "VIDEO,FLIPSUIT_LOCK,GENWEATHER".equals(
+            Config.mergeCsvTokens("VIDEO,FLIPSUIT_LOCK", Config.WEATHER_WALLPAPER_TOKENS))
+        && "landscape,panel,avoidNotch".equals(
+            Config.mergeEdgePanelConfig("landscape,-edge_panel,off,panel,avoidNotch"))
+        && "panel".equals(Config.mergeEdgePanelConfig("off,-edge_panel"))
+        && Config.needsEdgePanelBoost("")
+        && Config.needsEdgePanelBoost("off,-edge_panel")
+        && Config.needsEdgePanelBoost("landscape,-edge_panel")
+        && !Config.needsEdgePanelBoost("panel")
+        && !Config.needsEdgePanelBoost("landscape,panel,WINNER")
+        && Config.isGalleryZoomEnhancerFeatureName("SUPPORT_REMASTER_ZOOM_ENHANCER")
+        && Config.isGalleryZoomEnhancerFeatureName("SUPPORT_ZOOM_ENHANCER_TIMESTAMP")
+        && !Config.isGalleryZoomEnhancerFeatureName("SUPPORT_OBJECT_ERASER"));
+
+    check("v4.3 gallery/remaster/liveeffect/zoom: resolves AI-safe targets and merges CSV cleanly",
+        Boolean.TRUE.equals(Config.resolveFloatingFeature(
+            "getBoolean", Config.FF_SAIV_SUPPORT_AI_REVITAL, 20271, true, true, false, false, false,
+            "com.samsung.android.photoremasterservice", null, false, false, false))
+        && "1.9,4".equals(Config.resolveFloatingFeature(
+            "getString", Config.FF_SAIV_CONFIG_AI_REVITAL_VERSION, 20271, true, true, false, false, false,
+            "com.sec.android.gallery3d", null, false, false, false))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature(
+            "getBoolean", Config.FF_MMFW_SUPPORT_AI_UPSCALER, 20271, true, true, false, false, false,
+            "com.samsung.android.liveeffectservice", null, false, false, false))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature(
+            "getBoolean", Config.FF_SAIV_SUPPORT_3DPHOTO_VIEW, 20271, true, true, false, false, false,
+            "com.samsung.android.liveeffectservice", null, false, false, false))
+        && "ZOOM_2K".equals(Config.resolveFloatingFeature(
+            "getString", Config.FF_GALLERY_ZOOM_TYPE, 20271, true, true, false, false, false,
+            "com.sec.android.gallery3d", "", false, false, false))
+        && Config.resolveFloatingFeature(
+            "getString", Config.FF_GALLERY_ZOOM_TYPE, 20271, true, true, false, false, false,
+            "com.sec.android.gallery3d", "ZOOM_4K", false, false, false) == null
+        && String.valueOf(Config.resolveFloatingFeature(
+            "getString", Config.FF_SAIV_CONFIG_MIDAS, 20271, true, true, false, false, false,
+            "com.sec.android.gallery3d", "CUSTOM_TOKEN,UPSCALE", false, false, false)).startsWith("CUSTOM_TOKEN,UPSCALE,")
+        && Config.resolveFloatingFeature(
+            "getBoolean", Config.FF_SAIV_SUPPORT_3DPHOTO_GS, 20271, true, true, false, false, false,
+            "com.samsung.android.liveeffectservice", null, false, false, false) == null
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature(
+            "getBoolean", Config.FF_SAIV_SUPPORT_3DPHOTO_GS, 20271, true, false, false, false, false,
+            "com.samsung.android.liveeffectservice", null, true, false, false))
+        && Config.DEFAULT_ZOOM_ENHANCER_RANGE.equals(Config.resolveFloatingFeature(
+            "getString", Config.FF_SAIV_CONFIG_UPSCALE_CAMERA_ZOOM_ENHANCE_RANGE, 20271, true, false, false, false, false,
+            "com.sec.android.gallery3d", null, false, true, false)));
+
+    check("v4.3 weather ai & smart view: non-destructive CSV/ Continuity/ AllShare/ WFD resolvers",
+        "VIDEO,FLIPSUIT,GENWEATHER".equals(Config.resolveFloatingFeature(
+            "getString", Config.FF_LOCKSCREEN_WALLPAPER_STYLE, 20271, true, false, false, false, true,
+            "com.samsung.android.wallpaper.live", "VIDEO,FLIPSUIT", false, false, false))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature(
+            "getBoolean", Config.FF_SMART_VIEW_APP_CAST, 20271, true, false, false, false, false,
+            "com.samsung.android.smartmirroring", null, false, false, true))
+        && Integer.valueOf(15).equals(Config.resolveFloatingFeature(
+            "getInt", Config.FF_MCF_SUPPORT_CONTINUITY, 20271, true, false, false, false, false,
+            "com.samsung.android.smartmirroring", Integer.valueOf(10), false, false, true))
+        && Integer.valueOf(22).equals(Config.resolveFloatingFeature(
+            "getInt", Config.FF_MCF_SUPPORT_CONTINUITY, 20271, true, false, false, false, false,
+            "com.samsung.android.smartmirroring", Integer.valueOf(22), false, false, true))
+        && "DMC_ONLY".equals(Config.resolveFloatingFeature(
+            "getString", Config.FF_ALLSHARE_CONFIG_VERSION, 20271, true, false, false, false, false,
+            "com.samsung.android.smartmirroring", "", false, false, true))
+        && Config.resolveFloatingFeature(
+            "getString", Config.FF_ALLSHARE_CONFIG_VERSION, 20271, true, false, false, false, false,
+            "com.samsung.android.smartmirroring", "ALL", false, false, true) == null
+        && Boolean.TRUE.equals(Config.resolveSmartViewProp("getBoolean", Config.PROP_WFD_ENABLE, true))
+        && "1".equals(Config.resolveSmartViewProp("get", Config.PROP_WFD_ENABLE, true))
+        && Config.resolveSmartViewProp("get", Config.PROP_WFD_ENABLE, false) == null
+        && Config.shouldSkipVersionSpoof("com.samsung.android.liveeffectservice")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.wallpaper.live")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.smartmirroring")
+        && SpoofHooks.activeAiSuites("com.samsung.android.smartmirroring", true, false, false, false, false, true).contains("smart_view"));
+
+    String edgeStockXml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        + "<SecFloatingFeatureSet>\n"
+        + "    <SEC_FLOATING_FEATURE_COMMON_CONFIG_EDGE>landscape,-edge_panel</SEC_FLOATING_FEATURE_COMMON_CONFIG_EDGE>\n"
+        + "    <SEC_FLOATING_FEATURE_LOCKSCREEN_CONFIG_WALLPAPER_STYLE>VIDEO,FLIPSUIT</SEC_FLOATING_FEATURE_LOCKSCREEN_CONFIG_WALLPAPER_STYLE>\n"
+        + "    <SEC_FLOATING_FEATURE_GALLERY_CONFIG_ZOOM_TYPE>ZOOM_4K</SEC_FLOATING_FEATURE_GALLERY_CONFIG_ZOOM_TYPE>\n"
+        + "</SecFloatingFeatureSet>\n";
+    String patchedNoEdge = FloatingFeaturePatchHelper.patchFloatingFeatureXml(edgeStockXml, false, false);
+    String patchedWithEdge = FloatingFeaturePatchHelper.patchFloatingFeatureXml(edgeStockXml, false, true);
+    check("v4.3 ffpatch: CSV-merges wallpaper/midas/bokeh, keeps ZOOM_4K, merges Edge panel only when requested",
+        patchedNoEdge != null && patchedWithEdge != null
+        && "landscape,-edge_panel".equals(FloatingFeaturePatchHelper.readTagValue(patchedNoEdge, Config.FF_COMMON_CONFIG_EDGE))
+        && !FloatingFeaturePatchHelper.hasEdgePanelEnabled(patchedNoEdge)
+        && "landscape,panel".equals(FloatingFeaturePatchHelper.readTagValue(patchedWithEdge, Config.FF_COMMON_CONFIG_EDGE))
+        && FloatingFeaturePatchHelper.hasEdgePanelEnabled(patchedWithEdge)
+        && "frame_effect".equals(FloatingFeaturePatchHelper.readTagValue(patchedWithEdge, Config.FF_SYSUI_EDGELIGHTING_FRAME_EFFECT))
+        && "VIDEO,FLIPSUIT,GENWEATHER".equals(FloatingFeaturePatchHelper.readTagValue(patchedWithEdge, Config.FF_LOCKSCREEN_WALLPAPER_STYLE))
+        && "ZOOM_4K".equals(FloatingFeaturePatchHelper.readTagValue(patchedWithEdge, Config.FF_GALLERY_ZOOM_TYPE))
+        && postFsText.contains("INCLUDE_EDGE_PANEL=0")
+        && postFsText.contains("SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO_VIEW")
+        && postFsText.contains("SEC_FLOATING_FEATURE_COMMON_CONFIG_EDGE"));
+
+    CompatChecker.DeviceSnapshot noWifiSvSnap = new CompatChecker.DeviceSnapshot(
+        35, 70000, 20250, null, null, null, false, null,
+        true, false, false, true, true,
+        null, null, null, null, null, null, null, null, null, null, null,
+        null, 35, "15", true, false, false, "sep_basic", false, null,
+        "1.0", "1.0", "8.0", false, "off,-edge_panel");
+    CompatChecker.DeviceSnapshot readySvSnap = new CompatChecker.DeviceSnapshot(
+        35, 70000, 20250, null, null, null, false, null,
+        true, false, false, true, true,
+        null, null, null, null, null, null, null, null, null, null, null,
+        null, 35, "15", true, false, false, "sep_basic", false, null,
+        "1.0", "1.0", "8.0", true, "landscape,-edge_panel");
+    check("v4.3 compat: Smart View honors Wi-Fi Direct capability & Edge Panel detects disabled ROM XML",
+        !CompatChecker.evaluate(noWifiSvSnap).get(CompatChecker.CAT_SMART_VIEW).available
+        && CompatChecker.evaluate(readySvSnap).get(CompatChecker.CAT_SMART_VIEW).available
+        && CompatChecker.evaluate(readySvSnap).get(CompatChecker.CAT_EDGE_PANEL).available
+        && Boolean.TRUE.equals(CompatChecker.computeAutoSetupPrefs(readySvSnap).get(Config.K_SMART_VIEW))
+        && Boolean.TRUE.equals(CompatChecker.computeAutoSetupPrefs(readySvSnap).get(Config.K_FF_EDGE_PANEL_BOOST)));
+
+    RestartHelper.PrefsSnapshot v43Base = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
+        "", "", false, pBase, false, false, false, false, false, false, false);
+    RestartHelper.PrefsSnapshot v43On = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
+        "", "", false, pBase, false, false, false, false, true, true, true);
+    RestartHelper.RestartPlan v43Plan = RestartHelper.computePlan(v43Base, v43On);
+    String v43Json = PendingRestartStore.serializeSnapshot(v43On);
+    RestartHelper.PrefsSnapshot v43Deser = PendingRestartStore.deserializeSnapshot(v43Json);
+    check("v4.3 restart & pending store: tracks liveEffectGs, zoomEnhancer, and smartView cleanly",
+        v43Plan.packagesToForceStop.contains("com.samsung.android.liveeffectservice")
+        && v43Plan.packagesToForceStop.contains("com.sec.android.gallery3d")
+        && v43Plan.packagesToForceStop.contains("com.samsung.android.photoremasterservice")
+        && v43Plan.packagesToForceStop.contains("com.samsung.android.smartmirroring")
+        && v43Deser != null && v43Deser.liveEffectGs && v43Deser.zoomEnhancer && v43Deser.smartView);
+
+    java.util.Map<String, Object> bk43In = new java.util.LinkedHashMap<>();
+    bk43In.put(Config.K_LIVE_EFFECT_GS, Boolean.TRUE);
+    bk43In.put(Config.K_GALLERY_ZOOM_ENHANCER, Boolean.TRUE);
+    bk43In.put(Config.K_SMART_VIEW, Boolean.TRUE);
+    bk43In.put(Config.K_FF_EDGE_PANEL_BOOST, Boolean.TRUE);
+    bk43In.put("oauth_access_enc", "enc1:secret");
+    bk43In.put("chatgpt_fallback_token", "sk-secret");
+    java.util.Map<String, Object> bk43Out = SettingsBackupHelper.parseJson(SettingsBackupHelper.exportJson(bk43In));
+    check("v4.3 backup: exports v4.3 boolean keys and excludes OAuth/API secrets",
+        Boolean.TRUE.equals(bk43Out.get(Config.K_LIVE_EFFECT_GS))
+        && Boolean.TRUE.equals(bk43Out.get(Config.K_GALLERY_ZOOM_ENHANCER))
+        && Boolean.TRUE.equals(bk43Out.get(Config.K_SMART_VIEW))
+        && Boolean.TRUE.equals(bk43Out.get(Config.K_FF_EDGE_PANEL_BOOST))
+        && !bk43Out.containsKey("oauth_access_enc")
+        && !bk43Out.containsKey("chatgpt_fallback_token"));
+
+    String pkceVerifier = ChatGptOAuthHelper.generateCodeVerifier();
+    String pkceChallenge = ChatGptOAuthHelper.computeCodeChallengeS256(pkceVerifier);
+    String authUrl = ChatGptOAuthHelper.buildAuthorizeUrl(45678, "st_123", pkceChallenge);
+    java.util.Map<String, String> cbParams = ChatGptOAuthHelper.parseCallbackQuery(
+        "GET /callback?code=ac_xyz&state=st_123 HTTP/1.1");
+    String fakeJwtHeader = java.util.Base64.getUrlEncoder().withoutPadding()
+        .encodeToString("{\"alg\":\"none\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    String fakeJwtPayload = java.util.Base64.getUrlEncoder().withoutPadding()
+        .encodeToString("{\"email\":\"user@example.com\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    String fakeTokJson = "{\"access_token\":\"at_123\",\"refresh_token\":\"rt_456\",\"client_id\":\"oaiapp_789\","
+        + "\"expires_in\":3600,\"id_token\":\"" + fakeJwtHeader + "." + fakeJwtPayload + ".sig\"}";
+    ChatGptOAuthHelper.TokenResult trOk = ChatGptOAuthHelper.parseTokenResponse(200, fakeTokJson, "dynamic_agent_client", 1000L);
+    String sseBody = "event: response.output_text.delta\n"
+        + "data: {\"type\":\"response.output_text.delta\",\"delta\":\"{\\\"replies\\\":[\\\"Sure\\\"\"}\n\n"
+        + "event: response.output_text.delta\n"
+        + "data: {\"type\":\"response.output_text.delta\",\"delta\":\",\\\"On my way\\\",\\\"Sounds good\\\"]}\"}\n\n"
+        + "data: [DONE]\n";
+    String reqJson = ChatGptFallbackClient.buildResponsesPayload("gpt-5.4-mini", "sys", "hi");
+    check("v4.3 chatgpt: PKCE/OAuth/SSE/vault defaults & Collections OAuth probe work cleanly",
+        !ChatGptAuthStore.defaultFallbackEnabled()
+        && ChatGptAuthStore.defaultGemmaFirst()
+        && !ChatGptAuthStore.isConsentAndFallbackEnabled(true, false)
+        && ChatGptAuthStore.isConsentAndFallbackEnabled(true, true)
+        && "sk-ab••••cdef".equals(ChatGptAuthStore.maskSecret("sk-abc12345cdef"))
+        && pkceVerifier.length() >= 43 && pkceChallenge.length() >= 43
+        && authUrl.contains("https://auth.openai.com/api/accounts/authorize")
+        && authUrl.contains("chatgpt.tokens.use.direct")
+        && authUrl.contains("code_challenge_method=S256")
+        && "ac_xyz".equals(cbParams.get("code")) && "st_123".equals(cbParams.get("state"))
+        && trOk.ok && "oaiapp_789".equals(trOk.clientId) && trOk.expiresAtMs == 3601000L
+        && "u***@example.com".equals(trOk.accountLabel)
+        && reqJson.contains("\"store\":false") && reqJson.contains("\"stream\":true")
+        && "{\"replies\":[\"Sure\",\"On my way\",\"Sounds good\"]}".equals(
+            ChatGptFallbackClient.extractTextFromResponsesBody(sseBody))
+        && CollectionsKeyStore.PROVIDER_CHATGPT_OAUTH.equals(
+            CollectionsKeyStore.normalizeProvider(CollectionsKeyStore.PROVIDER_CHATGPT_OAUTH))
+        && CollectionsKeyStore.presetModelsFor(CollectionsKeyStore.PROVIDER_CHATGPT_OAUTH).contains("gpt-5.4-mini")
+        && "https://api.openai.com/v1/models".equals(
+            CollectionsAiClient.buildProbeUrl(CollectionsKeyStore.PROVIDER_CHATGPT_OAUTH, "gpt-5.4-mini", "")));
+
+    // ==================== v4.3.1 COMPATIBILITY & GALAXY LABS NON-CLASH CHECKS ====================
+    java.util.Set<String> diagSet431 = new java.util.HashSet<>(java.util.Arrays.asList(Config.DIAGNOSTIC_PACKAGES));
+    check("v4.3.1 config: Gallery Live Wallpapers keys, matchers, model/version guards, and 18+2 APKs registered",
+        "gallery_live_wallpaper".equals(Config.K_GALLERY_LIVE_WALLPAPER)
+        && !Config.D_GALLERY_LIVE_WALLPAPER
+        && "SEC_FLOATING_FEATURE_FRAMEWORK_SUPPORT_AI_BRIEF_FOR_UT".equals(Config.FF_FRAMEWORK_AI_BRIEF_FOR_UT)
+        && Config.isGalleryLiveWallpaperFeatureName("SUPPORT_LIVE_EFFECT_WALLPAPER")
+        && Config.isGalleryLiveWallpaperFeatureName("USE_SET_AS_VIDEO_WALLPAPER")
+        && !Config.isGalleryLiveWallpaperFeatureName("SUPPORT_REMASTER_ZOOM_ENHANCER")
+        && Config.isGalleryLiveWallpaperTarget("com.sec.android.gallery3d")
+        && Config.isGalleryLiveWallpaperTarget("com.samsung.android.app.dressroom")
+        && Config.isGalleryLiveWallpaperTarget("com.samsung.android.wallpaper.live")
+        && Config.shouldSkipModelSpoof("com.sec.android.app.camera")
+        && Config.shouldSkipModelSpoof("com.samsung.android.app.galaxyraw")
+        && Config.shouldSkipModelSpoof("com.samsung.android.imageenhancer")
+        && !Config.shouldSkipModelSpoof("com.samsung.android.calendar")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.calendar")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.app.contacts")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.app.galaxyraw")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.imageenhancer")
+        && Config.shouldSkipVersionSpoof("com.samsung.wearable.fit4plugin")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.galaxypremium")
+        && Config.shouldSkipVersionSpoof("com.samsung.accessory.budsunitemgr")
+        && Config.isObjectEraserTarget("com.samsung.android.imageenhancer")
+        && "photoeditor".equals(Config.presetFor("com.samsung.android.imageenhancer"))
+        && "samsungapps".equals(Config.presetFor("com.samsung.android.calendar"))
+        && "samsungapps".equals(Config.presetFor("com.samsung.android.app.contacts"))
+        && "samsungapps".equals(Config.presetFor("com.samsung.android.app.galaxyraw"))
+        && "samsungapps".equals(Config.presetFor("com.samsung.wearable.fit4plugin"))
+        && "samsungapps".equals(Config.presetFor("com.samsung.android.galaxypremium"))
+        && "samsungapps".equals(Config.presetFor("com.samsung.accessory.budsunitemgr"))
+        && diagSet431.contains("com.samsung.android.calendar")
+        && diagSet431.contains("com.samsung.android.app.contacts")
+        && diagSet431.contains("com.samsung.android.app.galaxyraw")
+        && diagSet431.contains("com.samsung.android.imageenhancer")
+        && diagSet431.contains("com.samsung.wearable.fit4plugin")
+        && diagSet431.contains("com.samsung.android.galaxypremium")
+        && diagSet431.contains("com.samsung.accessory.budsunitemgr")
+        && diagSet431.contains("com.samsung.android.wallpaper.content.signature.infinity1")
+        && diagSet431.contains("com.samsung.android.wallpaper.content.signature.dex_image1"));
+
+    check("v4.3.1 ff: Gallery Live Wallpapers merges VIDEO + 3DPHOTO cleanly and supports latest APKs",
+        "FRAME,IMAGE,VIDEO".equals(Config.resolveFloatingFeature(
+                "getString", Config.FF_LOCKSCREEN_WALLPAPER_STYLE, 20271,
+                true, false, false, false, false,
+                "com.sec.android.gallery3d", "FRAME,IMAGE", false, false, false, true))
+        && "FRAME,VIDEO,GENWEATHER".equals(Config.resolveFloatingFeature(
+                "getString", Config.FF_LOCKSCREEN_WALLPAPER_STYLE, 20271,
+                true, false, false, false, true,
+                "com.samsung.android.app.dressroom", "FRAME", false, false, false, true))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature(
+                "getBoolean", Config.FF_SAIV_SUPPORT_3DPHOTO, 20271,
+                true, false, false, false, false,
+                "com.sec.android.gallery3d", null, false, false, false, true))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature(
+                "getBoolean", Config.FF_SAIV_SUPPORT_3DPHOTO_VIEW, 20271,
+                true, false, false, false, false,
+                "com.samsung.android.wallpaper.live", null, false, false, false, true))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature(
+                "getBoolean", Config.FF_FRAMEWORK_AI_BRIEF_FOR_UT, 20271,
+                true, false, false, false, false, "com.sec.android.app.sbrowser"))
+        && Integer.valueOf(5).equals(Config.resolveFloatingFeature(
+                "getInt", Config.FF_VISION_IMAGE_TRANSLATION_OVERLAY, 20271,
+                true, false, false, false, false, "com.sec.android.app.sbrowser"))
+        && "sep_basic".equals(Config.resolveFloatingFeature(
+                "getString", Config.FF_COMMON_SEP_CATEGORY, 20271,
+                true, false, false, false, false, "com.sec.android.app.sbrowser"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature(
+                "getBoolean", Config.FF_FRAMEWORK_AI_BRIEF_FOR_UT, 20271,
+                true, false, false, true, false, "com.sec.android.app.shealth"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature(
+                "getBoolean", Config.FF_GENAI_C2PA, 20271,
+                true, false, false, true, false, "com.sec.android.app.shealth"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature(
+                "getBoolean", Config.FF_FRAMEWORK_AI_BRIEF_FOR_UT, 20271,
+                true, false, false, false, true, "com.samsung.android.smartsuggestions"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature(
+                "getBoolean", Config.FF_GENAI_C2PA, 20271,
+                true, false, true, false, false, "com.sec.android.app.voicenote"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature(
+                "getBoolean", Config.FF_COMMON_SUPPORT_BIXBY, 20271,
+                true, false, false, false, false, "com.samsung.android.app.galaxyraw"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature(
+                "getBoolean", Config.FF_GENAI_C2PA, 20271,
+                true, false, false, false, false, "com.samsung.android.app.galaxyraw"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature(
+                "getBoolean", Config.FF_COMMON_AI_AGENT, 20271,
+                true, false, false, false, false, "com.samsung.accessory.budsunitemgr"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature(
+                "getBoolean", Config.FF_COMMON_SUPPORT_BIXBY, 20271,
+                true, false, false, false, false, "com.samsung.accessory.budsunitemgr"))
+        && "NPU,unifiedclipper,foundational_segmentation".equals(Config.resolveFloatingFeature(
+                "getString", Config.FF_VIDEO_CLIPPING_MODE, 20271,
+                true, true, false, false, false, "com.samsung.android.imageenhancer"))
+        && "1.9,4".equals(Config.resolveFloatingFeature(
+                "getString", Config.FF_SAIV_CONFIG_AI_REVITAL_VERSION, 20271,
+                true, true, false, false, false, "com.samsung.android.imageenhancer"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature(
+                "getBoolean", Config.FF_COMMON_SUPPORT_BIXBY, 20271,
+                true, false, false, false, false, "com.samsung.android.app.contacts"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature(
+                "getBoolean", Config.FF_FRAMEWORK_PDC, 20271,
+                true, false, false, false, false, "com.samsung.android.app.contacts"))
+        && "0.81".equals(Config.resolveFloatingFeature(
+                "getString", Config.FF_GENAI_LLM_VERSION, 20271,
+                true, false, false, false, false, "com.samsung.android.app.contacts"))
+        && "sep_basic".equals(Config.resolveFloatingFeature(
+                "getString", Config.FF_COMMON_SEP_CATEGORY, 20271,
+                true, false, false, false, false, "com.samsung.android.app.contacts"))
+        && "".equals(Config.resolveFloatingFeature(
+                "getString", Config.FF_COMMON_AWESOME_INTEL, 20271,
+                true, false, false, false, false, "com.samsung.android.app.contacts")));
+
+    java.util.Map<String, Object> glActivePrefs = new java.util.LinkedHashMap<>();
+    glActivePrefs.put(GalaxyLabsOverlapHelper.KEY_ENABLED, Boolean.TRUE);
+    glActivePrefs.put(GalaxyLabsOverlapHelper.KEY_SPOOF_BOOT, "boot-uuid-1");
+    glActivePrefs.put(GalaxyLabsOverlapHelper.KEY_DRESSROOM_S27_WALLPAPERS, Boolean.TRUE);
+    glActivePrefs.put(GalaxyLabsOverlapHelper.KEY_GALLERY_ZOOM, Boolean.TRUE);
+    glActivePrefs.put(GalaxyLabsOverlapHelper.KEY_CALENDAR_EVENTS, Boolean.TRUE);
+    glActivePrefs.put(GalaxyLabsOverlapHelper.KEY_VOICE_SCHEDULE, Boolean.TRUE);
+    glActivePrefs.put(GalaxyLabsOverlapHelper.KEY_RAW_DEVICE, Boolean.TRUE);
+    glActivePrefs.put(GalaxyLabsOverlapHelper.KEY_PREMIUM_ENTRY, Boolean.TRUE);
+
+    java.util.Map<String, Object> glMasterOffPrefs = new java.util.LinkedHashMap<>(glActivePrefs);
+    glMasterOffPrefs.put(GalaxyLabsOverlapHelper.KEY_ENABLED, Boolean.FALSE);
+
+    GalaxyLabsOverlapHelper.OverlapReport glRepOn =
+        GalaxyLabsOverlapHelper.inspect(true, glActivePrefs, true, "boot-uuid-1");
+    GalaxyLabsOverlapHelper.OverlapReport glRepStaleBoot =
+        GalaxyLabsOverlapHelper.inspect(true, glActivePrefs, false, "boot-uuid-2");
+    GalaxyLabsOverlapHelper.OverlapReport glRepMasterOff =
+        GalaxyLabsOverlapHelper.inspect(true, glMasterOffPrefs, false, "boot-uuid-1");
+
+    String[] calProjNeedPatch = new String[]{"_id", "cal_sync6", "calendar_displayName"};
+    boolean calPatchedFirst = SpoofHooks.patchCalSync6Projection(calProjNeedPatch);
+    boolean calPatchedSecond = SpoofHooks.patchCalSync6Projection(calProjNeedPatch);
+    String[] calProjAlreadyPatched = new String[]{"_id", "NULL AS cal_sync6", "calendar_displayName"};
+    boolean calYieldAlready = SpoofHooks.patchCalSync6Projection(calProjAlreadyPatched);
+    java.util.List<String> galleryLiveSuites = SpoofHooks.activeAiSuites(
+        "com.sec.android.gallery3d", true, false, false, false, false, false, true);
+
+    check("v4.3.1 galaxylabs & spoofhooks: overlap inspection, master switch, boot_id, yield guards, and cal_sync6 idempotency",
+        glRepOn.hasAnyOverlap() && glRepOn.overlapsLiveWallpaper()
+        && glRepOn.overlapsZoomEnhancer() && glRepOn.overlapsCalendar()
+        && glRepOn.overlapsVoiceSchedule() && glRepOn.overlapsGalaxyRaw()
+        && glRepOn.overlapsKey(GalaxyLabsOverlapHelper.KEY_PREMIUM_ENTRY)
+        && glRepOn.describeSummary().contains("dressroom.s27wallpapers")
+        && !glRepStaleBoot.overlapsKey(GalaxyLabsOverlapHelper.KEY_PREMIUM_ENTRY)
+        && !glRepMasterOff.hasAnyOverlap() && !glRepMasterOff.masterEnabled
+        && GalaxyLabsOverlapHelper.shouldYieldInHook(
+            GalaxyLabsOverlapHelper.KEY_RAW_DEVICE, glActivePrefs, false, "boot-uuid-1", Boolean.TRUE, Boolean.FALSE)
+        && GalaxyLabsOverlapHelper.shouldYieldInHook(
+            GalaxyLabsOverlapHelper.KEY_RAW_DEVICE, java.util.Collections.emptyMap(), false, "", Boolean.FALSE, Boolean.FALSE)
+        && !GalaxyLabsOverlapHelper.shouldYieldInHook(
+            GalaxyLabsOverlapHelper.KEY_RAW_DEVICE, java.util.Collections.emptyMap(), false, "", Boolean.TRUE, Boolean.FALSE)
+        && GalaxyLabsOverlapHelper.shouldYieldInHook(
+            GalaxyLabsOverlapHelper.KEY_DRESSROOM_S27_WALLPAPERS, java.util.Collections.emptyMap(), true, "", Boolean.FALSE, Boolean.TRUE)
+        && calPatchedFirst && "NULL AS cal_sync6".equals(calProjNeedPatch[1])
+        && !calPatchedSecond && !calYieldAlready
+        && galleryLiveSuites.contains("gallery_live_wallpaper"));
+
+    CompatChecker.DeviceSnapshot snap431 = new CompatChecker.DeviceSnapshot(
+        37, 90500, 20271, "6.3.50", "5.0.10.86", "1.0.00.60", false, "3.9.10.15",
+        true, true, true, true, true,
+        "5.9.50.10", "21.5.96.15", "1.3.10.25", "3.0.02.16", "2.1.09.57",
+        "7.2.0.061", "4.0", "2.3", "1.0", "7.4.02.9", "1.0",
+        null, 37, "17", true, true, true, "sep_basic", false, "1.0.00.75",
+        "1.0", "1.0", "8.0", true, "panel",
+        "31.0.2.58", "12.8.05.36", "16.4.50.3", "6.0.04.4", "17.5.00.21",
+        "2.2.18.26121051", "1.0.00.46", "9.5.00.2704",
+        java.util.Arrays.asList(
+            "com.samsung.android.wallpaper.content.signature.infinity1:on4.1010",
+            "com.samsung.android.wallpaper.content.signature.dex_image5:on34.1004"));
+    java.util.List<CompatChecker.CompanionRequirement> comp431 = CompatChecker.companionRequirements(snap431);
+    CompatChecker.CompanionRequirement sigReq = null;
+    for (CompatChecker.CompanionRequirement cr : comp431) {
+      if ("com.samsung.android.wallpaper.content.signature.infinity1".equals(cr.packageName)) sigReq = cr;
+    }
+    java.util.List<CompatChecker.ScopeEntry> liveWpScope = CompatChecker.buildScopeChecklist(
+        new java.util.HashSet<>(java.util.Arrays.asList(Config.PKG, "com.sec.android.gallery3d")),
+        java.util.Collections.emptySet(), false, false, false, false, false, false, false, false, false, true);
+    java.util.Set<String> liveWpPkgs = new java.util.HashSet<>();
+    for (CompatChecker.ScopeEntry se : liveWpScope) liveWpPkgs.add(se.packageName);
+
+    RestartHelper.PrefsSnapshot snapLiveWpOff = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
+        "", "", false, pBase, false, false, false, false, false, false, false, false);
+    RestartHelper.PrefsSnapshot snapLiveWpOn = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
+        "", "", false, pBase, false, false, false, false, false, false, false, true);
+    RestartHelper.RestartPlan planLiveWp = RestartHelper.computePlan(snapLiveWpOff, snapLiveWpOn);
+
+    RestartHelper.PrefsSnapshot snapEraser431 = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
+        "", "", false, pBase, true, false, false, false, false, false, false, false);
+    RestartHelper.RestartPlan planEraser431 = RestartHelper.computePlan(snapLiveWpOff, snapEraser431);
+
+    java.util.Map<String, Object> bk431In = new java.util.LinkedHashMap<>();
+    bk431In.put(Config.K_GALLERY_LIVE_WALLPAPER, Boolean.TRUE);
+    java.util.Map<String, Object> bk431Out = SettingsBackupHelper.parseJson(SettingsBackupHelper.exportJson(bk431In));
+
+    String mainManifest = new String(java.nio.file.Files.readAllBytes(
+        java.nio.file.Paths.get("app", "AndroidManifest.xml")), java.nio.charset.StandardCharsets.UTF_8);
+    String fullManifest = new String(java.nio.file.Files.readAllBytes(
+        java.nio.file.Paths.get("app", "src", "full", "AndroidManifest.xml")), java.nio.charset.StandardCharsets.UTF_8);
+    int activePermCount = 0;
+    for (String mXml : new String[]{mainManifest, fullManifest}) {
+      java.util.regex.Matcher pm = java.util.regex.Pattern.compile("<uses-permission\\b[^>]*>").matcher(mXml);
+      while (pm.find()) {
+        if (!pm.group().contains("tools:node=\"remove\"")) activePermCount++;
+      }
+    }
+
+    check("v4.3.1 compat, manifest, restart, backup & friendly names: zero extra permissions, optional signature packs work",
+        comp431.size() == 26
+        && sigReq != null && sigReq.installed && sigReq.compatibleWithDevice
+        && "2/10 installed (infinity1, dex_image5)".equals(sigReq.installedVersion)
+        && CompatChecker.summarizeSignatureWallpaperPacks(java.util.Collections.emptyList()) == null
+        && liveWpPkgs.contains("com.sec.android.gallery3d")
+        && liveWpPkgs.contains("com.samsung.android.app.dressroom")
+        && liveWpPkgs.contains("com.samsung.android.wallpaper.live")
+        && "Calendar".equals(HomeUiState.friendlyPackageName("com.samsung.android.calendar"))
+        && "Contacts".equals(HomeUiState.friendlyPackageName("com.samsung.android.app.contacts"))
+        && "Expert RAW".equals(HomeUiState.friendlyPackageName("com.samsung.android.app.galaxyraw"))
+        && "Galaxy Enhance-X".equals(HomeUiState.friendlyPackageName("com.samsung.android.imageenhancer"))
+        && "Galaxy Fit4 Plugin".equals(HomeUiState.friendlyPackageName("com.samsung.wearable.fit4plugin"))
+        && "Galaxy Premium".equals(HomeUiState.friendlyPackageName("com.samsung.android.galaxypremium"))
+        && "Galaxy Buds Manager".equals(HomeUiState.friendlyPackageName("com.samsung.accessory.budsunitemgr"))
+        && planLiveWp.packagesToForceStop.contains("com.sec.android.gallery3d")
+        && planLiveWp.packagesToForceStop.contains("com.samsung.android.app.dressroom")
+        && planLiveWp.packagesToForceStop.contains("com.samsung.android.wallpaper.live")
+        && planEraser431.packagesToForceStop.contains("com.samsung.android.imageenhancer")
+        && Boolean.TRUE.equals(bk431Out.get(Config.K_GALLERY_LIVE_WALLPAPER))
+        && activePermCount == 4
+        && mainManifest.contains("android.permission.POST_NOTIFICATIONS")
+        && mainManifest.contains("android.permission.INTERNET")
+        && mainManifest.contains("android.permission.VIBRATE")
+        && fullManifest.contains("uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE"));
 
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }
