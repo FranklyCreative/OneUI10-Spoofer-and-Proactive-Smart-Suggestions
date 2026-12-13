@@ -22,12 +22,12 @@
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/oneui_card_margin_h"
             android:layout_marginBottom="@dimen/oneui_card_gap"
-            android:background="@color/oneui_warning_container"
+            style="@style/Widget.FeaturesUnlocker.Sub.Card"
+            android:backgroundTint="@color/oneui_warning_container"
             android:orientation="vertical"
             android:paddingHorizontal="@dimen/oneui_card_pad_h"
             android:paddingVertical="@dimen/oneui_card_pad_v"
-            android:visibility="gone"
-            app:seslLayoutRoundedCorner="corner_all">
+            android:visibility="gone">
 
             <TextView
                 android:id="@+id/home_blocker_title"
@@ -76,9 +76,8 @@
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/oneui_card_margin_h"
             android:layout_marginBottom="@dimen/oneui_card_gap"
-            android:background="@color/oneui_surface"
-            android:orientation="vertical"
-            app:seslLayoutRoundedCorner="corner_all">
+            style="@style/Widget.FeaturesUnlocker.Sub.Card"
+            android:orientation="vertical">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -249,12 +248,11 @@
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/oneui_card_margin_h"
             android:layout_marginBottom="@dimen/oneui_card_gap"
-            android:background="@color/oneui_surface"
+            style="@style/Widget.FeaturesUnlocker.Sub.Card"
             android:orientation="vertical"
             android:paddingHorizontal="@dimen/oneui_card_pad_h"
             android:paddingVertical="@dimen/oneui_card_pad_v"
-            android:visibility="gone"
-            app:seslLayoutRoundedCorner="corner_all">
+            android:visibility="gone">
 
             <TextView
                 android:id="@+id/home_pending_title"
@@ -320,9 +318,8 @@
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/oneui_card_margin_h"
             android:layout_marginBottom="@dimen/oneui_card_gap"
-            android:background="@color/oneui_surface"
-            android:orientation="vertical"
-            app:seslLayoutRoundedCorner="corner_all" />
+            style="@style/Widget.FeaturesUnlocker.Sub.Card"
+            android:orientation="vertical" />
 
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

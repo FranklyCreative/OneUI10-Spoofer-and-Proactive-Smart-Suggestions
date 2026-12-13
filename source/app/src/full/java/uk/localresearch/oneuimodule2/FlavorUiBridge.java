@@ -489,7 +489,8 @@ final class FlavorUiBridge {
         if (uiState.mode == HomeUiState.Mode.CHANGES_PENDING) {
             pendingCard.setVisibility(View.VISIBLE);
             headline.setText(R.string.changes_saved_home);
-            pendingCard.setBackgroundColor(SeslDesignHelper.tintedAccentContainer(ctx));
+            pendingCard.setBackgroundTintList(ColorStateList.valueOf(
+                    SeslDesignHelper.tintedAccentContainer(ctx)));
             TextView pSum = rootView.findViewById(R.id.home_pending_summary);
             TextView pApps = rootView.findViewById(R.id.home_pending_apps);
             AppCompatButton btnReview = rootView.findViewById(R.id.btn_home_review_apply);
@@ -619,14 +620,13 @@ final class FlavorUiBridge {
 
         SeslLinearLayoutCompat card = new SeslLinearLayoutCompat(ctx);
         card.setOrientation(androidx.appcompat.widget.LinearLayoutCompat.VERTICAL);
-        card.getRoundedCorner().setRoundedCorners(androidx.appcompat.util.SeslRoundedCorner.ROUNDED_CORNER_ALL);
-        card.getRoundedCorner().setRoundedCornerColor(
-                androidx.appcompat.util.SeslRoundedCorner.ROUNDED_CORNER_ALL,
-                ContextCompat.getColor(ctx, R.color.oneui_background));
-
         boolean isWarn = !isGalaxyLabs && "warn".equals(tip.severity);
-        card.setBackgroundColor(ContextCompat.getColor(ctx,
-                isWarn ? R.color.oneui_warning_container : R.color.oneui_surface));
+        card.setBackgroundResource(R.drawable.sesl_sub_card_bg);
+        card.setClipToOutline(true);
+        if (isWarn) {
+            card.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                    ContextCompat.getColor(ctx, R.color.oneui_warning_container)));
+        }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.setMargins(mH, 0, mH, mB);
