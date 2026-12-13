@@ -42,5 +42,9 @@
         <item>com.samsung.wearable.fit4plugin</item>
         <item>com.samsung.android.galaxypremium</item>
         <item>com.samsung.accessory.budsunitemgr</item>
+        <item>com.samsung.android.app.cocktailbarservice</item>
+        <item>com.samsung.android.app.appsedge</item>
+        <item>com.samsung.android.app.taskedge</item>
+        <item>com.samsung.android.app.clipboardedge</item>
     </string-array>
 </resources>

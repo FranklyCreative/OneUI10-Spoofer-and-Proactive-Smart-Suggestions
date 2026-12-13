@@ -30,4 +30,10 @@
     <color name="oneui_warning_container">#FF2D210B</color>
     <color name="oneui_error">@color/sesl_functional_red_text_dark</color>
     <color name="oneui_error_container">#FF331414</color>
+
+    <!-- One UI Lab floating navigation & bottom fade scrim (Dark) -->
+    <color name="oneui_floating_nav_surface">#FF222222</color>
+    <color name="oneui_floating_nav_checked">#29FFFFFF</color>
+    <color name="oneui_scrim_start">#00010102</color>
+    <color name="oneui_scrim_mid">#C8010102</color>
 </resources>

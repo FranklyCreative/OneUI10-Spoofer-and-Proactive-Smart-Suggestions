@@ -18,7 +18,7 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
 
     @Override
     protected boolean isTopLevelTab() {
-        return true;
+        return getArguments() == null;
     }
 
     @Override
@@ -26,6 +26,73 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
         final SettingsHost h = host();
         if (h == null) return;
         FlavorUiBridge.buildToolsPreferences(this, screen, h);
+        // Reuse the same flavour-specific actions, listeners and warning states in detail pages.
+        if (!isTopLevelTab()) {
+            String section = requireArguments().getString("section");
+            for (int i = screen.getPreferenceCount()-1; i >= 0; i--) {
+                androidx.preference.Preference group = screen.getPreference(i);
+                if (!android.text.TextUtils.equals(group.getTitle(), section)) screen.removePreference(group);
+            }
+            return;
+        }
+        java.util.List<String> sections = new java.util.ArrayList<>();
+        java.util.List<String> items = new java.util.ArrayList<>();
+        java.util.List<String> parents = new java.util.ArrayList<>();
+        java.util.List<android.graphics.drawable.Drawable> art = new java.util.ArrayList<>();
+        for (int i=0; i<screen.getPreferenceCount(); i++) {
+            androidx.preference.PreferenceGroup group = (androidx.preference.PreferenceGroup)screen.getPreference(i);
+            String title = String.valueOf(group.getTitle());
+            if (group.getPreferenceCount()==0) continue;
+            sections.add(title);
+            art.add(group.getPreference(0).getIcon());
+            for (int k=0;k<group.getPreferenceCount();k++) {
+                androidx.preference.Preference child=group.getPreference(k);
+                if(child.isVisible() && child.getTitle()!=null) {
+                    items.add(child.getTitle()+"  ·  "+title);
+                    parents.add(title);
+                }
+            }
+        }
+        screen.removeAll();
+        PreferenceCategory links = addCategory(screen,null);
+        addNavigationPref(links,R.drawable.ic_oui_search,getString(R.string.find_tool),null,null,()->{
+            android.widget.LinearLayout box=new android.widget.LinearLayout(requireContext());
+            box.setOrientation(android.widget.LinearLayout.VERTICAL);
+            android.widget.EditText query=new android.widget.EditText(requireContext());
+            query.setHint(R.string.find_tool);
+            query.setSingleLine();
+            box.addView(query);
+            android.widget.ListView list=new android.widget.ListView(requireContext());
+            box.addView(list);
+            android.widget.ArrayAdapter<String> adapter=new android.widget.ArrayAdapter<>(requireContext(),
+                    android.R.layout.simple_list_item_1,new java.util.ArrayList<>(items));
+            list.setAdapter(adapter);
+            query.addTextChangedListener(new android.text.TextWatcher(){
+                public void beforeTextChanged(CharSequence s,int a,int b,int c){}
+                public void afterTextChanged(android.text.Editable s){}
+                public void onTextChanged(CharSequence s,int a,int b,int c){adapter.getFilter().filter(s);}
+            });
+            AlertDialog dlg=new AlertDialog.Builder(requireContext()).setView(box)
+                    .setNegativeButton(android.R.string.cancel,null).show();
+            list.setOnItemClickListener((parent,v,pos,id)->{
+                int index=items.indexOf(adapter.getItem(pos));
+                if(index>=0){dlg.dismiss();openSection(h,parents.get(index));}
+            });
+        });
+        for(int i=0;i<sections.size();i++){
+            String title=sections.get(i);
+            androidx.preference.Preference link=addNavigationPref(links,R.drawable.ic_oui_apps_outline,
+                    title,null,null,()->openSection(h,title));
+            if(art.get(i)!=null)link.setIcon(art.get(i));
+        }
+    }
+
+    private void openSection(SettingsHost h,String title){
+        ToolsPrefsFragment page=new ToolsPrefsFragment();
+        android.os.Bundle args=new android.os.Bundle();
+        args.putString("section",title);
+        page.setArguments(args);
+        h.navigateToSubPage(page,title,"");
     }
 
     void addCrashReportSection(@NonNull PreferenceScreen screen,

@@ -8,12 +8,14 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingHorizontal="24dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="8dp">
+        android:paddingTop="14dp"
+        android:paddingBottom="10dp">
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:fontFamily="sans-serif-medium"
             android:text="Galaxy AI version (20271 unlocks One UI 10 AI UI)"
             android:textColor="@color/oneui_text_secondary"
             android:textSize="13sp" />
@@ -22,15 +24,19 @@
             android:id="@+id/input_ai_version"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="14dp"
             android:hint="20271"
             android:inputType="number"
             android:maxLines="1"
-            android:textColor="@color/oneui_text_primary" />
+            android:minHeight="48dp"
+            android:textColor="@color/oneui_text_primary"
+            android:textColorHint="@color/oneui_text_secondary" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:fontFamily="sans-serif-medium"
             android:text="One UI version code (100000 = One UI 10.0)"
             android:textColor="@color/oneui_text_secondary"
             android:textSize="13sp" />
@@ -39,15 +45,19 @@
             android:id="@+id/input_oneui_version"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="14dp"
             android:hint="100000"
             android:inputType="number"
             android:maxLines="1"
-            android:textColor="@color/oneui_text_primary" />
+            android:minHeight="48dp"
+            android:textColor="@color/oneui_text_primary"
+            android:textColorHint="@color/oneui_text_secondary" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:fontFamily="sans-serif-medium"
             android:text="Samsung SEP platform code (190000 = One UI 10)"
             android:textColor="@color/oneui_text_secondary"
             android:textSize="13sp" />
@@ -59,7 +69,9 @@
             android:hint="190000"
             android:inputType="number"
             android:maxLines="1"
-            android:textColor="@color/oneui_text_primary" />
+            android:minHeight="48dp"
+            android:textColor="@color/oneui_text_primary"
+            android:textColorHint="@color/oneui_text_secondary" />
 
     </LinearLayout>
 </ScrollView>

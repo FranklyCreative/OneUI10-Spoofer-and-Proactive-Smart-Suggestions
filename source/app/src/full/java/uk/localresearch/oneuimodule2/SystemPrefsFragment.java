@@ -27,59 +27,41 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
         final SharedPreferences prefs = h.getSpoofPrefs();
         final CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
 
-        // Category 1: Independent Live System Patchers (Zero-Reboot)
-        PreferenceCategory patchCat = addCategory(screen, "Live system patches");
+        // Category 1: One UI System Features (Edge Panel first for easy discovery!)
+        PreferenceCategory sysCat = addCategory(screen, "One UI system features");
 
-        FloatingFeaturePatchHelper.PatchStatus ff = FloatingFeaturePatchHelper.probeReadOnly();
-        boolean ffReady = ff.aiPatched || ff.bindMounted;
-        boolean sepLiteNeedsPatch = device != null && CompatChecker.isSepLiteCategory(device.sepCategory) && !ffReady;
-        String ffSummary = sepLiteNeedsPatch
-                ? ("A-series " + device.sepCategory.trim() + " detected \u00b7 Enable sep_basic boost")
-                : (ff.shortLabel() + " \u00b7 " + FloatingFeaturePatchHelper.SAFE_AI_TAGS.size() + " safe tags");
-        Preference xmlPref;
-        if (sepLiteNeedsPatch) {
-            xmlPref = addBadgeNavigationPref(patchCat,
-                    R.drawable.ic_oui_labs_outline,
-                    "Live Galaxy AI XML Patcher",
-                    ffSummary,
-                    getString(R.string.diag_state_needs_setup),
-                    R.color.oneui_warning, R.color.oneui_warning_container,
-                    () -> h.navigateToSubPage(new AiXmlPatchSubFragment(),
-                            "Live AI XML Patcher", ff.shortLabel()));
-            xmlPref.setDotVisibility(true);
+        boolean edgeMissing = device != null && Config.needsEdgePanelBoost(device.edgeConfig);
+        boolean edgeOn = prefs.getBoolean(Config.K_EDGE_PANEL, Config.D_EDGE_PANEL)
+                || prefs.getBoolean(Config.K_FF_EDGE_PANEL_BOOST, Config.D_FF_EDGE_PANEL_BOOST)
+                || h.isPresetOn("edge_panel");
+        String edgeSum;
+        if (edgeOn) {
+            edgeSum = edgeMissing
+                    ? "Enabled \u00b7 Tap to apply live XML & open Edge settings"
+                    : "Edge panel add-ons & System UI flags unlocked";
+        } else if (edgeMissing) {
+            edgeSum = "Disabled in ROM \u00b7 Enable to unlock Edge panels";
         } else {
-            addNavigationPref(patchCat,
-                    R.drawable.ic_oui_labs_outline,
-                    "Live Galaxy AI XML Patcher",
-                    ffSummary,
-                    null,
-                    () -> h.navigateToSubPage(new AiXmlPatchSubFragment(),
-                            "Live AI XML Patcher", ff.shortLabel()));
+            edgeSum = "Enabled in ROM \u00b7 Tap for live XML & add-on controls";
         }
-
-        TorchFixHelper.TorchStatus ts = TorchFixHelper.probeReadOnly();
-        boolean torchDim = h.isCategoryDimmed(CompatChecker.CAT_TORCH_FIX);
-        if (torchDim) {
-            addBadgeNavigationPref(patchCat,
-                    R.drawable.ic_oui_flashlight,
-                    "Built-in Torch Fix",
-                    h.unavailableBadge(CompatChecker.CAT_TORCH_FIX, "Camera XML missing"),
-                    getString(R.string.diag_state_unavailable),
-                    R.color.oneui_warning, R.color.oneui_warning_container,
-                    () -> h.navigateToSubPage(new TorchFixSubFragment(),
-                            "Built-in Torch Fix", ts.shortLabel()));
-        } else {
-            addNavigationPref(patchCat,
-                    R.drawable.ic_oui_flashlight,
-                    "Built-in Torch Fix",
-                    ts.shortLabel(),
-                    null,
-                    () -> h.navigateToSubPage(new TorchFixSubFragment(),
-                            "Built-in Torch Fix", ts.shortLabel()));
-        }
-
-        // Category 2: System UI & On-Device AI
-        PreferenceCategory sysCat = addCategory(screen, "System UI & on-device AI");
+        addSplitSuitePref(sysCat,
+                R.drawable.ic_oui_edge_panels,
+                "Edge panel",
+                edgeSum,
+                null,
+                true,
+                edgeOn,
+                () -> h.navigateToSubPage(new EdgePanelSubFragment(),
+                        "Edge panel", edgeMissing ? "XML unlock & add-ons" : "Enabled in ROM"),
+                checked -> {
+                    prefs.edit()
+                            .putBoolean(Config.K_EDGE_PANEL, checked)
+                            .putBoolean(Config.K_FF_EDGE_PANEL_BOOST, checked)
+                            .putBoolean(Config.K_PRESET_PREFIX + "edge_panel", checked)
+                            .commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
 
         boolean hlAvail = !h.isCategoryDimmed(CompatChecker.CAT_HEADLINE);
         boolean hlOn = prefs.getBoolean(Config.K_SYSUI_HEADLINE, Config.D_SYSUI_HEADLINE);
@@ -87,7 +69,7 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
         if (hlPaused) {
             Preference hlPref = addBadgeNavigationPref(sysCat,
                     R.drawable.ic_oui_notification_outline,
-                    "Samsung Headline status pill",
+                    "Headline status pill",
                     "Paused by crash-loop guard",
                     getString(R.string.diag_state_failed),
                     R.color.oneui_error, R.color.oneui_error_container,
@@ -97,10 +79,10 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
         } else {
             String hlSum = !hlAvail
                     ? h.unavailableBadge(CompatChecker.CAT_HEADLINE, "Requires One UI 9.5")
-                    : "One UI 9.5 status bar pill with crash-loop guard";
+                    : "Status bar Ongoing Activity pill with crash-loop guard";
             addSplitSuitePref(sysCat,
                     R.drawable.ic_oui_notification_outline,
-                    "Samsung Headline status pill",
+                    "Headline status pill",
                     hlSum,
                     null,
                     hlAvail,
@@ -114,26 +96,15 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
                     });
         }
 
-        boolean repliesOn = SuggestionsConfig.prefs(requireContext()).getBoolean(
-                SuggestionsConfig.K_ENABLED, SuggestionsConfig.D_ENABLED);
-        addNavigationPref(sysCat,
-                R.drawable.ic_oui_message_bot,
-                "Smart Replies & Gemma 4",
-                repliesOn
-                        ? (AiRouter.activeRouteSummary(requireContext()))
-                        : "Off \u00b7 Local rules, Gemma 4 and optional ChatGPT fallback",
-                null,
-                () -> startActivity(new Intent(requireContext(), SuggestionsSettingsActivity.class)));
-
         boolean svAvail = !h.isCategoryDimmed(CompatChecker.CAT_SMART_VIEW);
         boolean svOn = prefs.getBoolean(Config.K_SMART_VIEW, Config.D_SMART_VIEW)
                 || h.isPresetOn("smart_view");
         String svSum = !svAvail
                 ? h.unavailableBadge(CompatChecker.CAT_SMART_VIEW, "Smart Mirroring or Wi-Fi Direct missing")
-                : "App Cast, D2D Quick Connect & Continuity inside Smart Mirroring (AI-safe mode)";
+                : "App Cast, D2D Quick Connect & Continuity inside Smart Mirroring";
         addSwitchPref(sysCat,
-                R.drawable.ic_oui_apps_outline,
-                "Smart View & Cast unlock",
+                R.drawable.ic_oui_smart_view,
+                "Smart View & Cast",
                 svSum,
                 svOn,
                 svAvail,
@@ -146,18 +117,81 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
 
+        // Category 2: Live System Patches (Zero-Reboot)
+        PreferenceCategory repliesCat = addCategory(screen, "Suggestions");
+        boolean repliesOn = SuggestionsConfig.prefs(requireContext()).getBoolean(
+                SuggestionsConfig.K_ENABLED, SuggestionsConfig.D_ENABLED);
+        addNavigationPref(repliesCat,
+                R.drawable.ic_oui_message_bot,
+                "Smart Replies",
+                repliesOn
+                        ? (AiRouter.activeRouteSummary(requireContext()))
+                        : "On-device reply suggestions with Gemma 4 and rules",
+                null,
+                () -> startActivity(new Intent(requireContext(), SuggestionsSettingsActivity.class)));
+
+        PreferenceCategory patchCat = addCategory(screen, "Live system patches");
+
+        FloatingFeaturePatchHelper.PatchStatus ff = FloatingFeaturePatchHelper.probeReadOnly();
+        boolean ffReady = ff.aiPatched || ff.bindMounted;
+        boolean sepLiteNeedsPatch = device != null && CompatChecker.isSepLiteCategory(device.sepCategory) && !ffReady;
+        String ffSummary = sepLiteNeedsPatch
+                ? ("A-series " + device.sepCategory.trim() + " detected \u00b7 Enable sep_basic boost")
+                : (ff.shortLabel() + " \u00b7 " + FloatingFeaturePatchHelper.SAFE_AI_TAGS.size() + " safe tags");
+        Preference xmlPref;
+        if (sepLiteNeedsPatch) {
+            xmlPref = addBadgeNavigationPref(patchCat,
+                    R.drawable.ic_oui_labs_outline,
+                    "Galaxy AI configuration",
+                    ffSummary,
+                    getString(R.string.diag_state_needs_setup),
+                    R.color.oneui_warning, R.color.oneui_warning_container,
+                    () -> h.navigateToSubPage(new AiXmlPatchSubFragment(),
+                            "Live AI XML Patcher", ff.shortLabel()));
+            xmlPref.setDotVisibility(true);
+        } else {
+            addNavigationPref(patchCat,
+                    R.drawable.ic_oui_labs_outline,
+                    "Galaxy AI configuration",
+                    ffSummary,
+                    null,
+                    () -> h.navigateToSubPage(new AiXmlPatchSubFragment(),
+                            "Live AI XML Patcher", ff.shortLabel()));
+        }
+
+        TorchFixHelper.TorchStatus ts = TorchFixHelper.probeReadOnly();
+        boolean torchDim = h.isCategoryDimmed(CompatChecker.CAT_TORCH_FIX);
+        if (torchDim) {
+            addBadgeNavigationPref(patchCat,
+                    R.drawable.ic_oui_flashlight,
+                    "Torch fix",
+                    h.unavailableBadge(CompatChecker.CAT_TORCH_FIX, "Camera XML missing"),
+                    getString(R.string.diag_state_unavailable),
+                    R.color.oneui_warning, R.color.oneui_warning_container,
+                    () -> h.navigateToSubPage(new TorchFixSubFragment(),
+                            "Torch fix", ts.shortLabel()));
+        } else {
+            addNavigationPref(patchCat,
+                    R.drawable.ic_oui_flashlight,
+                    "Torch fix",
+                    ts.shortLabel(),
+                    null,
+                    () -> h.navigateToSubPage(new TorchFixSubFragment(),
+                            "Torch fix", ts.shortLabel()));
+        }
+
         // Category 3: App Scope Presets
-        PreferenceCategory presetCat = addCategory(screen, "App scope presets");
+        PreferenceCategory presetCat = addCategory(screen, "App presets");
 
         int safeOn = 0;
-        String[] safeIds = {"test", "camera", "goodlock", "samsungapps", "smart_view"};
+        String[] safeIds = {"test", "camera", "goodlock", "samsungapps", "smart_view", "edge_panel"};
         for (String id : safeIds) {
             if (h.isPresetOn(id)) safeOn++;
         }
         addNavigationPref(presetCat,
                 R.drawable.ic_oui_apps_outline,
                 "Safe app presets",
-                safeOn + " of " + safeIds.length + " enabled \u00b7 Test app, Clock & Weather, Good Lock, Samsung apps, Smart View",
+                safeOn + " of " + safeIds.length + " enabled \u00b7 Test app, Clock & Weather, Good Lock, Samsung apps, Smart View, Edge",
                 null,
                 () -> h.navigateToSubPage(AppPresetsSubFragment.newInstance(false),
                         "Safe app presets", "Recommended Samsung presets"));
@@ -170,7 +204,7 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
         if (riskyOn > 0) {
             Preference riskyPref = addBadgeNavigationPref(presetCat,
                     R.drawable.ic_oui_error,
-                    "Caution & experimental presets",
+                    "Experimental presets",
                     riskyOn + " risky option" + (riskyOn == 1 ? "" : "s") + " enabled",
                     "Review",
                     R.color.oneui_warning, R.color.oneui_warning_container,
@@ -180,7 +214,7 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
         } else {
             addNavigationPref(presetCat,
                     R.drawable.ic_oui_error,
-                    "Caution & experimental presets",
+                    "Experimental presets",
                     "All off (recommended) \u00b7 Camera, Galaxy Store, Settings and custom scope",
                     null,
                     () -> h.navigateToSubPage(AppPresetsSubFragment.newInstance(true),

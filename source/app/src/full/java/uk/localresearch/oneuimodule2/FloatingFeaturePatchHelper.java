@@ -43,7 +43,7 @@ final class FloatingFeaturePatchHelper {
     private static final String XML_CLOSE = "</SecFloatingFeatureSet>";
     private static final Pattern COMMENT_RE = Pattern.compile("<!--.*?-->", Pattern.DOTALL);
 
-    /** The 36 Safe Galaxy AI tags patched into floating_feature.xml (ordered deterministically). */
+    /** The Galaxy AI tags patched into floating_feature.xml (ordered deterministically). */
     static final Map<String, String> SAFE_AI_TAGS;
     static {
         Map<String, String> m = new LinkedHashMap<>();
@@ -52,6 +52,7 @@ final class FloatingFeaturePatchHelper {
         m.put("SEC_FLOATING_FEATURE_COMMON_SUPPORT_GENAI", "TRUE");
         m.put("SEC_FLOATING_FEATURE_COMMON_SUPPORT_BIXBY", "TRUE");
         m.put("SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_COMMON_SUPPORT_STELLA", "TRUE");
         m.put("SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE", "");
         m.put("SEC_FLOATING_FEATURE_GENAI_CONFIG_LLM_VERSION", "0.81");
         m.put("SEC_FLOATING_FEATURE_GENAI_CONFIG_FOUNDATION_MODEL", "3B");
@@ -119,7 +120,11 @@ final class FloatingFeaturePatchHelper {
             "com.samsung.android.app.contacts",
             "com.samsung.android.calendar",
             "com.samsung.android.app.galaxyraw",
-            "com.samsung.accessory.budsunitemgr"
+            "com.samsung.accessory.budsunitemgr",
+            "com.samsung.android.app.taskedge",
+            "com.samsung.android.app.clipboardedge",
+            "com.samsung.android.app.appsedge",
+            "com.samsung.android.app.cocktailbarservice"
     };
 
     static final class PatchStatus {

@@ -609,7 +609,7 @@ final class CompatChecker {
                     "Your ROM already enables SEC_FLOATING_FEATURE_COMMON_CONFIG_EDGE=panel without blocking Edge panel flags."));
         } else if (d.floatingXmlExists) {
             out.put(CAT_EDGE_PANEL, new FeatureStatus(true, "Boost available",
-                    "Edge panel is disabled or omitted in floating_feature.xml. Turn on Edge panel unlock boost in Live Galaxy AI XML Patcher and tap Apply live (never hooks Launcher or Settings)."));
+                    "Edge panel is disabled or omitted in floating_feature.xml. Turn on Edge panel in System > Edge panel and tap Apply live (never hooks Launcher or Settings)."));
         } else {
             out.put(CAT_EDGE_PANEL, new FeatureStatus(false, "System XML missing",
                     "/system/etc/floating_feature.xml is missing; cannot apply Edge panel XML unlock."));
@@ -890,6 +890,8 @@ final class CompatChecker {
         }
         if (d.floatingXmlExists && Config.needsEdgePanelBoost(d.edgeConfig)) {
             out.put(Config.K_FF_EDGE_PANEL_BOOST, Boolean.TRUE);
+            out.put(Config.K_EDGE_PANEL, Boolean.valueOf(sdkOk));
+            out.put(Config.K_PRESET_PREFIX + "edge_panel", Boolean.valueOf(sdkOk));
         }
 
         return out;
@@ -1235,9 +1237,12 @@ final class CompatChecker {
         boolean galleryLiveWallpaper = prefs != null
                 ? prefs.getBoolean(Config.K_GALLERY_LIVE_WALLPAPER, Config.D_GALLERY_LIVE_WALLPAPER)
                 : Config.D_GALLERY_LIVE_WALLPAPER;
+        boolean edgePanel = prefs != null
+                ? prefs.getBoolean(Config.K_EDGE_PANEL, Config.D_EDGE_PANEL)
+                : Config.D_EDGE_PANEL;
         return buildScopeChecklist(installed, enabledPresets, aiSuite, photoAssist,
                 healthAssist, nowSuite, moreAi, headline, liveEffectGs, zoomEnhancer, smartView,
-                galleryLiveWallpaper);
+                galleryLiveWallpaper, edgePanel);
     }
 
     static List<ScopeEntry> buildScopeChecklist(
@@ -1250,7 +1255,7 @@ final class CompatChecker {
             boolean moreAi,
             boolean headline) {
         return buildScopeChecklist(installedPackages, enabledPresets, aiSuite, photoAssist,
-                healthAssist, nowSuite, moreAi, headline, false, false, false, false);
+                healthAssist, nowSuite, moreAi, headline, false, false, false, false, false);
     }
 
     static List<ScopeEntry> buildScopeChecklist(
@@ -1266,7 +1271,25 @@ final class CompatChecker {
             boolean zoomEnhancer,
             boolean smartView) {
         return buildScopeChecklist(installedPackages, enabledPresets, aiSuite, photoAssist,
-                healthAssist, nowSuite, moreAi, headline, liveEffectGs, zoomEnhancer, smartView, false);
+                healthAssist, nowSuite, moreAi, headline, liveEffectGs, zoomEnhancer, smartView, false, false);
+    }
+
+    static List<ScopeEntry> buildScopeChecklist(
+            Set<String> installedPackages,
+            Set<String> enabledPresets,
+            boolean aiSuite,
+            boolean photoAssist,
+            boolean healthAssist,
+            boolean nowSuite,
+            boolean moreAi,
+            boolean headline,
+            boolean liveEffectGs,
+            boolean zoomEnhancer,
+            boolean smartView,
+            boolean galleryLiveWallpaper) {
+        return buildScopeChecklist(installedPackages, enabledPresets, aiSuite, photoAssist,
+                healthAssist, nowSuite, moreAi, headline, liveEffectGs, zoomEnhancer, smartView,
+                galleryLiveWallpaper, false);
     }
 
     /**
@@ -1285,7 +1308,8 @@ final class CompatChecker {
             boolean liveEffectGs,
             boolean zoomEnhancer,
             boolean smartView,
-            boolean galleryLiveWallpaper) {
+            boolean galleryLiveWallpaper,
+            boolean edgePanel) {
         Map<String, String[]> collected = new LinkedHashMap<>();
 
         addScope(collected, "Features Unlocker (self-check)", Config.PKG,
@@ -1378,6 +1402,19 @@ final class CompatChecker {
         if (smartView || hasPreset(enabledPresets, "smart_view")) {
             addScope(collected, "Smart Mirroring (Smart View)", "com.samsung.android.smartmirroring",
                     "Smart View Cast, D2D & Continuity (AI-safe mode)");
+        }
+
+        if (edgePanel || hasPreset(enabledPresets, "edge_panel")) {
+            addScope(collected, "System UI", "com.android.systemui",
+                    "Safe Edge panel & Edge Lighting floating-feature flags");
+            addScope(collected, "Tasks Edge", "com.samsung.android.app.taskedge",
+                    "Edge panel add-on support");
+            addScope(collected, "Clipboard Edge", "com.samsung.android.app.clipboardedge",
+                    "Edge panel add-on support");
+            addScope(collected, "Apps Edge", "com.samsung.android.app.appsedge",
+                    "Edge panel add-on support");
+            addScope(collected, "Edge Panels", "com.samsung.android.app.cocktailbarservice",
+                    "Edge panel service support (older One UI)");
         }
 
         if (moreAi || hasPreset(enabledPresets, "galaxy_ai_more")) {

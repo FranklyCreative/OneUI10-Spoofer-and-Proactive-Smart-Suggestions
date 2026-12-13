@@ -86,6 +86,15 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
     static List<String> activeAiSuites(String targetPkg, boolean aiVersionOn, boolean photoAssistOn,
                                        boolean aiAssistOn, boolean healthAssistOn, boolean nowSuiteOn,
                                        boolean smartViewOn, boolean galleryLiveWallpaperOn) {
+        return activeAiSuites(targetPkg, aiVersionOn, photoAssistOn, aiAssistOn,
+                healthAssistOn, nowSuiteOn, smartViewOn, galleryLiveWallpaperOn, false);
+    }
+
+    /** Complete pure-Java list of active AI-safe suite identifiers including Edge Panel. */
+    static List<String> activeAiSuites(String targetPkg, boolean aiVersionOn, boolean photoAssistOn,
+                                       boolean aiAssistOn, boolean healthAssistOn, boolean nowSuiteOn,
+                                       boolean smartViewOn, boolean galleryLiveWallpaperOn,
+                                       boolean edgePanelOn) {
         List<String> suites = new ArrayList<>();
         if (aiVersionOn) suites.add("ai_core");
         if (aiVersionOn && Config.isBixbyOrCaptureTarget(targetPkg)) suites.add("ai_select");
@@ -95,6 +104,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
         if (healthAssistOn && Config.isHealthAssistTarget(targetPkg)) suites.add("health_assist");
         if (nowSuiteOn && Config.isNowSuiteTarget(targetPkg)) suites.add("now_suite");
         if (smartViewOn && Config.isSmartViewTarget(targetPkg)) suites.add("smart_view");
+        if (edgePanelOn && Config.isEdgePanelTarget(targetPkg)) suites.add("edge_panel");
         if (aiVersionOn && Config.isMoreAiTarget(targetPkg)) suites.add("more_ai");
         return suites;
     }
@@ -121,8 +131,19 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                                             boolean aiVersionOn, int aiVersion, boolean photoAssistOn,
                                             boolean aiAssistOn, boolean healthAssistOn, boolean nowSuiteOn,
                                             boolean smartViewOn, boolean galleryLiveWallpaperOn) {
+        return formatActiveSuitesSummary(targetPkg, processName, skipVersionSpoof,
+                aiVersionOn, aiVersion, photoAssistOn, aiAssistOn, healthAssistOn, nowSuiteOn,
+                smartViewOn, galleryLiveWallpaperOn, false);
+    }
+
+    /** Formats a single structured verbose summary line for the Live Log Viewer including Edge Panel. */
+    static String formatActiveSuitesSummary(String targetPkg, String processName, boolean skipVersionSpoof,
+                                            boolean aiVersionOn, int aiVersion, boolean photoAssistOn,
+                                            boolean aiAssistOn, boolean healthAssistOn, boolean nowSuiteOn,
+                                            boolean smartViewOn, boolean galleryLiveWallpaperOn,
+                                            boolean edgePanelOn) {
         List<String> suites = activeAiSuites(targetPkg, aiVersionOn, photoAssistOn,
-                aiAssistOn, healthAssistOn, nowSuiteOn, smartViewOn, galleryLiveWallpaperOn);
+                aiAssistOn, healthAssistOn, nowSuiteOn, smartViewOn, galleryLiveWallpaperOn, edgePanelOn);
         String safePkg = (targetPkg == null || targetPkg.isEmpty()) ? "?" : targetPkg;
         String safeProc = (processName == null || processName.isEmpty()) ? safePkg : processName;
         String suitesStr = suites.isEmpty() ? "none" : String.join(", ", suites);
@@ -165,6 +186,19 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                                              Object realResult, boolean liveEffectGsOn,
                                              boolean zoomEnhancerOn, boolean smartViewOn,
                                              boolean galleryLiveWallpaperOn) {
+        return resolveFloatingFeatureArgs(methodName, args, aiVersion, aiVersionOn, objectEraserOn,
+                aiAssistOn, healthAssistOn, nowSuiteOn, targetPkg, realResult, liveEffectGsOn,
+                zoomEnhancerOn, smartViewOn, galleryLiveWallpaperOn, false);
+    }
+
+    /** Complete pure-Java argument validator including Edge Panel support. */
+    static Object resolveFloatingFeatureArgs(String methodName, Object[] args, int aiVersion,
+                                             boolean aiVersionOn, boolean objectEraserOn,
+                                             boolean aiAssistOn, boolean healthAssistOn,
+                                             boolean nowSuiteOn, String targetPkg,
+                                             Object realResult, boolean liveEffectGsOn,
+                                             boolean zoomEnhancerOn, boolean smartViewOn,
+                                             boolean galleryLiveWallpaperOn, boolean edgePanelOn) {
         if (methodName == null || methodName.isEmpty()) return null;
         if (args == null || args.length < 1 || args.length > 2) return null;
         if (!(args[0] instanceof String)) return null;
@@ -172,7 +206,8 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
         if (key.isEmpty()) return null;
         return Config.resolveFloatingFeature(methodName, key, aiVersion, aiVersionOn,
                 objectEraserOn, aiAssistOn, healthAssistOn, nowSuiteOn, targetPkg,
-                realResult, liveEffectGsOn, zoomEnhancerOn, smartViewOn, galleryLiveWallpaperOn);
+                realResult, liveEffectGsOn, zoomEnhancerOn, smartViewOn, galleryLiveWallpaperOn,
+                edgePanelOn);
     }
 
     private void installAppGate(ClassLoader cl, Config.AppGate gate) {
@@ -278,6 +313,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             boolean healthAssistOn = p.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST);
             boolean nowSuiteOn = p.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE);
             boolean smartViewOn = p.getBoolean(Config.K_SMART_VIEW, Config.D_SMART_VIEW);
+            boolean edgePanelOn = p.getBoolean(Config.K_EDGE_PANEL, Config.D_EDGE_PANEL);
             if (!Config.validAiVersion(aiVersion)) {
                 log("ignoring invalid AI version '" + aiVersion + "', using default " + Config.D_AI_VERSION);
                 aiVersion = Config.D_AI_VERSION;
@@ -336,6 +372,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             boolean effectiveModelOn = modelOn && !Config.shouldSkipModelSpoof(lp.packageName);
             boolean skipVersionSpoof = Config.shouldSkipVersionSpoof(lp.packageName, Build.VERSION.SDK_INT);
             boolean effectiveSmartView = smartViewOn || "smart_view".equals(preset);
+            boolean effectiveEdgePanel = edgePanelOn || "edge_panel".equals(preset);
             boolean applySmartViewWfd = effectiveSmartView && Config.isSmartViewTarget(lp.packageName);
 
             StringBuilder status = new StringBuilder();
@@ -395,11 +432,13 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                     || (effectiveAiAssist && Config.isAiAssistTarget(lp.packageName))
                     || (effectiveHealthAssist && Config.isHealthAssistTarget(lp.packageName))
                     || (effectiveNowSuite && Config.isNowSuiteTarget(lp.packageName))
-                    || (effectiveSmartView && Config.isSmartViewTarget(lp.packageName));
+                    || (effectiveSmartView && Config.isSmartViewTarget(lp.packageName))
+                    || (effectiveEdgePanel && Config.isEdgePanelTarget(lp.packageName));
             status.append("; floating AI ").append(
                     hookFf ? hookFloatingFeature(cl, aiVersion, aiVersionOn, effectivePhotoAssist,
                             effectiveAiAssist, effectiveHealthAssist, effectiveNowSuite, lp.packageName,
-                            liveEffectGsOn, zoomEnhancerOn, effectiveSmartView, galleryLiveWallpaperOn) : "off");
+                            liveEffectGsOn, zoomEnhancerOn, effectiveSmartView, galleryLiveWallpaperOn,
+                            effectiveEdgePanel) : "off");
 
             if (!isSelfTest && "com.sec.android.gallery3d".equals(lp.packageName)
                     && (zoomEnhancerOn || galleryLiveWallpaperOn)) {
@@ -777,7 +816,8 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                                        final boolean aiAssistOn, final boolean healthAssistOn,
                                        final boolean nowSuiteOn, final String targetPkg,
                                        final boolean liveEffectGsOn, final boolean zoomEnhancerOn,
-                                       final boolean smartViewOn, final boolean galleryLiveWallpaperOn) {
+                                       final boolean smartViewOn, final boolean galleryLiveWallpaperOn,
+                                       final boolean edgePanelOn) {
         int n = 0;
         XC_MethodHook h = new XC_MethodHook() {
             @Override
@@ -788,7 +828,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                             aiVersion, aiVersionOn, objectEraserOn, aiAssistOn,
                             healthAssistOn, nowSuiteOn, targetPkg,
                             param.getResult(), liveEffectGsOn, zoomEnhancerOn, smartViewOn,
-                            galleryLiveWallpaperOn);
+                            galleryLiveWallpaperOn, edgePanelOn);
                     if (out == null) return;
                     String clsLabel = param.method.getDeclaringClass() != null
                             ? param.method.getDeclaringClass().getSimpleName() : "SemFloatingFeature";
@@ -817,6 +857,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                 + (healthAssistOn && Config.isHealthAssistTarget(targetPkg) ? "+health" : "")
                 + (nowSuiteOn && Config.isNowSuiteTarget(targetPkg) ? "+now" : "")
                 + (smartViewOn && Config.isSmartViewTarget(targetPkg) ? "+smartview" : "")
+                + (edgePanelOn && Config.isEdgePanelTarget(targetPkg) ? "+edgepanel" : "")
                 + (aiVersionOn && Config.isMoreAiTarget(targetPkg) ? "+moreai" : "");
         return n > 0 ? "OK (" + tag + ", " + n + " methods)" : "absent";
     }

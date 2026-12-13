@@ -135,6 +135,8 @@ final class PendingRestartStore {
             o.put("liveEffectGs", s.liveEffectGs);
             o.put("zoomEnhancer", s.zoomEnhancer);
             o.put("smartView", s.smartView);
+            o.put("galleryLiveWallpaper", s.galleryLiveWallpaper);
+            o.put("edgePanel", s.edgePanel);
             JSONObject presets = new JSONObject();
             for (Map.Entry<String, Boolean> e : s.presets.entrySet()) {
                 presets.put(e.getKey(), Boolean.TRUE.equals(e.getValue()));
@@ -181,7 +183,9 @@ final class PendingRestartStore {
                     o.optBoolean("nowSuite", Config.D_NOW_SUITE),
                     o.optBoolean("liveEffectGs", Config.D_LIVE_EFFECT_GS),
                     o.optBoolean("zoomEnhancer", Config.D_GALLERY_ZOOM_ENHANCER),
-                    o.optBoolean("smartView", Config.D_SMART_VIEW)
+                    o.optBoolean("smartView", Config.D_SMART_VIEW),
+                    o.optBoolean("galleryLiveWallpaper", Config.D_GALLERY_LIVE_WALLPAPER),
+                    o.optBoolean("edgePanel", Config.D_EDGE_PANEL)
             );
         } catch (Throwable ignored) {
             return null;

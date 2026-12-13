@@ -47,6 +47,8 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
                 "Tips, Notes, Members, Gallery & SoundAlive");
         addPresetSwitch(cat, h, "smart_view", "Smart View & Cast (AI-safe)",
                 "Smart Mirroring App Cast, D2D Quick Connect & wireless display support");
+        addPresetSwitch(cat, h, "edge_panel", "Edge panel add-ons (AI-safe)",
+                "Tasks Edge, Clipboard Edge, Apps Edge & CocktailBar support");
 
         PreferenceCategory noteCat = addCategory(screen, "Built-in Safety Blocklist");
         addActionPref(noteCat,

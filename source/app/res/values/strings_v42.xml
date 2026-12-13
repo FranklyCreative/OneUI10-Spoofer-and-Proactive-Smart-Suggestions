@@ -34,11 +34,15 @@
     <string name="home_cta_copy_command">Copy command</string>
     <string name="home_cta_view_compat">View compatibility</string>
     <string name="home_cta_review_apply">Review &amp; apply</string>
+    <string name="home_cta_apply_now">Apply changes now</string>
+    <string name="home_cta_review_apps">Review apps</string>
     <string name="home_paused_title">Module hooks are turned off</string>
     <string name="home_paused_body">Your saved settings are kept. Live system patches and Smart Replies use their own controls.</string>
+    <string name="home_cta_turn_hooks_on">Turn hooks on</string>
     <string name="home_restart_title">Restart required</string>
-    <string name="home_overlap_title">Possible module overlap</string>
-    <string name="home_overlap_body">Galaxy Labs is also installed. Features Unlocker automatically yields shared Gallery, Calendar, Voice Recorder, and Expert RAW hooks at runtime to avoid clashes.</string>
+    <string name="home_overlap_title">Features shared with Galaxy Labs</string>
+    <string name="home_overlap_compact">Galaxy Labs manages shared features \u00b7 Tap for details</string>
+    <string name="home_overlap_body">Features Unlocker lets Galaxy Labs manage shared features in Gallery, Calendar, Voice Recorder and Expert RAW to avoid conflicts.</string>
     <string name="home_overlap_action">Review scope</string>
     <string name="home_overlap_details">Details</string>
     <string name="home_quick_access">Quick access</string>
@@ -48,11 +52,13 @@
     <string name="ai_hooks_off_title">Module hooks are off</string>
     <string name="ai_hooks_off_body">Your saved choices stay here, but scoped Samsung apps will not receive them until module hooks are turned on.</string>
     <string name="ai_hooks_off_action">Go to Home</string>
+    <string name="ai_hooks_off_enable">Turn hooks on</string>
     <string name="ai_device_software">Device software</string>
     <string name="ai_target_software">Target software</string>
 
     <!-- Floating pending restart bar and review sheet -->
     <string name="pending_review">Review</string>
+    <string name="pending_apply_now">Apply now</string>
     <string name="pending_sheet_title">Review pending restarts</string>
     <string name="pending_sheet_apps_header">Apps to restart</string>
     <string name="pending_sheet_sysui_header">System UI restart</string>
@@ -119,4 +125,14 @@
     <string name="collections_state_quota">Usage limit reached</string>
     <string name="collections_state_network">Network unavailable</string>
     <string name="collections_state_changed">Configuration changed — test again</string>
+    <string name="changes_saved_home">Changes saved · Restart needed</string>
+    <string name="confirm_manual_title">Already restarted everything?</string>
+    <string name="confirm_manual_body">This clears the reminder without restarting any apps. Only continue if you have already restarted all affected apps or your phone.</string>
+    <string name="clear_reminder">Clear reminder</string>
+    <string name="restart_save_work">\nSave your work first. Affected apps will close.</string>
+    <plurals name="restart_now"><item quantity="one">Restart %d app now</item><item quantity="other">Restart %d apps now</item></plurals>
+    <string name="find_tool">Find a tool</string>
+    <string name="auto_detect_apply">Auto-detect &amp; apply</string>
+    <string name="apply_recommended">Apply</string>
+    <string name="auto_preview">%1$s\n\nSettings to update or initialise: %2$d\n\nUse recommended features for this phone. This can replace custom choices, switch on module hooks and turn off experimental presets. You can review restarts separately.</string>
 </resources>

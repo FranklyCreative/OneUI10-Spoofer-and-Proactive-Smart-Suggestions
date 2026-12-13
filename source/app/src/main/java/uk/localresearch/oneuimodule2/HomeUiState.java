@@ -163,6 +163,10 @@ final class HomeUiState {
         m.put("com.samsung.android.liveeffectservice", "Live Effect");
         m.put("com.samsung.android.wallpaper.live", "Live Wallpaper");
         m.put("com.samsung.android.smartmirroring", "Smart Mirroring");
+        m.put("com.samsung.android.app.cocktailbarservice", "Edge Panels");
+        m.put("com.samsung.android.app.appsedge", "Apps Edge");
+        m.put("com.samsung.android.app.taskedge", "Tasks Edge");
+        m.put("com.samsung.android.app.clipboardedge", "Clipboard Edge");
         m.put("com.samsung.android.calendar", "Calendar");
         m.put("com.samsung.android.app.contacts", "Contacts");
         m.put("com.samsung.android.app.galaxyraw", "Expert RAW");

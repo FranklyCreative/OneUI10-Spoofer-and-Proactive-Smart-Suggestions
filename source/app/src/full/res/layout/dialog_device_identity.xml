@@ -8,12 +8,14 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingHorizontal="24dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="8dp">
+        android:paddingTop="14dp"
+        android:paddingBottom="10dp">
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:fontFamily="sans-serif-medium"
             android:text="Model number (SM-S958B = Galaxy S27 Ultra)"
             android:textColor="@color/oneui_text_secondary"
             android:textSize="13sp" />
@@ -22,15 +24,19 @@
             android:id="@+id/input_model"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="14dp"
             android:hint="SM-S958B"
             android:inputType="textCapCharacters"
             android:maxLines="1"
-            android:textColor="@color/oneui_text_primary" />
+            android:minHeight="48dp"
+            android:textColor="@color/oneui_text_primary"
+            android:textColorHint="@color/oneui_text_secondary" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:fontFamily="sans-serif-medium"
             android:text="Marketing name (blank keeps real)"
             android:textColor="@color/oneui_text_secondary"
             android:textSize="13sp" />
@@ -39,15 +45,19 @@
             android:id="@+id/input_marketname"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="14dp"
             android:hint="Galaxy S27 Ultra"
             android:inputType="textCapWords"
             android:maxLines="1"
-            android:textColor="@color/oneui_text_primary" />
+            android:minHeight="48dp"
+            android:textColor="@color/oneui_text_primary"
+            android:textColorHint="@color/oneui_text_secondary" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:fontFamily="sans-serif-medium"
             android:text="Device codename (lowercase, e.g. m3q; blank keeps real)"
             android:textColor="@color/oneui_text_secondary"
             android:textSize="13sp" />
@@ -56,15 +66,19 @@
             android:id="@+id/input_device"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="14dp"
             android:hint=""
             android:inputType="textVisiblePassword"
             android:maxLines="1"
-            android:textColor="@color/oneui_text_primary" />
+            android:minHeight="48dp"
+            android:textColor="@color/oneui_text_primary"
+            android:textColorHint="@color/oneui_text_secondary" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:fontFamily="sans-serif-medium"
             android:text="Product name (lowercase, e.g. s3qxxx; blank keeps real)"
             android:textColor="@color/oneui_text_secondary"
             android:textSize="13sp" />
@@ -76,7 +90,9 @@
             android:hint=""
             android:inputType="textVisiblePassword"
             android:maxLines="1"
-            android:textColor="@color/oneui_text_primary" />
+            android:minHeight="48dp"
+            android:textColor="@color/oneui_text_primary"
+            android:textColorHint="@color/oneui_text_secondary" />
 
     </LinearLayout>
 </ScrollView>

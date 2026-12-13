@@ -5,10 +5,12 @@
         <item name="android:background">@color/sesl_round_and_bgcolor_light</item>
     </style>
 
-    <style name="Widget.FeaturesUnlocker.BottomNav" parent="Widget.Design.Light.BottomNavigationView.Floating.IconText">
-        <item name="seslBottomBarApplyBlur">false</item>
-        <item name="android:background">@android:color/transparent</item>
-        <item name="android:elevation">0dp</item>
+    <style name="Widget.FeaturesUnlocker.BottomNav" parent="Widget.Design.Light.BottomNavigationView.Floating.BlurBackground.IconText">
+        <item name="seslBottomBarApplyBlur">true</item>
+        <item name="android:background">@drawable/sesl_bottom_navigation_floating_background_light</item>
+        <item name="android:backgroundTint">@color/oneui_floating_nav_surface</item>
+        <item name="android:elevation">6dp</item>
+        <item name="itemBackground">@drawable/oneui_floating_nav_item_bg</item>
     </style>
 
     <style name="Widget.FeaturesUnlocker.Button.Primary" parent="FeaturesUnlocker.OneUiPillButton">

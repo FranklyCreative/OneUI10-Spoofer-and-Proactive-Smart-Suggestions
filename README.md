@@ -3,11 +3,15 @@
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones with a native **Samsung One UI 9 (SESL9)** interface that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, a manual GitHub Releases OTA update checker, and optional on-device Gemma 4 reply suggestions.
 
 - Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "Features Unlocker"; package ID is unchanged so v2.x/v3.x installs upgrade cleanly in place)
-- Source version 4.3.1 (versionCode 33)
+- Source version 4.4.0 (versionCode 34)
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
 
 **Use at your own risk.** This is a personal test module, not an official or supported tool, and it is not affiliated with Samsung or Google.
+
+### Features Unlocker 4.4.0
+
+Home now offers automatic setup with a confirmation step and direct access to the guide. Tools groups actions by task and includes search. Wider windows gain adaptive spacing and side navigation from 840dp. System includes Edge panel controls. The optional Galaxy AI XML patch adds the Stella support flag. Device and service requirements still apply.
 
 ### Features Unlocker 4.3.1
 

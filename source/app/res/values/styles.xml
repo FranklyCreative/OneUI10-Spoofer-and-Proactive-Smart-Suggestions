@@ -14,7 +14,7 @@
         <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="o_mr1">shortEdges</item>
 
         <item name="collapsingToolbarLayoutStyle">@style/Widget.Design.Light.CollapsingToolbar</item>
-        <item name="bottomNavigationStyle">@style/Widget.Design.BottomNavigationView.Floating.IconText</item>
+        <item name="bottomNavigationStyle">@style/Widget.FeaturesUnlocker.BottomNav</item>
         <item name="tabStyle">@style/Widget.Design.TabLayout.Light</item>
         <item name="bottomSheetDialogTheme">@style/Theme.Design.Light.BottomSheetDialog</item>
         <item name="alertDialogTheme">@style/Theme.AppCompat.Light.Dialog.Alert</item>

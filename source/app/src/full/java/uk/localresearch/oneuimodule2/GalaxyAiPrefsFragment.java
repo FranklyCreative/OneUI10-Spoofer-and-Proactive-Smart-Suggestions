@@ -32,15 +32,26 @@ public final class GalaxyAiPrefsFragment extends BaseSeslPrefsFragment {
         // Contextual banner when module hooks are intentionally disabled
         if (!hooksEnabled) {
             PreferenceCategory pausedCat = addCategory(screen, null);
+            final boolean canEnableDirectly = h.isModuleHookActive();
             addNoticeCardPref(pausedCat,
                     R.drawable.ic_oui_info_outline,
                     R.color.oneui_surface,
                     R.color.oneui_text_primary,
                     getString(R.string.ai_hooks_off_title),
                     getString(R.string.ai_hooks_off_body),
-                    getString(R.string.ai_hooks_off_action),
-                    () -> h.selectTab(R.id.nav_home),
-                    null, null);
+                    getString(canEnableDirectly ? R.string.ai_hooks_off_enable : R.string.ai_hooks_off_action),
+                    () -> {
+                        if (canEnableDirectly) {
+                            prefs.edit().putBoolean(Config.K_ENABLED, true).commit();
+                            h.onPrefChanged();
+                            h.pulseGlow(AiEdgeGlowOverlay.PulseKind.SETUP);
+                            reloadScreen();
+                        } else {
+                            h.selectTab(R.id.nav_home);
+                        }
+                    },
+                    canEnableDirectly ? getString(R.string.ai_hooks_off_action) : null,
+                    canEnableDirectly ? () -> h.selectTab(R.id.nav_home) : null);
         }
 
         // Conditional ROM XML prerequisite shortcut when stock ROM lacks Galaxy AI tags
@@ -58,8 +69,8 @@ public final class GalaxyAiPrefsFragment extends BaseSeslPrefsFragment {
             xmlShortcut.setDotVisibility(true);
         }
 
-        // Category 1: Software & AI Target (clear Device vs Target distinction)
-        PreferenceCategory coreCat = addCategory(screen, "Software & AI version");
+        // Category 1: Core AI unlock
+        PreferenceCategory coreCat = addCategory(screen, "Core AI unlock");
         addValuePref(coreCat,
                 R.drawable.ic_oui_device_outline,
                 getString(R.string.ai_device_software),
@@ -76,8 +87,7 @@ public final class GalaxyAiPrefsFragment extends BaseSeslPrefsFragment {
         if (!coreAvail) {
             targetSummary = h.unavailableBadge(CompatChecker.CAT_AI_CORE, "Requires Android 11+");
         } else if (aiVersionOn) {
-            targetSummary = "One UI " + Config.pretty(oneUi) + " \u00b7 AI " + aiVer
-                    + (hooksEnabled ? "" : " (hooks off)");
+            targetSummary = "One UI " + Config.pretty(oneUi) + " \u00b7 AI " + aiVer;
         } else {
             targetSummary = "Version spoofing off \u00b7 Tap for targets & identity";
         }
@@ -97,8 +107,8 @@ public final class GalaxyAiPrefsFragment extends BaseSeslPrefsFragment {
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
 
-        // Category 2: Galaxy AI Suites (no repetitive "Active · " prefix!)
-        PreferenceCategory suitesCat = addCategory(screen, "Galaxy AI suites");
+        // Category 2: Galaxy AI features
+        PreferenceCategory suitesCat = addCategory(screen, "Galaxy AI features");
 
         // 1. AI Select & Ask Bixby
         boolean selAvail = !h.isCategoryDimmed(CompatChecker.CAT_AI_SELECT);
@@ -252,8 +262,8 @@ public final class GalaxyAiPrefsFragment extends BaseSeslPrefsFragment {
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
 
-        // Category 3: AI connections -> My Collections AI (Full edition only)
-        PreferenceCategory connCat = addCategory(screen, getString(R.string.collections_cat_header));
+        // Category 3: Connected AI & visuals
+        PreferenceCategory connCat = addCategory(screen, "Connected AI & visuals");
         String bridgeSummary = CollectionsKeyStore.buildEntrySummary(requireContext());
         addNavigationPref(connCat,
                 R.drawable.ic_oui_labs_outline,
@@ -270,17 +280,15 @@ public final class GalaxyAiPrefsFragment extends BaseSeslPrefsFragment {
                 null,
                 () -> startActivity(new Intent(requireContext(), SuggestionsSettingsActivity.class)));
 
-        // Category 4: Edge Lighting
-        PreferenceCategory glowCat = addCategory(screen, "Screen-edge lighting");
         boolean glowOn = prefs.getBoolean(Config.K_EDGE_GLOW, Config.D_EDGE_GLOW);
-        addSwitchPref(glowCat,
+        addSwitchPref(connCat,
                 R.drawable.ic_oui_edge_light,
                 "Galaxy AI edge glow",
                 "Subtle bezel animation on launch and major setup actions",
                 glowOn,
                 true,
                 checked -> prefs.edit().putBoolean(Config.K_EDGE_GLOW, checked).commit());
-        addActionPref(glowCat,
+        addActionPref(connCat,
                 R.drawable.ic_oui_star,
                 "Preview edge glow",
                 "Play the screen-edge aurora animation once",
@@ -289,9 +297,6 @@ public final class GalaxyAiPrefsFragment extends BaseSeslPrefsFragment {
     }
 
     private static String suiteSummary(String description, boolean configured, boolean hooksEnabled) {
-        if (configured && !hooksEnabled) {
-            return "Configured \u00b7 hooks off \u00b7 " + description;
-        }
         return description;
     }
 }

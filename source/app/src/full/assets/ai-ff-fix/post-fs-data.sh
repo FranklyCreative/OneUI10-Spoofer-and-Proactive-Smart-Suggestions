@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# Patches 36 safe Galaxy AI flags + non-destructive CSV merges into /system/etc/floating_feature.xml
+# Patches 37 Galaxy AI flags + non-destructive CSV merges into /system/etc/floating_feature.xml
 # and bind-mounts the result. Preserves all hardware, camera, and display tags untouched.
 # Does not rely on KernelSU magic-mount or a metamodule.
 MODDIR="${0%/*}"
@@ -97,7 +97,7 @@ fi
 s1=0; s2=0; s3=0; s4=0; s5=0; s6=0; s7=0; s8=0; s9=0; s10=0
 s11=0; s12=0; s13=0; s14=0; s15=0; s16=0; s17=0; s18=0; s19=0; s20=0
 s21=0; s22=0; s23=0; s24=0; s25=0; s26=0; s27=0; s28=0; s29=0; s30=0
-s31=0; s32=0; s33=0; s34=0; s35=0; s36=0
+s31=0; s32=0; s33=0; s34=0; s35=0; s36=0; s37=0
 s_sep=0; s_wp=0; s_midas=0; s_bokeh=0; s_zoom=0; s_edge=0; s_edgefx=0
 inserted=0
 
@@ -130,6 +130,10 @@ while IFS= read -r line || [ -n "$line" ]; do
     *"<SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT>"*|*"<SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT/"*|*"<SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT /"*)
       printf '    <SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT>TRUE</SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT>\n' >> "$OUT"
       s5=1
+      ;;
+    *"<SEC_FLOATING_FEATURE_COMMON_SUPPORT_STELLA>"*|*"<SEC_FLOATING_FEATURE_COMMON_SUPPORT_STELLA/"*|*"<SEC_FLOATING_FEATURE_COMMON_SUPPORT_STELLA /"*)
+      printf '    <SEC_FLOATING_FEATURE_COMMON_SUPPORT_STELLA>TRUE</SEC_FLOATING_FEATURE_COMMON_SUPPORT_STELLA>\n' >> "$OUT"
+      s37=1
       ;;
     *"<SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE>"*|*"<SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE/"*|*"<SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE /"*)
       printf '    <SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE></SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE>\n' >> "$OUT"
@@ -314,6 +318,7 @@ while IFS= read -r line || [ -n "$line" ]; do
       [ "$s3" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_COMMON_SUPPORT_GENAI>TRUE</SEC_FLOATING_FEATURE_COMMON_SUPPORT_GENAI>\n' >> "$OUT"
       [ "$s4" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_COMMON_SUPPORT_BIXBY>TRUE</SEC_FLOATING_FEATURE_COMMON_SUPPORT_BIXBY>\n' >> "$OUT"
       [ "$s5" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT>TRUE</SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT>\n' >> "$OUT"
+      [ "$s37" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_COMMON_SUPPORT_STELLA>TRUE</SEC_FLOATING_FEATURE_COMMON_SUPPORT_STELLA>\n' >> "$OUT"
       [ "$s6" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE></SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE>\n' >> "$OUT"
       [ "$s7" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_GENAI_CONFIG_LLM_VERSION>0.81</SEC_FLOATING_FEATURE_GENAI_CONFIG_LLM_VERSION>\n' >> "$OUT"
       [ "$s8" -eq 0 ] && printf '    <SEC_FLOATING_FEATURE_GENAI_CONFIG_FOUNDATION_MODEL>3B</SEC_FLOATING_FEATURE_GENAI_CONFIG_FOUNDATION_MODEL>\n' >> "$OUT"

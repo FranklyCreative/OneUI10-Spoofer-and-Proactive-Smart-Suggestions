@@ -28,8 +28,10 @@
     <dimen name="oneui_card_pad_v">16dp</dimen>
     <dimen name="oneui_touch_min">48dp</dimen>
 
-    <!-- Floating bottom navigation and pending restart bar -->
+    <!-- Floating bottom navigation, pending bar & Fold responsive constraints -->
     <dimen name="oneui_floating_max_width">430dp</dimen>
+    <dimen name="oneui_content_max_width">0dp</dimen>
+    <dimen name="oneui_pending_bar_max_width">430dp</dimen>
     <dimen name="oneui_floating_margin_h">16dp</dimen>
     <dimen name="oneui_pending_bar_min_height">56dp</dimen>
     <dimen name="oneui_pending_bar_gap">8dp</dimen>

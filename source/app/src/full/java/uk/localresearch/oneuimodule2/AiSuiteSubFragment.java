@@ -357,7 +357,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 });
         addSwitchPref(ctl,
                 "Gallery Zoom Enhancer (Galaxy AI / SPAC)",
-                "Unlocks the Zoom Enhancer toggle in Gallery Settings and widens zoom triggers. Actual enhance skips when 'Process data only on device' is on and requires a signed-in Samsung Account + eligible 12 MP zoomed telephoto shot.",
+                "Shows the Gallery option. Samsung controls photo eligibility and cloud access. This switch does not send photos to Gemini or ChatGPT.",
                 prefs.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER),
                 unlocked,
                 checked -> {

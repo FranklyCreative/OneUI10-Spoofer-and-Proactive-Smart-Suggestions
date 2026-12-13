@@ -45,6 +45,7 @@ final class RestartHelper {
         final boolean zoomEnhancer;
         final boolean smartView;
         final boolean galleryLiveWallpaper;
+        final boolean edgePanel;
 
         PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
                       boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
@@ -109,6 +110,19 @@ final class RestartHelper {
                       boolean aiAssistSuite, boolean healthAssist, boolean nowSuite,
                       boolean liveEffectGs, boolean zoomEnhancer, boolean smartView,
                       boolean galleryLiveWallpaper) {
+            this(enabled, oneui, sep, features, getprop, aiVersionOn, aiVersion, sysuiHeadline,
+                    modelOn, model, marketName, device, product, anyScoped, presets,
+                    objectEraser, aiAssistSuite, healthAssist, nowSuite, liveEffectGs, zoomEnhancer,
+                    smartView, galleryLiveWallpaper, Config.D_EDGE_PANEL);
+        }
+
+        PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
+                      boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
+                      boolean modelOn, String model, String marketName, String device, String product,
+                      boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser,
+                      boolean aiAssistSuite, boolean healthAssist, boolean nowSuite,
+                      boolean liveEffectGs, boolean zoomEnhancer, boolean smartView,
+                      boolean galleryLiveWallpaper, boolean edgePanel) {
             this.enabled = enabled;
             this.oneui = oneui;
             this.sep = sep;
@@ -132,6 +146,7 @@ final class RestartHelper {
             this.zoomEnhancer = zoomEnhancer;
             this.smartView = smartView;
             this.galleryLiveWallpaper = galleryLiveWallpaper;
+            this.edgePanel = edgePanel;
         }
     }
 
@@ -324,6 +339,16 @@ final class RestartHelper {
                 || (before != null && before.smartView != after.smartView);
         if (smartViewChanged) {
             if (isSafePackageToStop("com.samsung.android.smartmirroring")) pkgs.add("com.samsung.android.smartmirroring");
+        }
+        boolean edgePanelChanged = (before == null && after.edgePanel)
+                || (before != null && before.edgePanel != after.edgePanel);
+        if (edgePanelChanged) {
+            String[] edgePkgs = Config.PRESETS.get("edge_panel");
+            if (edgePkgs != null) {
+                for (String p : edgePkgs) {
+                    if (isSafePackageToStop(p)) pkgs.add(p);
+                }
+            }
         }
         return new RestartPlan(new ArrayList<>(pkgs), needsSystemUi);
     }

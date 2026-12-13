@@ -64,8 +64,8 @@ final class SeslGlassHelper {
     private static final int GLASS_PILL_DARK_LIVE = 0x8A16161C;
     private static final int GLASS_POPUP_LIGHT_LIVE = 0x8CFCFCFF;
     private static final int GLASS_POPUP_DARK_LIVE = 0x8816161C;
-    private static final int GLASS_DIALOG_LIGHT_LIVE = 0xB8FFFFFF;
-    private static final int GLASS_DIALOG_DARK_LIVE = 0xB816161C;
+    private static final int GLASS_DIALOG_LIGHT_LIVE = 0xF4FFFFFF;
+    private static final int GLASS_DIALOG_DARK_LIVE = 0xEE1D1D22;
 
     // Opaque-safe frosted fallback when live blur is unavailable or Reduce Transparency is enabled
     private static final int GLASS_FALLBACK_LIGHT = 0xE6FFFFFF;
@@ -79,7 +79,7 @@ final class SeslGlassHelper {
 
     private static final int PILL_BLUR_RADIUS_PX = 78;
     private static final int POPUP_BLUR_RADIUS_PX = 74;
-    private static final int SURFACE_BLUR_RADIUS_PX = 82;
+    private static final int SURFACE_BLUR_RADIUS_PX = 96;
     private static final int WINDOW_BG_BLUR_RADIUS_PX = 56;
     private static final int WINDOW_BEHIND_BLUR_RADIUS_PX = 24;
 
@@ -556,7 +556,7 @@ final class SeslGlassHelper {
 
         WindowManager.LayoutParams lp = window.getAttributes();
         if (lp != null) {
-            lp.dimAmount = dark ? 0.46f : 0.30f;
+            lp.dimAmount = dark ? 0.56f : 0.38f;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isReduceTransparencyEnabled(ctx)) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
                 lp.setBlurBehindRadius(WINDOW_BEHIND_BLUR_RADIUS_PX);

@@ -622,8 +622,9 @@ public class ParseTest {
         && "auto".equals(SuggestionsConfig.normalizeBackend(null)));
 
     // 5. FloatingFeaturePatchHelper (36 Safe Galaxy AI tags + sep_basic + zip + LF scripts)
-    check("v4.0 ffpatch: SAFE_AI_TAGS contains exact 36 verified Galaxy AI flags",
-        FloatingFeaturePatchHelper.SAFE_AI_TAGS.size() == 36
+    check("v4.0 ffpatch: SAFE_AI_TAGS contains 37 Galaxy AI flags including Stella",
+        FloatingFeaturePatchHelper.SAFE_AI_TAGS.size() == 37
+        && "TRUE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_SUPPORT_STELLA"))
         && "20271".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION"))
         && "FALSE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI"))
         && "".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE"))
@@ -1411,7 +1412,7 @@ public class ParseTest {
       String xmlLine = "<" + tag.getKey() + ">" + tag.getValue() + "</" + tag.getKey() + ">";
       if (!postFsText.contains(xmlLine)) postFsParity = false;
     }
-    check("v4.0 pdi: post-fs-data.sh stays LF-only and mirrors all 35 SAFE_AI_TAGS byte-for-byte", postFsParity);
+    check("v4.0 pdi: post-fs-data.sh stays LF-only and mirrors all SAFE_AI_TAGS byte-for-byte", postFsParity);
     RestartHelper.PrefsSnapshot snapNowOff = new RestartHelper.PrefsSnapshot(
         true, 100000, 190000, true, true, true, 20271, true, false, "SM-S958B", "Galaxy S27 Ultra", "", "", false, pBase, false, false, false, false);
     RestartHelper.PrefsSnapshot snapNowOn = new RestartHelper.PrefsSnapshot(
@@ -2046,6 +2047,75 @@ public class ParseTest {
         && mainManifest.contains("android.permission.INTERNET")
         && mainManifest.contains("android.permission.VIBRATE")
         && fullManifest.contains("uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE"));
+
+    // v4.4.0: Dedicated Edge panel toggle, hooks, System UI resolver, Restart, PendingRestartStore, Backup & Scope
+    check("v4.4 Config edge panel keys, targets, preset & blocked safety",
+        "edge_panel".equals(Config.K_EDGE_PANEL)
+        && !Config.D_EDGE_PANEL
+        && Config.isEdgePanelTarget("com.samsung.android.app.taskedge")
+        && Config.isEdgePanelTarget("com.samsung.android.app.clipboardedge")
+        && Config.isEdgePanelTarget("com.samsung.android.app.appsedge")
+        && Config.isEdgePanelTarget("com.samsung.android.app.cocktailbarservice")
+        && !Config.isEdgePanelTarget("com.sec.android.app.launcher")
+        && !Config.isEdgePanelTarget("com.android.settings")
+        && Config.isBlocked("com.sec.android.app.launcher", "com.sec.android.app.launcher")
+        && Config.isBlocked("com.android.settings", "com.android.settings")
+        && Config.PRESETS.containsKey("edge_panel")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.app.taskedge"));
+
+    check("v4.4 resolveFloatingFeature & resolveHeadlineFloatingFeature edge panel isolation",
+        "landscape,panel".equals(Config.resolveFloatingFeature(
+            "getString", Config.FF_COMMON_CONFIG_EDGE, 20271, true, false, false, false, false,
+            "com.samsung.android.app.taskedge", "landscape,-edge_panel", false, false, false, false, true))
+        && Config.resolveFloatingFeature(
+            "getString", Config.FF_COMMON_CONFIG_EDGE, 20271, true, false, false, false, false,
+            "com.samsung.android.app.taskedge", "panel,landscape", false, false, false, false, true) == null
+        && "frame_effect".equals(Config.resolveFloatingFeature(
+            "getString", Config.FF_SYSUI_EDGELIGHTING_FRAME_EFFECT, 20271, true, false, false, false, false,
+            "com.samsung.android.app.taskedge", "", false, false, false, false, true))
+        && Config.resolveFloatingFeature(
+            "getString", Config.FF_COMMON_CONFIG_EDGE, 20271, true, false, false, false, false,
+            "com.sec.android.app.camera", "off", false, false, false, false, true) == null
+        && "panel".equals(Config.resolveHeadlineFloatingFeature(
+            "getString", Config.FF_COMMON_CONFIG_EDGE, false, false, true, 20271, "off"))
+        && "frame_effect".equals(Config.resolveHeadlineFloatingFeature(
+            "getString", Config.FF_SYSUI_EDGELIGHTING_FRAME_EFFECT, false, false, true, 20271, null))
+        && Config.resolveHeadlineFloatingFeature(
+            "getString", Config.FF_COMMON_CONFIG_EDGE, false, false, false, 20271, "off") == null
+        && SpoofHooks.activeAiSuites("com.samsung.android.app.taskedge", true, false, false, false, false, false, false, true).contains("edge_panel"));
+
+    java.util.List<CompatChecker.ScopeEntry> edgeScope = CompatChecker.buildScopeChecklist(
+        new java.util.HashSet<>(java.util.Arrays.asList(
+            Config.PKG, "com.samsung.android.app.taskedge", "com.samsung.android.app.clipboardedge")),
+        java.util.Collections.emptySet(), false, false, false, false, false, false,
+        false, false, false, false, true);
+    java.util.Set<String> edgeScopePkgs = new java.util.HashSet<>();
+    for (CompatChecker.ScopeEntry se : edgeScope) edgeScopePkgs.add(se.packageName);
+    RestartHelper.PrefsSnapshot snapEdgeOff = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
+        "", "", false, pBase, false, false, false, false, false, false, false, false, false);
+    RestartHelper.PrefsSnapshot snapEdgeOn = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
+        "", "", false, pBase, false, false, false, false, false, false, false, true, true);
+    RestartHelper.RestartPlan planEdge = RestartHelper.computePlan(snapEdgeOff, snapEdgeOn);
+    String edgePendingJson = PendingRestartStore.serializeSnapshot(snapEdgeOn);
+    RestartHelper.PrefsSnapshot edgeDeser = PendingRestartStore.deserializeSnapshot(edgePendingJson);
+    java.util.Map<String, Object> bk44In = new java.util.LinkedHashMap<>();
+    bk44In.put(Config.K_EDGE_PANEL, Boolean.TRUE);
+    java.util.Map<String, Object> bk44Out = SettingsBackupHelper.parseJson(SettingsBackupHelper.exportJson(bk44In));
+    check("v4.4 scope, restart, pending store, backup & friendly names for edge panel",
+        edgeScopePkgs.contains("com.android.systemui")
+        && edgeScopePkgs.contains("com.samsung.android.app.taskedge")
+        && edgeScopePkgs.contains("com.samsung.android.app.clipboardedge")
+        && !edgeScopePkgs.contains("com.sec.android.app.launcher")
+        && planEdge.packagesToForceStop.contains("com.samsung.android.app.taskedge")
+        && planEdge.packagesToForceStop.contains("com.samsung.android.app.clipboardedge")
+        && !planEdge.needsSystemUiRestart
+        && edgeDeser != null && edgeDeser.galleryLiveWallpaper && edgeDeser.edgePanel
+        && Boolean.TRUE.equals(bk44Out.get(Config.K_EDGE_PANEL))
+        && "Tasks Edge".equals(HomeUiState.friendlyPackageName("com.samsung.android.app.taskedge"))
+        && "Clipboard Edge".equals(HomeUiState.friendlyPackageName("com.samsung.android.app.clipboardedge"))
+        && "Edge Panels".equals(HomeUiState.friendlyPackageName("com.samsung.android.app.cocktailbarservice")));
 
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }

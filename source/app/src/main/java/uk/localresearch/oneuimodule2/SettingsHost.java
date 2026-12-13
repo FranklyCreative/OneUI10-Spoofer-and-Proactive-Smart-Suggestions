@@ -22,6 +22,7 @@ interface SettingsHost {
     RestartHelper.RestartPlan getPendingRestartPlan();
     int getBottomChromeClearancePx();
     void openPendingRestartSheet();
+    void applyPendingRestartsDirect();
     void markPendingRestartsAppliedManually();
 
     interface SubPageSwitchController {

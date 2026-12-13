@@ -53,7 +53,8 @@ final class SettingsBackupHelper {
             Config.K_LIVE_EFFECT_GS,
             Config.K_GALLERY_ZOOM_ENHANCER,
             Config.K_GALLERY_LIVE_WALLPAPER,
-            Config.K_SMART_VIEW
+            Config.K_SMART_VIEW,
+            Config.K_EDGE_PANEL
     )));
 
     private static final Set<String> KNOWN_CATEGORIES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(

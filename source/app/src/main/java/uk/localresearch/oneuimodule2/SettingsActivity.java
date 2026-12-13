@@ -8,6 +8,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
@@ -100,6 +101,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     private AppBarLayout appBarLayout;
     private CollapsingToolbarLayout collapsingToolbar;
     private Toolbar toolbar;
+    private View settingsContentHost;
+    private View contentColumn;
     private SeslSwitchBar masterSwitchBar;
     private View bottomChromeContainer;
     private View pendingRestartBar;
@@ -107,6 +110,10 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     private AppCompatButton pendingBarAction;
     private BottomNavigationView bottomNav;
     private AiEdgeGlowOverlay aiGlow;
+
+    private int lastFoldAvailWidth = -1;
+    private int lastFoldScreenWidthDp = -1;
+    private int lastFoldOrientation = -1;
 
     private int currentTabId = R.id.nav_home;
     private String activeTabTag = null;
@@ -141,6 +148,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         appBarLayout = findViewById(R.id.app_bar);
         collapsingToolbar = findViewById(R.id.collapsing_toolbar);
         toolbar = findViewById(R.id.toolbar);
+        settingsContentHost = findViewById(R.id.settings_content_host);
+        contentColumn = findViewById(R.id.content_column);
         masterSwitchBar = findViewById(R.id.master_switch_bar);
         bottomChromeContainer = findViewById(R.id.bottom_chrome_container);
         pendingRestartBar = findViewById(R.id.pending_restart_bar);
@@ -159,7 +168,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             SeslDesignHelper.applyPrimaryPill(pendingBarAction);
             pendingBarAction.setOnClickListener(v -> {
                 OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
-                openPendingRestartSheet();
+                applyPendingRestartsDirect();
             });
         }
 
@@ -201,6 +210,14 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             syncFloatingBottomChrome();
             return windowInsets;
         });
+        if (settingsContentHost != null) {
+            settingsContentHost.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if ((r - l) != (or - ol)) {
+                    applyResponsiveFoldLayout(false);
+                }
+            });
+            settingsContentHost.post(() -> applyResponsiveFoldLayout(savedInstanceState == null));
+        }
         ViewCompat.requestApplyInsets(settingsRoot);
 
         bottomChromeContainer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -237,7 +254,6 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 });
         bottomNav.setItemIconTintList(navTint);
         bottomNav.setItemTextColor(navTint);
-        SeslGlassHelper.applyFloatingPillGlass(bottomNav);
         bottomNav.setOnItemSelectedListener(item -> {
             if (suppressNavCallback) return true;
             int id = item.getItemId();
@@ -246,7 +262,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             }
             FragmentManager fm = getSupportFragmentManager();
             if (id == currentTabId && fm.getBackStackEntryCount() == 0) {
-                appBarLayout.seslSetExpanded(true);
+                appBarLayout.seslSetExpanded(!isWideOrCompactHeaderMode());
                 return true;
             }
             OneUiHaptics.play(bottomNav, OneUiHaptics.Effect.TICK);
@@ -330,6 +346,13 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     protected void onResume() {
         super.onResume();
         refreshAllState();
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        lastFoldAvailWidth = -1;
+        applyResponsiveFoldLayout(true);
     }
 
     @Override
@@ -443,7 +466,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         tx.commitAllowingStateLoss();
         activeTabTag = tag;
         if (appBarLayout != null) {
-            appBarLayout.seslSetExpanded(true);
+            appBarLayout.seslSetExpanded(!isWideOrCompactHeaderMode());
         }
         syncMasterSwitchBar();
         refreshHeaderAndChrome();
@@ -503,6 +526,63 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         }
     }
 
+    private boolean homeReviewOffscreen, wideNavigation;
+    private android.widget.LinearLayout sideMenu;
+
+    void updateHomeReminder(View review) {
+        boolean outside = review != null && review.isShown() && !review.getGlobalVisibleRect(new android.graphics.Rect());
+        if (outside != homeReviewOffscreen) {
+            homeReviewOffscreen = outside;
+            syncFloatingBottomChrome();
+        }
+    }
+
+    private void updateWideNavigation() {
+        int width = getResources().getConfiguration().screenWidthDp;
+        boolean wide = width >= 840;
+        if (wide == wideNavigation) return;
+        wideNavigation = wide;
+        int unit = Math.round(8 * getResources().getDisplayMetrics().density);
+        int panel = wide ? 30 * unit : 0;
+        if (wide && sideMenu == null) {
+            android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+            sideMenu = new android.widget.LinearLayout(this);
+            sideMenu.setOrientation(android.widget.LinearLayout.VERTICAL);
+            scroll.addView(sideMenu);
+            Menu menu = bottomNav.getMenu();
+            for (int i=0;i<menu.size();i++) {
+                MenuItem item = menu.getItem(i);
+                if (!item.isVisible()) continue;
+                TextView row = new AppCompatButton(this);
+                row.setAllCaps(false);
+                row.setText(item.getTitle());
+                row.setTextSize(16);
+                row.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+                row.setMinHeight(7*unit);
+                row.setPadding(2*unit,unit,unit,unit);
+                row.setTag(item.getItemId());
+                row.setOnClickListener(v -> bottomNav.setSelectedItemId(item.getItemId()));
+                sideMenu.addView(row,-1,-2);
+            }
+            android.widget.FrameLayout root = findViewById(R.id.settings_root);
+            android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(panel,-1,android.view.Gravity.START);
+            root.addView(scroll,root.indexOfChild(settingsContentHost),lp);
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scroll,(v,insets)->{
+                androidx.core.graphics.Insets safe=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+                v.setPadding(safe.left+unit,safe.top+3*unit,safe.right+unit,safe.bottom);
+                return insets;
+            });
+            scroll.requestApplyInsets();
+        }
+        if(sideMenu!=null) ((View)sideMenu.getParent()).setVisibility(wide ? View.VISIBLE : View.GONE);
+        for(View host : new View[]{settingsContentHost,bottomChromeContainer}) {
+            android.view.ViewGroup.MarginLayoutParams lp=(android.view.ViewGroup.MarginLayoutParams)host.getLayoutParams();
+            lp.setMarginStart(panel);
+            host.setLayoutParams(lp);
+        }
+        syncFloatingBottomChrome();
+    }
+
     private void syncFloatingBottomChrome() {
         if (bottomChromeContainer == null) return;
         FragmentManager fm = getSupportFragmentManager();
@@ -511,8 +591,17 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         RestartHelper.RestartPlan plan = getPendingRestartPlan();
         boolean hasPending = !BuildConfig.IS_PLAY_FLAVOR && plan != null && plan.hasActions();
         // Avoid duplicating Home's prominent Restart Required card while on Home top-level.
-        boolean showPendingBar = hasPending && !onHomeTop && !imeVisible;
-        boolean showBottomNav = !inSubPage && !imeVisible;
+        boolean showPendingBar = hasPending && !imeVisible && (!onHomeTop || homeReviewOffscreen);
+        boolean showBottomNav = !inSubPage && !imeVisible && !wideNavigation;
+        if (sideMenu != null) {
+            sideMenu.setVisibility(wideNavigation ? View.VISIBLE : View.GONE);
+            for(int i=0;i<sideMenu.getChildCount();i++) {
+                View row=sideMenu.getChildAt(i);
+                boolean selected = Integer.valueOf(currentTabId).equals(row.getTag());
+                row.setSelected(selected);
+                row.setBackgroundColor(selected ? SeslDesignHelper.tintedAccentContainer(this) : 0);
+            }
+        }
 
         if (pendingRestartBar != null) {
             if (showPendingBar) {
@@ -520,6 +609,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 pendingRestartBar.setVisibility(View.VISIBLE);
                 if (wasHidden) {
                     SeslGlassHelper.applyPendingBarSurface(pendingRestartBar);
+                    applyResponsivePendingBarWidth();
                 }
                 if (pendingBarText != null) {
                     pendingBarText.setText(HomeUiState.formatPendingBarLabel(
@@ -540,6 +630,59 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 pushBottomClearanceToActiveFragment();
             }
         });
+    }
+
+    private boolean isWideOrCompactHeaderMode() {
+        Configuration cfg = getResources().getConfiguration();
+        return cfg.screenWidthDp >= 600 || cfg.orientation == Configuration.ORIENTATION_LANDSCAPE;
+    }
+
+    private void applyResponsiveFoldLayout(boolean collapseIfCompact) {
+        updateWideNavigation();
+        if (settingsContentHost == null || contentColumn == null) return;
+        int availWidth = settingsContentHost.getWidth();
+        Configuration cfg = getResources().getConfiguration();
+        int screenWdp = cfg.screenWidthDp;
+        int orient = cfg.orientation;
+        boolean compact = isWideOrCompactHeaderMode();
+
+        if (appBarLayout != null && (screenWdp != lastFoldScreenWidthDp || orient != lastFoldOrientation)) {
+            lastFoldScreenWidthDp = screenWdp;
+            lastFoldOrientation = orient;
+            appBarLayout.seslSetCustomHeightProportion(false, compact ? 0.16f : 0.26f);
+            if (collapseIfCompact && compact) {
+                appBarLayout.seslSetExpanded(false);
+            }
+        }
+
+        if (availWidth <= 0) return;
+        if (availWidth != lastFoldAvailWidth) {
+            lastFoldAvailWidth = availWidth;
+            int maxContentPx = getResources().getDimensionPixelSize(R.dimen.oneui_content_max_width);
+            int sidePad = (maxContentPx > 0 && availWidth > maxContentPx)
+                    ? (availWidth - maxContentPx) / 2
+                    : 0;
+            contentColumn.setPadding(sidePad, 0, sidePad, 0);
+        }
+        applyResponsivePendingBarWidth();
+    }
+
+    private void applyResponsivePendingBarWidth() {
+        if (pendingRestartBar == null || bottomChromeContainer == null) return;
+        int avail = bottomChromeContainer.getWidth();
+        if (avail <= 0 && settingsContentHost != null) {
+            avail = settingsContentHost.getWidth();
+        }
+        if (avail <= 0) return;
+        int horizMargin = getResources().getDimensionPixelSize(R.dimen.oneui_floating_margin_h) * 2;
+        int usable = Math.max(0, avail - horizMargin);
+        int maxPendingPx = getResources().getDimensionPixelSize(R.dimen.oneui_pending_bar_max_width);
+        int targetW = maxPendingPx > 0 ? Math.min(usable, maxPendingPx) : usable;
+        ViewGroup.LayoutParams lp = pendingRestartBar.getLayoutParams();
+        if (lp != null && lp.width != targetW) {
+            lp.width = targetW;
+            pendingRestartBar.setLayoutParams(lp);
+        }
     }
 
     int getCurrentTabId() {
@@ -686,6 +829,21 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     }
 
     @Override
+    public void applyPendingRestartsDirect() {
+        if (BuildConfig.IS_PLAY_FLAVOR) return;
+        RestartHelper.RestartPlan plan = getPendingRestartPlan();
+        if (!plan.hasActions()) {
+            showToast("All settings are already applied.");
+            return;
+        }
+        if (plan.needsSystemUiRestart) {
+            showRestartReviewSheet(plan, true);
+        } else {
+            executeRestartPlan(plan, true);
+        }
+    }
+
+    @Override
     public void markPendingRestartsAppliedManually() {
         if (BuildConfig.IS_PLAY_FLAVOR) return;
         RestartHelper.PrefsSnapshot cur = readSnapshot();
@@ -760,7 +918,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 return pi.versionName.trim();
             }
         } catch (Throwable ignored) {}
-        return "4.3.0";
+        return "4.4.0";
     }
 
     private long installedVersionCode() {
@@ -768,7 +926,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
             if (pi != null) return pi.getLongVersionCode();
         } catch (Throwable ignored) {}
-        return 31L;
+        return 34L;
     }
 
     @Override
@@ -812,6 +970,9 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             ed.putBoolean(Config.K_NOW_SUITE, checked);
         } else if ("smart_view".equals(presetId)) {
             ed.putBoolean(Config.K_SMART_VIEW, checked);
+        } else if ("edge_panel".equals(presetId)) {
+            ed.putBoolean(Config.K_EDGE_PANEL, checked);
+            ed.putBoolean(Config.K_FF_EDGE_PANEL_BOOST, checked);
         }
         ed.commit();
         onPrefChanged();
@@ -921,7 +1082,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         tx.add(R.id.fragment_container, fragment, subTag);
         tx.addToBackStack(title);
         tx.commitAllowingStateLoss();
-        appBarLayout.seslSetExpanded(true);
+        appBarLayout.seslSetExpanded(!isWideOrCompactHeaderMode());
         refreshHeaderAndChrome();
         toolbar.post(this::refreshHeaderAndChrome);
     }
@@ -936,6 +1097,19 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     public void runOneTapAutoSetup() {
         if (BuildConfig.IS_PLAY_FLAVOR) return;
         Map<String, Object> rec = CompatChecker.computeAutoSetupPrefs(device);
+        Map<String, ?> current = prefs.getAll();
+        int changes = 0;
+        for (Map.Entry<String,Object> entry : rec.entrySet()) {
+            if (!java.util.Objects.equals(current.get(entry.getKey()),entry.getValue())) changes++;
+        }
+        SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
+                .setTitle(R.string.auto_detect_apply)
+                .setMessage(getString(R.string.auto_preview, SeslDesignHelper.friendlyCurrentDeviceName(), changes))
+                .setNegativeButton(android.R.string.cancel,null)
+                .setPositiveButton(R.string.apply_recommended,(dialog, which)->applyRecommendations(rec)));
+    }
+
+    private void applyRecommendations(Map<String,Object> rec) {
         SharedPreferences.Editor ed = prefs.edit();
         int enabledCount = 0;
         for (Map.Entry<String, Object> e : rec.entrySet()) {
@@ -1043,6 +1217,9 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
         sysuiSection.setVisibility(plan.needsSystemUiRestart ? View.VISIBLE : View.GONE);
 
+        subtitle.append(getString(R.string.restart_save_work));
+        if (!plan.needsSystemUiRestart) btnApply.setText(getResources().getQuantityString(
+                R.plurals.restart_now,plan.packagesToForceStop.size(),plan.packagesToForceStop.size()));
         SeslDesignHelper.applyPrimaryPill(btnApply);
         SeslDesignHelper.applySecondaryPill(btnLater);
         SeslDesignHelper.applySecondaryPill(btnMarkDone);
@@ -1060,7 +1237,10 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         btnMarkDone.setOnClickListener(v -> {
             OneUiHaptics.play(v, OneUiHaptics.Effect.CONFIRM);
             sheet.dismiss();
-            markPendingRestartsAppliedManually();
+            new AlertDialog.Builder(this).setTitle(R.string.confirm_manual_title)
+                    .setMessage(R.string.confirm_manual_body)
+                    .setNegativeButton(android.R.string.cancel,null)
+                    .setPositiveButton(R.string.clear_reminder,(d,w)->markPendingRestartsAppliedManually()).show();
         });
 
         sheet.show();
@@ -1575,7 +1755,9 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE),
                 prefs.getBoolean(Config.K_LIVE_EFFECT_GS, Config.D_LIVE_EFFECT_GS),
                 prefs.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER),
-                prefs.getBoolean(Config.K_SMART_VIEW, Config.D_SMART_VIEW)
+                prefs.getBoolean(Config.K_SMART_VIEW, Config.D_SMART_VIEW),
+                prefs.getBoolean(Config.K_GALLERY_LIVE_WALLPAPER, Config.D_GALLERY_LIVE_WALLPAPER),
+                prefs.getBoolean(Config.K_EDGE_PANEL, Config.D_EDGE_PANEL)
         );
     }
 }

@@ -85,6 +85,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
+        android:background="@drawable/bg_bottom_chrome_scrim"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:gravity="center_horizontal"
@@ -135,7 +136,7 @@
                 android:paddingEnd="16dp"
                 android:paddingTop="6dp"
                 android:paddingBottom="6dp"
-                android:text="@string/pending_review"
+                android:text="@string/pending_apply_now"
                 android:textSize="@dimen/oneui_text_summary" />
 
         </LinearLayout>
@@ -143,9 +144,9 @@
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/bottom_navigation"
             style="@style/Widget.FeaturesUnlocker.BottomNav"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:maxWidth="@dimen/oneui_floating_max_width"
+            android:layout_gravity="center_horizontal"
             app:labelVisibilityMode="labeled"
             app:menu="@menu/menu_bottom_nav" />
 

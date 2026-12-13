@@ -100,10 +100,11 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
         boolean nowSuiteOn = p.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE)
                 || p.getBoolean(Config.K_PRESET_PREFIX + "now_suite",
                         Boolean.TRUE.equals(Config.PRESET_DEFAULTS.get("now_suite")));
+        boolean edgePanelOn = p.getBoolean(Config.K_EDGE_PANEL, Config.D_EDGE_PANEL);
         boolean inlineRepliesOn = p.getBoolean(Config.K_SYSUI_INLINE_REPLIES, Config.D_SYSUI_INLINE_REPLIES);
         boolean verbose = p.getBoolean(Config.K_VERBOSE, Config.D_VERBOSE);
 
-        if (!headlineOn && !nowSuiteOn && !inlineRepliesOn) {
+        if (!headlineOn && !nowSuiteOn && !edgePanelOn && !inlineRepliesOn) {
             Log.i(TAG, "no System UI features enabled; installing zero System UI hooks.");
             return;
         }
@@ -113,10 +114,11 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
         }
 
         Log.w(TAG, "loading in System UI pid " + android.os.Process.myPid()
-                + " (headline=" + headlineOn + ", nowBrief=" + nowSuiteOn + ", inlineReplies=" + inlineRepliesOn + ")");
+                + " (headline=" + headlineOn + ", nowBrief=" + nowSuiteOn
+                + ", edgePanel=" + edgePanelOn + ", inlineReplies=" + inlineRepliesOn + ")");
 
-        if (headlineOn || nowSuiteOn) {
-            setupHeadline(cl, p, headlineOn, nowSuiteOn, verbose);
+        if (headlineOn || nowSuiteOn || edgePanelOn) {
+            setupHeadline(cl, p, headlineOn, nowSuiteOn, edgePanelOn, verbose);
         }
 
         if (!inlineRepliesOn) return;
@@ -182,21 +184,31 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
     static Object resolveSysUiFloatingFeatureArgs(String methodName, Object[] args,
                                                   boolean headlineEnabled, boolean nowSuiteEnabled,
                                                   int aiVersion) {
+        return resolveSysUiFloatingFeatureArgs(methodName, args, headlineEnabled, nowSuiteEnabled, false, aiVersion, null);
+    }
+
+    /** Complete pure-Java argument guard inside System UI including Edge panel flags. */
+    static Object resolveSysUiFloatingFeatureArgs(String methodName, Object[] args,
+                                                  boolean headlineEnabled, boolean nowSuiteEnabled,
+                                                  boolean edgePanelEnabled, int aiVersion,
+                                                  Object realResult) {
         if (methodName == null || methodName.isEmpty()) return null;
         if (args == null || args.length < 1 || args.length > 2) return null;
         if (!(args[0] instanceof String)) return null;
         String key = (String) args[0];
         if (key.isEmpty()) return null;
-        return Config.resolveHeadlineFloatingFeature(methodName, key, headlineEnabled, nowSuiteEnabled, aiVersion);
+        return Config.resolveHeadlineFloatingFeature(methodName, key, headlineEnabled, nowSuiteEnabled,
+                edgePanelEnabled, aiVersion, realResult);
     }
 
     /**
-     * Enables Samsung Headline (20271 Ongoing Activity look) and/or Now Brief notification floating-feature
-     * flag inside System UI when opted in via settings.
+     * Enables Samsung Headline (20271 Ongoing Activity look), Now Brief notification flag,
+     * and/or safe Edge panel flags inside System UI when opted in via settings.
      * Hooks only targeted keys and never spoofs One UI version, SEP, or Build.MODEL inside System UI.
      */
     private static void setupHeadline(ClassLoader cl, XSharedPreferences p,
-                                      boolean headlineOn, boolean nowSuiteOn, boolean verbose) {
+                                      boolean headlineOn, boolean nowSuiteOn,
+                                      boolean edgePanelOn, boolean verbose) {
         try {
             int aiVersion = p.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION);
             if (!Config.validAiVersion(aiVersion) || aiVersion < Config.D_AI_VERSION) {
@@ -205,6 +217,7 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
             final int finalAi = aiVersion;
             final boolean finalHeadlineOn = headlineOn;
             final boolean finalNowSuiteOn = nowSuiteOn;
+            final boolean finalEdgePanelOn = edgePanelOn;
 
             int pn = 0;
             if (finalHeadlineOn) {
@@ -242,7 +255,7 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
                         if (param == null || param.hasThrowable() || param.method == null) return;
                         Object out = resolveSysUiFloatingFeatureArgs(
                                 param.method.getName(), param.args,
-                                finalHeadlineOn, finalNowSuiteOn, finalAi);
+                                finalHeadlineOn, finalNowSuiteOn, finalEdgePanelOn, finalAi, param.getResult());
                         if (out != null) param.setResult(out);
                     } catch (Throwable ignored) {}
                 }

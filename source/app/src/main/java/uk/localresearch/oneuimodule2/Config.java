@@ -47,6 +47,7 @@ final class Config {
     static final String K_GALLERY_ZOOM_ENHANCER = "gallery_zoom_enhancer";
     static final String K_GALLERY_LIVE_WALLPAPER = "gallery_live_wallpaper";
     static final String K_SMART_VIEW = "smart_view";
+    static final String K_EDGE_PANEL = "edge_panel";
     static final String K_OVERRIDE_PREFIX = "manual_override_";
     static final String K_PRESET_PREFIX = "preset_";
 
@@ -81,6 +82,7 @@ final class Config {
     static final boolean D_GALLERY_ZOOM_ENHANCER = false; // opt-in Gallery Zoom Enhancer toggle (SPAC/camera zoom gate)
     static final boolean D_GALLERY_LIVE_WALLPAPER = false; // opt-in Gallery Live Wallpapers (Live Effect & Video Wallpaper)
     static final boolean D_SMART_VIEW = false; // opt-in Smart View & Cast unlock (AI-safe mode)
+    static final boolean D_EDGE_PANEL = false; // opt-in Edge panel & add-ons unlock (AI-safe mode)
 
     static final String TEST_APP = "uk.localresearch.oneuicheck";
     static final String SELF_TEST_PROCESS_SUFFIX = ":spoofcheck";
@@ -283,7 +285,11 @@ final class Config {
                 || "com.samsung.android.imageenhancer".equals(pkg)
                 || "com.samsung.wearable.fit4plugin".equals(pkg)
                 || "com.samsung.android.galaxypremium".equals(pkg)
-                || "com.samsung.accessory.budsunitemgr".equals(pkg);
+                || "com.samsung.accessory.budsunitemgr".equals(pkg)
+                || "com.samsung.android.app.cocktailbarservice".equals(pkg)
+                || "com.samsung.android.app.appsedge".equals(pkg)
+                || "com.samsung.android.app.taskedge".equals(pkg)
+                || "com.samsung.android.app.clipboardedge".equals(pkg);
     }
 
     /**
@@ -353,6 +359,14 @@ final class Config {
         return "com.samsung.android.smartmirroring".equals(pkg);
     }
 
+    /** Edge Panel add-on packages that may receive non-blocking Edge panel flags (never hooks Launcher or Settings). */
+    static boolean isEdgePanelTarget(String pkg) {
+        return "com.samsung.android.app.cocktailbarservice".equals(pkg)
+                || "com.samsung.android.app.appsedge".equals(pkg)
+                || "com.samsung.android.app.taskedge".equals(pkg)
+                || "com.samsung.android.app.clipboardedge".equals(pkg);
+    }
+
     /**
      * Browser, Call/Telephony/InCallUI/CallAssistant, Interpreter, Video Editor, Video Player,
      * and Audio Eraser Galaxy AI targets.
@@ -415,6 +429,11 @@ final class Config {
                 "com.samsung.android.rubin.app");
         add("smart_view", "Smart View & Cast (Smart Mirroring - AI-safe mode)", false,
                 "com.samsung.android.smartmirroring");
+        add("edge_panel", "Edge panel add-ons (Tasks Edge, Clipboard Edge, Apps Edge)", false,
+                "com.samsung.android.app.cocktailbarservice",
+                "com.samsung.android.app.appsedge",
+                "com.samsung.android.app.taskedge",
+                "com.samsung.android.app.clipboardedge");
         add("galaxy_ai_more", "Call, Browsing, Interpreter & Video AI", false,
                 "com.sec.android.app.sbrowser",
                 "com.samsung.android.app.telephonyui",
@@ -576,6 +595,18 @@ final class Config {
                                          Object realResult, boolean liveEffectGsOn,
                                          boolean zoomEnhancerOn, boolean smartViewOn,
                                          boolean galleryLiveWallpaperOn) {
+        return resolveFloatingFeature(methodName, key, aiVersion, aiVersionOn, objectEraserOn, aiAssistOn,
+                healthAssistOn, nowSuiteOn, pkg, realResult, liveEffectGsOn, zoomEnhancerOn, smartViewOn,
+                galleryLiveWallpaperOn, false);
+    }
+
+    /** Full pure-Java resolver including Edge panel add-on support. */
+    static Object resolveFloatingFeature(String methodName, String key, int aiVersion,
+                                         boolean aiVersionOn, boolean objectEraserOn, boolean aiAssistOn,
+                                         boolean healthAssistOn, boolean nowSuiteOn, String pkg,
+                                         Object realResult, boolean liveEffectGsOn,
+                                         boolean zoomEnhancerOn, boolean smartViewOn,
+                                         boolean galleryLiveWallpaperOn, boolean edgePanelOn) {
         if (methodName == null || key == null) return null;
         if (aiVersionOn) {
             if (FF_AI_VERSION.equals(key) || FF_FRAMEWORK_AI_VERSION.equals(key)) {
@@ -952,6 +983,25 @@ final class Config {
                 return null;
             }
         }
+        if (edgePanelOn && isEdgePanelTarget(pkg)) {
+            if (FF_COMMON_CONFIG_EDGE.equals(key)) {
+                if ("getString".equals(methodName)) {
+                    String real = realResult instanceof String ? (String) realResult : null;
+                    if (needsEdgePanelBoost(real)) {
+                        return mergeEdgePanelConfig(real);
+                    }
+                    return null;
+                }
+                return null;
+            }
+            if (FF_SYSUI_EDGELIGHTING_FRAME_EFFECT.equals(key)) {
+                if ("getString".equals(methodName)) {
+                    String cur = realResult instanceof String ? ((String) realResult).trim() : "";
+                    return cur.isEmpty() ? "frame_effect" : null;
+                }
+                return null;
+            }
+        }
         return null;
     }
 
@@ -991,16 +1041,37 @@ final class Config {
     /** Pure-Java resolver for Samsung Headline AI_VERSION and Now Brief notification flag inside System UI. */
     static Object resolveHeadlineFloatingFeature(String methodName, String key,
                                                  boolean headlineEnabled, boolean nowSuiteEnabled, int aiVersion) {
-        if ((!headlineEnabled && !nowSuiteEnabled) || methodName == null || key == null) return null;
+        return resolveHeadlineFloatingFeature(methodName, key, headlineEnabled, nowSuiteEnabled, false, aiVersion, null);
+    }
+
+    /** Pure-Java resolver for System UI Samsung Headline, Now Brief notifications, and Edge Panel flags. */
+    static Object resolveHeadlineFloatingFeature(String methodName, String key,
+                                                 boolean headlineEnabled, boolean nowSuiteEnabled,
+                                                 boolean edgePanelEnabled, int aiVersion, Object realResult) {
+        if ((!headlineEnabled && !nowSuiteEnabled && !edgePanelEnabled) || methodName == null || key == null) return null;
         if (headlineEnabled && FF_AI_VERSION.equals(key)) {
             int effective = aiVersion >= D_AI_VERSION ? aiVersion : D_AI_VERSION;
             if ("getInt".equals(methodName)) return Integer.valueOf(effective);
             if ("getString".equals(methodName)) return String.valueOf(effective);
             return null;
         }
-        if (FF_SYSUI_BRIEF_NOTIF.equals(key)) {
+        if ((headlineEnabled || nowSuiteEnabled) && FF_SYSUI_BRIEF_NOTIF.equals(key)) {
             if ("getBoolean".equals(methodName)) return Boolean.TRUE;
             if ("getString".equals(methodName)) return "TRUE";
+            return null;
+        }
+        if (edgePanelEnabled && FF_COMMON_CONFIG_EDGE.equals(key)) {
+            if ("getString".equals(methodName)) {
+                String real = realResult instanceof String ? (String) realResult : null;
+                return needsEdgePanelBoost(real) ? mergeEdgePanelConfig(real) : null;
+            }
+            return null;
+        }
+        if (edgePanelEnabled && FF_SYSUI_EDGELIGHTING_FRAME_EFFECT.equals(key)) {
+            if ("getString".equals(methodName)) {
+                String cur = realResult instanceof String ? ((String) realResult).trim() : "";
+                return cur.isEmpty() ? "frame_effect" : null;
+            }
             return null;
         }
         return null;

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?attr/colorControlHighlight">
+    <item>
+        <inset android:inset="4dp">
+            <selector>
+                <item android:state_checked="true">
+                    <shape android:shape="rectangle">
+                        <corners android:radius="32dp" />
+                        <solid android:color="@color/oneui_floating_nav_checked" />
+                    </shape>
+                </item>
+                <item android:state_selected="true">
+                    <shape android:shape="rectangle">
+                        <corners android:radius="32dp" />
+                        <solid android:color="@color/oneui_floating_nav_checked" />
+                    </shape>
+                </item>
+                <item android:drawable="@android:color/transparent" />
+            </selector>
+        </inset>
+    </item>
+    <item android:id="@android:id/mask">
+        <shape android:shape="rectangle">
+            <corners android:radius="32dp" />
+            <solid android:color="#FFFFFFFF" />
+        </shape>
+    </item>
+</ripple>

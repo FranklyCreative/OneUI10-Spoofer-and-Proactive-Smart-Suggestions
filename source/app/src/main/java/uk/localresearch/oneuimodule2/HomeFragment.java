@@ -42,6 +42,16 @@ public final class HomeFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        NestedScrollView home = view.findViewById(R.id.home_scroll);
+        View review = view.findViewById(R.id.btn_home_review_apply);
+        if(home != null && review != null) {
+            Runnable check = () -> {
+                if(isResumed() && !isHidden() && getActivity() instanceof SettingsActivity)
+                    ((SettingsActivity)getActivity()).updateHomeReminder(review);
+            };
+            home.setOnScrollChangeListener((NestedScrollView.OnScrollChangeListener)(v,x,y,oldX,oldY)->check.run());
+            home.post(check);
+        }
         applyBottomClearance();
         refreshUi();
     }

@@ -53,6 +53,10 @@
         <package android:name="com.samsung.wearable.fit4plugin" />
         <package android:name="com.samsung.android.galaxypremium" />
         <package android:name="com.samsung.accessory.budsunitemgr" />
+        <package android:name="com.samsung.android.app.cocktailbarservice" />
+        <package android:name="com.samsung.android.app.appsedge" />
+        <package android:name="com.samsung.android.app.taskedge" />
+        <package android:name="com.samsung.android.app.clipboardedge" />
         <package android:name="com.samsung.android.wallpaper.content.signature.infinity1" />
         <package android:name="com.samsung.android.wallpaper.content.signature.infinity2" />
         <package android:name="com.samsung.android.wallpaper.content.signature.infinity3" />
@@ -66,7 +70,7 @@
     </queries>
     <application>
         <meta-data android:name="xposedmodule" android:value="true" />
-        <meta-data android:name="xposeddescription" android:value="Features Unlocker v4.3.0: One UI 9.5 visual and UX refinement built on Samsung SESL9 with adaptive Home readiness dashboard, Home-scoped Module hooks switch bar, persistent floating pending-restart review bar and sheet, contextual destination titles and live subtitles, WCAG contrast-verified dynamic Color Palette, refined frosted glass and restrained Galaxy AI edge glow, 6-state Ask Bixby diagnostics, structured live module logs, redesigned Gemma 4 on-device model management with opt-in ChatGPT fallback, and My Collections AI with ChatGPT account sign-in and Keystore storage. Preserves all One UI 10 &amp; AI 20271 spoofing, 35-tag live floating_feature.xml AI &amp; Edge Panel patcher, Gallery Remaster / Live Effect / Zoom Enhancer, Smart View &amp; Wallpaper Weather AI unlocks, Ask Bixby / Writing / Photo / Health / Now Brief / Call Assist suites, Samsung Headline pill with crash-loop guard, Torch Fix, Spoof Check, JSON backup/restore, and local Gemma 4 Smart Replies." />
+        <meta-data android:name="xposeddescription" android:value="Features Unlocker v4.4.0: One UI 9.5 visual and UX refinement built on Samsung SESL9 with One UI Lab native floating blur bottom navigation and active-tab pill capsule, unfolded Galaxy Z Fold responsive 620dp layout, high-contrast dark blur AlertDialogs, unified single Hero readiness card, 1-tap pending apply bar, dedicated System &gt; Edge panel toggle and live unlock sub-page, clean plain-English categories, and full preservation of One UI 10 &amp; AI 20271 spoofing, 36-tag live floating_feature.xml AI &amp; Edge Panel patcher, Gallery Remaster / Live Effect / Zoom Enhancer / Live Wallpapers, Smart View, Ask Bixby / Writing / Photo / Health / Now Brief / Call Assist suites, Samsung Headline pill, Torch Fix, Spoof Check, JSON backup/restore, My Collections AI, and local Gemma 4 Smart Replies." />
         <meta-data android:name="xposedminversion" android:value="93" />
         <meta-data android:name="xposedsharedprefs" android:value="true" />
         <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />
