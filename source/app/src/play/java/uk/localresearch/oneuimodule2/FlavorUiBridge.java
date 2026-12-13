@@ -31,6 +31,8 @@ import java.util.Set;
  * Contains ZERO root, ZERO system-modification hooks, and ZERO off-Play APK update links.
  */
 final class FlavorUiBridge {
+    static void resumeAlerts(SettingsActivity activity) {}
+    static void alertPermissionResult(SettingsActivity activity,int code,int[] results) {}
 
     private static final String TAG_HOME = "tab_home";
     private static final String TAG_REPLIES = "tab_smart_replies";

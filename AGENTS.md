@@ -39,7 +39,7 @@ export JAVA_HOME=/path/to/jdk-25
 
 For release distribution, align (`zipalign -p -f 4`), sign with `apksigner`, and verify:
 - Official release cert SHA-256: `e10deba638d15a20e197076723431dcf33124bbdded4f5b5b859000c3761a4af`
-- Exact 4 permissions (`aapt2 dump permissions`): `POST_NOTIFICATIONS`, `INTERNET`, `VIBRATE`, `uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE`
+- Exact 6 Full permissions (`aapt2 dump permissions`): `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS`, `INTERNET`, `VIBRATE`, `uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE`
 - Exact 3 uncompressed `lib/arm64-v8a/*.so`: `libLiteRt.so`, `libLiteRtClGlAccelerator.so`, `liblitertlm_jni.so`
 
 See [BUILD.md](BUILD.md) for full signing and installation instructions.
@@ -58,7 +58,7 @@ This runs the unit checks in `tests/ParseTest.java` on the JVM. No phone is requ
 - **Pure SESL9 UI**: Use authentic `tribalfs/sesl-androidx`, `tribalfs/sesl-material-components-android`, and `io.github.oneuiproject:icons:1.1.0` (`@drawable/ic_oui_*`) components (`AppBarLayout`, `CollapsingToolbarLayout`, `Toolbar`, `SeslSwitchBar`, floating `BottomNavigationView`, `PreferenceFragmentCompat` with `seslSetRoundedCorner(true)`, `SwitchPreferenceCompat`, `SeslSwitchPreferenceScreen`, `AlertDialog`, `SeslShapeDrawable`, 26dp Focus Block cards, `FeaturesUnlocker.OneUiPillButton` stadium pills with Android 12+ dynamic accent, native `@color/sesl_*` / `@color/oneui_*` DayNight tokens, and `@animator/sesl_fragment_*` transitions). Keep `Theme.FeaturesUnlocker` and `Theme.FeaturesUnlocker.Sheet` DayNight-safe with `meta_998_sesl_app.xml`.
 - **Anti-clutter sub-pages**: Split complex settings sections into dedicated Back-navigable SESL9 sub-fragments rather than stacking walls of controls onto one page.
 - **No duplicate AndroidX/Material dependencies**: Keep all official non-SESL exclusions in `source/app/build.gradle.kts` (`configurations.configureEach`).
-- **Offline & privacy guarantees**: Keep spoofing, notifications, and Gemma 4 suggestions completely offline with zero background network calls, zero `su` on app launch, and zero analytics (`android.permission.INTERNET` is used strictly for manual on-demand GitHub Releases update checks in `UpdateChecker.java`). Spoofing must stay limited to the apps the user ticks, and must never run in Settings, Galaxy Store, or Samsung account and payment apps.
+- **Offline & privacy guarantees**: Keep local suggestions offline, with zero analytics and zero root requests at launch. Full edition GitHub checks may run manually or through the opt-in daily ReleaseAlertJob. Keep the scheduler permissions and service exclusive to Full. Spoofing must stay limited to the apps the user ticks, and must never run in Settings, Galaxy Store, or Samsung account and payment apps.
 
 ## Key hooks and files
 

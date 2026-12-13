@@ -205,6 +205,13 @@ final class UpdateChecker {
      * for HTTP 301/302/303/307/308 strictly across allowlisted HTTPS GitHub hosts.
      * Call only from a background thread on user tap.
      */
+    static boolean shouldNotify(String installed, ReleaseInfo release, String lastTag) {
+        return release != null && release.apkDownloadUrl != null &&
+                release.tagName.matches("[vV]?[0-9]+([.][0-9]+){1,3}") &&
+                isNewer(installed, release.tagName) &&
+                (lastTag.isEmpty() || isNewer(lastTag,release.tagName));
+    }
+
     static CheckResult fetchLatestRelease() {
         try {
             URL current = new URL(Config.URL_LATEST_RELEASE_API);

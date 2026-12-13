@@ -346,6 +346,13 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     protected void onResume() {
         super.onResume();
         refreshAllState();
+        FlavorUiBridge.resumeAlerts(this);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, @NonNull String[] permissions, @NonNull int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        FlavorUiBridge.alertPermissionResult(this, code, results);
     }
 
     @Override

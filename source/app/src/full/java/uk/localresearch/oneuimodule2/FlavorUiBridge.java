@@ -35,6 +35,10 @@ import java.util.Set;
  * the 5-priority adaptive Home dashboard, Tools maintenance, and About screens.
  */
 final class FlavorUiBridge {
+    static void resumeAlerts(SettingsActivity activity) { ReleaseAlertJob.resume(activity); }
+    static void alertPermissionResult(SettingsActivity activity,int code,int[] results) {
+        if(code == ReleaseAlertJob.REQUEST) ReleaseAlertJob.permissionResult(activity,results);
+    }
 
     private static final String TAG_HOME = "tab_home";
     private static final String TAG_AI = "tab_galaxy_ai";
@@ -832,9 +836,15 @@ final class FlavorUiBridge {
 
         // Category 6: Updates & About
         PreferenceCategory aboutCat = frag.addCategory(screen, "Updates & about");
+        if (ctx instanceof SettingsActivity) {
+            SettingsActivity activity = (SettingsActivity)ctx;
+            frag.addSwitchPref(aboutCat, R.drawable.ic_oui_download_circle_outline,
+                    ctx.getString(R.string.alert_title), ReleaseAlertJob.summary(ctx),
+                    ReleaseAlertJob.enabled(ctx), true, checked -> ReleaseAlertJob.change(activity,checked));
+        }
         String updSum = h.getUpdateStatusText() != null
                 ? h.getUpdateStatusText()
-                : ("Installed v" + ver + " \u00b7 Manual check only");
+                : ("Installed v" + ver);
         Preference updPref = frag.addActionPref(aboutCat,
                 R.drawable.ic_oui_sync,
                 h.isUpdateChecking() ? "Checking GitHub Releases..." : "Check for updates",

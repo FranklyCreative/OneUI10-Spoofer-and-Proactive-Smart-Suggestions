@@ -199,6 +199,12 @@ public class ParseTest {
     check("ota: compareVersions v2.16 == 2.16", UpdateChecker.compareVersions("v2.16", "2.16") == 0);
     check("ota: compareVersions strips suffix 2.16-rc1 == 2.16", UpdateChecker.compareVersions("v2.16-rc1", "2.16") == 0);
     check("ota: compareVersions invalid safe", UpdateChecker.compareVersions("", "2.16") == 0 && UpdateChecker.compareVersions(null, "2.16") == 0 && UpdateChecker.compareVersions("abc", "2.16") == 0);
+    UpdateChecker.ReleaseInfo nextApk = new UpdateChecker.ReleaseInfo("v4.5.0","",Config.URL_LATEST_RELEASE,"app.apk",null,"");
+    check("alerts: new stable release",UpdateChecker.shouldNotify("4.4.1",nextApk,""));
+    check("alerts: no repeated alert",!UpdateChecker.shouldNotify("4.4.1",nextApk,"4.5.0"));
+    check("alerts: ignore installed or older",!UpdateChecker.shouldNotify("4.5.0",nextApk,"") && !UpdateChecker.shouldNotify("5.0",nextApk,""));
+    check("alerts: skip missing asset and beta",!UpdateChecker.shouldNotify("4.4.1",new UpdateChecker.ReleaseInfo("v4.5.0","","",null,null,""),"") &&
+        !UpdateChecker.shouldNotify("4.4.1",new UpdateChecker.ReleaseInfo("v4.5.0-beta","","","app.apk",null,""),""));
     check("ota: isNewer true/false cases", UpdateChecker.isNewer("2.15", "v2.16") && !UpdateChecker.isNewer("2.16", "v2.16") && !UpdateChecker.isNewer("2.16", "v2.15"));
     String sampleRelJson = "{\"tag_name\":\"v2.16\",\"name\":\"One UI 10 Spoofer v2.16\",\"draft\":false,\"prerelease\":false,"
         + "\"html_url\":\"https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases/tag/v2.16\","
@@ -2022,7 +2028,7 @@ public class ParseTest {
       }
     }
 
-    check("v4.3.1 compat, manifest, restart, backup & friendly names: zero extra permissions, optional signature packs work",
+    check("v4.3.1 compat, manifest, restart, backup & friendly names: exact Full permissions including the two scheduler permissions, optional signature packs work",
         comp431.size() == 26
         && sigReq != null && sigReq.installed && sigReq.compatibleWithDevice
         && "2/10 installed (infinity1, dex_image5)".equals(sigReq.installedVersion)
@@ -2042,7 +2048,11 @@ public class ParseTest {
         && planLiveWp.packagesToForceStop.contains("com.samsung.android.wallpaper.live")
         && planEraser431.packagesToForceStop.contains("com.samsung.android.imageenhancer")
         && Boolean.TRUE.equals(bk431Out.get(Config.K_GALLERY_LIVE_WALLPAPER))
-        && activePermCount == 4
+        && activePermCount == 6
+        && fullManifest.contains("android.permission.ACCESS_NETWORK_STATE")
+        && fullManifest.contains("android.permission.RECEIVE_BOOT_COMPLETED")
+        && !mainManifest.contains("android.permission.RECEIVE_BOOT_COMPLETED")
+        && !mainManifest.contains("android.permission.ACCESS_NETWORK_STATE")
         && mainManifest.contains("android.permission.POST_NOTIFICATIONS")
         && mainManifest.contains("android.permission.INTERNET")
         && mainManifest.contains("android.permission.VIBRATE")
