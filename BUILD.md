@@ -83,13 +83,13 @@ zipalign -P 16 -f 4 \
 apksigner sign \
   --ks my-release.jks \
   --ks-key-alias oneui10 \
-  --out release/FeaturesUnlocker-v4.1.1.apk \
+  --out release/FeaturesUnlocker-v4.4.2.apk \
   app/build/outputs/apk/full/release/app-full-release-aligned.apk
 
-# 3. Verify signature, alignment, and exact 4 permissions
-apksigner verify --print-certs release/FeaturesUnlocker-v4.1.1.apk
-zipalign -c -P 16 4 release/FeaturesUnlocker-v4.1.1.apk
-aapt2 dump permissions release/FeaturesUnlocker-v4.1.1.apk
+# 3. Verify signature, alignment, and six Full-edition permissions
+apksigner verify --print-certs release/FeaturesUnlocker-v4.4.2.apk
+zipalign -c -P 16 4 release/FeaturesUnlocker-v4.4.2.apk
+aapt2 dump permissions release/FeaturesUnlocker-v4.4.2.apk
 ```
 
 ### Installing over an existing copy
@@ -112,12 +112,12 @@ export JAVA_HOME_25="$JAVA_HOME"
 
 ## Bump the version
 
-The current app is 4.1.1 (code 29). Update the Gradle version in `source/app/build.gradle.kts`, the full manifest’s module description and the fallback version in `SettingsActivity.java`. Keep the README and changelog in sync. The bundled floating-feature ZIP has its own independent version.
+Update the Gradle version in `source/app/build.gradle.kts`, the full manifest’s module description and the fallback version in `SettingsActivity.java`. Keep the README and changelog in sync. The bundled floating-feature ZIP has its own independent version.
 
 ## Install on a phone
 
 ```bash
-adb install --no-incremental -r release/FeaturesUnlocker-v4.1.1.apk
+adb install --no-incremental -r release/FeaturesUnlocker-v4.4.2.apk
 ```
 
 Always pass `--no-incremental` when installing over ADB. Default ADB incremental installs mount the APK on `incremental-fs` (IncFS), which Vector's daemon cannot read from its isolated mount namespace ("the framework could not find its APK to load").
@@ -134,7 +134,8 @@ source/
   gradlew / gradlew.bat  Gradle 9.6.1 wrapper
   app/
     build.gradle.kts     App module (compileSdk 37, minSdk 30, targetSdk 34, SESL9 + LiteRT-LM)
-    AndroidManifest.xml  Exact 4 permissions, Xposed metadata, SESL9 theming-meta
+    AndroidManifest.xml  Shared permissions and SESL9 theme metadata
+    src/full/AndroidManifest.xml  Full-only permissions and Xposed metadata
     src/                 Java sources (uk.localresearch.oneuimodule2)
     res/                 SESL9 layouts, themes, colors, menus, drawables, meta_998_sesl_app.xml
     src/full/assets/     xposed_init, bundled ai-ff-fix & torch-fix assets
@@ -150,6 +151,6 @@ extras/                  Optional standalone check app & torch-fix module
 - ABI is arm64-only (`lib/arm64-v8a`), `minSdk = 30`, `targetSdk = 34`, `compileSdk = 37`.
 - `source/app/build.gradle.kts` excludes official non-SESL duplicate AndroidX/Material artifacts (`androidx.core`, `androidx.appcompat`, `androidx.fragment`, `androidx.preference`, `androidx.recyclerview`, `androidx.coordinatorlayout`, `androidx.drawerlayout`, `androidx.swiperefreshlayout`, `androidx.viewpager2`, `androidx.customview`, `androidx.slidingpanelayout`, `com.google.android.material`) per `tribalfs/sesl-androidx` guidelines.
 - LiteRT-LM (`litertlm-android:0.20.0`, `litert:2.4.0`, `litert-gpu:2.4.0`) is wired non-transitively with `useLegacyPackaging = false` so the APK contains strictly the 3 uncompressed arm64-v8a native libraries (`libLiteRt.so`, `libLiteRtClGlAccelerator.so`, `liblitertlm_jni.so`) and zero unwanted Play Asset Delivery / WorkManager permissions.
-- `AndroidManifest.xml` strips `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` via `tools:node="remove"` so the final APK declares strictly the 4 intended permissions.
+- `AndroidManifest.xml` strips `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` via `tools:node="remove"`. The Full build expects `POST_NOTIFICATIONS`, `INTERNET`, `VIBRATE`, `SYSUI_BRIDGE`, `ACCESS_NETWORK_STATE` and `RECEIVE_BOOT_COMPLETED`. Compare the packaged permissions with the manifest checks in `tests/ParseTest.java`.
 - The Gemma model is not part of the build. See the README for where to get it.
 - The sample text in the "Test Gemma" prompt in `GemmaRuntime.java` and live test suggestion uses the placeholder name "Sam".
