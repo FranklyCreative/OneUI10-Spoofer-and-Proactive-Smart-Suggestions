@@ -2127,6 +2127,63 @@ public class ParseTest {
         && "Clipboard Edge".equals(HomeUiState.friendlyPackageName("com.samsung.android.app.clipboardedge"))
         && "Edge Panels".equals(HomeUiState.friendlyPackageName("com.samsung.android.app.cocktailbarservice")));
 
+    checkSamsungCompatibility();
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
+  }
+
+  static void checkSamsungCompatibility() {
+    String account = "com.osp.app.signin";
+    check("scope: Samsung Account excluded even in a secondary process",
+        Config.isBlocked(account, account) && Config.isBlocked(account, account + ":service")
+        && Config.presetFor(account) == null);
+    String notes = "com.samsung.android.app.notes";
+    check("scope: Notes belongs to the opt-in Samsung apps preset",
+        "samsungapps".equals(Config.presetFor(notes)) && Boolean.FALSE.equals(Config.PRESET_DEFAULTS.get("samsungapps"))
+        && !Config.shouldSkipVersionSpoof(notes));
+    check("Notes: translation overlay follows the AI switch",
+        Integer.valueOf(5).equals(Config.resolveFloatingFeature("getInt", Config.FF_VISION_IMAGE_TRANSLATION_OVERLAY,
+            20271, true, false, false, false, false, notes))
+        && Config.resolveFloatingFeature("getInt", Config.FF_VISION_IMAGE_TRANSLATION_OVERLAY,
+            20271, false, false, false, false, false, notes) == null);
+    String studio = "com.sec.android.app.vepreload";
+    check("Studio: Video AI preset skips version spoofing",
+        "galaxy_ai_more".equals(Config.presetFor(studio)) && Config.shouldSkipVersionSpoof(studio));
+    check("Studio: AWESOME_INTELLIGENCE integer follows the AI switch",
+        Integer.valueOf(0).equals(Config.resolveFloatingFeature("getInt", Config.FF_COMMON_AWESOME_INTEL,
+            20271, true, false, false, false, false, studio))
+        && Config.resolveFloatingFeature("getInt", Config.FF_COMMON_AWESOME_INTEL,
+            20271, false, false, false, false, false, studio) == null);
+    check("scope: Dialer and SmartThings have no dedicated preset",
+        Config.presetFor("com.samsung.android.dialer") == null
+        && Config.presetFor("com.samsung.android.oneconnect") == null);
+    check("calendar: Dialer, Contacts and Notes are not calendar sources by package",
+        !CalendarGate.isCalendarSource("com.samsung.android.dialer", null)
+        && !CalendarGate.isCalendarSource("com.samsung.android.app.contacts", null)
+        && !CalendarGate.isCalendarSource(notes, null));
+    check("Dialer: missed call suggests the original phone number",
+        SuggestionRules.fromNotification("com.samsung.android.dialer", "Missed call", "Sam called you 07700900123")
+            .stream().anyMatch(s -> "dial".equals(s.actionKind) && "07700900123".equals(s.actionData)));
+
+    check("AI Select: newer Bixby with minimum Capture is ready",
+        samsungStatus(CompatChecker.MIN_SMARTCAPTURE_VER, "5.0.20.6").get(CompatChecker.CAT_AI_SELECT).available);
+    check("AI Select: malformed Bixby alone fails the minimum",
+        !samsungStatus(CompatChecker.MIN_SMARTCAPTURE_VER, "???").get(CompatChecker.CAT_AI_SELECT).available);
+    check("AI Select: empty Capture alone fails the minimum",
+        !samsungStatus("", CompatChecker.MIN_BIXBY_VER).get(CompatChecker.CAT_AI_SELECT).available);
+    java.util.Map<String, CompatChecker.FeatureStatus> unknown = CompatChecker.evaluate(
+        new CompatChecker.DeviceSnapshot(37, 90500, 20263, null, null, null, false, null,
+            true, false, false, true, true, null, null, null, null, null,
+            "unknown", null, null, null, "unknown", null, null, 37, "17", true, false, false));
+    check("Health: installed package with unknown version remains available",
+        unknown.get(CompatChecker.CAT_HEALTH_ASSIST).available);
+    check("Now Suite: Smart Suggestions alone with unknown version remains available",
+        unknown.get(CompatChecker.CAT_NOW_SUITE).available);
+    check("versions: Health numeric prefix accepts leading zeros and a beta suffix",
+        CompatChecker.compareDottedVersion("7.2.0.061-beta", "7.2.0.61") == 0);
+  }
+
+  static java.util.Map<String, CompatChecker.FeatureStatus> samsungStatus(String capture, String bixby) {
+    return CompatChecker.evaluate(new CompatChecker.DeviceSnapshot(
+        37, 90500, 20263, capture, bixby, null, false, null, true, false, false, true, true));
   }
 }
