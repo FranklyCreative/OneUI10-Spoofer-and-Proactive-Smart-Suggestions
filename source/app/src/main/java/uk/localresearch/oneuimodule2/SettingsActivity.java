@@ -1318,7 +1318,6 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 sb.append("\u2022 ").append(labels.get(i));
             }
             appsList.setText(sb.toString());
-            appsList.setMovementMethod(android.text.method.ScrollingMovementMethod.getInstance());
         } else {
             appsSection.setVisibility(View.GONE);
         }

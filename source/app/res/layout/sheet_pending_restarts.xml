@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+<LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -53,8 +56,6 @@
             style="@style/FeaturesUnlocker.BodyText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:maxLines="6"
-            android:scrollbars="vertical"
             android:layout_marginTop="6dp" />
     </LinearLayout>
 
@@ -130,3 +131,4 @@
     </LinearLayout>
 
 </LinearLayout>
+</androidx.core.widget.NestedScrollView>

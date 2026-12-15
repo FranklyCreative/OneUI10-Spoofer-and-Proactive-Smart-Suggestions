@@ -11,7 +11,7 @@ Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector m
 
 ### OneSU and Shizuku in 4.5.0 (Full edition)
 
-Open **Tools → Setup & downloads** to check the installed manager. OneSU Samsung 3.3.1 shares the KernelSU package ID. Features Unlocker uses its app label to show OneSU and opens the installed manager so you can grant root access. Root actions still check for a working `su` grant. Persistent module installation also needs a compatible `ksud` or Magisk command.
+Open **Tools → Setup & verification → Setup & downloads** to check the installed manager. OneSU Samsung 3.3.1 shares the KernelSU package ID. Features Unlocker uses its app label to show OneSU and opens the installed manager so you can grant root access. Root actions still check for a working `su` grant. Persistent module installation also needs a compatible `ksud` or Magisk command.
 
 For optional app stops, start [Shizuku](https://shizuku.rikka.app/download/) 13 or later. Review pending restarts, choose **Stop apps with Shizuku** and approve the permission prompt. Reopen the listed apps for changes to take effect. When System UI is also listed, **Stop apps only with Shizuku** leaves it pending. Failed stops can be retried. Denying permission or losing the service never switches the action to root.
 

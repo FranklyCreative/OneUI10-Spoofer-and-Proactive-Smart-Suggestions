@@ -55,13 +55,29 @@ final class RestartAccess {
         apps.setVisibility(View.VISIBLE);
         int request = REQUEST.incrementAndGet();
         Shizuku.OnRequestPermissionResultListener listener = (code, result) -> {
-            if (code != request || !sheet.isShowing()) return;
+            if (code != request || !sheet.isShowing() || !apps.isAttachedToWindow()) return;
             apps.setEnabled(true);
             root.setEnabled(true);
             if (result == PackageManager.PERMISSION_GRANTED) confirmed.run();
             else host.showToast(State.DENIED.message);
         };
-        sheet.setOnDismissListener(d -> Shizuku.removeRequestPermissionResultListener(listener));
+        Shizuku.OnBinderDeadListener disconnected = () -> {
+            if (!apps.isEnabled() && sheet.isShowing()) {
+                sheet.dismiss();
+                host.showToast(State.STOPPED.message);
+            }
+        };
+        // Also unregister when Android tears down the window during activity recreation.
+        apps.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View view) {
+                Shizuku.addRequestPermissionResultListener(listener);
+                Shizuku.addBinderDeadListener(disconnected);
+            }
+            @Override public void onViewDetachedFromWindow(View view) {
+                Shizuku.removeRequestPermissionResultListener(listener);
+                Shizuku.removeBinderDeadListener(disconnected);
+            }
+        });
         apps.setOnClickListener(v -> {
             State current = state();
             if (current == State.READY) {
@@ -70,8 +86,6 @@ final class RestartAccess {
                 apps.setEnabled(false);
                 root.setEnabled(false);
                 try {
-                    Shizuku.removeRequestPermissionResultListener(listener);
-                    Shizuku.addRequestPermissionResultListener(listener);
                     Shizuku.requestPermission(request);
                 } catch (RuntimeException offline) {
                     apps.setEnabled(true);
