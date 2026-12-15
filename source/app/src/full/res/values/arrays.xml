@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="module_package" translatable="false">uk.localresearch.oneuimodule2</string>
     <string-array name="xposed_scope">
-        <item>uk.localresearch.oneuimodule2</item>
+        <item>@string/module_package</item>
         <item>uk.localresearch.oneuicheck</item>
         <item>com.samsung.android.app.smartcapture</item>
         <item>com.sec.android.app.clockpackage</item>

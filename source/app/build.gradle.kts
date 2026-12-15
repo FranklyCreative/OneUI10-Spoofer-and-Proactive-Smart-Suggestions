@@ -108,6 +108,13 @@ android {
                 "proguard-rules.pro"
             )
         }
+        // A non-debuggable Full build for testing alongside the signed public APK.
+        create("preview") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-preview"
+            matchingFallbacks += "release"
+        }
     }
 
     compileOptions {
@@ -130,6 +137,9 @@ android {
 }
 
 androidComponents {
+    beforeVariants(selector().withFlavor("distribution" to "play").withBuildType("preview")) {
+        it.enable = false
+    }
     beforeVariants(
         selector()
             .withFlavor("distribution" to "play")

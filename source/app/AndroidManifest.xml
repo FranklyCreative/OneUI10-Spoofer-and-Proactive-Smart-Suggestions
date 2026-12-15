@@ -53,7 +53,7 @@
         <uses-native-library android:name="libOpenCL.so" android:required="false"/>
         <uses-native-library android:name="libOpenCL-car.so" android:required="false"/>
         <uses-native-library android:name="libOpenCL-pixel.so" android:required="false"/>
-        <activity android:name=".SettingsActivity" android:exported="true" android:label="Features Unlocker" android:theme="@style/Theme.FeaturesUnlocker">
+        <activity android:name=".SettingsActivity" android:exported="true" android:label="@string/app_label" android:theme="@style/Theme.FeaturesUnlocker">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -72,7 +72,7 @@
             android:name=".SuggestionsListenerService"
             android:exported="true"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
-            android:label="Proactive suggestions">
+            android:label="@string/listener_label">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>

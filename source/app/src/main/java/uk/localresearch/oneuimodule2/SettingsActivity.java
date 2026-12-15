@@ -1514,6 +1514,10 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     @Override
     public void runUpdateCheck() {
+        if (Config.IS_PREVIEW) {
+            showToast("Preview builds are updated separately.");
+            return;
+        }
         if (!BuildConfig.ENABLE_GITHUB_OTA) {
             showToast("Updates are delivered through Google Play.");
             return;

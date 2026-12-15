@@ -35,7 +35,7 @@ jobs:
         run: |
           export JAVA_HOME_25="$JAVA_HOME"
           export ANDROID_JAR="$ANDROID_HOME/platforms/android-37.0/android.jar"
-          ./gradlew :app:assembleFullDebug :app:assemblePlayDebug :app:assembleFullRelease
+          ./gradlew :app:assembleFullDebug :app:assemblePlayDebug :app:assembleFullRelease :app:assembleFullPreview
           # test.sh expects standalone JVM classpath entries under deps/lib.
           cache="$HOME/.gradle/caches/modules-2/files-2.1"
           mkdir -p deps/lib
@@ -44,6 +44,9 @@ jobs:
             find "$cache" -name "$jar.jar" -exec cp {} deps/lib/ \;
           done
           ./test.sh
+          preview_cp="app/build/intermediates/javac/fullPreview/compileFullPreviewJavaWithJavac/classes:$ANDROID_JAR"
+          javac -cp "$preview_cp" -d out-test/preview tests/PreviewTest.java
+          java -cp "out-test/preview:$preview_cp" uk.localresearch.oneuimodule2.PreviewTest
       - name: Verify Shizuku is exclusive to Full
         run: |
           aapt="$ANDROID_HOME/build-tools/37.0.0/aapt2"
@@ -75,6 +78,30 @@ jobs:
               assert all(entry.compress_type == zipfile.ZIP_STORED for entry in libs)
           PY
           sha256sum "$apk"
+      - name: Check the separate preview package
+        run: |
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          apk=Features-Unlocker-Preview-unsigned.apk
+          "$tools/zipalign" -P 16 -f 4 app/build/outputs/apk/full/preview/app-full-preview-unsigned.apk "$apk"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/aapt2" dump badging "$apk" > preview-badging.txt
+          grep -F "package: name='uk.localresearch.oneuimodule2.preview' versionCode='37' versionName='4.5.0-preview'" preview-badging.txt
+          grep -F "application-label:'Features Unlocker Preview'" preview-badging.txt
+          if grep -F 'application-debuggable' preview-badging.txt; then exit 1; fi
+          "$tools/aapt2" dump permissions "$apk" > preview-permissions.txt
+          sed 's/uk\.localresearch\.oneuimodule2\.preview/uk.localresearch.oneuimodule2/g' preview-permissions.txt | sort > normalized.txt
+          sort permissions.txt | diff -u - normalized.txt
+          "$tools/aapt2" dump xmltree --file AndroidManifest.xml "$apk" > preview-manifest.txt
+          grep -F 'uk.localresearch.oneuimodule2.preview.shizuku' preview-manifest.txt
+          grep -F 'uk.localresearch.oneuimodule2.preview.permission.SYSUI_BRIDGE' preview-manifest.txt
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Preview-unsigned-for-local-testing
+          path: source/Features-Unlocker-Preview-unsigned.apk
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
       - uses: actions/upload-artifact@v4
         with:
           name: Full-unsigned-for-offline-signing

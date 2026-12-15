@@ -2159,7 +2159,12 @@ public class ParseTest {
         && mainManifest.contains("android.permission.POST_NOTIFICATIONS")
         && mainManifest.contains("android.permission.INTERNET")
         && mainManifest.contains("android.permission.VIBRATE")
-        && fullManifest.contains("uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE"));
+        && fullManifest.contains("${applicationId}.permission.SYSUI_BRIDGE"));
+    check("Full keeps its identity and excludes the separate preview from restarts and hooks",
+        Config.PKG.equals("uk.localresearch.oneuimodule2") && Config.D_ENABLED && !Config.IS_PREVIEW
+        && Config.isBlocked(Config.PKG_PREVIEW, Config.PKG_PREVIEW)
+        && !RestartHelper.isSafePackageToStop(Config.PKG_PREVIEW)
+        && !Config.isSelfTestProcess(Config.PKG_PREVIEW, Config.PKG_PREVIEW + ":spoofcheck"));
 
     // v4.4.0: Dedicated Edge panel toggle, hooks, System UI resolver, Restart, PendingRestartStore, Backup & Scope
     check("v4.4 Config edge panel keys, targets, preset & blocked safety",

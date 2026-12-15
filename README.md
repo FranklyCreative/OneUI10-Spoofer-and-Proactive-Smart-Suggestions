@@ -19,6 +19,8 @@ The companion list checks Android requirements separately from installed version
 
 ### Permanent unlocks
 
+**Testing alongside the current app** — Features Unlocker Preview installs separately and starts with module hooks off. Its settings and grants are independent. One UI settings changed through either app affect the same phone. Use one version at a time for hooks and restore any device changes from the version that saved the original values.
+
 In the Full edition, open **System → Permanent unlocks** on the main Samsung profile. Opening the page reads current values without requesting root. Review each change before applying it. The app saves the first original value privately and offers a per-setting restore. Restore changes before uninstalling or clearing app data, which deletes the backups.
 
 - **Permanent** uses authorized Shizuku to edit eight existing Android settings covering multi-window gestures, resize support, the full-screen menu, Always On Display wallpaper, vibrate icon, one-handed mode and Multi Control. Absent or non-binary keys stay disabled. Saved settings normally survive reboot without Shizuku running.

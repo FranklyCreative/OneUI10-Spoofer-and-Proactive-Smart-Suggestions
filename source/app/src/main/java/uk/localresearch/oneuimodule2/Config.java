@@ -11,7 +11,11 @@ import java.util.Set;
 final class Config {
     private Config() {}
 
-    static final String PKG = "uk.localresearch.oneuimodule2";
+    // The Java namespace stays fixed even when the Full preview has a separate package.
+    static final String MODULE_NAMESPACE = "uk.localresearch.oneuimodule2";
+    static final String PKG_PREVIEW = MODULE_NAMESPACE + ".preview";
+    static final String PKG = BuildConfig.IS_PLAY_FLAVOR ? MODULE_NAMESPACE : BuildConfig.APPLICATION_ID;
+    static final boolean IS_PREVIEW = PKG_PREVIEW.equals(PKG);
     static final String PKG_PLAY = "com.frankonedigital.featuresunlocker";
     static final String PREFS = "spoof";
     static final String TAG = "OneUI10Spoof";
@@ -52,7 +56,7 @@ final class Config {
     static final String K_PRESET_PREFIX = "preset_";
 
     // Safe defaults
-    static final boolean D_ENABLED = true;
+    static final boolean D_ENABLED = !IS_PREVIEW;
     static final int D_ONEUI = 100000;   // One UI 10.0
     static final int D_SEP = 190000;     // SEP / SEM_PLATFORM_INT for One UI 10
     static final boolean D_FEATURES = true;
@@ -475,6 +479,7 @@ final class Config {
 
     static boolean isBlocked(String pkg, String process) {
         if (pkg == null) return true;
+        if ((IS_PREVIEW ? MODULE_NAMESPACE : PKG_PREVIEW).equals(pkg)) return true;
         if (BLOCKED.contains(pkg)) return true;
         if (process != null && (process.equals("system_server") || process.equals("android")
                 || process.startsWith("com.android.systemui"))) return true;

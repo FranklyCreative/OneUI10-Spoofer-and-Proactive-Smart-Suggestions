@@ -272,14 +272,14 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             if (Config.PKG.equals(lp.packageName) && !isSelfTest) {
                 // Main settings process: only hook isModuleActive() so Settings always displays real firmware values.
                 try {
-                    XposedHelpers.findAndHookMethod(Config.PKG + ".SettingsActivity", lp.classLoader,
+                    XposedHelpers.findAndHookMethod(Config.MODULE_NAMESPACE + ".SettingsActivity", lp.classLoader,
                             "isModuleActive", XC_MethodReplacement.returnConstant(true));
                 } catch (Throwable ignored) {}
                 return;
             }
             if (isSelfTest) {
                 try {
-                    XposedHelpers.findAndHookMethod(Config.PKG + ".SpoofTestActivity", lp.classLoader,
+                    XposedHelpers.findAndHookMethod(Config.MODULE_NAMESPACE + ".SpoofTestActivity", lp.classLoader,
                             "isSelfHooked", XC_MethodReplacement.returnConstant(true));
                 } catch (Throwable ignored) {}
             }

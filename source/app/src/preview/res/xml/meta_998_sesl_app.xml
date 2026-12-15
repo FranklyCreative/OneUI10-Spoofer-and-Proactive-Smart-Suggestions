@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ThemeMetaData FormatVersion="1.3" GuideVersion="1.4">
+    <AppMetaData Name="Features Unlocker Preview" TargetApi="30"
+        TargetPackageName="uk.localresearch.oneuimodule2.preview" VersionCode="37" VersionName="4.5.0-preview">
+        <Include RefName="SESL" />
+    </AppMetaData>
+</ThemeMetaData>

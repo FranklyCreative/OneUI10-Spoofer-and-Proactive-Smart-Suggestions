@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <permission android:name="uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE"
+    <permission android:name="${applicationId}.permission.SYSUI_BRIDGE"
         android:protectionLevel="signature"
         android:label="Send reply suggestions to System UI" />
-    <uses-permission android:name="uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE" />
+    <uses-permission android:name="${applicationId}.permission.SYSUI_BRIDGE" />
     <queries>
         <package android:name="moe.shizuku.privileged.api" />
         <package android:name="uk.localresearch.oneuicheck" />
