@@ -26,7 +26,7 @@ jobs:
           java-version: '25'
       - name: Prepare Android SDK and JVM test dependencies
         run: |
-          sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0'
           mkdir -p tools
           curl -fsSL https://repo.maven.apache.org/maven2/org/json/json/20250517/json-20250517.jar -o tools/json-20250517.jar
       - name: Build both editions and run JVM checks
@@ -36,6 +36,13 @@ jobs:
           export JAVA_HOME_25="$JAVA_HOME"
           export ANDROID_JAR="$ANDROID_HOME/platforms/android-37.0/android.jar"
           ./gradlew :app:assembleFullDebug :app:assemblePlayDebug
+          # test.sh expects standalone JVM classpath entries under deps/lib.
+          cache="$HOME/.gradle/caches/modules-2/files-2.1"
+          mkdir -p deps/lib
+          unzip -p "$cache"/com.google.ai.edge.litertlm/litertlm-android/0.20.0/*/*.aar classes.jar > deps/lib/litertlm-classes-0.20.0.jar
+          for jar in gson-2.14.0 kotlin-stdlib-2.4.0 kotlinx-coroutines-core-jvm-1.11.0 annotations-23.0.0; do
+            find "$cache" -name "$jar.jar" -exec cp {} deps/lib/ \;
+          done
           ./test.sh
       - name: Verify Shizuku is exclusive to Full
         run: |
