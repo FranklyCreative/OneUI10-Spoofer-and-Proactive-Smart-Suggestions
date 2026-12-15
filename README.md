@@ -17,6 +17,8 @@ For optional app stops, start [Shizuku](https://shizuku.rikka.app/download/) 13 
 
 The companion list checks Android requirements separately from installed versions. An older version is an advisory. Disabled apps are excluded from restart actions and scope recommendations. The scope checklist now checks each selected Edge panel individually.
 
+Keep banking and authentication apps out of the module scope. The built-in exclusions cover specific system and payment packages, including Samsung Pay and Samsung Wallet. Other apps may have their own device requirements even when no module hooks run in them. **Allow any other scoped app** is off by default.
+
 ### Permanent unlocks
 
 **Testing alongside the current app** — Features Unlocker Preview installs separately and starts with module hooks off. Its settings and grants are independent. One UI settings changed through either app affect the same phone. Use one version at a time for hooks and restore any device changes from the version that saved the original values.

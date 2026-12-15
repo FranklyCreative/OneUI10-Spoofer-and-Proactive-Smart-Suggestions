@@ -6,7 +6,7 @@ public final class PreviewTest {
         String official = "uk.localresearch.oneuimodule2";
         String preview = official + ".preview";
         if (!Config.PKG.equals(preview) || !Config.MODULE_NAMESPACE.equals(official)
-                || !Config.IS_PREVIEW || Config.D_ENABLED
+                || !Config.IS_PREVIEW || Config.D_ENABLED || Config.D_ANY_SCOPED
                 || !Config.isBlocked(official, official)
                 || RestartHelper.isSafePackageToStop(official)
                 || RestartHelper.isSafePackageToStop(preview)

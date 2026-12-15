@@ -52,8 +52,8 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
 
         PreferenceCategory noteCat = addCategory(screen, "Built-in Safety Blocklist");
         addActionPref(noteCat,
-                "Critical system & banking apps are protected",
-                "Android System, Phone, Launcher, Samsung Pay/Wallet, Knox, Samsung Account, Find My Mobile, and Google Play services are never spoofed even if ticked.",
+                "Apps excluded from version changes",
+                "The list includes Android Settings, Galaxy Store, Samsung Pay, Samsung Wallet and Google Play services. It does not cover every banking app. Keep banking and authentication apps out of the module scope.",
                 null,
                 null);
     }
@@ -92,7 +92,7 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
                 "Can crash Android Settings. Use Live Galaxy AI XML Patcher instead.");
         addSwitchPref(cat,
                 "Allow any other scoped app",
-                "Hooks any non-blocked app ticked in Vector or LSPosed even if not listed in presets",
+                "Applies to other unblocked apps selected in Vector or LSPosed. Leave this off to use only the listed presets.",
                 prefs.getBoolean(Config.K_ANY_SCOPED, Config.D_ANY_SCOPED),
                 true,
                 checked -> {

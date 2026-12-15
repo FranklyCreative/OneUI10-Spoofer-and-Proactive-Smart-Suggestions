@@ -235,6 +235,13 @@ public class ParseTest {
     check("sensitive hosts stay blocked even in any-scoped mode",
         Config.isBlocked("com.android.settings", null) && Config.isBlocked("com.samsung.android.settings", null)
         && Config.isBlocked("com.sec.android.app.samsungapps", null));
+    check("payment apps on the exclusion list stay out of hooks and restart plans",
+        Config.isBlocked("com.samsung.android.spay", null)
+        && Config.isBlocked("com.samsung.android.wallet", null)
+        && !RestartHelper.isSafePackageToStop("com.samsung.android.spay")
+        && !RestartHelper.isSafePackageToStop("com.samsung.android.wallet"));
+    check("other scoped apps are opt-in",
+        !Config.D_ANY_SCOPED && Config.presetFor("org.example.unlisted") == null);
     for (Config.AppGate gate : Config.AppGate.values()) {
       java.util.Map<String, Boolean> switches = new java.util.LinkedHashMap<>(pBase);
       check(gate.key + " defaults off", !gate.applies(gate.pkg, true, true, switches));
