@@ -35,7 +35,7 @@ jobs:
         run: |
           export JAVA_HOME_25="$JAVA_HOME"
           export ANDROID_JAR="$ANDROID_HOME/platforms/android-37.0/android.jar"
-          ./gradlew :app:assembleFullDebug :app:assemblePlayDebug
+          ./gradlew :app:assembleFullDebug :app:assemblePlayDebug :app:assembleFullRelease
           # test.sh expects standalone JVM classpath entries under deps/lib.
           cache="$HOME/.gradle/caches/modules-2/files-2.1"
           mkdir -p deps/lib
@@ -51,3 +51,34 @@ jobs:
           "$aapt" dump permissions app/build/outputs/apk/play/debug/app-play-debug.apk > play-permissions.txt
           grep -F 'moe.shizuku.manager.permission.API_V23' full-permissions.txt
           if grep -i shizuku play-permissions.txt; then exit 1; fi
+      - name: Check Full release before offline signing
+        run: |
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          apk=oneuimodule2-v4.5.0-unsigned.apk
+          "$tools/zipalign" -P 16 -f 4 app/build/outputs/apk/full/release/app-full-release-unsigned.apk "$apk"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/aapt2" dump badging "$apk" > badging.txt
+          grep -F "package: name='uk.localresearch.oneuimodule2' versionCode='37' versionName='4.5.0'" badging.txt
+          "$tools/aapt2" dump permissions "$apk" > permissions.txt
+          python3 - "$apk" <<'PY'
+          import re, sys, zipfile
+          expected = {'android.permission.' + s for s in
+                      ('ACCESS_NETWORK_STATE', 'RECEIVE_BOOT_COMPLETED', 'POST_NOTIFICATIONS', 'INTERNET', 'VIBRATE')}
+          expected.update(('uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE',
+                           'moe.shizuku.manager.permission.API_V23'))
+          permissions = set(re.findall(r"uses-permission[^:]*: name='([^']+)'", open('permissions.txt').read()))
+          assert permissions == expected, permissions
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              libs = [entry for entry in apk.infolist() if entry.filename.endswith('.so')]
+              names = ['libLiteRt.so', 'libLiteRtClGlAccelerator.so', 'liblitertlm_jni.so']
+              assert sorted(entry.filename for entry in libs) == ['lib/arm64-v8a/' + name for name in names], libs
+              assert all(entry.compress_type == zipfile.ZIP_STORED for entry in libs)
+          PY
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Full-unsigned-for-offline-signing
+          path: source/oneuimodule2-v4.5.0-unsigned.apk
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0

@@ -912,7 +912,15 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     public RestartHelper.RestartPlan getPendingRestartPlan() {
         if (BuildConfig.IS_PLAY_FLAVOR) return new RestartHelper.RestartPlan(java.util.Collections.emptyList(), false);
         ensureCoreState();
-        return PendingRestartStore.computePending(pendingState, readSnapshot());
+        return enabledTargets(PendingRestartStore.computePending(pendingState, readSnapshot()));
+    }
+
+    private RestartHelper.RestartPlan enabledTargets(RestartHelper.RestartPlan plan) {
+        java.util.List<String> targets = new java.util.ArrayList<>();
+        for (String pkg : plan.packagesToForceStop) {
+            if (pkgVersion(pkg) != null) targets.add(pkg);
+        }
+        return new RestartHelper.RestartPlan(targets, plan.needsSystemUiRestart);
     }
 
     @Override
@@ -992,15 +1000,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     @Override
     public String pkgVersion(String pkg) {
-        try {
-            PackageInfo pi = getPackageManager().getPackageInfo(pkg, 0);
-            if (pi == null) return null;
-            return pi.versionName != null ? pi.versionName : String.valueOf(pi.getLongVersionCode());
-        } catch (PackageManager.NameNotFoundException e) {
-            return null;
-        } catch (Throwable t) {
-            return null;
-        }
+        return CompatChecker.pkgVersion(this, pkg);
     }
 
     @Override
@@ -1021,7 +1021,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 return pi.versionName.trim();
             }
         } catch (Throwable ignored) {}
-        return "4.4.0";
+        return BuildConfig.VERSION_NAME;
     }
 
     private long installedVersionCode() {
@@ -1029,7 +1029,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
             if (pi != null) return pi.getLongVersionCode();
         } catch (Throwable ignored) {}
-        return 34L;
+        return BuildConfig.VERSION_CODE;
     }
 
     @Override
@@ -1261,14 +1261,14 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     public void promptRestartAllOrPending(boolean forceAll) {
         if (BuildConfig.IS_PLAY_FLAVOR) return;
         RestartHelper.RestartPlan plan = forceAll
-                ? RestartHelper.computePlan(null, readSnapshot())
+                ? enabledTargets(RestartHelper.computePlan(null, readSnapshot()))
                 : getPendingRestartPlan();
         if (!plan.hasActions() && forceAll) {
             showToast("No scoped apps or System UI toggles are enabled.");
             return;
         }
         if (!plan.hasActions()) {
-            plan = RestartHelper.computePlan(null, readSnapshot());
+            plan = enabledTargets(RestartHelper.computePlan(null, readSnapshot()));
         }
         if (!plan.hasActions()) {
             showToast("No scoped apps or System UI toggles are enabled.");
@@ -1281,8 +1281,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     public void promptRestartPackages(List<String> pkgs, boolean includeSystemUi) {
         if (BuildConfig.IS_PLAY_FLAVOR) return;
         RestartHelper.RestartPlan plan = (pkgs == null)
-                ? RestartHelper.computePlan(null, readSnapshot())
-                : RestartHelper.planForPackages(pkgs, includeSystemUi);
+                ? enabledTargets(RestartHelper.computePlan(null, readSnapshot()))
+                : enabledTargets(RestartHelper.planForPackages(pkgs, includeSystemUi));
         if (!plan.hasActions()) {
             showToast("No apps need restarting for this feature.");
             return;

@@ -112,8 +112,8 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
             }
         }
         String installBadge = installed > 0
-                ? (total > 1 ? ("Installed (" + installed + "/" + total + ")") : "Installed")
-                : "Not installed";
+                ? (total > 1 ? ("Enabled (" + installed + "/" + total + ")") : "Enabled")
+                : "Missing or disabled";
         addSwitchPref(cat,
                 title,
                 desc + " \u00b7 " + installBadge,

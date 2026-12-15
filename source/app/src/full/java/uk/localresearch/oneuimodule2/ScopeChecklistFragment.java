@@ -60,7 +60,7 @@ public final class ScopeChecklistFragment extends Fragment {
 
         TextView summary = rootView.findViewById(R.id.scope_summary);
         summary.setText(installed.size() + " installed apps match your current switches"
-                + (missing.isEmpty() ? "." : (" \u00b7 " + missing.size() + " not installed (skip).")));
+                + (missing.isEmpty() ? "." : (" \u00b7 " + missing.size() + " missing or disabled (skip).")));
 
         View copyBtn = rootView.findViewById(R.id.btn_scope_copy);
         SeslDesignHelper.applyPrimaryPill(copyBtn);
@@ -111,7 +111,7 @@ public final class ScopeChecklistFragment extends Fragment {
         } else {
             missHdr.setVisibility(View.VISIBLE);
             missCard.setVisibility(View.VISIBLE);
-            missHdr.setText("Not installed on this phone — skip (" + missing.size() + ")");
+            missHdr.setText("Missing or disabled — skip (" + missing.size() + ")");
             for (int i = 0; i < missing.size(); i++) {
                 addEntryRow(missCard, missing.get(i), true, i < missing.size() - 1);
             }

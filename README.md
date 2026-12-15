@@ -15,6 +15,8 @@ Open **Tools → Setup & verification → Setup & downloads** to check the insta
 
 For optional app stops, start [Shizuku](https://shizuku.rikka.app/download/) 13 or later. Review pending restarts, choose **Stop apps with Shizuku** and approve the permission prompt. Reopen the listed apps for changes to take effect. When System UI is also listed, **Stop apps only with Shizuku** leaves it pending. Failed stops can be retried. Denying permission or losing the service never switches the action to root.
 
+The companion list checks Android requirements separately from installed versions. An older version is an advisory. Disabled apps are excluded from restart actions and scope recommendations. The scope checklist now checks each selected Edge panel individually.
+
 ### Permanent unlocks
 
 In the Full edition, open **System → Permanent unlocks** on the main Samsung profile. Opening the page reads current values without requesting root. Review each change before applying it. The app saves the first original value privately and offers a per-setting restore. Restore changes before uninstalling or clearing app data, which deletes the backups.

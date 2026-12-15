@@ -816,6 +816,21 @@ public class ParseTest {
         && scopeTxt.contains("[x]") && scopeTxt.contains("[ ]")
         && scopeTxt.contains("com.sec.android.app.shealth"));
 
+    check("compat: report older companion versions without flagging wildcard or grouped guides",
+        CompatChecker.belowRecommendation("6.0.03.13", "6.0.04.4+")
+        && !CompatChecker.belowRecommendation("6.0.04.4", "6.0.04.4+")
+        && !CompatChecker.belowRecommendation("4.2.1", "4.x+")
+        && !CompatChecker.belowRecommendation(null, "1.0+")
+        && !CompatChecker.belowRecommendation("8/10 installed", "on4.1010+ / on34.1004+"));
+    java.util.Set<String> edgePackages = java.util.Set.of(
+        "com.samsung.android.app.taskedge", "com.samsung.android.app.clipboardedge");
+    java.util.List<CompatChecker.ScopeEntry> edgeRows = CompatChecker.buildScopeChecklist(
+        edgePackages, java.util.Set.of("edge_panel"), false, false, false, false, false, false);
+    check("compat: recommend only available Edge panels and keep unavailable packages in the skip list",
+        edgeRows.stream().filter(e -> e.recommended).count() == 2
+        && edgeRows.stream().allMatch(e -> e.recommended == edgePackages.contains(e.packageName))
+        && CompatChecker.formatScopeChecklistText(edgeRows).contains("Missing or disabled"));
+
     // 7. SettingsBackupHelper JSON backup/restore
     java.util.Map<String, Object> bkIn = new java.util.LinkedHashMap<>();
     bkIn.put(Config.K_ENABLED, Boolean.TRUE);

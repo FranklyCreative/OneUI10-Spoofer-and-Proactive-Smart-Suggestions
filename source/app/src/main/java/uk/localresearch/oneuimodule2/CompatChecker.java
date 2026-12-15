@@ -1135,72 +1135,10 @@ final class CompatChecker {
                 minSdk, compat, installed, note));
     }
 
-    private static final String[] SCOPE_CANDIDATE_PACKAGES = {
-            Config.PKG,
-            "com.android.systemui",
-            "com.samsung.android.app.smartcapture",
-            "com.samsung.android.honeyboard",
-            "com.samsung.android.intellivoiceservice",
-            "com.samsung.android.scs",
-            "com.sec.android.app.voicenote",
-            "com.samsung.android.bixby.agent",
-            "com.samsung.android.bixby.wakeup",
-            "com.sec.android.gallery3d",
-            "com.sec.android.mimage.photoretouching",
-            "com.samsung.android.visual.cloudcore",
-            "com.samsung.android.aicore",
-            "com.samsung.android.photoremasterservice",
-            "com.samsung.android.app.sketchbook",
-            "com.samsung.android.liveeffectservice",
-            "com.sec.android.app.shealth",
-            "com.samsung.android.smartsuggestions",
-            "com.samsung.android.pac",
-            "com.samsung.android.app.memory",
-            "com.samsung.android.app.dressroom",
-            "com.samsung.android.wallpaper.live",
-            "com.samsung.android.smartmirroring",
-            "com.samsung.android.rubin.app",
-            "com.sec.android.app.sbrowser",
-            "com.samsung.android.app.telephonyui",
-            "com.samsung.android.callassistant",
-            "com.samsung.android.incallui",
-            "com.samsung.android.app.interpreter",
-            "com.sec.android.app.vepreload",
-            "com.samsung.android.video",
-            "com.samsung.android.audioaiservice",
-            Config.TEST_APP,
-            "com.sec.android.app.clockpackage",
-            "com.sec.android.daemonapp",
-            "com.samsung.android.goodlock",
-            "com.samsung.android.qstuner",
-            "com.samsung.android.app.homestar",
-            "com.samsung.android.multistar",
-            "com.samsung.systemui.lockstar",
-            "com.samsung.android.app.tips",
-            "com.samsung.android.app.notes",
-            "com.samsung.android.voc",
-            "com.sec.android.app.soundalive",
-            "com.samsung.android.calendar",
-            "com.samsung.android.app.contacts",
-            "com.samsung.android.app.galaxyraw",
-            "com.samsung.android.imageenhancer",
-            "com.samsung.wearable.fit4plugin",
-            "com.samsung.android.galaxypremium",
-            "com.samsung.accessory.budsunitemgr"
-    };
-
     /**
      * Builds an installed-aware LSPosed / Vector scope checklist using plain PackageManager queries (zero su).
      */
     static List<ScopeEntry> buildScopeChecklist(Context ctx, SharedPreferences prefs) {
-        Set<String> installed = new HashSet<>();
-        if (ctx != null) {
-            for (String pkg : SCOPE_CANDIDATE_PACKAGES) {
-                if (pkgVersion(ctx, pkg) != null) {
-                    installed.add(pkg);
-                }
-            }
-        }
         Set<String> enabledPresets = new HashSet<>();
         for (Map.Entry<String, Boolean> e : Config.PRESET_DEFAULTS.entrySet()) {
             boolean def = Boolean.TRUE.equals(e.getValue());
@@ -1240,7 +1178,7 @@ final class CompatChecker {
         boolean edgePanel = prefs != null
                 ? prefs.getBoolean(Config.K_EDGE_PANEL, Config.D_EDGE_PANEL)
                 : Config.D_EDGE_PANEL;
-        return buildScopeChecklist(installed, enabledPresets, aiSuite, photoAssist,
+        return collectScope(pkg -> pkgVersion(ctx, pkg) != null, enabledPresets, aiSuite, photoAssist,
                 healthAssist, nowSuite, moreAi, headline, liveEffectGs, zoomEnhancer, smartView,
                 galleryLiveWallpaper, edgePanel);
     }
@@ -1310,6 +1248,16 @@ final class CompatChecker {
             boolean smartView,
             boolean galleryLiveWallpaper,
             boolean edgePanel) {
+        return collectScope(pkg -> installedPackages != null && installedPackages.contains(pkg),
+                enabledPresets, aiSuite, photoAssist, healthAssist, nowSuite, moreAi, headline,
+                liveEffectGs, zoomEnhancer, smartView, galleryLiveWallpaper, edgePanel);
+    }
+
+    // Query only the selected targets. A separate list previously missed Edge panels.
+    private static List<ScopeEntry> collectScope(java.util.function.Predicate<String> available,
+            Set<String> enabledPresets, boolean aiSuite, boolean photoAssist, boolean healthAssist,
+            boolean nowSuite, boolean moreAi, boolean headline, boolean liveEffectGs,
+            boolean zoomEnhancer, boolean smartView, boolean galleryLiveWallpaper, boolean edgePanel) {
         Map<String, String[]> collected = new LinkedHashMap<>();
 
         addScope(collected, "Features Unlocker (self-check)", Config.PKG,
@@ -1473,8 +1421,8 @@ final class CompatChecker {
             String pkg = e.getKey();
             String name = e.getValue()[0];
             String reason = e.getValue()[1];
-            boolean isInstalled = installedPackages != null && installedPackages.contains(pkg);
-            ScopeEntry entry = new ScopeEntry(name, pkg, reason, isInstalled, true);
+            boolean isInstalled = available.test(pkg);
+            ScopeEntry entry = new ScopeEntry(name, pkg, reason, isInstalled, isInstalled);
             if (isInstalled) installedList.add(entry);
             else missingList.add(entry);
         }
@@ -1527,7 +1475,7 @@ final class CompatChecker {
             }
         }
         if (!missing.isEmpty()) {
-            sb.append("\nNot installed on this phone (" + missing.size() + ", skip):\n");
+            sb.append("\nMissing or disabled (" + missing.size() + ", skip):\n");
             for (ScopeEntry e : missing) {
                 sb.append("[ ] ").append(e.displayName)
                         .append(" (").append(e.packageName).append(")\n");
@@ -1726,11 +1674,25 @@ final class CompatChecker {
         return sb.toString();
     }
 
-    private static String pkgVersion(Context ctx, String pkg) {
+    static boolean belowRecommendation(String version, String guide) {
+        // Some rows summarize a group of wallpaper packs, without a single version.
+        return version != null && guide != null && version.matches("[0-9].*")
+                && guide.matches("[0-9].*") && compareDottedVersion(version, guide) < 0;
+    }
+
+    static boolean isPackageDisabled(Context ctx, String pkg) {
+        try {
+            return !ctx.getPackageManager().getApplicationInfo(pkg, 0).enabled;
+        } catch (PackageManager.NameNotFoundException | SecurityException e) {
+            return false;
+        }
+    }
+
+    static String pkgVersion(Context ctx, String pkg) {
         if (ctx == null) return null;
         try {
             PackageInfo pi = ctx.getPackageManager().getPackageInfo(pkg, 0);
-            if (pi == null) return null;
+            if (pi == null || pi.applicationInfo == null || !pi.applicationInfo.enabled) return null;
             return pi.versionName != null ? pi.versionName : String.valueOf(pi.getLongVersionCode());
         } catch (PackageManager.NameNotFoundException e) {
             return null;
