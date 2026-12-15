@@ -23,16 +23,36 @@ final class FullToolsSubFragments {
             CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
 
             PreferenceCategory mgrCat = addCategory(screen, "Root & Xposed Managers");
-            addDownloadRow(mgrCat, h, "KernelSU", "Recommended root manager for temp root / DirtyFrag",
-                    firstVer(h, "me.weishu.kernelsu", "com.rifsxd.ksunext"), Config.URL_KERNELSU);
+            String managerVersion = firstVer(h, RootManager.KSU, RootManager.NEXT);
+            if (managerVersion == null) {
+                addDownloadRow(mgrCat, h, "KernelSU", "OneSU on Samsung also uses the KernelSU package",
+                        null, Config.URL_KERNELSU);
+            } else {
+                String manager = RootManager.installedName(requireContext());
+                String pkg = h.pkgVersion(RootManager.KSU) != null ? RootManager.KSU : RootManager.NEXT;
+                addActionPref(mgrCat, manager, "Installed · " + managerVersion
+                                + "\nOpen to manage root access for Features Unlocker.",
+                        R.color.oneui_success, () -> openManager(h, pkg));
+            }
             addDownloadRow(mgrCat, h, "Magisk", "Alternative permanent root manager",
                     h.pkgVersion("com.topjohnwu.magisk"), Config.URL_MAGISK);
-            addDownloadRow(mgrCat, h, "ZygiskNext", "Required Zygisk module for KernelSU or Magisk",
+            addDownloadRow(mgrCat, h, "ZygiskNext", "Zygisk provider for OneSU, KernelSU or Magisk",
                     null, Config.URL_ZYGISKNEXT);
             addDownloadRow(mgrCat, h, "Vector", "Recommended Xposed engine for Android 11 to 17",
                     firstVer(h, "org.matrix.vector.manager", "org.lsposed.vector"), Config.URL_VECTOR);
             addDownloadRow(mgrCat, h, "LSPosed (JingMatrix)", "Maintained LSPosed alternative",
                     firstVer(h, "org.lsposed.manager", "io.github.jingmatrix.lsposed"), Config.URL_LSPOSED);
+
+            PreferenceCategory restart = addCategory(screen, "Optional app restarts");
+            if (RestartAccess.offerChoice(h)) {
+                RestartAccess.State status = RestartAccess.state();
+                addActionPref(restart, "Shizuku", status.message,
+                        status == RestartAccess.State.READY ? R.color.oneui_success : R.color.oneui_primary,
+                        () -> openManager(h, RestartAccess.MANAGER));
+            } else {
+                addDownloadRow(restart, h, "Shizuku", "Stop selected apps without granting root to Features Unlocker",
+                        null, "https://shizuku.rikka.app/download/");
+            }
 
             PreferenceCategory builtIn = addCategory(screen, "Bundled Live Modules (Zero Reboot)");
             addActionPref(builtIn,
@@ -72,6 +92,17 @@ final class FullToolsSubFragments {
                     () -> startActivity(new Intent(requireContext(), SuggestionsSettingsActivity.class)));
         }
 
+        private void openManager(SettingsHost h, String pkg) {
+            Intent intent = h.safeLaunchIntent(pkg);
+            if (intent != null) {
+                try {
+                    startActivity(intent);
+                    return;
+                } catch (android.content.ActivityNotFoundException | SecurityException ignored) {}
+            }
+            h.showToast("Open the manager from your apps screen.");
+        }
+
         private void addDownloadRow(PreferenceCategory cat, SettingsHost h,
                                     String title, String desc, String ver, String url) {
             boolean installed = ver != null && !ver.trim().isEmpty();
@@ -106,8 +137,8 @@ final class FullToolsSubFragments {
 
             PreferenceCategory step1 = addCategory(screen, "Step 1 of 3 \u00b7 Root & Xposed Manager");
             addActionPref(step1,
-                    "Install KernelSU/Magisk, ZygiskNext & Vector",
-                    "All official GitHub release links are gathered in Setup & Downloads.",
+                    "Set up OneSU, KernelSU or Magisk with Zygisk and Vector",
+                    "Open Setup & downloads to check your manager and optional Shizuku access.",
                     R.color.oneui_primary,
                     () -> h.navigateToSubPage(new SetupDownloadsFragment(),
                             "Setup & Downloads", "Official links"));
@@ -128,7 +159,7 @@ final class FullToolsSubFragments {
             PreferenceCategory step3 = addCategory(screen, "Step 3 of 3 \u00b7 Apply & Verify");
             addActionPref(step3,
                     "Apply & restart scoped apps",
-                    "Force-stops changed apps so updated flags take effect right away",
+                    "Stop apps with root or Shizuku. Reopen them to apply changes.",
                     R.color.oneui_primary,
                     () -> h.promptRestartAllOrPending(false));
             addActionPref(step3,

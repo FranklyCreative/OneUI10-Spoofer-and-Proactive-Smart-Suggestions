@@ -86,7 +86,7 @@ apksigner sign \
   --out release/FeaturesUnlocker-v4.1.1.apk \
   app/build/outputs/apk/full/release/app-full-release-aligned.apk
 
-# 3. Verify signature, alignment, and exact 4 permissions
+# 3. Verify signature, alignment, and seven Full permissions (see AGENTS.md)
 apksigner verify --print-certs release/FeaturesUnlocker-v4.1.1.apk
 zipalign -c -P 16 4 release/FeaturesUnlocker-v4.1.1.apk
 aapt2 dump permissions release/FeaturesUnlocker-v4.1.1.apk

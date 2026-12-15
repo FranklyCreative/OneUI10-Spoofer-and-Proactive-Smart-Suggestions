@@ -39,7 +39,7 @@ public final class AiXmlPatchSubFragment extends BaseSeslPrefsFragment {
                 null);
         addActionPref(statusCat,
                 "Boot persistence module",
-                ps.bootModuleInstalled ? "Installed in KernelSU / Magisk" : "Live-only until installed (optional)",
+                ps.bootModuleInstalled ? "Boot module installed" : "Live-only until installed (optional)",
                 ps.bootModuleInstalled ? R.color.oneui_success : null,
                 null);
 
@@ -81,11 +81,11 @@ public final class AiXmlPatchSubFragment extends BaseSeslPrefsFragment {
                 unlocked ? () -> runApplyLive(h) : null);
         addActionPref(actCat,
                 "Install persistent boot module",
-                "Installs KernelSU/Magisk module AND applies live right now (for permanent root)",
+                "Installs a root module AND applies live right now (for permanent root)",
                 null,
                 unlocked ? () -> runInstallPersistent(h) : null);
         addActionPref(actCat,
-                "Save KernelSU / Magisk ZIP",
+                "Save module ZIP",
                 "Export " + FloatingFeaturePatchHelper.ZIP_FILENAME + " to flash manually",
                 null,
                 unlocked ? h::startAiXmlZipExport : null);

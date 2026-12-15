@@ -53,6 +53,8 @@
             style="@style/FeaturesUnlocker.BodyText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:maxLines="6"
+            android:scrollbars="vertical"
             android:layout_marginTop="6dp" />
     </LinearLayout>
 
@@ -85,6 +87,14 @@
             android:text="@string/pending_sheet_sysui_note"
             android:textColor="@color/oneui_text_primary" />
     </LinearLayout>
+
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/sheet_btn_apps_only"
+        style="@style/Widget.FeaturesUnlocker.Button.Secondary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:visibility="gone" />
 
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/sheet_btn_apply"

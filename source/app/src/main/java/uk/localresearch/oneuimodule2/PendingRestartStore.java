@@ -83,7 +83,7 @@ final class PendingRestartStore {
         if (prior == null) {
             prior = new State(current, Collections.emptyList(), false);
         }
-        if (result == null || !result.rootAvailable) {
+        if (result == null || !result.accessGranted) {
             return prior;
         }
 

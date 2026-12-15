@@ -1,0 +1,142 @@
+package uk.localresearch.oneuimodule2;
+
+import android.app.Dialog;
+import android.content.ComponentName;
+import android.content.ServiceConnection;
+import android.content.pm.PackageManager;
+import android.os.IBinder;
+import android.os.RemoteException;
+import android.view.View;
+import android.widget.Button;
+
+import java.util.Collections;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import rikka.shizuku.Shizuku;
+
+/** Full edition. Permission is requested only from the restart review sheet. */
+final class RestartAccess {
+    static final String MANAGER = "moe.shizuku.privileged.api";
+    private static final AtomicInteger REQUEST = new AtomicInteger(6400);
+    private RestartAccess() {}
+
+    enum State {
+        STOPPED("Start Shizuku, then try again."),
+        OLD("Update Shizuku to version 13 or later."),
+        ASK("Tap the Shizuku button when reviewing app restarts to grant access."),
+        DENIED("Allow Features Unlocker under Authorized applications in Shizuku."),
+        READY("Ready to stop apps. System UI and system changes still need root.");
+
+        final String message;
+        State(String message) { this.message = message; }
+    }
+
+    static State state() {
+        try {
+            if (!Shizuku.pingBinder()) return State.STOPPED;
+            if (Shizuku.isPreV11() || Shizuku.getVersion() < 13) return State.OLD;
+            if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) return State.READY;
+            return Shizuku.shouldShowRequestPermissionRationale() ? State.DENIED : State.ASK;
+        } catch (RuntimeException offline) {
+            return State.STOPPED;
+        }
+    }
+
+    static boolean offerChoice(SettingsHost host) {
+        return host.pkgVersion(MANAGER) != null || state() != State.STOPPED;
+    }
+
+    static void configure(SettingsHost host, Dialog sheet, Button apps, Button root,
+                          boolean mixed, Runnable confirmed) {
+        root.setText(mixed ? "Apply all with root" : "Stop apps with root");
+        apps.setText(mixed ? "Stop apps only with Shizuku" : "Stop apps with Shizuku");
+        apps.setVisibility(View.VISIBLE);
+        int request = REQUEST.incrementAndGet();
+        Shizuku.OnRequestPermissionResultListener listener = (code, result) -> {
+            if (code != request || !sheet.isShowing()) return;
+            apps.setEnabled(true);
+            root.setEnabled(true);
+            if (result == PackageManager.PERMISSION_GRANTED) confirmed.run();
+            else host.showToast(State.DENIED.message);
+        };
+        sheet.setOnDismissListener(d -> Shizuku.removeRequestPermissionResultListener(listener));
+        apps.setOnClickListener(v -> {
+            State current = state();
+            if (current == State.READY) {
+                confirmed.run();
+            } else if (current == State.ASK) {
+                apps.setEnabled(false);
+                root.setEnabled(false);
+                try {
+                    Shizuku.removeRequestPermissionResultListener(listener);
+                    Shizuku.addRequestPermissionResultListener(listener);
+                    Shizuku.requestPermission(request);
+                } catch (RuntimeException offline) {
+                    apps.setEnabled(true);
+                    root.setEnabled(true);
+                    host.showToast(State.STOPPED.message);
+                }
+            } else {
+                host.showToast(current.message);
+            }
+        });
+    }
+
+    private static RestartHelper.ExecResult unavailable(String message) {
+        return new RestartHelper.ExecResult(false, 0, false, message,
+                Collections.emptyList(), Collections.emptyList(), false, false);
+    }
+
+    /** Runs on the existing exclusive worker. Never falls back to su. */
+    static RestartHelper.ExecResult stopApps(RestartHelper.RestartPlan plan) {
+        State current = state();
+        if (current != State.READY) return unavailable(current.message);
+        Shizuku.UserServiceArgs args = new Shizuku.UserServiceArgs(
+                new ComponentName(Config.PKG, AppStopService.class.getName()))
+                .version(BuildConfig.VERSION_CODE).daemon(false).processNameSuffix("app_stop");
+        Connection connection = new Connection();
+        try {
+            Shizuku.bindUserService(args, connection);
+            if (!connection.connected.await(10, TimeUnit.SECONDS) || connection.service == null) {
+                return unavailable("Could not connect to Shizuku. Check the service and try again.");
+            }
+            return RestartHelper.stopAppsOnly(plan, connection::stop);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return unavailable("App restart interrupted. Try again.");
+        } catch (RuntimeException e) {
+            return unavailable("Could not start the Shizuku service. Check authorization and try again.");
+        } finally {
+            try { Shizuku.unbindUserService(args, connection, true); }
+            catch (RuntimeException disconnected) { /* non-daemon service */ }
+        }
+    }
+
+    private static final class Connection implements ServiceConnection {
+        final CountDownLatch connected = new CountDownLatch(1);
+        volatile IAppStopService service;
+
+        @Override public void onServiceConnected(ComponentName name, IBinder binder) {
+            service = IAppStopService.Stub.asInterface(binder);
+            connected.countDown();
+        }
+
+        @Override public void onServiceDisconnected(ComponentName name) {
+            service = null;
+            connected.countDown();
+        }
+
+        boolean stop(String pkg) {
+            IAppStopService active = service;
+            if (active == null || state() != State.READY) return false;
+            try {
+                return active.stopApp(pkg);
+            } catch (RemoteException | RuntimeException disconnected) {
+                service = null;
+                return false;
+            }
+        }
+    }
+}

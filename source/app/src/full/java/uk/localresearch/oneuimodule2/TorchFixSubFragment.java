@@ -37,11 +37,11 @@ public final class TorchFixSubFragment extends BaseSeslPrefsFragment {
                 unlocked ? () -> runLive(h) : null);
         addActionPref(actCat,
                 "Install persistent boot module",
-                "Installs KernelSU/Magisk module v2.1 for permanent root setups",
+                "Installs a root module v2.1 for permanent root setups",
                 null,
                 unlocked ? () -> runInstall(h) : null);
         addActionPref(actCat,
-                "Save KernelSU / Magisk ZIP",
+                "Save module ZIP",
                 "Export " + TorchFixHelper.ZIP_FILENAME + " to flash manually",
                 null,
                 unlocked ? h::startTorchZipExport : null);

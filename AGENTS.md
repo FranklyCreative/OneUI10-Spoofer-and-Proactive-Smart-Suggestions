@@ -39,7 +39,7 @@ export JAVA_HOME=/path/to/jdk-25
 
 For release distribution, align (`zipalign -p -f 4`), sign with `apksigner`, and verify:
 - Official release cert SHA-256: `e10deba638d15a20e197076723431dcf33124bbdded4f5b5b859000c3761a4af`
-- Exact 6 Full permissions (`aapt2 dump permissions`): `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS`, `INTERNET`, `VIBRATE`, `uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE`
+- Exact 7 Full permissions (`aapt2 dump permissions`): `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS`, `INTERNET`, `VIBRATE`, `uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE`, `moe.shizuku.manager.permission.API_V23` (merged from the Full-only Shizuku provider)
 - Exact 3 uncompressed `lib/arm64-v8a/*.so`: `libLiteRt.so`, `libLiteRtClGlAccelerator.so`, `liblitertlm_jni.so`
 
 See [BUILD.md](BUILD.md) for full signing and installation instructions.

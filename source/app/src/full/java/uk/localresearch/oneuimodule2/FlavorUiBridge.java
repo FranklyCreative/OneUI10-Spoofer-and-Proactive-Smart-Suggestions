@@ -750,7 +750,7 @@ final class FlavorUiBridge {
         frag.addNavigationPref(verifyCat,
                 R.drawable.ic_oui_download_circle_outline,
                 "Setup & downloads",
-                "KernelSU, Magisk, ZygiskNext, Vector, LSPosed and Gemma 4 links",
+                "OneSU, KernelSU, Magisk, Shizuku, ZygiskNext, Vector, LSPosed and Gemma 4",
                 null,
                 () -> h.navigateToSubPage(new FullToolsSubFragments.SetupDownloadsFragment(),
                         "Setup & downloads", "Official links and fixes"));

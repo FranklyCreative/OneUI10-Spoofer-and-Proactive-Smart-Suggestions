@@ -419,7 +419,7 @@ final class FloatingFeaturePatchHelper {
         String idOut = runSu("id");
         if (idOut == null || !idOut.contains("uid=0")) {
             return new ActionResult(false, false, "none",
-                    "Root permission was not granted. Grant root in KernelSU or Magisk, or tap Save zip.");
+                    "Root permission was not granted. Grant root in OneSU, KernelSU or Magisk, or tap Save zip.");
         }
         File xml = new File(FLOATING_FEATURE_PATH);
         if (!xml.exists()) {
@@ -484,7 +484,7 @@ final class FloatingFeaturePatchHelper {
         String idOut = runSu("id");
         if (idOut == null || !idOut.contains("uid=0")) {
             return new ActionResult(false, false, "none",
-                    "Root permission was not granted. Grant root in KernelSU or Magisk, or tap Save zip to flash manually.");
+                    "Root permission was not granted. Grant root in OneSU, KernelSU or Magisk, or tap Save zip to flash manually.");
         }
         File tmp = new File(ctx.getCacheDir(), ZIP_FILENAME);
         try {
@@ -505,7 +505,7 @@ final class FloatingFeaturePatchHelper {
         SuResult r = runSuFull(cmd);
         try { tmp.delete(); } catch (Throwable ignored) {}
 
-        String mgr = r.output.contains("MGR:KernelSU") ? "KernelSU"
+        String mgr = r.output.contains("MGR:KernelSU") ? RootManager.installedName(ctx)
                 : (r.output.contains("MGR:Magisk") ? "Magisk" : "unknown");
         if (r.exitCode == 0) {
             ActionResult live = applyLiveWithRoot(includeSepBasic, includeEdgePanel);

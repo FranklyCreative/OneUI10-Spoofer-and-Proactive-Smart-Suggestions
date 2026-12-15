@@ -939,10 +939,10 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             showToast("All settings are already applied.");
             return;
         }
-        if (plan.needsSystemUiRestart) {
+        if (plan.needsSystemUiRestart || RestartAccess.offerChoice(this)) {
             showRestartReviewSheet(plan, true);
         } else {
-            executeRestartPlan(plan, true);
+            executeRestartPlan(plan, true, false);
         }
     }
 
@@ -1318,6 +1318,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 sb.append("\u2022 ").append(labels.get(i));
             }
             appsList.setText(sb.toString());
+            appsList.setMovementMethod(android.text.method.ScrollingMovementMethod.getInstance());
         } else {
             appsSection.setVisibility(View.GONE);
         }
@@ -1332,10 +1333,19 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         SeslDesignHelper.applySecondaryPill(btnMarkDone);
         btnMarkDone.setVisibility(coversFullPendingDiff ? View.VISIBLE : View.GONE);
 
+        if (!plan.packagesToForceStop.isEmpty() && RestartAccess.offerChoice(this)) {
+            AppCompatButton appsOnly = content.findViewById(R.id.sheet_btn_apps_only);
+            SeslDesignHelper.applySecondaryPill(appsOnly);
+            RestartAccess.configure(this, sheet, appsOnly, btnApply, plan.needsSystemUiRestart, () -> {
+                sheet.dismiss();
+                executeRestartPlan(plan, coversFullPendingDiff, true);
+            });
+        }
+
         btnApply.setOnClickListener(v -> {
             OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
             sheet.dismiss();
-            executeRestartPlan(plan, coversFullPendingDiff);
+            executeRestartPlan(plan, coversFullPendingDiff, false);
         });
         btnLater.setOnClickListener(v -> {
             OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
@@ -1354,16 +1364,18 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         SeslGlassHelper.styleBottomSheet(sheet);
     }
 
-    private void executeRestartPlan(final RestartHelper.RestartPlan plan, final boolean coversFullPendingDiff) {
+    private void executeRestartPlan(final RestartHelper.RestartPlan plan, final boolean coversFullPendingDiff,
+                                    final boolean appsOnly) {
         final RestartHelper.PrefsSnapshot snapshotAtAttempt = readSnapshot();
         if (!runExclusiveAsync(() -> {
-            final RestartHelper.ExecResult res = RestartHelper.executeWithRoot(plan);
+            final RestartHelper.ExecResult res = appsOnly
+                    ? RestartAccess.stopApps(plan) : RestartHelper.executeWithRoot(plan);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                if (!res.rootAvailable) {
+                if (!res.accessGranted) {
                     OneUiHaptics.play(toolbar, OneUiHaptics.Effect.REJECT);
                     SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
-                            .setTitle("Root permission needed")
+                            .setTitle(appsOnly ? "App restart unavailable" : "Root permission needed")
                             .setMessage(res.message)
                             .setPositiveButton("OK", null));
                     return;

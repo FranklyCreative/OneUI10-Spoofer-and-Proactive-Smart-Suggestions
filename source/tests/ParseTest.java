@@ -1531,6 +1531,40 @@ public class ParseTest {
         && retryPlan.packagesToForceStop.equals(java.util.Collections.singletonList("com.samsung.android.app.memory"))
         && retryPlan.needsSystemUiRestart);
 
+    check("OneSU Samsung shares the KernelSU package but keeps its own label",
+        "OneSU".equals(RootManager.displayName("me.weishu.kernelsu", "OneSU"))
+        && "KernelSU".equals(RootManager.displayName("me.weishu.kernelsu", "KernelSU"))
+        && "KernelSU".equals(RootManager.displayName("me.weishu.kernelsu", null))
+        && "KernelSU Next".equals(RootManager.displayName("com.rifsxd.ksunext", "OneSU")));
+    List<String> requested = new java.util.ArrayList<>();
+    RestartHelper.RestartPlan mixed = RestartHelper.planForPackages(java.util.Arrays.asList(
+        "com.example.one", "com.example.two", "com.example.one", "com.android.systemui",
+        Config.PKG, "com.android.settings", "me.weishu.kernelsu", "moe.shizuku.privileged.api",
+        "com.topjohnwu.magisk", "com.rifsxd.ksunext", "com.bad;id"), true);
+    RestartHelper.ExecResult stopped = RestartHelper.stopAppsOnly(mixed, pkg -> {
+        requested.add(pkg);
+        return requested.size() == 1;
+    });
+    check("Shizuku only receives filtered, unique app targets and never System UI",
+        requested.equals(java.util.Arrays.asList("com.example.one", "com.example.two"))
+        && !stopped.systemUiAttempted && !stopped.systemUiSucceeded && !stopped.allSucceeded());
+    PendingRestartStore.State afterStop = PendingRestartStore.afterExecution(
+        st42, snapNowOn, mixed, stopped, true);
+    RestartHelper.RestartPlan remaining = PendingRestartStore.computePending(afterStop, snapNowOn);
+    check("Shizuku disconnect retains only failed apps and deferred System UI",
+        remaining.needsSystemUiRestart
+        && remaining.packagesToForceStop.equals(java.util.Collections.singletonList("com.example.two")));
+    RestartHelper.ExecResult denied = new RestartHelper.ExecResult(false, 0, false, "Access denied");
+    check("Denied Shizuku access preserves pending state",
+        PendingRestartStore.afterExecution(afterStop, snapNowOn, remaining, denied, true) == afterStop);
+    RestartHelper.ExecResult appRetry = RestartHelper.stopAppsOnly(remaining, pkg -> true);
+    PendingRestartStore.State afterRetry = PendingRestartStore.afterExecution(
+        afterStop, snapNowOn, remaining, appRetry, true);
+    RestartHelper.RestartPlan deferred = PendingRestartStore.computePending(afterRetry, snapNowOn);
+    check("Shizuku app retry leaves the separate System UI reminder",
+        appRetry.allSucceeded() && !appRetry.systemUiAttempted && deferred.needsSystemUiRestart
+        && deferred.packagesToForceStop.isEmpty());
+
     // Full success advances baseline and clears all pending items
     RestartHelper.ExecResult fullOkRes = new RestartHelper.ExecResult(
         true, 1, true, "All changes applied.",
@@ -2028,7 +2062,13 @@ public class ParseTest {
       }
     }
 
-    check("v4.3.1 compat, manifest, restart, backup & friendly names: exact Full permissions including the two scheduler permissions, optional signature packs work",
+    check("Shizuku provider protected and Full only",
+        fullManifest.contains("rikka.shizuku.ShizukuProvider")
+        && fullManifest.contains("android:permission=\"android.permission.INTERACT_ACROSS_USERS_FULL\"")
+        && fullManifest.contains("moe.shizuku.privileged.api")
+        && !mainManifest.contains("shizuku")
+        && !java.nio.file.Files.readString(java.nio.file.Paths.get("app/src/play/AndroidManifest.xml")).contains("shizuku"));
+    check("v4.3.1 compat, manifest, restart, backup & friendly names: six direct permissions before merging the Shizuku provider, optional signature packs work",
         comp431.size() == 26
         && sigReq != null && sigReq.installed && sigReq.compatibleWithDevice
         && "2/10 installed (infinity1, dex_image5)".equals(sigReq.installedVersion)

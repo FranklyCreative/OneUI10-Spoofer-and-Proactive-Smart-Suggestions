@@ -16,8 +16,8 @@ android {
         applicationId = "uk.localresearch.oneuimodule2"
         minSdk = 30
         targetSdk = 34
-        versionCode = 36
-        versionName = "4.4.2"
+        versionCode = 37
+        versionName = "4.5.0"
 
         ndk {
             abiFilters += "arm64-v8a"
@@ -25,6 +25,7 @@ android {
     }
 
     buildFeatures {
+        aidl = true
         buildConfig = true
     }
 
@@ -160,6 +161,8 @@ configurations.configureEach {
 dependencies {
     // Xposed API strictly scoped to the full (GitHub/LSPosed) flavor only
     "fullCompileOnly"(files("../libs/api-82.jar"))
+    "fullImplementation"("dev.rikka.shizuku:api:13.1.5")
+    "fullImplementation"("dev.rikka.shizuku:provider:13.1.5")
 
     // SESL9 (Samsung One UI 9 AndroidX & Material Components)
     implementation("sesl.androidx.core:core:1.19.0+1.0.29-sesl9+rev6")

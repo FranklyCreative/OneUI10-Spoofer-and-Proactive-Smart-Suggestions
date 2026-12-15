@@ -186,7 +186,7 @@ final class RestartHelper {
     }
 
     static final class ExecResult {
-        final boolean rootAvailable;
+        final boolean accessGranted;
         final int stoppedCount;
         final boolean systemUiRestarted;
         final String message;
@@ -195,15 +195,15 @@ final class RestartHelper {
         final boolean systemUiAttempted;
         final boolean systemUiSucceeded;
 
-        ExecResult(boolean rootAvailable, int stoppedCount, boolean systemUiRestarted, String message) {
-            this(rootAvailable, stoppedCount, systemUiRestarted, message,
+        ExecResult(boolean accessGranted, int stoppedCount, boolean systemUiRestarted, String message) {
+            this(accessGranted, stoppedCount, systemUiRestarted, message,
                     Collections.emptyList(), Collections.emptyList(), systemUiRestarted, systemUiRestarted);
         }
 
-        ExecResult(boolean rootAvailable, int stoppedCount, boolean systemUiRestarted, String message,
+        ExecResult(boolean accessGranted, int stoppedCount, boolean systemUiRestarted, String message,
                    List<String> succeededPackages, List<String> failedPackages,
                    boolean systemUiAttempted, boolean systemUiSucceeded) {
-            this.rootAvailable = rootAvailable;
+            this.accessGranted = accessGranted;
             this.stoppedCount = stoppedCount;
             this.systemUiRestarted = systemUiRestarted;
             this.message = message;
@@ -218,7 +218,7 @@ final class RestartHelper {
         }
 
         boolean allSucceeded() {
-            return rootAvailable
+            return accessGranted
                     && failedPackages.isEmpty()
                     && (!systemUiAttempted || systemUiSucceeded);
         }
@@ -227,7 +227,9 @@ final class RestartHelper {
     /** Strict package allow check before passing to su/am force-stop. */
     static boolean isSafePackageToStop(String pkg) {
         if (pkg == null || !pkg.matches("[a-zA-Z0-9._]{3,128}")) return false;
-        if (Config.PKG.equals(pkg)) return false;
+        if (Config.PKG.equals(pkg) || RestartAccess.MANAGER.equals(pkg)
+                || RootManager.KSU.equals(pkg) || RootManager.NEXT.equals(pkg)
+                || "com.topjohnwu.magisk".equals(pkg)) return false;
         if ("android".equals(pkg) || "system".equals(pkg)
                 || "com.android.systemui".equals(pkg)
                 || "com.android.settings".equals(pkg)
@@ -381,6 +383,21 @@ final class RestartHelper {
         return new RestartPlan(new ArrayList<>(safe), includeSystemUi);
     }
 
+    // The Shizuku action covers apps only, even when the Shizuku server runs as root.
+    static ExecResult stopAppsOnly(RestartPlan plan, java.util.function.Predicate<String> stop) {
+        List<String> done = new ArrayList<>();
+        List<String> failed = new ArrayList<>();
+        for (String pkg : plan.packagesToForceStop) {
+            if (isSafePackageToStop(pkg) && stop.test(pkg)) done.add(pkg);
+            else failed.add(pkg);
+        }
+        String msg = "Shizuku stopped " + done.size() + " of " + plan.packagesToForceStop.size()
+                + " apps. Reopen stopped apps to apply changes.";
+        if (!failed.isEmpty()) msg += " Check Shizuku access and retry pending apps.";
+        if (plan.needsSystemUiRestart) msg += " System UI is still pending and requires root.";
+        return new ExecResult(true, done.size(), false, msg, done, failed, false, false);
+    }
+
     /** Executes force-stops and optional System UI restart via su. Call only from a background thread after user confirms. */
     static ExecResult executeWithRoot(RestartPlan plan) {
         if (plan == null || !plan.hasActions()) {
@@ -390,7 +407,7 @@ final class RestartHelper {
         String idOut = runSu("id");
         if (idOut == null || !idOut.contains("uid=0")) {
             return new ExecResult(false, 0, false,
-                    "Root permission was not granted to Features Unlocker. Grant root in KernelSU or Magisk for automatic restarts, or force-stop the affected apps manually.",
+                    "Grant Features Unlocker root access in OneSU, KernelSU or Magisk, or force-stop the affected apps manually.",
                     Collections.emptyList(), plan.packagesToForceStop, plan.needsSystemUiRestart, false);
         }
 

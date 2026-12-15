@@ -83,7 +83,7 @@ final class RestartHelper {
     }
 
     static final class ExecResult {
-        final boolean rootAvailable = false;
+        final boolean accessGranted = false;
         final int stoppedCount = 0;
         final boolean systemUiRestarted = false;
         final String message = "Unavailable in standard non-root edition.";
