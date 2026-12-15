@@ -1,0 +1,46 @@
+name: Android compatibility check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/onesu-shizuku]
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Prepare Android SDK and JVM test dependencies
+        run: |
+          sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
+          mkdir -p tools
+          curl -fsSL https://repo.maven.apache.org/maven2/org/json/json/20250517/json-20250517.jar -o tools/json-20250517.jar
+      - name: Build both editions and run JVM checks
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          export JAVA_HOME_25="$JAVA_HOME"
+          export ANDROID_JAR="$ANDROID_HOME/platforms/android-37.0/android.jar"
+          ./gradlew :app:assembleFullDebug :app:assemblePlayDebug
+          ./test.sh
+      - name: Verify Shizuku is exclusive to Full
+        run: |
+          aapt="$ANDROID_HOME/build-tools/37.0.0/aapt2"
+          "$aapt" dump permissions app/build/outputs/apk/full/debug/app-full-debug.apk > full-permissions.txt
+          "$aapt" dump permissions app/build/outputs/apk/play/debug/app-play-debug.apk > play-permissions.txt
+          grep -F 'moe.shizuku.manager.permission.API_V23' full-permissions.txt
+          if grep -i shizuku play-permissions.txt; then exit 1; fi
