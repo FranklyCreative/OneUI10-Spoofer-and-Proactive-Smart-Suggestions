@@ -29,6 +29,10 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
 
         // Category 1: One UI System Features (Edge Panel first for easy discovery!)
         PreferenceCategory sysCat = addCategory(screen, "One UI system features");
+        addNavigationPref(sysCat, R.drawable.ic_oui_labs_outline,
+                "Permanent unlocks", "Check saved One UI settings and restore previous values", null,
+                () -> h.navigateToSubPage(new PermanentUnlocksFragment(),
+                        "Permanent unlocks", "What survives a restart"));
 
         boolean edgeMissing = device != null && Config.needsEdgePanelBoost(device.edgeConfig);
         boolean edgeOn = prefs.getBoolean(Config.K_EDGE_PANEL, Config.D_EDGE_PANEL)
@@ -69,7 +73,7 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
         if (hlPaused) {
             Preference hlPref = addBadgeNavigationPref(sysCat,
                     R.drawable.ic_oui_notification_outline,
-                    "Headline status pill",
+                    "Headline hook",
                     "Paused by crash-loop guard",
                     getString(R.string.diag_state_failed),
                     R.color.oneui_error, R.color.oneui_error_container,
@@ -82,7 +86,7 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
                     : "Status bar Ongoing Activity pill with crash-loop guard";
             addSplitSuitePref(sysCat,
                     R.drawable.ic_oui_notification_outline,
-                    "Headline status pill",
+                    "Headline hook",
                     hlSum,
                     null,
                     hlAvail,

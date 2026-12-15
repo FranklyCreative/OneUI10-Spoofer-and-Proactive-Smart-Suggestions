@@ -43,14 +43,14 @@ final class FullToolsSubFragments {
             addDownloadRow(mgrCat, h, "LSPosed (JingMatrix)", "Maintained LSPosed alternative",
                     firstVer(h, "org.lsposed.manager", "io.github.jingmatrix.lsposed"), Config.URL_LSPOSED);
 
-            PreferenceCategory restart = addCategory(screen, "Optional app restarts");
+            PreferenceCategory restart = addCategory(screen, "Optional Shizuku access");
             if (RestartAccess.offerChoice(h)) {
                 RestartAccess.State status = RestartAccess.state();
                 addActionPref(restart, "Shizuku", status.message,
                         status == RestartAccess.State.READY ? R.color.oneui_success : R.color.oneui_primary,
                         () -> openManager(h, RestartAccess.MANAGER));
             } else {
-                addDownloadRow(restart, h, "Shizuku", "Stop selected apps without granting root to Features Unlocker",
+                addDownloadRow(restart, h, "Shizuku", "Change supported One UI settings and stop selected apps without root",
                         null, "https://shizuku.rikka.app/download/");
             }
 

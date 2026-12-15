@@ -1536,6 +1536,54 @@ public class ParseTest {
         && "KernelSU".equals(RootManager.displayName("me.weishu.kernelsu", "KernelSU"))
         && "KernelSU".equals(RootManager.displayName("me.weishu.kernelsu", null))
         && "KernelSU Next".equals(RootManager.displayName("com.rifsxd.ksunext", "OneSU")));
+    check("Permanent unlocks keep shell settings separate from device properties",
+        java.util.Arrays.stream(PermanentOption.values()).filter(o -> !o.needsRoot()).count() == 8
+        && PermanentOption.setting("SPLIT") == PermanentOption.SPLIT
+        && PermanentOption.setting("BIXBY") == null && PermanentOption.setting("WFD") == null
+        && PermanentOption.setting("HEADLINE") == null && PermanentOption.setting("any.key") == null
+        && PermanentOption.setting(null) == null && !PermanentOption.SPLIT.accepts("true")
+        && !PermanentOption.SPLIT.accepts("") && !PermanentOption.HEADLINE.accepts("true; exit"));
+    check("Bixby effects invert the block flag and keep default distinct from disabled",
+        PermanentOption.BIXBY.key.equals("persist.debug.block_headlin_bixby_automation_effect")
+        && "false".equals(PermanentOption.BIXBY.encode(true))
+        && PermanentOption.BIXBY.enabled("false") && !PermanentOption.BIXBY.enabled("true")
+        && !PermanentOption.BIXBY.enabled("") && "true".equals(PermanentOption.HEADLINE.encode(true))
+        && "1".equals(PermanentOption.WFD.encode(true)));
+    class FakeOption implements PermanentOption.Access, PermanentOption.Backup {
+        String value = "0", original;
+        boolean refuseBackup, ignoreWrite;
+        int writes;
+        public String read() { return value; }
+        public boolean write(String next) { writes++; if (!ignoreWrite) value = next; return true; }
+        public String original() { return original; }
+        public boolean save(String v) { if (refuseBackup) return false; original = v; return true; }
+    }
+    FakeOption testOption = new FakeOption();
+    check("Stale and absent settings cannot be overwritten",
+        PermanentOption.SPLIT.apply(testOption, testOption, "1", "0") == PermanentOption.Result.STALE
+        && PermanentOption.SPLIT.apply(testOption, testOption, null, "1") == PermanentOption.Result.STALE
+        && testOption.writes == 0);
+    testOption.refuseBackup = true;
+    check("Backup failure prevents writes",
+        PermanentOption.SPLIT.apply(testOption, testOption, "0", "1") == PermanentOption.Result.BACKUP_FAILED
+        && testOption.writes == 0);
+    testOption.refuseBackup = false;
+    testOption.ignoreWrite = true;
+    check("Ignoring a setting is detected even when the command succeeds",
+        PermanentOption.SPLIT.apply(testOption, testOption, "0", "1") == PermanentOption.Result.UNVERIFIED
+        && "0".equals(testOption.original));
+    testOption.ignoreWrite = false;
+    check("Original value survives retry and is cleared after a verified restore",
+        PermanentOption.SPLIT.apply(testOption, testOption, "0", "1") == PermanentOption.Result.VERIFIED
+        && "0".equals(testOption.original) && "1".equals(testOption.value)
+        && PermanentOption.SPLIT.apply(testOption, testOption, "1", testOption.original) == PermanentOption.Result.VERIFIED
+        && "0".equals(testOption.value) && testOption.original == null);
+    testOption.value = "";
+    check("Unset properties restore to the empty default",
+        PermanentOption.BIXBY.apply(testOption, testOption, "", "false") == PermanentOption.Result.VERIFIED
+        && "".equals(testOption.original)
+        && PermanentOption.BIXBY.apply(testOption, testOption, "false", "") == PermanentOption.Result.VERIFIED
+        && "".equals(testOption.value) && testOption.original == null);
     List<String> requested = new java.util.ArrayList<>();
     RestartHelper.RestartPlan mixed = RestartHelper.planForPackages(java.util.Arrays.asList(
         "com.example.one", "com.example.two", "com.example.one", "com.android.systemui",

@@ -50,8 +50,8 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
 
         PreferenceCategory ctl = addCategory(screen, "Samsung Headline");
         addSwitchPref(ctl,
-                "Enable Samsung Headline in System UI",
-                "Shows the live One UI 9.5 Headline pill in the status bar without changing your One UI version",
+                "Enable Samsung Headline hook",
+                "Forces the pill on while the module is active. Manage the saved phone setting under Permanent unlocks.",
                 prefs.getBoolean(Config.K_SYSUI_HEADLINE, Config.D_SYSUI_HEADLINE),
                 unlocked,
                 checked -> {

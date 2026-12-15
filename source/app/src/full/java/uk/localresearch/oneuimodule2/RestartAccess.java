@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import rikka.shizuku.Shizuku;
 
-/** Full edition. Permission is requested only from the restart review sheet. */
+/** Full edition. Only explicit user actions can request Shizuku permission. */
 final class RestartAccess {
     static final String MANAGER = "moe.shizuku.privileged.api";
     private static final AtomicInteger REQUEST = new AtomicInteger(6400);
@@ -25,9 +25,9 @@ final class RestartAccess {
     enum State {
         STOPPED("Start Shizuku, then try again."),
         OLD("Update Shizuku to version 13 or later."),
-        ASK("Tap the Shizuku button when reviewing app restarts to grant access."),
+        ASK("Grant access in Permanent unlocks or when reviewing app restarts."),
         DENIED("Allow Features Unlocker under Authorized applications in Shizuku."),
-        READY("Ready to stop apps. System UI and system changes still need root.");
+        READY("Ready for selected One UI settings and app stops. Persistent properties and System UI restarts require root.");
 
         final String message;
         State(String message) { this.message = message; }
@@ -107,21 +107,30 @@ final class RestartAccess {
     static RestartHelper.ExecResult stopApps(RestartHelper.RestartPlan plan) {
         State current = state();
         if (current != State.READY) return unavailable(current.message);
+        return withService(service -> RestartHelper.stopAppsOnly(plan, pkg -> {
+            if (state() != State.READY) return false;
+            try { return service.stopApp(pkg); }
+            catch (RemoteException | RuntimeException disconnected) { return false; }
+        }), unavailable("Could not connect to Shizuku. Check the service and try again."));
+    }
+
+    // Serialize connections so a status refresh cannot unbind another operation's service.
+    static synchronized <T> T withService(java.util.function.Function<IAppStopService, T> work, T failure) {
+        if (state() != State.READY) return failure;
         Shizuku.UserServiceArgs args = new Shizuku.UserServiceArgs(
                 new ComponentName(Config.PKG, AppStopService.class.getName()))
-                .version(BuildConfig.VERSION_CODE).daemon(false).processNameSuffix("app_stop");
+                .version(BuildConfig.VERSION_CODE).daemon(false).processNameSuffix("app_controls");
         Connection connection = new Connection();
         try {
             Shizuku.bindUserService(args, connection);
-            if (!connection.connected.await(10, TimeUnit.SECONDS) || connection.service == null) {
-                return unavailable("Could not connect to Shizuku. Check the service and try again.");
-            }
-            return RestartHelper.stopAppsOnly(plan, connection::stop);
+            if (!connection.connected.await(10, TimeUnit.SECONDS)) return failure;
+            IAppStopService service = connection.service;
+            return service == null ? failure : work.apply(service);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return unavailable("App restart interrupted. Try again.");
+            return failure;
         } catch (RuntimeException e) {
-            return unavailable("Could not start the Shizuku service. Check authorization and try again.");
+            return failure;
         } finally {
             try { Shizuku.unbindUserService(args, connection, true); }
             catch (RuntimeException disconnected) { /* non-daemon service */ }
@@ -142,15 +151,5 @@ final class RestartAccess {
             connected.countDown();
         }
 
-        boolean stop(String pkg) {
-            IAppStopService active = service;
-            if (active == null || state() != State.READY) return false;
-            try {
-                return active.stopApp(pkg);
-            } catch (RemoteException | RuntimeException disconnected) {
-                service = null;
-                return false;
-            }
-        }
     }
 }

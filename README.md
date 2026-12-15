@@ -15,7 +15,15 @@ Open **Tools → Setup & verification → Setup & downloads** to check the insta
 
 For optional app stops, start [Shizuku](https://shizuku.rikka.app/download/) 13 or later. Review pending restarts, choose **Stop apps with Shizuku** and approve the permission prompt. Reopen the listed apps for changes to take effect. When System UI is also listed, **Stop apps only with Shizuku** leaves it pending. Failed stops can be retried. Denying permission or losing the service never switches the action to root.
 
-Shizuku is limited to stopping reviewed apps in your Android profile. System UI restarts, live XML patches, Torch Fix and root logs still require root. Hooks still require Vector or LSPosed. The Play edition has no Shizuku dependency or permission.
+### Permanent unlocks
+
+In the Full edition, open **System → Permanent unlocks** on the main Samsung profile. Opening the page reads current values without requesting root. Review each change before applying it. The app saves the first original value privately and offers a per-setting restore. Restore changes before uninstalling or clearing app data, which deletes the backups.
+
+- **Permanent** uses authorized Shizuku to edit eight existing Android settings covering multi-window gestures, resize support, the full-screen menu, Always On Display wallpaper, vibrate icon, one-handed mode and Multi Control. Absent or non-binary keys stay disabled. Saved settings normally survive reboot without Shizuku running.
+- **One-time root** writes the Headline, Bixby automation effects and wireless display properties. Enabling Bixby effects sets the block flag to false. Use **Check flags with root** if firmware hides a value. Restoring a default property writes an empty value. The separate Headline hook can override a saved value and its crash guard cannot undo a device-wide property. Restart System UI separately if needed.
+- **Root required** links to the hooks and live XML patches. Hooks still depend on Vector or LSPosed. Live mounts expire at reboot unless a working root setup reapplies them.
+
+Verification checks the stored value. A firmware update can reset it, and a saved flag alone cannot provide missing Samsung functionality. Bixby effects and the wireless display flag are experimental. Shizuku cannot write these properties from this app. The Play edition has no Shizuku dependency or permission.
 
 ### Features Unlocker 4.4.2
 
@@ -188,7 +196,7 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 
 ## Changelog
 
-- **4.5.0 (code 37)** recognizes OneSU Samsung and adds optional Shizuku app stops in the Full edition.
+- **4.5.0 (code 37)** recognizes OneSU Samsung and adds optional Shizuku app stops and verified, reversible Permanent unlocks in the Full edition.
 
 - **4.1.1 (code 29, local)** adds a Samsung Health route guide and three off-by-default switches in Now Suite → More Now brief options for audio, weather in the large widget and navigation to the selected card.
 
