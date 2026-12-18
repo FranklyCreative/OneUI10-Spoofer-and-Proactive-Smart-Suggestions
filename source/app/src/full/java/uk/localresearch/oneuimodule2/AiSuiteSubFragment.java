@@ -325,10 +325,42 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         final CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
         boolean unlocked = addAvailabilityGateIfNeeded(screen, CompatChecker.CAT_OBJECT_ERASER);
 
-        PreferenceCategory ctl = addCategory(screen, "Photo Assist & Creative Studio");
+        String gallery = "com.sec.android.gallery3d";
+        String editor = "com.sec.android.mimage.photoretouching";
+        String studio = "com.sec.android.app.vepreload";
+        boolean labsReady = available(h, GalaxyLabsOverlapHelper.GALAXY_LABS_PKG);
+        boolean galleryReady = available(h, gallery);
+        boolean editorReady = available(h, editor);
+        boolean studioReady = available(h, studio);
+        boolean assist = prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER);
+        boolean running = h.isModuleHookActive() && prefs.getBoolean(Config.K_ENABLED, Config.D_ENABLED);
+        PreferenceCategory tools = addCategory(screen, "Gallery tools");
+        Intent labsIntent = labsReady ? h.safeLaunchIntent(GalaxyLabsOverlapHelper.GALAXY_LABS_PKG) : null;
+        String guide = AppReadiness.shorts(galleryReady, studioReady, labsReady);
+        if (labsIntent != null) {
+            addNavigationPref(tools, R.drawable.ic_oui_labs_outline, "Shorts in Galaxy Labs", guide,
+                    null, () -> {
+                        try { startActivity(labsIntent); }
+                        catch (android.content.ActivityNotFoundException | SecurityException e) {
+                            h.showToast("Open Photo Editor in Galaxy Labs.");
+                        }
+                    });
+        } else {
+            addActionPref(tools, "Shorts", guide, null, null);
+        }
+        String check = AppReadiness.gallery(galleryReady, editorReady, assist, h.isPresetOn("samsungapps"),
+                h.isPresetOn("photoeditor"), running);
+        addNavigationPref(tools, R.drawable.ic_oui_image_outline, check,
+                "Check Gallery and Photo Editor in Vector. Galaxy Labs handles Gemini for Photo Assist.",
+                null, h::openXposedManager);
+        addActionPref(tools, "Restart Gallery and Photo Editor",
+                "Save any edits first. Only these two apps will close.", null,
+                () -> h.promptRestartPackages(Arrays.asList(gallery, editor), false));
+
+        PreferenceCategory ctl = addCategory(screen, "Photo Assist");
         addSwitchPref(ctl,
-                "Enable Photo Assist, Remaster & Live Effect",
-                "Remaster, Live effect 3D chips, Object/Shadow/Reflection Eraser, Best Face & Creative Studio (AI-safe mode)",
+                "Photo Assist",
+                "Remaster, erasers, Live effect and Best Face. Also selects the Samsung apps and editor presets.",
                 prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER),
                 unlocked,
                 checked -> {
@@ -344,8 +376,8 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
         addSwitchPref(ctl,
-                "Live effect 3D Gaussian Splatting (experimental)",
-                "Optional opt-in for high-end devices (SAIV_SUPPORT_3DPHOTO_GS). Regular Live effect chips stay enabled above without this.",
+                "3D Live effect",
+                "Experimental. Leave off for standard Live effect.",
                 prefs.getBoolean(Config.K_LIVE_EFFECT_GS, Config.D_LIVE_EFFECT_GS),
                 unlocked,
                 checked -> {
@@ -356,8 +388,8 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
         addSwitchPref(ctl,
-                "Gallery Zoom Enhancer (Galaxy AI / SPAC)",
-                "Shows the Gallery option. Samsung controls photo eligibility and cloud access. This switch does not send photos to Gemini or ChatGPT.",
+                "Zoom Enhancer",
+                "Samsung decides which photos and devices are eligible.",
                 prefs.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER),
                 unlocked,
                 checked -> {
@@ -368,8 +400,8 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
         addSwitchPref(ctl,
-                "Gallery Live Wallpapers",
-                "Unlocks Live Effect and Video Wallpaper actions in Samsung Gallery and Wallpaper & Style (non-destructive VIDEO wallpaper style + 3D Photo). Automatically yields if Galaxy Labs handles wallpapers.",
+                "Live wallpapers",
+                "Use a video or Live effect photo as wallpaper.",
                 prefs.getBoolean(Config.K_GALLERY_LIVE_WALLPAPER, Config.D_GALLERY_LIVE_WALLPAPER),
                 unlocked,
                 checked -> {
@@ -379,37 +411,19 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        GalaxyLabsOverlapHelper.OverlapReport glOverlap = GalaxyLabsOverlapHelper.detect(requireContext());
-        if (glOverlap.galaxyLabsInstalled || glOverlap.hasAnyOverlap()) {
-            boolean galleryGlConflict = glOverlap.hasGalleryOrWallpaperOverlap();
-            String glTitle = galleryGlConflict
-                    ? "Galaxy Labs overlap detected"
-                    : "Galaxy Labs installed — auto-yield active";
-            String glBody = glOverlap.describeSummary()
-                    + " Features Unlocker checks Galaxy Labs preferences, S27 wallpaper overlays, and runtime states so Gallery Zoom, Live Wallpapers, Calendar, Voice Recorder, and Expert RAW never clash.";
-            addNoticeCardPref(ctl,
-                    galleryGlConflict ? R.drawable.ic_oui_error : R.drawable.ic_oui_info_outline,
-                    galleryGlConflict ? R.color.oneui_warning_container : R.color.oneui_surface,
-                    galleryGlConflict ? R.color.oneui_warning : R.color.oneui_text_primary,
-                    glTitle,
-                    glBody,
-                    "Scope checklist",
-                    () -> h.navigateToSubPage(new ScopeChecklistFragment(),
-                            "Scope Checklist", "Installed apps to tick"),
-                    null, null);
-        }
-        addSwitchPref(ctl,
-                "Photo Editor, Remaster, Live Effect & Studio",
-                "Applies Photo Assist flags inside photo editing, remaster, live effect, and AI core services",
+        PreferenceCategory presets = addCategory(screen, "App selection");
+        addSwitchPref(presets,
+                "Photo Editor and services",
+                "Includes Remaster, Creative Studio, Live Effect and AI services",
                 h.isPresetOn("photoeditor"),
                 unlocked,
                 checked -> {
                     h.togglePresetWithFeatureSync("photoeditor", checked);
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        addSwitchPref(ctl,
-                "Samsung Gallery",
-                "Included in Samsung apps preset (Gallery, Notes, Tips, Members, SoundAlive)",
+        addSwitchPref(presets,
+                "Samsung apps",
+                "Includes Gallery, Notes, Contacts, Calendar, Expert RAW and wearables",
                 h.isPresetOn("samsungapps"),
                 unlocked,
                 checked -> {
@@ -418,6 +432,8 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 });
 
         PreferenceCategory det = addCategory(screen, "Detected components");
+        addVersionRow(det, "Gallery", h.pkgVersion(gallery));
+        addVersionRow(det, "Studio", h.pkgVersion(studio));
         addVersionRow(det, "Samsung Photo Editor", device != null ? device.photoEditorVer : null);
         addVersionRow(det, "Live Effect Service", device != null ? device.liveEffectVer : h.pkgVersion("com.samsung.android.liveeffectservice"));
         addVersionRow(det, "Creative Studio (Sketchbook)", device != null ? device.sketchbookVer : null);
@@ -715,6 +731,10 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 R.color.oneui_primary,
                 () -> h.navigateToSubPage(new ScopeChecklistFragment(),
                         "Scope Checklist", "Installed apps to tick"));
+    }
+
+    private boolean available(SettingsHost h, String pkg) {
+        return h.pkgVersion(pkg) != null && !CompatChecker.isPackageDisabled(requireContext(), pkg);
     }
 
     private void addVersionRow(PreferenceCategory cat, String label, String ver) {

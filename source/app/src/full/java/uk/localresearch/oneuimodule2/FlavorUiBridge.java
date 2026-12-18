@@ -43,21 +43,19 @@ final class FlavorUiBridge {
     }
 
     private static final String TAG_HOME = "tab_home";
-    private static final String TAG_AI = "tab_galaxy_ai";
     private static final String TAG_SYSTEM = "tab_system";
     private static final String TAG_TOOLS = "tab_tools";
     private static final Set<String> TOP_TAB_TAGS = new HashSet<>(
-            Arrays.asList(TAG_HOME, TAG_AI, TAG_SYSTEM, TAG_TOOLS));
+            Arrays.asList(TAG_HOME, TAG_SYSTEM, TAG_TOOLS));
 
     private FlavorUiBridge() {}
 
     static boolean isTopTabId(int id) {
-        return id == R.id.nav_home || id == R.id.nav_galaxy_ai
+        return id == R.id.nav_home
                 || id == R.id.nav_system || id == R.id.nav_tools;
     }
 
     static String tagForTab(int navId) {
-        if (navId == R.id.nav_galaxy_ai) return TAG_AI;
         if (navId == R.id.nav_system) return TAG_SYSTEM;
         if (navId == R.id.nav_tools) return TAG_TOOLS;
         return TAG_HOME;
@@ -68,10 +66,9 @@ final class FlavorUiBridge {
     }
 
     static Fragment createTabFragment(int navId) {
-        if (navId == R.id.nav_galaxy_ai) return new GalaxyAiPrefsFragment();
         if (navId == R.id.nav_system) return new SystemPrefsFragment();
         if (navId == R.id.nav_tools) return new ToolsPrefsFragment();
-        return new HomeFragment();
+        return new AppsFragment();
     }
 
     /** Full edition displays the global module-hooks SeslSwitchBar ONLY on Home. */
@@ -99,7 +96,6 @@ final class FlavorUiBridge {
     }
 
     static String buildTabTitle(Context ctx, int navId) {
-        if (navId == R.id.nav_galaxy_ai) return ctx.getString(R.string.dest_galaxy_ai);
         if (navId == R.id.nav_system) return ctx.getString(R.string.dest_system);
         if (navId == R.id.nav_tools) return ctx.getString(R.string.dest_tools);
         return ctx.getString(R.string.dest_home);
@@ -108,9 +104,6 @@ final class FlavorUiBridge {
     static String buildTabSubtitle(Context ctx, int navId, SharedPreferences prefs,
                                    CompatChecker.DeviceSnapshot device,
                                    boolean worldReadable, boolean moduleActive) {
-        if (navId == R.id.nav_galaxy_ai) {
-            return buildGalaxyAiSubtitle(prefs);
-        }
         if (navId == R.id.nav_system) {
             return buildSystemSubtitle();
         }
@@ -159,7 +152,7 @@ final class FlavorUiBridge {
         return n;
     }
 
-    private static String buildGalaxyAiSubtitle(SharedPreferences prefs) {
+    static String buildGalaxyAiSubtitle(SharedPreferences prefs) {
         int count = countEnabledGalaxyAiSuites(prefs);
         boolean enabled = prefs != null && prefs.getBoolean(Config.K_ENABLED, Config.D_ENABLED);
         if (!enabled) {
@@ -736,6 +729,9 @@ final class FlavorUiBridge {
 
         // Category 1: Setup & Verification
         PreferenceCategory verifyCat = frag.addCategory(screen, "Setup & verification");
+        frag.addNavigationPref(verifyCat, R.drawable.ic_oui_home_outline,
+                "Setup overview", "Compatibility, setup guide and managed apps", null,
+                () -> h.navigateToSubPage(new HomeFragment(), "Setup overview", h.installedVersionName()));
 
         List<CompatChecker.ScopeEntry> scopeEntries = CompatChecker.buildScopeChecklist(ctx, prefs);
         int installedCount = 0;

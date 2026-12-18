@@ -18,7 +18,7 @@ public final class GalaxyAiPrefsFragment extends BaseSeslPrefsFragment {
 
     @Override
     protected boolean isTopLevelTab() {
-        return true;
+        return false;
     }
 
     @Override
@@ -55,7 +55,8 @@ public final class GalaxyAiPrefsFragment extends BaseSeslPrefsFragment {
         }
 
         // Conditional ROM XML prerequisite shortcut when stock ROM lacks Galaxy AI tags
-        if (device != null && !device.floatingXmlPatched) {
+        if (device != null && !device.floatingXmlPatched
+                && !FloatingFeaturePatchHelper.probeReadOnly().bindMounted) {
             PreferenceCategory reqCat = addCategory(screen, "Recommended first step");
             Preference xmlShortcut = addBadgeNavigationPref(reqCat,
                     R.drawable.ic_oui_labs_outline,

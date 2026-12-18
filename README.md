@@ -3,11 +3,20 @@
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones with a native **Samsung One UI 9 (SESL9)** interface that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, optional automatic GitHub release notifications and manual update checks, and optional on-device Gemma 4 reply suggestions.
 
 - Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "Features Unlocker"; package ID is unchanged so v2.x/v3.x installs upgrade cleanly in place)
-- Source version 4.5.0 (versionCode 37)
+- Source version 4.6.0 (versionCode 38)
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
 
 **Use at your own risk.** This is a personal test module, not an official or supported tool, and it is not affiliated with Samsung or Google.
+
+### Find a feature in 4.6.0 (Full and Preview)
+
+Start in **Apps**. Pick an app to see its settings. Unavailable features appear below the available ones. **Apps → Galaxy AI settings** keeps the grouped controls and software targets. **Tools → Setup & verification → Setup overview** opens the previous dashboard.
+
+- **Apps → Gallery** checks Gallery, Photo Editor, Studio and the relevant presets. The restart action targets only Gallery and Photo Editor. Save your edits first.
+- **Shorts** belongs to **Galaxy Labs → Photo Editor → Enable Shorts**. Select Gallery in that module's scope. Reopen Gallery and go to **Discover → Shorts → Create** on One UI 9.5. The independent Gemini provider in Galaxy Labs can send images to Google when you use it. Check its costs and settings before generating anything.
+- **Apps → Gemini Live** checks the saved Samsung Headline setting and links to Google notifications. A saved setting does not establish that Google has posted a compatible ongoing notification. Agent access also depends on Google's rollout.
+- Use the **Galaxy Store** build of **Expert RAW** offered for your device. Camera profiles vary by device family even when the signature and package name match.
 
 ### OneSU and Shizuku in 4.5.0 (Full edition)
 
@@ -47,7 +56,7 @@ Home now offers automatic setup with a confirmation step and direct access to th
 
 - **One UI 9.5 SESL9 Redesign & Frosted Glass UI**: Unified all Home, Galaxy AI, System, Tools, diagnostics, checklist, companion matrix, logs, and Smart Replies screens on Samsung SESL9 with adaptive Home readiness states, contextual collapsing toolbars, dynamic contrast checks, refined `AiEdgeGlowOverlay` choreography, and subtle frosted glass on popup menus, dialogs, bottom sheets, pending-restart bar, and the floating bottom navigation pill.
 - **Concept C Flat One UI 9.5 Adaptive Icon**: Updated the app launcher (`ic_launcher`, including monochrome themed-icon layer) and Home emblem to a flat geometric unlocked padlock with subtle shading and Samsung One UI 9.5 palette harmony.
-- **Latest Samsung APK Compatibility & Gallery Live Wallpapers**: Verified compatibility across the latest Samsung app updates (`Calendar 12.8.05.36`, `Samsung Internet 31.0.2.58`, `Expert RAW 6.0.04.4`, `Samsung Health 7.2.0.061`, `Fit4Manager 2.2.18.26121051`, `GalaxyPremium 1.0.00.46`, `VoiceRecorder 21.5.96.15`, `GalaxyBuds 9.5.00.2704`, `Galaxy Enhance-X 17.5.00.21`, `Contacts 16.4.50.3`, and S27 signature wallpaper packs) plus Gallery Live Wallpapers (`Photo Assist & Studio`) with automatic runtime yielding when Galaxy Labs manages overlapping hooks.
+- **Samsung APK compatibility and Gallery Live Wallpapers**. Use the companion list to check installed versions and app availability. Check the device model separately for camera apps.
 - **My Collections AI Bridge**: Added a dedicated Full-edition `Galaxy AI → AI connections → My Collections AI` screen supporting Gemini, OpenAI, Claude, and custom OpenAI-compatible endpoints backed by Android Keystore credential storage and Galaxy Labs / external module overlap checks.
 
 ### Features Unlocker 4.1.1
@@ -201,6 +210,8 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 | Galaxy S23, S22, S21 (One UI 6.1, Android 14) | Works | Unavailable (Capture 6.3.50 requires Android 15 / SDK 35) | Needs Android 17 | Needs One UI 9.5 | Rules fallback / Gemma if 8 GB+ RAM |
 
 ## Changelog
+
+- **4.6.0 (code 38)** opens with an app directory, moves advanced controls off the main screen, adds Gallery and Gemini Live checks and removes the universal minimum version for Expert RAW. The Full and Preview app IDs and saved settings are unchanged.
 
 - **4.5.0 (code 37)** recognizes OneSU Samsung and adds optional Shizuku app stops and verified, reversible Permanent unlocks in the Full edition.
 

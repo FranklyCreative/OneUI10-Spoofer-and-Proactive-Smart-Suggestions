@@ -4,6 +4,33 @@ public class ParseTest {
   static int fails = 0;
   static void check(String name, boolean ok){ System.out.println((ok?"PASS ":"FAIL ")+name); if(!ok) fails++; }
   public static void main(String[] a) throws Exception {
+    check("app list: disabled module keeps selections paused",
+        "Paused".equals(AppReadiness.feature(true, true, false)));
+    check("app list: off is different from unavailable",
+        "Off".equals(AppReadiness.feature(true, false, true))
+        && "Unavailable".equals(AppReadiness.feature(false, false, true)));
+    check("Gallery: missing editor overrides an enabled switch",
+        AppReadiness.gallery(true,false,true,true,true,true).contains("unavailable"));
+    check("Gallery: both groups must be selected",
+        AppReadiness.gallery(true,true,true,false,true,true).startsWith("Check")
+        && AppReadiness.gallery(true,true,true,true,false,true).startsWith("Check"));
+    check("Gallery: editor group alone does not imply Photo Assist",
+        AppReadiness.gallery(true,true,false,true,true,true).endsWith("off"));
+    check("Gallery: check master state",
+        AppReadiness.gallery(true,true,true,true,true,false).endsWith("paused")
+        && AppReadiness.gallery(true,true,true,true,true,true).endsWith("on"));
+    check("Shorts: check missing Studio and Galaxy Labs separately",
+        AppReadiness.shorts(true,false,true).contains("Studio")
+        && AppReadiness.shorts(true,true,false).contains("Galaxy Labs"));
+    check("Shorts: installed apps alone cannot prove a switch is on",
+        AppReadiness.shorts(true,true,true).contains("cannot verify"));
+    check("Headline: persisted option is independent of hook",
+        AppReadiness.headline(true,true,true,false).equals("Headline enabled"));
+    check("Headline: do not equate requested hook with a Live session",
+        AppReadiness.headline(true,true,false,true).equals("Hook selected")
+        && AppReadiness.headline(true,false,true,true).contains("Google app"));
+    check("Expert RAW: the camera guide is not a cross-device version floor",
+        !CompatChecker.belowRecommendation("6.0.03.13", "Galaxy Store for your model"));
     String src = "Your parcel RR123456785GB arrives 13:00. Track https://www.royalmail.com/track/RR123456785GB code 482913";
     List<Suggestion> r = GemmaRuntime.parse("```json\n{\"suggestions\":[{\"type\":\"parcel\",\"label\":\"Track parcel\",\"payload\":\"https://www.royalmail.com/track/RR123456785GB\"},{\"type\":\"otp\",\"label\":\"Copy\",\"payload\":\"482913\"}]}\n```", "com.royalmail.app", src);
     check("valid fenced JSON -> 2 suggestions", r != null && r.size()==2 && r.get(0).actionKind.equals("view_url") && r.get(1).actionData.equals("482913"));

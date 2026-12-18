@@ -1,6 +1,9 @@
 package uk.localresearch.oneuimodule2;
 
 import android.content.SharedPreferences;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.provider.Settings;
 
 import androidx.annotation.NonNull;
 import androidx.preference.PreferenceCategory;
@@ -13,6 +16,34 @@ import java.util.Collections;
  * and SysUiCrashGuard circuit-breaker status & recovery.
  */
 public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
+    static final String GOOGLE = "com.google.android.googlequicksearchbox";
+    static final String GEMINI = "com.google.android.apps.bard";
+    private Boolean saved;
+    private boolean checking;
+
+    @Override public void onResume() {
+        super.onResume();
+        SettingsHost h = host();
+        if (h == null || checking) return;
+        checking = true;
+        android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
+        h.runBackground(() -> {
+            boolean enabled = PermanentSettings.headlineSaved();
+            ui.post(() -> {
+                checking = false;
+                saved = enabled;
+                if (isAdded() && getView() != null) reloadScreen();
+            });
+        });
+    }
+
+    private void open(Intent intent) {
+        try {
+            startActivity(intent);
+        } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+            if (host() != null) host().showToast("This shortcut is unavailable on your phone.");
+        }
+    }
 
     @Override
     protected void buildPreferences(@NonNull PreferenceScreen screen) {
@@ -48,7 +79,31 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                     });
         }
 
-        PreferenceCategory ctl = addCategory(screen, "Samsung Headline");
+        boolean google = h.pkgVersion(GOOGLE) != null && !CompatChecker.isPackageDisabled(requireContext(), GOOGLE);
+        boolean selected = prefs.getBoolean(Config.K_SYSUI_HEADLINE, Config.D_SYSUI_HEADLINE);
+        PreferenceCategory live = addCategory(screen, "Gemini Live");
+        String state = saved == null ? "Checking Headline…" : AppReadiness.headline(
+                h.isCategoryAvailable(CompatChecker.CAT_HEADLINE), google, saved, selected);
+        Intent launch = h.safeLaunchIntent(GEMINI);
+        addActionPref(live, state,
+                "Start Live in Gemini, then switch apps. Samsung needs an ongoing Live notification to show a pill. "
+                        + "The small assistant panel alone does not confirm a Live session.",
+                null, launch == null ? null : () -> open(launch));
+        if (google) {
+            boolean allowed = android.os.Build.VERSION.SDK_INT < 33 ||
+                    requireContext().getPackageManager().checkPermission(
+                            "android.permission.POST_NOTIFICATIONS", GOOGLE) == PackageManager.PERMISSION_GRANTED;
+            addNavigationPref(live, R.drawable.ic_oui_notification_outline,
+                    "Google notifications", allowed ? "Check Live and ongoing updates" : "Notifications are blocked",
+                    null, () -> open(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, GOOGLE)));
+        }
+        addNavigationPref(live, R.drawable.ic_oui_settings_outline,
+                "Saved Headline setting", Boolean.TRUE.equals(saved)
+                        ? "On · No extra hook needed" : "Review the phone setting",
+                null, () -> h.navigateToSubPage(new PermanentUnlocksFragment(), "Permanent unlocks", "Samsung Headline"));
+
+        PreferenceCategory ctl = addCategory(screen, "Advanced");
         addSwitchPref(ctl,
                 "Enable Samsung Headline hook",
                 "Forces the pill on while the module is active. Manage the saved phone setting under Permanent unlocks.",
@@ -66,8 +121,10 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                 R.color.oneui_primary,
                 () -> h.promptRestartPackages(Collections.emptyList(), true));
         addActionPref(act,
-                "Setup checklist",
-                "1. Tick System UI in Vector or LSPosed scope.\n2. Enable Samsung Headline above and restart System UI once.\n3. Check Good Lock > QuickStar so ongoing status chips are not hidden.",
+                "If a pill is missing",
+                "Check that Google shows a Live notification and QuickStar allows ongoing status chips. "
+                        + "If the saved Headline setting is on, leave the optional hook off. "
+                        + "A normal Gemini notification may have no corresponding pill.",
                 null,
                 null);
         addActionPref(act,

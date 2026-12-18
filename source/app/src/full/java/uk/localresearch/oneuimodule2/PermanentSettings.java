@@ -50,6 +50,10 @@ final class PermanentSettings {
         return values;
     }
 
+    static boolean headlineSaved() {
+        return PermanentOption.HEADLINE.enabled(readProperty(PermanentOption.HEADLINE, false));
+    }
+
     private static String readProperty(PermanentOption option, boolean elevated) {
         if (!option.needsRoot()) return null;
         String[] args = elevated ? new String[]{"su", "-c", "/system/bin/getprop " + option.key}

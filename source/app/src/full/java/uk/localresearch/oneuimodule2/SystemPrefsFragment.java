@@ -73,7 +73,7 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
         if (hlPaused) {
             Preference hlPref = addBadgeNavigationPref(sysCat,
                     R.drawable.ic_oui_notification_outline,
-                    "Headline hook",
+                    "Samsung Headline",
                     "Paused by crash-loop guard",
                     getString(R.string.diag_state_failed),
                     R.color.oneui_error, R.color.oneui_error_container,
@@ -83,7 +83,7 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
         } else {
             String hlSum = !hlAvail
                     ? h.unavailableBadge(CompatChecker.CAT_HEADLINE, "Requires One UI 9.5")
-                    : "Status bar Ongoing Activity pill with crash-loop guard";
+                    : "Gemini Live and ongoing activities";
             addSplitSuitePref(sysCat,
                     R.drawable.ic_oui_notification_outline,
                     "Headline hook",

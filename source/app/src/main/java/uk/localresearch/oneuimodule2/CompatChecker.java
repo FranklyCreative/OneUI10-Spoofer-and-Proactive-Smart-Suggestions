@@ -1081,8 +1081,8 @@ final class CompatChecker {
                 "Contacts AI-safe flags (AI_VERSION, BIXBY, PDC, LLM 0.81, sep_basic).");
 
         addCompanion(list, "Expert RAW", "com.samsung.android.app.galaxyraw",
-                "6.0.04.4+", d != null ? d.galaxyRawVer : null, 37, sdk,
-                "Skips model/version spoofs to protect camera sensors; provides AI-safe flags and yield-safe One UI check.");
+                "Galaxy Store for your model", d != null ? d.galaxyRawVer : null, 37, sdk,
+                "Expert RAW needs a camera profile for your phone. A higher version from another Galaxy family can fail to open.");
 
         addCompanion(list, "Galaxy Enhance-X", "com.samsung.android.imageenhancer",
                 "17.5.00.21+", d != null ? d.imageEnhancerVer : null, 37, sdk,
