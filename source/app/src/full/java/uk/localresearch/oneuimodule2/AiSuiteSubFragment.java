@@ -344,6 +344,22 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         Intent video = new Intent("com.samsung.android.settings.action.INTELLIGENCE_SERVICE_SETTINGS")
                 .setClassName(editor, editor + ".GenVideoSettingsActivity");
         PackageManager pm = requireContext().getPackageManager();
+        boolean tabOn = prefs.getBoolean(Config.K_VIDEO_TAB, Config.D_VIDEO_TAB);
+        boolean tabSupported = false;
+        if (editorReady) {
+            try {
+                android.content.pm.PackageInfo pkg = pm.getPackageInfo(editor, 0);
+                tabSupported = GalleryMenuPolicy.supportsEditor(pkg.packageName,
+                        pkg.getLongVersionCode(), pkg.versionName);
+            } catch (PackageManager.NameNotFoundException | SecurityException ignored) {}
+        }
+        addSwitchPref(group, "Gen video tab",
+                tabSupported ? "Show Gen video beside Style in Photo assist. Restart Photo Editor. Generation requires a compatible service and may cost money."
+                        : "Requires Samsung Photo Editor 4.0.12.0 (401200100). Inactive on other builds.",
+                tabOn, tabSupported || tabOn, checked -> {
+                    prefs.edit().putBoolean(Config.K_VIDEO_TAB, checked).commit();
+                    h.onPrefChanged();
+                });
         android.content.pm.ResolveInfo target = editorReady ? pm.resolveActivity(video, 0) : null;
         android.content.pm.ActivityInfo info = target == null ? null : target.activityInfo;
         boolean accessible = info != null && info.enabled && info.exported
@@ -351,10 +367,10 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 || requireContext().checkSelfPermission(info.permission) == PackageManager.PERMISSION_GRANTED);
         String guide = AppReadiness.genVideo(editorReady, accessible);
         if (accessible) {
-            addNavigationPref(group, R.drawable.ic_oui_image_outline, "Gen video", guide,
+            addNavigationPref(group, R.drawable.ic_oui_image_outline, "Gen video settings", guide,
                     null, () -> openGalleryPage(video, "Gen video settings are unavailable."));
         } else {
-            addActionPref(group, "Gen video", guide, null, null);
+            addActionPref(group, "Gen video settings", guide, null, null);
         }
         Intent gallery = galleryReady ? h.safeLaunchIntent("com.sec.android.gallery3d") : null;
         String move = "Open a photo in Gallery, then try Photo assist → Adjust → Move or Recompose.";

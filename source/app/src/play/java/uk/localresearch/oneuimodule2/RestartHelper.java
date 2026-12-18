@@ -44,6 +44,7 @@ final class RestartHelper {
         final boolean galleryCreateMovie = false;
         final boolean weatherPde = false;
         final boolean galleryAiMenu = false;
+        final boolean videoTab = false;
 
         PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
                       boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
@@ -110,7 +111,7 @@ final class RestartHelper {
                     product, anyScoped, presets, objectEraser, aiAssistSuite, healthAssist,
                     nowSuite, liveEffectGs, zoomEnhancer, smartView, galleryLiveWallpaper, edgePanel,
                     callRecordingOtherApps, galleryShortsCountry, cameraOpenGate, proScan, gallerySmartLasso, gallerySearchSummary,
-                    browserDevMenu, galleryCreateMovie, weatherPde, Config.D_GALLERY_AI_MENU);
+                    browserDevMenu, galleryCreateMovie, weatherPde, Config.D_GALLERY_AI_MENU, Config.D_VIDEO_TAB);
         }
 
         PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
@@ -123,7 +124,7 @@ final class RestartHelper {
                       boolean callRecordingOtherApps, boolean galleryShortsCountry,
                       boolean cameraOpenGate, boolean proScan,
                       boolean gallerySmartLasso, boolean gallerySearchSummary,
-                      boolean browserDevMenu, boolean galleryCreateMovie, boolean weatherPde, boolean galleryAiMenu) {}
+                      boolean browserDevMenu, boolean galleryCreateMovie, boolean weatherPde, boolean galleryAiMenu, boolean videoTab) {}
     }
 
     static final class RestartPlan {

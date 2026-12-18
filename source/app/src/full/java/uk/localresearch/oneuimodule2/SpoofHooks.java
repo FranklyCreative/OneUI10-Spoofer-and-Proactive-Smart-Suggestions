@@ -337,6 +337,9 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             boolean browserDevMenuOn = p.getBoolean(Config.K_BROWSER_DEV_MENU, Config.D_BROWSER_DEV_MENU);
             boolean galleryCreateMovieOn = p.getBoolean(Config.K_GALLERY_CREATE_MOVIE, Config.D_GALLERY_CREATE_MOVIE);
             boolean galleryMenuOn = p.getBoolean(Config.K_GALLERY_AI_MENU, Config.D_GALLERY_AI_MENU);
+            boolean videoTabOn = p.getBoolean(Config.K_VIDEO_TAB, Config.D_VIDEO_TAB)
+                    && GalleryMenuPolicy.EDITOR.equals(lp.packageName)
+                    && lp.packageName.equals(lp.processName);
             boolean weatherPdeOn = p.getBoolean(Config.K_WEATHER_PDE, Config.D_WEATHER_PDE);
             if (!Config.validAiVersion(aiVersion)) {
                 log("ignoring invalid AI version '" + aiVersion + "', using default " + Config.D_AI_VERSION);
@@ -374,7 +377,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             boolean optInWeatherPde = weatherPdeOn && Config.isWeatherPdeTarget(lp.packageName);
             if (!presetOn && !anyScoped && !optInCallRecording && !optInShortsCountry
                     && !optInCameraOpenGate && !optInProScan && !optInGalleryExp
-                    && !optInBrowserDev && !optInWeatherPde) {
+                    && !optInBrowserDev && !optInWeatherPde && !videoTabOn) {
                 log("scoped in Vector but not ticked in the module's app list"
                         + (preset == null ? " (not in any preset)" : " (preset '" + preset + "' is off)")
                         + ", nothing hooked.");
@@ -485,6 +488,9 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                     && (zoomEnhancerOn || galleryLiveWallpaperOn || smartLassoOn || searchSummaryOn)) {
                 status.append("; gallery features ").append(
                         hookGalleryFeatures(cl, zoomEnhancerOn, galleryLiveWallpaperOn, smartLassoOn, searchSummaryOn));
+            }
+            if (!isSelfTest && videoTabOn) {
+                status.append("; Photo assist ").append(PhotoAssistTabHook.install(cl));
             }
             if (!isSelfTest && galleryMenuOn && GalleryMenuPolicy.PACKAGE.equals(lp.packageName)
                     && lp.packageName.equals(lp.processName)) {

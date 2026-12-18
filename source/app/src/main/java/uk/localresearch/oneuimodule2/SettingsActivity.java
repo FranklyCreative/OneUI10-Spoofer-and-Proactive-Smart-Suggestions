@@ -1912,7 +1912,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 prefs.getBoolean(Config.K_BROWSER_DEV_MENU, Config.D_BROWSER_DEV_MENU),
                 prefs.getBoolean(Config.K_GALLERY_CREATE_MOVIE, Config.D_GALLERY_CREATE_MOVIE),
                 prefs.getBoolean(Config.K_WEATHER_PDE, Config.D_WEATHER_PDE),
-                prefs.getBoolean(Config.K_GALLERY_AI_MENU, Config.D_GALLERY_AI_MENU)
+                prefs.getBoolean(Config.K_GALLERY_AI_MENU, Config.D_GALLERY_AI_MENU),
+                prefs.getBoolean(Config.K_VIDEO_TAB, Config.D_VIDEO_TAB)
         );
     }
 }

@@ -85,13 +85,13 @@ zipalign -P 16 -f 4 \
 apksigner sign \
   --ks my-release.jks \
   --ks-key-alias oneui10 \
-  --out release/oneuimodule2-v4.6.5.apk \
+  --out release/oneuimodule2-v4.6.6.apk \
   app/build/outputs/apk/full/release/app-full-release-aligned.apk
 
 # 3. Verify signature, alignment, and seven Full permissions (see AGENTS.md)
-apksigner verify --print-certs release/oneuimodule2-v4.6.5.apk
-zipalign -c -P 16 4 release/oneuimodule2-v4.6.5.apk
-aapt2 dump permissions release/oneuimodule2-v4.6.5.apk
+apksigner verify --print-certs release/oneuimodule2-v4.6.6.apk
+zipalign -c -P 16 4 release/oneuimodule2-v4.6.6.apk
+aapt2 dump permissions release/oneuimodule2-v4.6.6.apk
 ```
 
 ### Installing over an existing copy
@@ -114,12 +114,12 @@ export JAVA_HOME_25="$JAVA_HOME"
 
 ## Bump the version
 
-The current app is 4.6.5 (code 43). Update the Gradle version in `source/app/build.gradle.kts`, the Full manifest’s module description and the release checks in `.github/workflows/android-check.yml`. Keep the README and changelog in sync. The bundled floating-feature ZIP has its own independent version.
+The current app is 4.6.6 (code 44). Update the Gradle version in `source/app/build.gradle.kts`, the Full manifest’s module description and the release checks in `.github/workflows/android-check.yml`. Keep the README and changelog in sync. The bundled floating-feature ZIP has its own independent version.
 
 ## Install on a phone
 
 ```bash
-adb install --no-incremental -r release/oneuimodule2-v4.6.5.apk
+adb install --no-incremental -r release/oneuimodule2-v4.6.6.apk
 ```
 
 Always pass `--no-incremental` when installing over ADB. Default ADB incremental installs mount the APK on `incremental-fs` (IncFS), which Vector's daemon cannot read from its isolated mount namespace ("the framework could not find its APK to load").

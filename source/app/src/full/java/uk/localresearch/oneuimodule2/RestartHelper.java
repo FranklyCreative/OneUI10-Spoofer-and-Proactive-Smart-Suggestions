@@ -56,6 +56,7 @@ final class RestartHelper {
         final boolean galleryCreateMovie;
         final boolean weatherPde;
         final boolean galleryAiMenu;
+        final boolean videoTab;
 
         PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
                       boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
@@ -190,7 +191,7 @@ final class RestartHelper {
                     product, anyScoped, presets, objectEraser, aiAssistSuite, healthAssist,
                     nowSuite, liveEffectGs, zoomEnhancer, smartView, galleryLiveWallpaper, edgePanel,
                     callRecordingOtherApps, galleryShortsCountry, cameraOpenGate, proScan, gallerySmartLasso, gallerySearchSummary,
-                    browserDevMenu, galleryCreateMovie, weatherPde, Config.D_GALLERY_AI_MENU);
+                    browserDevMenu, galleryCreateMovie, weatherPde, Config.D_GALLERY_AI_MENU, Config.D_VIDEO_TAB);
         }
 
         PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
@@ -203,7 +204,7 @@ final class RestartHelper {
                       boolean callRecordingOtherApps, boolean galleryShortsCountry,
                       boolean cameraOpenGate, boolean proScan,
                       boolean gallerySmartLasso, boolean gallerySearchSummary,
-                      boolean browserDevMenu, boolean galleryCreateMovie, boolean weatherPde, boolean galleryAiMenu) {
+                      boolean browserDevMenu, boolean galleryCreateMovie, boolean weatherPde, boolean galleryAiMenu, boolean videoTab) {
             this.enabled = enabled;
             this.oneui = oneui;
             this.sep = sep;
@@ -238,6 +239,7 @@ final class RestartHelper {
             this.galleryCreateMovie = galleryCreateMovie;
             this.weatherPde = weatherPde;
             this.galleryAiMenu = galleryAiMenu;
+            this.videoTab = videoTab;
         }
     }
 
@@ -475,6 +477,10 @@ final class RestartHelper {
                 || (before != null && before.browserDevMenu != after.browserDevMenu);
         if (browserDevChanged && isSafePackageToStop("com.sec.android.app.sbrowser")) {
             pkgs.add("com.sec.android.app.sbrowser");
+        }
+        boolean videoTabChanged = before == null ? after.videoTab : before.videoTab != after.videoTab;
+        if (videoTabChanged && isSafePackageToStop(GalleryMenuPolicy.EDITOR)) {
+            pkgs.add(GalleryMenuPolicy.EDITOR);
         }
         boolean galleryMenuChanged = before == null ? after.galleryAiMenu
                 : before.galleryAiMenu != after.galleryAiMenu;
