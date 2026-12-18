@@ -3,13 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
         android:id="@+id/nav_home"
-        android:icon="@drawable/ic_oui_home_outline"
-        android:title="@string/sesl_nav_home"
-        app:showAsAction="always" />
-    <item
-        android:id="@+id/nav_galaxy_ai"
-        android:icon="@drawable/ic_oui_star_outline"
-        android:title="@string/sesl_nav_galaxy_ai"
+        android:icon="@drawable/ic_oui_apps_outline"
+        android:title="@string/apps_tab"
         app:showAsAction="always" />
     <item
         android:id="@+id/nav_system"

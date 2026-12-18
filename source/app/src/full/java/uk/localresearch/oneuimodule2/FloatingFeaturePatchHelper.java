@@ -84,6 +84,30 @@ final class FloatingFeaturePatchHelper {
         m.put("SEC_FLOATING_FEATURE_MSCH_SUPPORT_NLSEARCH", "TRUE");
         m.put("SEC_FLOATING_FEATURE_VISION_CONFIG_IMAGE_TRANSLATION_OVERLAY_VERSION", "5");
         m.put("SEC_FLOATING_FEATURE_FRAMEWORK_SUPPORT_AI_BRIEF_FOR_UT", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_FRAMEWORK_CONFIG_AI_VERSION", "20271");
+        m.put("SEC_FLOATING_FEATURE_BIXBY_CONFIG_BARGEIN_FUNCTION", "2");
+        m.put("SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO_GS", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_MMFW_SUPPORT_TARGET_TRACKING", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_MMFW_SUPPORT_MEDIA_CONTEXT_ANALYZER", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_MMFW_SUPPORT_VIDEOSERACH", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_MMFW_SUPPORT_VIDEO_SEARCH", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_MMFW_SUPPORT_LONGEXPOSURE_EFFECT", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_MMFW_SUPPORT_PHOTOHDR", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_MMFW_SUPPORT_HDR2SDR", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_MMFW_SUPPORT_HDR2SDR_MAX_8K", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_MMFW_SUPPORT_HDR_2_SDR", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_GALLERY_SUPPORT_LOG_CORRECT_COLOR", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_GALLERY_SUPPORT_SPC_LOCATION_POI", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_GALLERY_SUPPORT_GO_TO_URL", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_VISION_CONFIG_STORYGEN", "RECAP");
+        m.put("SEC_FLOATING_FEATURE_VISION_CONFIG_SCENE_TEXT_INPAINTING_VERSION", "V1");
+        m.put("SEC_FLOATING_FEATURE_VISION_SUPPORT_AI_MY_FAVORITE_CONTENTS", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_CAMERA_SUPPORT_AIFRC", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_CAMERA_SUPPORT_GALLERY_LR", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_SIP_SUPPORT_EMOJI_SHORTCUT", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_BIXBY_SUPPORT_VOICE_TO_TEXT_MESSAGE", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_GENAI_SUPPORT_IMAGE_CLIPPER", "TRUE");
+        m.put("SEC_FLOATING_FEATURE_AUDIO_SUPPORT_MULTI_DEVICE_SOUND", "TRUE");
         SAFE_AI_TAGS = Collections.unmodifiableMap(m);
     }
 
@@ -98,6 +122,7 @@ final class FloatingFeaturePatchHelper {
             "com.samsung.android.bixby.wakeup",
             "com.sec.android.gallery3d",
             "com.sec.android.mimage.photoretouching",
+            "com.samsung.android.photoremasterservice",
             "com.samsung.android.app.sketchbook",
             "com.samsung.android.liveeffectservice",
             "com.samsung.android.app.smartcapture",
@@ -109,17 +134,22 @@ final class FloatingFeaturePatchHelper {
             "com.samsung.android.wallpaper.live",
             "com.samsung.android.smartmirroring",
             "com.samsung.android.rubin.app",
+            "com.samsung.android.app.telephonyui",
+            "com.samsung.android.dialer",
             "com.samsung.android.callassistant",
             "com.samsung.android.incallui",
             "com.sec.android.app.sbrowser",
             "com.samsung.android.app.interpreter",
             "com.sec.android.app.vepreload",
             "com.samsung.android.video",
+            "com.samsung.android.audioaiservice",
             "com.sec.android.app.soundalive",
             "com.samsung.android.imageenhancer",
             "com.samsung.android.app.contacts",
             "com.samsung.android.calendar",
+            "com.samsung.android.app.notes",
             "com.samsung.android.app.galaxyraw",
+            "com.samsung.android.app.vex.scanner",
             "com.samsung.accessory.budsunitemgr",
             "com.samsung.android.app.taskedge",
             "com.samsung.android.app.clipboardedge",
@@ -228,6 +258,7 @@ final class FloatingFeaturePatchHelper {
                 Config.mergeCsvTokens(readTagValue(originalXml, Config.FF_GALLERY_LIVEFOCUS_DUAL_BOKEH),
                         Config.LIVEFOCUS_REQUIRED_TOKENS));
 
+        // Independent zoom-type fallback; ZOOM_2K does NOT establish Media Provider AI.zoom_enhancer DB compatibility.
         String existingZoom = readTagValue(originalXml, Config.FF_GALLERY_ZOOM_TYPE);
         if (existingZoom == null || existingZoom.trim().isEmpty()) {
             targetTags.put(Config.FF_GALLERY_ZOOM_TYPE, "ZOOM_2K");
@@ -419,7 +450,7 @@ final class FloatingFeaturePatchHelper {
         String idOut = runSu("id");
         if (idOut == null || !idOut.contains("uid=0")) {
             return new ActionResult(false, false, "none",
-                    "Root permission was not granted. Grant root in KernelSU or Magisk, or tap Save zip.");
+                    "Root permission was not granted. Grant root in OneSU, KernelSU or Magisk, or tap Save zip.");
         }
         File xml = new File(FLOATING_FEATURE_PATH);
         if (!xml.exists()) {
@@ -484,7 +515,7 @@ final class FloatingFeaturePatchHelper {
         String idOut = runSu("id");
         if (idOut == null || !idOut.contains("uid=0")) {
             return new ActionResult(false, false, "none",
-                    "Root permission was not granted. Grant root in KernelSU or Magisk, or tap Save zip to flash manually.");
+                    "Root permission was not granted. Grant root in OneSU, KernelSU or Magisk, or tap Save zip to flash manually.");
         }
         File tmp = new File(ctx.getCacheDir(), ZIP_FILENAME);
         try {
@@ -505,7 +536,7 @@ final class FloatingFeaturePatchHelper {
         SuResult r = runSuFull(cmd);
         try { tmp.delete(); } catch (Throwable ignored) {}
 
-        String mgr = r.output.contains("MGR:KernelSU") ? "KernelSU"
+        String mgr = r.output.contains("MGR:KernelSU") ? RootManager.installedName(ctx)
                 : (r.output.contains("MGR:Magisk") ? "Magisk" : "unknown");
         if (r.exitCode == 0) {
             ActionResult live = applyLiveWithRoot(includeSepBasic, includeEdgePanel);

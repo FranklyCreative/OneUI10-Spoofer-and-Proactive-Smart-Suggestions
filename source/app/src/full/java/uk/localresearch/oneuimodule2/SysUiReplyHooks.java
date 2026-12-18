@@ -100,7 +100,10 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
         boolean nowSuiteOn = p.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE)
                 || p.getBoolean(Config.K_PRESET_PREFIX + "now_suite",
                         Boolean.TRUE.equals(Config.PRESET_DEFAULTS.get("now_suite")));
-        boolean edgePanelOn = p.getBoolean(Config.K_EDGE_PANEL, Config.D_EDGE_PANEL);
+        boolean edgePanelOn = p.getBoolean(Config.K_EDGE_PANEL, Config.D_EDGE_PANEL)
+                || p.getBoolean(Config.K_PRESET_PREFIX + "edge_panel",
+                        Boolean.TRUE.equals(Config.PRESET_DEFAULTS.get("edge_panel")))
+                || p.getBoolean(Config.K_FF_EDGE_PANEL_BOOST, Config.D_FF_EDGE_PANEL_BOOST);
         boolean inlineRepliesOn = p.getBoolean(Config.K_SYSUI_INLINE_REPLIES, Config.D_SYSUI_INLINE_REPLIES);
         boolean verbose = p.getBoolean(Config.K_VERBOSE, Config.D_VERBOSE);
 
@@ -296,11 +299,13 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
 
             Log.w(TAG, "System UI AI hooks active (headline=" + finalHeadlineOn
                     + ", nowBrief=" + finalNowSuiteOn
+                    + ", edgePanel=" + finalEdgePanelOn
                     + ", AI=" + finalAi + ", propHooks=" + pn + ", ffHooks=" + fn + ")");
             if (verbose && !sysuiSummaryLogged) {
                 sysuiSummaryLogged = true;
                 Log.i(TAG, SpoofHooks.TELEMETRY_PREFIX + "summary pkg=com.android.systemui mode=sysui-safe"
                         + " headline=" + finalHeadlineOn + " now_suite=" + finalNowSuiteOn
+                        + " edgePanel=" + finalEdgePanelOn
                         + " ai=" + finalAi + " propHooks=" + pn + " ffHooks=" + fn);
             }
         } catch (Throwable t) {

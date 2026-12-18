@@ -46,6 +46,15 @@ final class RestartHelper {
         final boolean smartView;
         final boolean galleryLiveWallpaper;
         final boolean edgePanel;
+        final boolean callRecordingOtherApps;
+        final boolean galleryShortsCountry;
+        final boolean cameraOpenGate;
+        final boolean proScan;
+        final boolean gallerySmartLasso;
+        final boolean gallerySearchSummary;
+        final boolean browserDevMenu;
+        final boolean galleryCreateMovie;
+        final boolean weatherPde;
 
         PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
                       boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
@@ -123,6 +132,58 @@ final class RestartHelper {
                       boolean aiAssistSuite, boolean healthAssist, boolean nowSuite,
                       boolean liveEffectGs, boolean zoomEnhancer, boolean smartView,
                       boolean galleryLiveWallpaper, boolean edgePanel) {
+            this(enabled, oneui, sep, features, getprop, aiVersionOn, aiVersion, sysuiHeadline,
+                    modelOn, model, marketName, device, product, anyScoped, presets,
+                    objectEraser, aiAssistSuite, healthAssist, nowSuite, liveEffectGs, zoomEnhancer,
+                    smartView, galleryLiveWallpaper, edgePanel,
+                    Config.D_CALL_RECORDING_OTHER_APPS, Config.D_GALLERY_SHORTS_COUNTRY);
+        }
+
+        PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
+                      boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
+                      boolean modelOn, String model, String marketName, String device, String product,
+                      boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser,
+                      boolean aiAssistSuite, boolean healthAssist, boolean nowSuite,
+                      boolean liveEffectGs, boolean zoomEnhancer, boolean smartView,
+                      boolean galleryLiveWallpaper, boolean edgePanel,
+                      boolean callRecordingOtherApps, boolean galleryShortsCountry) {
+            this(enabled, oneui, sep, features, getprop, aiVersionOn, aiVersion, sysuiHeadline,
+                    modelOn, model, marketName, device, product, anyScoped, presets,
+                    objectEraser, aiAssistSuite, healthAssist, nowSuite, liveEffectGs, zoomEnhancer,
+                    smartView, galleryLiveWallpaper, edgePanel, callRecordingOtherApps, galleryShortsCountry,
+                    Config.D_CAMERA_OPEN_GATE, Config.D_PRO_SCAN,
+                    Config.D_GALLERY_SMART_LASSO, Config.D_GALLERY_SEARCH_SUMMARY);
+        }
+
+        PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
+                      boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
+                      boolean modelOn, String model, String marketName, String device, String product,
+                      boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser,
+                      boolean aiAssistSuite, boolean healthAssist, boolean nowSuite,
+                      boolean liveEffectGs, boolean zoomEnhancer, boolean smartView,
+                      boolean galleryLiveWallpaper, boolean edgePanel,
+                      boolean callRecordingOtherApps, boolean galleryShortsCountry,
+                      boolean cameraOpenGate, boolean proScan,
+                      boolean gallerySmartLasso, boolean gallerySearchSummary) {
+            this(enabled, oneui, sep, features, getprop, aiVersionOn, aiVersion, sysuiHeadline,
+                    modelOn, model, marketName, device, product, anyScoped, presets,
+                    objectEraser, aiAssistSuite, healthAssist, nowSuite, liveEffectGs, zoomEnhancer,
+                    smartView, galleryLiveWallpaper, edgePanel, callRecordingOtherApps, galleryShortsCountry,
+                    cameraOpenGate, proScan, gallerySmartLasso, gallerySearchSummary,
+                    Config.D_BROWSER_DEV_MENU, Config.D_GALLERY_CREATE_MOVIE, Config.D_WEATHER_PDE);
+        }
+
+        PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
+                      boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
+                      boolean modelOn, String model, String marketName, String device, String product,
+                      boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser,
+                      boolean aiAssistSuite, boolean healthAssist, boolean nowSuite,
+                      boolean liveEffectGs, boolean zoomEnhancer, boolean smartView,
+                      boolean galleryLiveWallpaper, boolean edgePanel,
+                      boolean callRecordingOtherApps, boolean galleryShortsCountry,
+                      boolean cameraOpenGate, boolean proScan,
+                      boolean gallerySmartLasso, boolean gallerySearchSummary,
+                      boolean browserDevMenu, boolean galleryCreateMovie, boolean weatherPde) {
             this.enabled = enabled;
             this.oneui = oneui;
             this.sep = sep;
@@ -147,6 +208,15 @@ final class RestartHelper {
             this.smartView = smartView;
             this.galleryLiveWallpaper = galleryLiveWallpaper;
             this.edgePanel = edgePanel;
+            this.callRecordingOtherApps = callRecordingOtherApps;
+            this.galleryShortsCountry = galleryShortsCountry;
+            this.cameraOpenGate = cameraOpenGate;
+            this.proScan = proScan;
+            this.gallerySmartLasso = gallerySmartLasso;
+            this.gallerySearchSummary = gallerySearchSummary;
+            this.browserDevMenu = browserDevMenu;
+            this.galleryCreateMovie = galleryCreateMovie;
+            this.weatherPde = weatherPde;
         }
     }
 
@@ -186,7 +256,7 @@ final class RestartHelper {
     }
 
     static final class ExecResult {
-        final boolean rootAvailable;
+        final boolean accessGranted;
         final int stoppedCount;
         final boolean systemUiRestarted;
         final String message;
@@ -195,15 +265,15 @@ final class RestartHelper {
         final boolean systemUiAttempted;
         final boolean systemUiSucceeded;
 
-        ExecResult(boolean rootAvailable, int stoppedCount, boolean systemUiRestarted, String message) {
-            this(rootAvailable, stoppedCount, systemUiRestarted, message,
+        ExecResult(boolean accessGranted, int stoppedCount, boolean systemUiRestarted, String message) {
+            this(accessGranted, stoppedCount, systemUiRestarted, message,
                     Collections.emptyList(), Collections.emptyList(), systemUiRestarted, systemUiRestarted);
         }
 
-        ExecResult(boolean rootAvailable, int stoppedCount, boolean systemUiRestarted, String message,
+        ExecResult(boolean accessGranted, int stoppedCount, boolean systemUiRestarted, String message,
                    List<String> succeededPackages, List<String> failedPackages,
                    boolean systemUiAttempted, boolean systemUiSucceeded) {
-            this.rootAvailable = rootAvailable;
+            this.accessGranted = accessGranted;
             this.stoppedCount = stoppedCount;
             this.systemUiRestarted = systemUiRestarted;
             this.message = message;
@@ -218,7 +288,7 @@ final class RestartHelper {
         }
 
         boolean allSucceeded() {
-            return rootAvailable
+            return accessGranted
                     && failedPackages.isEmpty()
                     && (!systemUiAttempted || systemUiSucceeded);
         }
@@ -227,7 +297,9 @@ final class RestartHelper {
     /** Strict package allow check before passing to su/am force-stop. */
     static boolean isSafePackageToStop(String pkg) {
         if (pkg == null || !pkg.matches("[a-zA-Z0-9._]{3,128}")) return false;
-        if (Config.PKG.equals(pkg)) return false;
+        if (Config.PKG.equals(pkg) || RestartAccess.MANAGER.equals(pkg)
+                || RootManager.KSU.equals(pkg) || RootManager.NEXT.equals(pkg)
+                || "com.topjohnwu.magisk".equals(pkg)) return false;
         if ("android".equals(pkg) || "system".equals(pkg)
                 || "com.android.systemui".equals(pkg)
                 || "com.android.settings".equals(pkg)
@@ -350,6 +422,49 @@ final class RestartHelper {
                 }
             }
         }
+        boolean callRecordingChanged = (before == null && after.callRecordingOtherApps)
+                || (before != null && before.callRecordingOtherApps != after.callRecordingOtherApps);
+        if (callRecordingChanged) {
+            for (String p : Config.CALL_RECORDING_TARGETS) {
+                if (isSafePackageToStop(p)) pkgs.add(p);
+            }
+        }
+        boolean shortsCountryChanged = (before == null && after.galleryShortsCountry)
+                || (before != null && before.galleryShortsCountry != after.galleryShortsCountry);
+        if (shortsCountryChanged) {
+            if (isSafePackageToStop("com.sec.android.gallery3d")) pkgs.add("com.sec.android.gallery3d");
+        }
+        boolean openGateChanged = (before == null && after.cameraOpenGate)
+                || (before != null && before.cameraOpenGate != after.cameraOpenGate);
+        if (openGateChanged && isSafePackageToStop("com.sec.android.app.camera")) {
+            pkgs.add("com.sec.android.app.camera");
+        }
+        boolean proScanChanged = (before == null && after.proScan)
+                || (before != null && before.proScan != after.proScan);
+        if (proScanChanged && isSafePackageToStop(Config.PKG_VEX_SCANNER)) {
+            pkgs.add(Config.PKG_VEX_SCANNER);
+        }
+        boolean galleryExpChanged = (before == null && (after.gallerySmartLasso || after.gallerySearchSummary))
+                || (before != null && (before.gallerySmartLasso != after.gallerySmartLasso
+                        || before.gallerySearchSummary != after.gallerySearchSummary));
+        if (galleryExpChanged && isSafePackageToStop("com.sec.android.gallery3d")) {
+            pkgs.add("com.sec.android.gallery3d");
+        }
+        boolean browserDevChanged = (before == null && after.browserDevMenu)
+                || (before != null && before.browserDevMenu != after.browserDevMenu);
+        if (browserDevChanged && isSafePackageToStop("com.sec.android.app.sbrowser")) {
+            pkgs.add("com.sec.android.app.sbrowser");
+        }
+        boolean createMovieChanged = (before == null && after.galleryCreateMovie)
+                || (before != null && before.galleryCreateMovie != after.galleryCreateMovie);
+        if (createMovieChanged && isSafePackageToStop("com.sec.android.gallery3d")) {
+            pkgs.add("com.sec.android.gallery3d");
+        }
+        boolean weatherPdeChanged = (before == null && after.weatherPde)
+                || (before != null && before.weatherPde != after.weatherPde);
+        if (weatherPdeChanged && isSafePackageToStop("com.sec.android.daemonapp")) {
+            pkgs.add("com.sec.android.daemonapp");
+        }
         return new RestartPlan(new ArrayList<>(pkgs), needsSystemUi);
     }
 
@@ -381,6 +496,21 @@ final class RestartHelper {
         return new RestartPlan(new ArrayList<>(safe), includeSystemUi);
     }
 
+    // The Shizuku action covers apps only, even when the Shizuku server runs as root.
+    static ExecResult stopAppsOnly(RestartPlan plan, java.util.function.Predicate<String> stop) {
+        List<String> done = new ArrayList<>();
+        List<String> failed = new ArrayList<>();
+        for (String pkg : plan.packagesToForceStop) {
+            if (isSafePackageToStop(pkg) && stop.test(pkg)) done.add(pkg);
+            else failed.add(pkg);
+        }
+        String msg = "Shizuku stopped " + done.size() + " of " + plan.packagesToForceStop.size()
+                + " apps. Reopen stopped apps to apply changes.";
+        if (!failed.isEmpty()) msg += " Check Shizuku access and retry pending apps.";
+        if (plan.needsSystemUiRestart) msg += " System UI is still pending and requires root.";
+        return new ExecResult(true, done.size(), false, msg, done, failed, false, false);
+    }
+
     /** Executes force-stops and optional System UI restart via su. Call only from a background thread after user confirms. */
     static ExecResult executeWithRoot(RestartPlan plan) {
         if (plan == null || !plan.hasActions()) {
@@ -390,7 +520,7 @@ final class RestartHelper {
         String idOut = runSu("id");
         if (idOut == null || !idOut.contains("uid=0")) {
             return new ExecResult(false, 0, false,
-                    "Root permission was not granted to Features Unlocker. Grant root in KernelSU or Magisk for automatic restarts, or force-stop the affected apps manually.",
+                    "Grant Features Unlocker root access in OneSU, KernelSU or Magisk, or force-stop the affected apps manually.",
                     Collections.emptyList(), plan.packagesToForceStop, plan.needsSystemUiRestart, false);
         }
 

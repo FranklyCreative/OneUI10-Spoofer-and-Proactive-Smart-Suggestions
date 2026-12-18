@@ -905,14 +905,23 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 prefs.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST),
                 prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE),
                 readPresetMap(),
-                prefs.getBoolean(Config.K_ANY_SCOPED, Config.D_ANY_SCOPED));
+                prefs.getBoolean(Config.K_ANY_SCOPED, Config.D_ANY_SCOPED),
+                prefs.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER));
     }
 
     @Override
     public RestartHelper.RestartPlan getPendingRestartPlan() {
         if (BuildConfig.IS_PLAY_FLAVOR) return new RestartHelper.RestartPlan(java.util.Collections.emptyList(), false);
         ensureCoreState();
-        return PendingRestartStore.computePending(pendingState, readSnapshot());
+        return enabledTargets(PendingRestartStore.computePending(pendingState, readSnapshot()));
+    }
+
+    private RestartHelper.RestartPlan enabledTargets(RestartHelper.RestartPlan plan) {
+        java.util.List<String> targets = new java.util.ArrayList<>();
+        for (String pkg : plan.packagesToForceStop) {
+            if (pkgVersion(pkg) != null) targets.add(pkg);
+        }
+        return new RestartHelper.RestartPlan(targets, plan.needsSystemUiRestart);
     }
 
     @Override
@@ -939,10 +948,10 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             showToast("All settings are already applied.");
             return;
         }
-        if (plan.needsSystemUiRestart) {
+        if (plan.needsSystemUiRestart || RestartAccess.offerChoice(this)) {
             showRestartReviewSheet(plan, true);
         } else {
-            executeRestartPlan(plan, true);
+            executeRestartPlan(plan, true, false);
         }
     }
 
@@ -992,15 +1001,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     @Override
     public String pkgVersion(String pkg) {
-        try {
-            PackageInfo pi = getPackageManager().getPackageInfo(pkg, 0);
-            if (pi == null) return null;
-            return pi.versionName != null ? pi.versionName : String.valueOf(pi.getLongVersionCode());
-        } catch (PackageManager.NameNotFoundException e) {
-            return null;
-        } catch (Throwable t) {
-            return null;
-        }
+        return CompatChecker.pkgVersion(this, pkg);
     }
 
     @Override
@@ -1021,7 +1022,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 return pi.versionName.trim();
             }
         } catch (Throwable ignored) {}
-        return "4.4.0";
+        return BuildConfig.VERSION_NAME;
     }
 
     private long installedVersionCode() {
@@ -1029,7 +1030,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
             if (pi != null) return pi.getLongVersionCode();
         } catch (Throwable ignored) {}
-        return 34L;
+        return BuildConfig.VERSION_CODE;
     }
 
     @Override
@@ -1261,14 +1262,14 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     public void promptRestartAllOrPending(boolean forceAll) {
         if (BuildConfig.IS_PLAY_FLAVOR) return;
         RestartHelper.RestartPlan plan = forceAll
-                ? RestartHelper.computePlan(null, readSnapshot())
+                ? enabledTargets(RestartHelper.computePlan(null, readSnapshot()))
                 : getPendingRestartPlan();
         if (!plan.hasActions() && forceAll) {
             showToast("No scoped apps or System UI toggles are enabled.");
             return;
         }
         if (!plan.hasActions()) {
-            plan = RestartHelper.computePlan(null, readSnapshot());
+            plan = enabledTargets(RestartHelper.computePlan(null, readSnapshot()));
         }
         if (!plan.hasActions()) {
             showToast("No scoped apps or System UI toggles are enabled.");
@@ -1281,8 +1282,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     public void promptRestartPackages(List<String> pkgs, boolean includeSystemUi) {
         if (BuildConfig.IS_PLAY_FLAVOR) return;
         RestartHelper.RestartPlan plan = (pkgs == null)
-                ? RestartHelper.computePlan(null, readSnapshot())
-                : RestartHelper.planForPackages(pkgs, includeSystemUi);
+                ? enabledTargets(RestartHelper.computePlan(null, readSnapshot()))
+                : enabledTargets(RestartHelper.planForPackages(pkgs, includeSystemUi));
         if (!plan.hasActions()) {
             showToast("No apps need restarting for this feature.");
             return;
@@ -1332,10 +1333,19 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         SeslDesignHelper.applySecondaryPill(btnMarkDone);
         btnMarkDone.setVisibility(coversFullPendingDiff ? View.VISIBLE : View.GONE);
 
+        if (!plan.packagesToForceStop.isEmpty() && RestartAccess.offerChoice(this)) {
+            AppCompatButton appsOnly = content.findViewById(R.id.sheet_btn_apps_only);
+            SeslDesignHelper.applySecondaryPill(appsOnly);
+            RestartAccess.configure(this, sheet, appsOnly, btnApply, plan.needsSystemUiRestart, () -> {
+                sheet.dismiss();
+                executeRestartPlan(plan, coversFullPendingDiff, true);
+            });
+        }
+
         btnApply.setOnClickListener(v -> {
             OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
             sheet.dismiss();
-            executeRestartPlan(plan, coversFullPendingDiff);
+            executeRestartPlan(plan, coversFullPendingDiff, false);
         });
         btnLater.setOnClickListener(v -> {
             OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
@@ -1354,16 +1364,18 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         SeslGlassHelper.styleBottomSheet(sheet);
     }
 
-    private void executeRestartPlan(final RestartHelper.RestartPlan plan, final boolean coversFullPendingDiff) {
+    private void executeRestartPlan(final RestartHelper.RestartPlan plan, final boolean coversFullPendingDiff,
+                                    final boolean appsOnly) {
         final RestartHelper.PrefsSnapshot snapshotAtAttempt = readSnapshot();
         if (!runExclusiveAsync(() -> {
-            final RestartHelper.ExecResult res = RestartHelper.executeWithRoot(plan);
+            final RestartHelper.ExecResult res = appsOnly
+                    ? RestartAccess.stopApps(plan) : RestartHelper.executeWithRoot(plan);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                if (!res.rootAvailable) {
+                if (!res.accessGranted) {
                     OneUiHaptics.play(toolbar, OneUiHaptics.Effect.REJECT);
                     SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
-                            .setTitle("Root permission needed")
+                            .setTitle(appsOnly ? "App restart unavailable" : "Root permission needed")
                             .setMessage(res.message)
                             .setPositiveButton("OK", null));
                     return;
@@ -1503,6 +1515,10 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     @Override
     public void runUpdateCheck() {
+        if (Config.IS_PREVIEW) {
+            showToast("Preview builds are updated separately.");
+            return;
+        }
         if (!BuildConfig.ENABLE_GITHUB_OTA) {
             showToast("Updates are delivered through Google Play.");
             return;
@@ -1711,17 +1727,38 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                         showToast("Invalid backup file. Choose a Features Unlocker JSON backup.");
                         return;
                     }
-                    int count = SettingsBackupHelper.applyToPrefs(prefs, finalParsed);
-                    OneUiHaptics.setEnabledCache(prefs.getBoolean(Config.K_HAPTICS, Config.D_HAPTICS));
-                    syncMasterSwitchBar();
-                    onPrefChanged();
-                    refreshCurrentFragment();
-                    invalidateOptionsMenu();
-                    pulseGlow(AiEdgeGlowOverlay.PulseKind.SETUP);
-                    showToast("Restored " + count + " settings.");
+                    if (!BuildConfig.IS_PLAY_FLAVOR && SettingsBackupHelper.hasZoomEnhancerWarning(finalParsed)) {
+                        SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(SettingsActivity.this)
+                                .setTitle("Zoom Enhancer is enabled in this backup")
+                                .setMessage("Enabling Zoom Enhancer can crash Samsung Gallery on timeline load when Media Provider lacks the AI.zoom_enhancer column. Live XML ZOOM_2K does not confirm compatibility.\n\nRestore with Zoom Enhancer turned off?")
+                                .setPositiveButton("Restore with Zoom Enhancer off", (d, w) -> {
+                                    if (isFinishing() || isDestroyed()) return;
+                                    Map<String, Object> safe = new LinkedHashMap<>(finalParsed);
+                                    safe.put(Config.K_GALLERY_ZOOM_ENHANCER, Boolean.FALSE);
+                                    finishRestorePrefs(safe);
+                                })
+                                .setNeutralButton("Keep Zoom Enhancer on", (d, w) -> {
+                                    if (isFinishing() || isDestroyed()) return;
+                                    finishRestorePrefs(finalParsed);
+                                })
+                                .setNegativeButton("Cancel", null));
+                        return;
+                    }
+                    finishRestorePrefs(finalParsed);
                 });
             });
         }
+    }
+
+    private void finishRestorePrefs(Map<String, Object> finalParsed) {
+        int count = SettingsBackupHelper.applyToPrefs(prefs, finalParsed);
+        OneUiHaptics.setEnabledCache(prefs.getBoolean(Config.K_HAPTICS, Config.D_HAPTICS));
+        syncMasterSwitchBar();
+        onPrefChanged();
+        refreshCurrentFragment();
+        invalidateOptionsMenu();
+        pulseGlow(AiEdgeGlowOverlay.PulseKind.SETUP);
+        showToast("Restored " + count + " settings.");
     }
 
     private void finishSafWrite(@Nullable String err, String okMsg) {
@@ -1864,7 +1901,16 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 prefs.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER),
                 prefs.getBoolean(Config.K_SMART_VIEW, Config.D_SMART_VIEW),
                 prefs.getBoolean(Config.K_GALLERY_LIVE_WALLPAPER, Config.D_GALLERY_LIVE_WALLPAPER),
-                prefs.getBoolean(Config.K_EDGE_PANEL, Config.D_EDGE_PANEL)
+                prefs.getBoolean(Config.K_EDGE_PANEL, Config.D_EDGE_PANEL),
+                prefs.getBoolean(Config.K_CALL_RECORDING_OTHER_APPS, Config.D_CALL_RECORDING_OTHER_APPS),
+                prefs.getBoolean(Config.K_GALLERY_SHORTS_COUNTRY, Config.D_GALLERY_SHORTS_COUNTRY),
+                prefs.getBoolean(Config.K_CAMERA_OPEN_GATE, Config.D_CAMERA_OPEN_GATE),
+                prefs.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN),
+                prefs.getBoolean(Config.K_GALLERY_SMART_LASSO, Config.D_GALLERY_SMART_LASSO),
+                prefs.getBoolean(Config.K_GALLERY_SEARCH_SUMMARY, Config.D_GALLERY_SEARCH_SUMMARY),
+                prefs.getBoolean(Config.K_BROWSER_DEV_MENU, Config.D_BROWSER_DEV_MENU),
+                prefs.getBoolean(Config.K_GALLERY_CREATE_MOVIE, Config.D_GALLERY_CREATE_MOVIE),
+                prefs.getBoolean(Config.K_WEATHER_PDE, Config.D_WEATHER_PDE)
         );
     }
 }

@@ -3,11 +3,45 @@
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones with a native **Samsung One UI 9 (SESL9)** interface that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, optional automatic GitHub release notifications and manual update checks, and optional on-device Gemma 4 reply suggestions.
 
 - Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "Features Unlocker"; package ID is unchanged so v2.x/v3.x installs upgrade cleanly in place)
-- Source version 4.4.2 (versionCode 36)
+- Source version 4.6.3 (versionCode 41)
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
 
 **Use at your own risk.** This is a personal test module, not an official or supported tool, and it is not affiliated with Samsung or Google.
+
+### Find a feature (Full and Preview)
+
+**Unreleased change.** Search the Apps list by name or feature (word-prefix matching, saved across rotation). Try “Shorts”, “recompose” or “zoom” for Gallery, “call recording” or “other apps” for Calls, or “pill” for Gemini Live. **Selected** shows groups with saved options in Features Unlocker, including paused and unavailable selections (without `samsungapps` cross-highlighting Gallery). A saved choice does not confirm that a feature is working. Tap the empty result to clear both filters.
+
+Start in **Apps**, the single home for app feature switches. Unavailable features appear below the available ones. **Apps → Galaxy AI settings** holds global version targets, edge glow and connected AI tools (without repeating the six app switches). **System** holds Permanent unlocks, Live patches, Edge panel, Headline hook, Smart View and Experimental presets (hard-blocked Galaxy Store and Settings switches are removed). **Tools → Setup & verification → Setup overview** opens the previous dashboard.
+
+- **Apps → Gallery** checks Gallery, Photo Editor, Studio and the relevant presets. **Zoom Enhancer** is off by default with a crash-risk confirmation warning because Samsung disabled it in Gallery 16.0.00.46 (forcing it crashes on timeline load with `SQLiteException: no such column: AI.zoom_enhancer`; live XML `ZOOM_2K` does not verify database compatibility). Turn it off here and tap **Restart Gallery and Photo Editor** without opening Gallery. **Recompose** (`Photo assist → Adjust → Move/Recompose`) uses AI `20271` and `3DPHOTO_GS` (no model spoof needed; restart Photo Editor after applying live XML). **Shorts region override** is opt-in and off by default. The restart action targets only Gallery and Photo Editor. Save your edits first.
+- **Shorts** belongs to **Galaxy Labs → Photo Editor → Enable Shorts** (or the opt-in **Shorts region override** above). On One UI 9.5, Shorts appears in **Discover → Shorts → Create** and the 5–30 item selection bar, not the bottom Menu. The independent Gemini provider in Galaxy Labs can send images to Google when you use it. Check its costs and settings before generating anything.
+- **Apps → Calls, Browser & Video** adds an opt-in **Record calls in other apps (CSC)** switch (off by default) hooking `CscFeature_VoiceCall_ConfigRecording` to `RecordingAllowedByMenu` for Phone, Call settings, In-Call UI, Call Services and Voice Recorder on AI `20271`. Consent announcements and Knox restrictions remain untouched; follow local call-recording laws.
+- **Apps → Gemini Live** checks the saved Samsung Headline setting and links to Google notifications. A saved setting does not establish that Google has posted a compatible ongoing notification. Agent access also depends on Google's rollout.
+- Use the **Galaxy Store** build of **Expert RAW** offered for your device. Camera profiles vary by device family even when the signature and package name match.
+
+### OneSU and Shizuku in 4.5.0 (Full edition)
+
+Open **Tools → Setup & verification → Setup & downloads** to check the installed manager. OneSU Samsung 3.3.1 shares the KernelSU package ID. Features Unlocker uses its app label to show OneSU and opens the installed manager so you can grant root access. Root actions still check for a working `su` grant. Persistent module installation also needs a compatible `ksud` or Magisk command.
+
+For optional app stops, start [Shizuku](https://shizuku.rikka.app/download/) 13 or later. Review pending restarts, choose **Stop apps with Shizuku** and approve the permission prompt. Reopen the listed apps for changes to take effect. When System UI is also listed, **Stop apps only with Shizuku** leaves it pending. Failed stops can be retried. Denying permission or losing the service never switches the action to root.
+
+The companion list checks Android requirements separately from installed versions. An older version is an advisory. Disabled apps are excluded from restart actions and scope recommendations. The scope checklist now checks each selected Edge panel individually.
+
+Keep banking and authentication apps out of the module scope. The built-in exclusions cover specific system and payment packages, including Samsung Pay and Samsung Wallet. Other apps may have their own device requirements even when no module hooks run in them. **Allow any other scoped app** is off by default.
+
+### Permanent unlocks
+
+**Testing alongside the current app** — Features Unlocker Preview installs separately and starts with module hooks off. Its settings and grants are independent. One UI settings changed through either app affect the same phone. Use one version at a time for hooks and restore any device changes from the version that saved the original values.
+
+In the Full edition, open **System → Permanent unlocks** on the main Samsung profile. Opening the page reads current values without requesting root. Review each change before applying it. The app saves the first original value privately and offers a per-setting restore. Restore changes before uninstalling or clearing app data, which deletes the backups.
+
+- **Permanent** uses authorized Shizuku to edit eight existing Android settings covering multi-window gestures, resize support, the full-screen menu, Always On Display wallpaper, vibrate icon, one-handed mode and Multi Control. Absent or non-binary keys stay disabled. Saved settings normally survive reboot without Shizuku running.
+- **One-time root** writes the Headline, Bixby automation effects and wireless display properties. Enabling Bixby effects sets the block flag to false. Use **Check flags with root** if firmware hides a value. Restoring a default property writes an empty value. The separate Headline hook can override a saved value and its crash guard cannot undo a device-wide property. Restart System UI separately if needed.
+- **Root required** links to the hooks and live XML patches. Hooks still depend on Vector or LSPosed. Live mounts expire at reboot unless a working root setup reapplies them.
+
+Verification checks the stored value. A firmware update can reset it, and a saved flag alone cannot provide missing Samsung functionality. Bixby effects and the wireless display flag are experimental. Shizuku cannot write these properties from this app. The Play edition has no Shizuku dependency or permission.
 
 ### Features Unlocker 4.4.2
 
@@ -25,7 +59,7 @@ Home now offers automatic setup with a confirmation step and direct access to th
 
 - **One UI 9.5 SESL9 Redesign & Frosted Glass UI**: Unified all Home, Galaxy AI, System, Tools, diagnostics, checklist, companion matrix, logs, and Smart Replies screens on Samsung SESL9 with adaptive Home readiness states, contextual collapsing toolbars, dynamic contrast checks, refined `AiEdgeGlowOverlay` choreography, and subtle frosted glass on popup menus, dialogs, bottom sheets, pending-restart bar, and the floating bottom navigation pill.
 - **Concept C Flat One UI 9.5 Adaptive Icon**: Updated the app launcher (`ic_launcher`, including monochrome themed-icon layer) and Home emblem to a flat geometric unlocked padlock with subtle shading and Samsung One UI 9.5 palette harmony.
-- **Latest Samsung APK Compatibility & Gallery Live Wallpapers**: Verified compatibility across the latest Samsung app updates (`Calendar 12.8.05.36`, `Samsung Internet 31.0.2.58`, `Expert RAW 6.0.04.4`, `Samsung Health 7.2.0.061`, `Fit4Manager 2.2.18.26121051`, `GalaxyPremium 1.0.00.46`, `VoiceRecorder 21.5.96.15`, `GalaxyBuds 9.5.00.2704`, `Galaxy Enhance-X 17.5.00.21`, `Contacts 16.4.50.3`, and S27 signature wallpaper packs) plus Gallery Live Wallpapers (`Photo Assist & Studio`) with automatic runtime yielding when Galaxy Labs manages overlapping hooks.
+- **Samsung APK compatibility and Gallery Live Wallpapers**. Use the companion list to check installed versions and app availability. Check the device model separately for camera apps.
 - **My Collections AI Bridge**: Added a dedicated Full-edition `Galaxy AI → AI connections → My Collections AI` screen supporting Gemini, OpenAI, Claude, and custom OpenAI-compatible endpoints backed by Android Keystore credential storage and Galaxy Labs / external module overlap checks.
 
 ### Features Unlocker 4.1.1
@@ -91,7 +125,7 @@ A separate KernelSU module that can restore the flashlight is in [extras/torch-f
 
 - A rooted Samsung phone on One UI 9.x (Android 17). Minimum Android is 11 (API 30), built and tested primarily for One UI 9.5.
 - 64-bit ARM (arm64-v8a) only.
-- KernelSU or Magisk, with ZygiskNext (or another Zygisk provider).
+- OneSU, KernelSU or Magisk, with ZygiskNext (or another Zygisk provider).
 - Vector or LSPosed (Zygisk version).
 - For Gemma suggestions: about 2.6 GB free for the model file, plus room for the copy the app makes (see below).
 
@@ -179,6 +213,16 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 | Galaxy S23, S22, S21 (One UI 6.1, Android 14) | Works | Unavailable (Capture 6.3.50 requires Android 15 / SDK 35) | Needs Android 17 | Needs One UI 9.5 | Rules fallback / Gemma if 8 GB+ RAM |
 
 ## Changelog
+
+- **4.6.3 (code 41)** adds three opt-in switches (all off by default): **Samsung Internet developer menu** (`shouldDisableDebugSettings` hook in `com.sec.android.app.sbrowser`, with `GalaxyLabsOverlapHelper` monitoring for `browser.developer`), **Create Movie (experimental)** (`SEC_FLOATING_FEATURE_GALLERY_SUPPORT_STORYEDITOR=3` in Gallery for `SUPPORT_CREATE_MOVIE`, separate from Zoom Enhancer), and **Weather Personal Data Engine (PDE)** (`ProfileFeaturesInfo.getSupportPDE()` in `com.sec.android.daemonapp`, requiring Personal Data Intelligence). HoneyBoard Refine voice input, Samsung Health Mood Analysis, and carrier-gated Scam / Fake Call Detection remain held safely pending gate verification.
+
+- **4.6.2 (code 40)** adds opt-in **Camera Open Gate (`1920×1440` normal lens)** merged into `TorchFixHelper`'s single `/system/cameradata/camera-feature.xml` bind-mount alongside the opt-in `SUPPORT_OPEN_GATE` Camera hook (zero mount collision, model spoof stays off), **Document Scan Pro Scan** (`com.samsung.android.app.vex.scanner`), experimental Gallery **`SUPPORT_SMART_LASSO_AND_ERASER`** and **`SUPPORT_SEARCH_RESULT_SUMMARY`** switches (all off by default, separate from Zoom Enhancer), and `GalaxyLabsOverlapHelper` monitoring for `camera.opengate` / `camera.proscan`. Samsung Keyboard Refine voice input remains on hold pending visibility-gate verification.
+
+- **4.6.1 (code 39)** adds Zoom Enhancer crash-risk warnings, restore prompt and independent Gallery recovery; safe Beta 3 XML/hook parity (61 tags including `STELLA`, `3DPHOTO_GS`, `FRAMEWORK_CONFIG_AI_VERSION`, `BIXBY_BARGEIN_FUNC`); opt-in **Record calls in other apps (CSC)** and **Shorts region override** switches (both off by default, Dialer kept AI-safe); deduplicated Galaxy-Labs-simple menus; and hardened local Apps search (null-safe word-prefix matching, saved filter state, fixed `Selected` cross-highlighting).
+
+- **4.6.0 (code 38)** opens with an app directory, moves advanced controls off the main screen, adds Gallery and Gemini Live checks and removes the universal minimum version for Expert RAW. The Full and Preview app IDs and saved settings are unchanged.
+
+- **4.5.0 (code 37)** recognizes OneSU Samsung and adds optional Shizuku app stops and verified, reversible Permanent unlocks in the Full edition.
 
 - **4.1.1 (code 29, local)** adds a Samsung Health route guide and three off-by-default switches in Now Suite → More Now brief options for audio, weather in the large widget and navigation to the selected card.
 

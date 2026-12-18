@@ -1,0 +1,111 @@
+name: Android compatibility check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/onesu-shizuku, codex/features-unlocker-46, codex/unlocker-app-search]
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Prepare Android SDK and JVM test dependencies
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0'
+          mkdir -p tools
+          curl -fsSL https://repo.maven.apache.org/maven2/org/json/json/20250517/json-20250517.jar -o tools/json-20250517.jar
+      - name: Build both editions and run JVM checks
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          export JAVA_HOME_25="$JAVA_HOME"
+          export ANDROID_JAR="$ANDROID_HOME/platforms/android-37.0/android.jar"
+          ./gradlew :app:assembleFullDebug :app:assemblePlayDebug :app:assembleFullRelease :app:assembleFullPreview
+          # test.sh expects standalone JVM classpath entries under deps/lib.
+          cache="$HOME/.gradle/caches/modules-2/files-2.1"
+          mkdir -p deps/lib
+          unzip -p "$cache"/com.google.ai.edge.litertlm/litertlm-android/0.20.0/*/*.aar classes.jar > deps/lib/litertlm-classes-0.20.0.jar
+          for jar in gson-2.14.0 kotlin-stdlib-2.4.0 kotlinx-coroutines-core-jvm-1.11.0 annotations-23.0.0; do
+            find "$cache" -name "$jar.jar" -exec cp {} deps/lib/ \;
+          done
+          ./test.sh
+          preview_cp="app/build/intermediates/javac/fullPreview/compileFullPreviewJavaWithJavac/classes:$ANDROID_JAR"
+          javac -cp "$preview_cp" -d out-test/preview tests/PreviewTest.java
+          java -cp "out-test/preview:$preview_cp" uk.localresearch.oneuimodule2.PreviewTest
+      - name: Verify Shizuku is exclusive to Full
+        run: |
+          aapt="$ANDROID_HOME/build-tools/37.0.0/aapt2"
+          "$aapt" dump permissions app/build/outputs/apk/full/debug/app-full-debug.apk > full-permissions.txt
+          "$aapt" dump permissions app/build/outputs/apk/play/debug/app-play-debug.apk > play-permissions.txt
+          grep -F 'moe.shizuku.manager.permission.API_V23' full-permissions.txt
+          if grep -i shizuku play-permissions.txt; then exit 1; fi
+      - name: Check Full release before offline signing
+        run: |
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          apk=oneuimodule2-v4.6.3-unsigned.apk
+          "$tools/zipalign" -P 16 -f 4 app/build/outputs/apk/full/release/app-full-release-unsigned.apk "$apk"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/aapt2" dump badging "$apk" > badging.txt
+          grep -F "package: name='uk.localresearch.oneuimodule2' versionCode='41' versionName='4.6.3'" badging.txt
+          "$tools/aapt2" dump permissions "$apk" > permissions.txt
+          python3 - "$apk" <<'PY'
+          import re, sys, zipfile
+          expected = {'android.permission.' + s for s in
+                      ('ACCESS_NETWORK_STATE', 'RECEIVE_BOOT_COMPLETED', 'POST_NOTIFICATIONS', 'INTERNET', 'VIBRATE')}
+          expected.update(('uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE',
+                           'moe.shizuku.manager.permission.API_V23'))
+          permissions = set(re.findall(r"uses-permission[^:]*: name='([^']+)'", open('permissions.txt').read()))
+          assert permissions == expected, permissions
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              libs = [entry for entry in apk.infolist() if entry.filename.endswith('.so')]
+              names = ['libLiteRt.so', 'libLiteRtClGlAccelerator.so', 'liblitertlm_jni.so']
+              assert sorted(entry.filename for entry in libs) == ['lib/arm64-v8a/' + name for name in names], libs
+              assert all(entry.compress_type == zipfile.ZIP_STORED for entry in libs)
+          PY
+          sha256sum "$apk"
+      - name: Check the separate preview package
+        run: |
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          apk=Features-Unlocker-Preview-unsigned.apk
+          "$tools/zipalign" -P 16 -f 4 app/build/outputs/apk/full/preview/app-full-preview-unsigned.apk "$apk"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/aapt2" dump badging "$apk" > preview-badging.txt
+          grep -F "package: name='uk.localresearch.oneuimodule2.preview' versionCode='41' versionName='4.6.3-preview'" preview-badging.txt
+          grep -F "application-label:'Features Unlocker Preview'" preview-badging.txt
+          if grep -F 'application-debuggable' preview-badging.txt; then exit 1; fi
+          "$tools/aapt2" dump permissions "$apk" > preview-permissions.txt
+          sed 's/uk\.localresearch\.oneuimodule2\.preview/uk.localresearch.oneuimodule2/g' preview-permissions.txt | sort > normalized.txt
+          sort permissions.txt | diff -u - normalized.txt
+          "$tools/aapt2" dump xmltree --file AndroidManifest.xml "$apk" > preview-manifest.txt
+          grep -F 'uk.localresearch.oneuimodule2.preview.shizuku' preview-manifest.txt
+          grep -F 'uk.localresearch.oneuimodule2.preview.permission.SYSUI_BRIDGE' preview-manifest.txt
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Preview-unsigned-for-local-testing
+          path: source/Features-Unlocker-Preview-unsigned.apk
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Full-unsigned-for-offline-signing
+          path: source/oneuimodule2-v4.6.3-unsigned.apk
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0

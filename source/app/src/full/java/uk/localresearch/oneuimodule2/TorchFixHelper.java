@@ -29,6 +29,9 @@ final class TorchFixHelper {
     static final String CAMERA_FEATURE_PATH = "/system/cameradata/camera-feature.xml";
     static final String LIVE_PATCH_PATH = "/data/local/tmp/camera-feature-torchfix.xml";
     static final String FLAG_NAME = "SUPPORT_CAMERA_ASSISTANT_FLASHLIGHT";
+    static final String OPEN_GATE_MAP_1920 = "BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_1920X1440";
+    static final String OPEN_GATE_NORMAL_LENS = "BACK_CAMERA_OPEN_GATE_RESOLUTION_NORMAL_LENS";
+    static final String OPEN_GATE_NORMAL_RES = "1920x1440";
 
     static final class TorchStatus {
         final boolean xmlExists;
@@ -80,14 +83,77 @@ final class TorchFixHelper {
         return false;
     }
 
+    /** Pure-Java check whether camera-feature.xml enables 1920x1440 Open Gate for the rear normal lens. */
+    public static boolean hasOpenGateFlags(String xmlText) {
+        if (xmlText == null || xmlText.isEmpty()) return false;
+        return hasLocalEntryValue(xmlText, OPEN_GATE_MAP_1920, "true")
+                && hasLocalEntryValue(xmlText, OPEN_GATE_NORMAL_LENS, OPEN_GATE_NORMAL_RES);
+    }
+
+    private static boolean hasLocalEntryValue(String xmlText, String name, String expectedValue) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("<local\\b[^>]*>", java.util.regex.Pattern.DOTALL)
+                .matcher(xmlText);
+        String nameAttr = "name=\"" + name + "\"";
+        String valAttr = "value=\"" + expectedValue + "\"";
+        while (m.find()) {
+            String tag = m.group();
+            if (tag.contains(nameAttr) && tag.contains(valAttr)) return true;
+        }
+        return false;
+    }
+
     /** Pure-Java XML patcher inserting SUPPORT_CAMERA_ASSISTANT_FLASHLIGHT="true" before </resources>. */
     static String patchCameraFeatureXml(String xmlText) {
+        return patchCameraFeatureXml(xmlText, false);
+    }
+
+    /**
+     * Pure-Java merged camera-feature.xml patcher for the single bind-mount.
+     * Always ensures SUPPORT_CAMERA_ASSISTANT_FLASHLIGHT="true". When includeOpenGate is true,
+     * flips existing BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_1920X1440 value="false" -> "true"
+     * (preserving all attributes) and inserts/fills BACK_CAMERA_OPEN_GATE_RESOLUTION_NORMAL_LENS="1920x1440".
+     * Never modifies FRONT_* entries and never fabricates 4000X3000 or 4080X3060 entries.
+     */
+    public static String patchCameraFeatureXml(String xmlText, boolean includeOpenGate) {
         if (xmlText == null || xmlText.isEmpty()) return null;
-        if (hasFlashlightFlag(xmlText)) return xmlText;
         int closeIdx = xmlText.lastIndexOf("</resources>");
         if (closeIdx < 0) return null;
-        String insert = "    <local name=\"" + FLAG_NAME + "\" value=\"true\"/>\n";
-        return xmlText.substring(0, closeIdx) + insert + xmlText.substring(closeIdx);
+
+        String out = xmlText;
+        StringBuilder inserts = new StringBuilder();
+        if (!hasFlashlightFlag(out)) {
+            inserts.append("    <local name=\"").append(FLAG_NAME).append("\" value=\"true\"/>\n");
+        }
+        if (includeOpenGate) {
+            java.util.regex.Matcher m1920 = java.util.regex.Pattern
+                    .compile("(<local\\b[^>]*\\bname=\"" + OPEN_GATE_MAP_1920 + "\"[^>]*\\bvalue=\")false(\"[^>]*/>)")
+                    .matcher(out);
+            if (m1920.find()) {
+                out = m1920.replaceFirst("$1true$2");
+            } else {
+                java.util.regex.Matcher m1920Rev = java.util.regex.Pattern
+                        .compile("(<local\\b[^>]*\\bvalue=\")false(\"[^>]*\\bname=\"" + OPEN_GATE_MAP_1920 + "\"[^>]*/>)")
+                        .matcher(out);
+                if (m1920Rev.find()) {
+                    out = m1920Rev.replaceFirst("$1true$2");
+                }
+            }
+            if (!hasLocalEntryValue(out, OPEN_GATE_NORMAL_LENS, OPEN_GATE_NORMAL_RES)) {
+                java.util.regex.Matcher mLensBlank = java.util.regex.Pattern
+                        .compile("(<local\\b[^>]*\\bname=\"" + OPEN_GATE_NORMAL_LENS + "\"[^>]*\\bvalue=\")\\s*(\"[^>]*/>)")
+                        .matcher(out);
+                if (mLensBlank.find()) {
+                    out = mLensBlank.replaceFirst("$1" + OPEN_GATE_NORMAL_RES + "$2");
+                } else if (!out.contains("name=\"" + OPEN_GATE_NORMAL_LENS + "\"")) {
+                    inserts.append("    <local name=\"").append(OPEN_GATE_NORMAL_LENS)
+                            .append("\" value=\"").append(OPEN_GATE_NORMAL_RES).append("\"/>\n");
+                }
+            }
+        }
+        if (inserts.length() == 0) return out;
+        int curClose = out.lastIndexOf("</resources>");
+        if (curClose < 0) return null;
+        return out.substring(0, curClose) + inserts + out.substring(curClose);
     }
 
     /** Pure-Java check whether /proc/mounts shows a bind mount on /system/cameradata/camera-feature.xml. */
@@ -136,44 +202,91 @@ final class TorchFixHelper {
         return buildModuleZipBytes(prop, cust, post);
     }
 
+    /** Applies Torch Fix (and optionally Open Gate) via a single live bind-mount with zero reboot. */
+    public static ActionResult applyWithRoot(Context ctx, boolean includeOpenGate) {
+        return applyLiveWithRoot(includeOpenGate);
+    }
+
     /**
      * Applies Torch Fix LIVE in the global mount namespace with ZERO reboot.
      * Safe for DirtyFrag and temporary root setups that cannot do a full restart.
      */
     static ActionResult applyLiveWithRoot() {
+        return applyLiveWithRoot(false);
+    }
+
+    /**
+     * Applies Torch Fix (and optionally Open Gate 1920x1440) as one atomic live bind-mount.
+     * If already mounted, reads the underlying unmounted stock XML first (keeping a rollback backup)
+     * so toggling Open Gate OFF restores stock 1920X1440="false" cleanly without leftover tags.
+     */
+    static ActionResult applyLiveWithRoot(boolean includeOpenGate) {
         String idOut = runSu("id");
         if (idOut == null || !idOut.contains("uid=0")) {
             return new ActionResult(false, false, "none",
-                    "Root permission was not granted. Grant root in KernelSU or Magisk, or tap Save zip.");
+                    "Root permission was not granted. Grant root in OneSU, KernelSU or Magisk, or tap Save zip.");
         }
         File xml = new File(CAMERA_FEATURE_PATH);
         if (!xml.exists()) {
             return new ActionResult(false, true, "live",
                     "Could not find " + CAMERA_FEATURE_PATH + " on this device.");
         }
-        String orig = readFileUtf8(xml, 512 * 1024);
-        if (hasFlashlightFlag(orig)) {
-            return new ActionResult(true, true, "live",
-                    "Flashlight flag is already active in camera-feature.xml. No reboot needed.");
+        String mountsBefore = readFileUtf8(new File("/proc/mounts"), 256 * 1024);
+        boolean wasMounted = isCameraFeatureBindMounted(mountsBefore);
+        String orig;
+        if (wasMounted) {
+            SuResult stockRead = runSuMountMaster(
+                    "DST='" + CAMERA_FEATURE_PATH + "'; BAK='/data/local/tmp/camera-feature-prev.xml'; "
+                            + "cp \"$DST\" \"$BAK\" 2>/dev/null; "
+                            + "umount -l \"$DST\" 2>/dev/null; "
+                            + "cat \"$DST\"");
+            if (stockRead.exitCode != 0 || stockRead.output == null || !stockRead.output.contains("</resources>")) {
+                runSuMountMaster("DST='" + CAMERA_FEATURE_PATH + "'; BAK='/data/local/tmp/camera-feature-prev.xml'; "
+                        + "if [ -f \"$BAK\" ] && ! grep -F \" $DST \" /proc/mounts >/dev/null 2>&1; then mount --bind \"$BAK\" \"$DST\"; fi");
+                return new ActionResult(false, true, "live",
+                        "Could not read underlying stock camera-feature.xml cleanly (restored previous mount if needed).");
+            }
+            orig = stockRead.output;
+        } else {
+            orig = readFileUtf8(xml, 512 * 1024);
+            if (!orig.contains("</resources>")) {
+                SuResult readFallback = runSuMountMaster("cat '" + CAMERA_FEATURE_PATH + "'");
+                if (readFallback.exitCode == 0 && readFallback.output != null) orig = readFallback.output;
+            }
         }
-        String patched = patchCameraFeatureXml(orig);
+        if (hasFlashlightFlag(orig) && (!includeOpenGate || hasOpenGateFlags(orig)) && !wasMounted) {
+            return new ActionResult(true, true, "live",
+                    includeOpenGate
+                            ? "Flashlight and Open Gate flags are already active in camera-feature.xml. No reboot needed."
+                            : "Flashlight flag is already active in camera-feature.xml. No reboot needed.");
+        }
+        String patched = patchCameraFeatureXml(orig, includeOpenGate);
         if (patched == null) {
+            if (wasMounted) {
+                runSuMountMaster("DST='" + CAMERA_FEATURE_PATH + "'; BAK='/data/local/tmp/camera-feature-prev.xml'; "
+                        + "if [ -f \"$BAK\" ] && ! grep -F \" $DST \" /proc/mounts >/dev/null 2>&1; then mount --bind \"$BAK\" \"$DST\"; fi");
+            }
             return new ActionResult(false, true, "live",
                     "Could not patch camera-feature.xml (missing </resources> closing tag).");
         }
         String b64 = android.util.Base64.encodeToString(
                 patched.getBytes(StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);
         String cmd = "DST='" + CAMERA_FEATURE_PATH + "'; SRC='" + LIVE_PATCH_PATH + "'; "
+                + "BAK='/data/local/tmp/camera-feature-prev.xml'; "
                 + "echo '" + b64 + "' | base64 -d > \"$SRC\" || exit 11; "
                 + "chown 0:0 \"$SRC\"; chmod 0644 \"$SRC\"; chcon u:object_r:system_file:s0 \"$SRC\" 2>/dev/null; "
-                + "grep -F \" $DST \" /proc/mounts >/dev/null 2>&1 || mount --bind \"$SRC\" \"$DST\" || exit 12; "
+                + "if grep -F \" $DST \" /proc/mounts >/dev/null 2>&1; then umount -l \"$DST\" 2>/dev/null; fi; "
+                + "mount --bind \"$SRC\" \"$DST\" || { [ -f \"$BAK\" ] && mount --bind \"$BAK\" \"$DST\"; exit 12; }; "
+                + "rm -f \"$BAK\" 2>/dev/null; "
                 + "am force-stop com.sec.android.app.camera 2>/dev/null; "
                 + "am force-stop com.samsung.android.app.cameraassistant 2>/dev/null; "
                 + "echo LIVE_MOUNT_OK";
         SuResult r = runSuMountMaster(cmd);
         if (r.exitCode == 0 && r.output.contains("LIVE_MOUNT_OK")) {
-            return new ActionResult(true, true, "live",
-                    "Torch Fix applied LIVE with no reboot needed. Your root stays intact.\n\nCamera and Camera Assistant were refreshed. Test the flashlight now.");
+            String msg = includeOpenGate
+                    ? "Torch Fix + Open Gate (1920x1440) applied in one live bind-mount with no reboot needed.\n\nCamera and Camera Assistant were refreshed. Keep Samsung Camera scoped in LSPosed/Vector for the SUPPORT_OPEN_GATE hook."
+                    : "Torch Fix applied LIVE with no reboot needed (Open Gate XML off). Your root stays intact.\n\nCamera and Camera Assistant were refreshed.";
+            return new ActionResult(true, true, "live", msg);
         }
         return new ActionResult(false, true, "live",
                 "Live bind-mount failed (exit " + r.exitCode + ").\n\n" + trimOutput(r.output));
@@ -184,7 +297,7 @@ final class TorchFixHelper {
         String idOut = runSu("id");
         if (idOut == null || !idOut.contains("uid=0")) {
             return new ActionResult(false, false, "none",
-                    "Root permission was not granted. Grant root in KernelSU or Magisk, or tap Save zip to flash manually.");
+                    "Root permission was not granted. Grant root in OneSU, KernelSU or Magisk, or tap Save zip to flash manually.");
         }
         File tmp = new File(ctx.getCacheDir(), ZIP_FILENAME);
         try {
@@ -205,7 +318,7 @@ final class TorchFixHelper {
         SuResult r = runSuFull(cmd);
         try { tmp.delete(); } catch (Throwable ignored) {}
 
-        String mgr = r.output.contains("MGR:KernelSU") ? "KernelSU"
+        String mgr = r.output.contains("MGR:KernelSU") ? RootManager.installedName(ctx)
                 : (r.output.contains("MGR:Magisk") ? "Magisk" : "unknown");
         if (r.exitCode == 0) {
             ActionResult live = applyLiveWithRoot();

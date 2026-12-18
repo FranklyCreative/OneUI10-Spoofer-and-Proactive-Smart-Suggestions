@@ -16,8 +16,8 @@ android {
         applicationId = "uk.localresearch.oneuimodule2"
         minSdk = 30
         targetSdk = 34
-        versionCode = 36
-        versionName = "4.4.2"
+        versionCode = 41
+        versionName = "4.6.3"
 
         ndk {
             abiFilters += "arm64-v8a"
@@ -25,6 +25,7 @@ android {
     }
 
     buildFeatures {
+        aidl = true
         buildConfig = true
     }
 
@@ -107,6 +108,13 @@ android {
                 "proguard-rules.pro"
             )
         }
+        // A non-debuggable Full build for testing alongside the signed public APK.
+        create("preview") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-preview"
+            matchingFallbacks += "release"
+        }
     }
 
     compileOptions {
@@ -129,6 +137,9 @@ android {
 }
 
 androidComponents {
+    beforeVariants(selector().withFlavor("distribution" to "play").withBuildType("preview")) {
+        it.enable = false
+    }
     beforeVariants(
         selector()
             .withFlavor("distribution" to "play")
@@ -160,6 +171,8 @@ configurations.configureEach {
 dependencies {
     // Xposed API strictly scoped to the full (GitHub/LSPosed) flavor only
     "fullCompileOnly"(files("../libs/api-82.jar"))
+    "fullImplementation"("dev.rikka.shizuku:api:13.1.5")
+    "fullImplementation"("dev.rikka.shizuku:provider:13.1.5")
 
     // SESL9 (Samsung One UI 9 AndroidX & Material Components)
     implementation("sesl.androidx.core:core:1.19.0+1.0.29-sesl9+rev6")

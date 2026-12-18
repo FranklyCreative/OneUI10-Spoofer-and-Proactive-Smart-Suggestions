@@ -34,6 +34,15 @@ final class RestartHelper {
         final boolean smartView = false;
         final boolean galleryLiveWallpaper = false;
         final boolean edgePanel = false;
+        final boolean callRecordingOtherApps = false;
+        final boolean galleryShortsCountry = false;
+        final boolean cameraOpenGate = false;
+        final boolean proScan = false;
+        final boolean gallerySmartLasso = false;
+        final boolean gallerySearchSummary = false;
+        final boolean browserDevMenu = false;
+        final boolean galleryCreateMovie = false;
+        final boolean weatherPde = false;
 
         PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
                       boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
@@ -63,6 +72,38 @@ final class RestartHelper {
                       boolean aiAssistSuite, boolean healthAssist, boolean nowSuite,
                       boolean liveEffectGs, boolean zoomEnhancer, boolean smartView,
                       boolean galleryLiveWallpaper, boolean edgePanel) {}
+
+        PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
+                      boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
+                      boolean modelOn, String model, String marketName, String device, String product,
+                      boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser,
+                      boolean aiAssistSuite, boolean healthAssist, boolean nowSuite,
+                      boolean liveEffectGs, boolean zoomEnhancer, boolean smartView,
+                      boolean galleryLiveWallpaper, boolean edgePanel,
+                      boolean callRecordingOtherApps, boolean galleryShortsCountry) {}
+
+        PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
+                      boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
+                      boolean modelOn, String model, String marketName, String device, String product,
+                      boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser,
+                      boolean aiAssistSuite, boolean healthAssist, boolean nowSuite,
+                      boolean liveEffectGs, boolean zoomEnhancer, boolean smartView,
+                      boolean galleryLiveWallpaper, boolean edgePanel,
+                      boolean callRecordingOtherApps, boolean galleryShortsCountry,
+                      boolean cameraOpenGate, boolean proScan,
+                      boolean gallerySmartLasso, boolean gallerySearchSummary) {}
+
+        PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
+                      boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
+                      boolean modelOn, String model, String marketName, String device, String product,
+                      boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser,
+                      boolean aiAssistSuite, boolean healthAssist, boolean nowSuite,
+                      boolean liveEffectGs, boolean zoomEnhancer, boolean smartView,
+                      boolean galleryLiveWallpaper, boolean edgePanel,
+                      boolean callRecordingOtherApps, boolean galleryShortsCountry,
+                      boolean cameraOpenGate, boolean proScan,
+                      boolean gallerySmartLasso, boolean gallerySearchSummary,
+                      boolean browserDevMenu, boolean galleryCreateMovie, boolean weatherPde) {}
     }
 
     static final class RestartPlan {
@@ -83,7 +124,7 @@ final class RestartHelper {
     }
 
     static final class ExecResult {
-        final boolean rootAvailable = false;
+        final boolean accessGranted = false;
         final int stoppedCount = 0;
         final boolean systemUiRestarted = false;
         final String message = "Unavailable in standard non-root edition.";

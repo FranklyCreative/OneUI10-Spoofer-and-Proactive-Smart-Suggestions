@@ -35,27 +35,27 @@ import java.util.Set;
  * the 5-priority adaptive Home dashboard, Tools maintenance, and About screens.
  */
 final class FlavorUiBridge {
-    static void resumeAlerts(SettingsActivity activity) { ReleaseAlertJob.resume(activity); }
+    static void resumeAlerts(SettingsActivity activity) {
+        if (!Config.IS_PREVIEW) ReleaseAlertJob.resume(activity);
+    }
     static void alertPermissionResult(SettingsActivity activity,int code,int[] results) {
         if(code == ReleaseAlertJob.REQUEST) ReleaseAlertJob.permissionResult(activity,results);
     }
 
     private static final String TAG_HOME = "tab_home";
-    private static final String TAG_AI = "tab_galaxy_ai";
     private static final String TAG_SYSTEM = "tab_system";
     private static final String TAG_TOOLS = "tab_tools";
     private static final Set<String> TOP_TAB_TAGS = new HashSet<>(
-            Arrays.asList(TAG_HOME, TAG_AI, TAG_SYSTEM, TAG_TOOLS));
+            Arrays.asList(TAG_HOME, TAG_SYSTEM, TAG_TOOLS));
 
     private FlavorUiBridge() {}
 
     static boolean isTopTabId(int id) {
-        return id == R.id.nav_home || id == R.id.nav_galaxy_ai
+        return id == R.id.nav_home
                 || id == R.id.nav_system || id == R.id.nav_tools;
     }
 
     static String tagForTab(int navId) {
-        if (navId == R.id.nav_galaxy_ai) return TAG_AI;
         if (navId == R.id.nav_system) return TAG_SYSTEM;
         if (navId == R.id.nav_tools) return TAG_TOOLS;
         return TAG_HOME;
@@ -66,10 +66,9 @@ final class FlavorUiBridge {
     }
 
     static Fragment createTabFragment(int navId) {
-        if (navId == R.id.nav_galaxy_ai) return new GalaxyAiPrefsFragment();
         if (navId == R.id.nav_system) return new SystemPrefsFragment();
         if (navId == R.id.nav_tools) return new ToolsPrefsFragment();
-        return new HomeFragment();
+        return new AppsFragment();
     }
 
     /** Full edition displays the global module-hooks SeslSwitchBar ONLY on Home. */
@@ -97,7 +96,6 @@ final class FlavorUiBridge {
     }
 
     static String buildTabTitle(Context ctx, int navId) {
-        if (navId == R.id.nav_galaxy_ai) return ctx.getString(R.string.dest_galaxy_ai);
         if (navId == R.id.nav_system) return ctx.getString(R.string.dest_system);
         if (navId == R.id.nav_tools) return ctx.getString(R.string.dest_tools);
         return ctx.getString(R.string.dest_home);
@@ -106,9 +104,6 @@ final class FlavorUiBridge {
     static String buildTabSubtitle(Context ctx, int navId, SharedPreferences prefs,
                                    CompatChecker.DeviceSnapshot device,
                                    boolean worldReadable, boolean moduleActive) {
-        if (navId == R.id.nav_galaxy_ai) {
-            return buildGalaxyAiSubtitle(prefs);
-        }
         if (navId == R.id.nav_system) {
             return buildSystemSubtitle();
         }
@@ -148,16 +143,27 @@ final class FlavorUiBridge {
                 || isPreset(prefs, "transcript_assist")
                 || isPreset(prefs, "bixby")) n++;
         if (prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER)
+                || prefs.getBoolean(Config.K_LIVE_EFFECT_GS, Config.D_LIVE_EFFECT_GS)
+                || prefs.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER)
+                || prefs.getBoolean(Config.K_GALLERY_LIVE_WALLPAPER, Config.D_GALLERY_LIVE_WALLPAPER)
+                || prefs.getBoolean(Config.K_GALLERY_SHORTS_COUNTRY, Config.D_GALLERY_SHORTS_COUNTRY)
+                || prefs.getBoolean(Config.K_GALLERY_SMART_LASSO, Config.D_GALLERY_SMART_LASSO)
+                || prefs.getBoolean(Config.K_GALLERY_SEARCH_SUMMARY, Config.D_GALLERY_SEARCH_SUMMARY)
+                || prefs.getBoolean(Config.K_GALLERY_CREATE_MOVIE, Config.D_GALLERY_CREATE_MOVIE)
+                || prefs.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN)
                 || isPreset(prefs, "photoeditor")) n++;
         if (prefs.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST)
                 || isPreset(prefs, "health_assist")) n++;
         if (prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE)
+                || prefs.getBoolean(Config.K_WEATHER_PDE, Config.D_WEATHER_PDE)
                 || isPreset(prefs, "now_suite")) n++;
-        if (isPreset(prefs, "galaxy_ai_more")) n++;
+        if (isPreset(prefs, "galaxy_ai_more")
+                || prefs.getBoolean(Config.K_CALL_RECORDING_OTHER_APPS, Config.D_CALL_RECORDING_OTHER_APPS)
+                || prefs.getBoolean(Config.K_BROWSER_DEV_MENU, Config.D_BROWSER_DEV_MENU)) n++;
         return n;
     }
 
-    private static String buildGalaxyAiSubtitle(SharedPreferences prefs) {
+    static String buildGalaxyAiSubtitle(SharedPreferences prefs) {
         int count = countEnabledGalaxyAiSuites(prefs);
         boolean enabled = prefs != null && prefs.getBoolean(Config.K_ENABLED, Config.D_ENABLED);
         if (!enabled) {
@@ -208,6 +214,8 @@ final class FlavorUiBridge {
     }
 
     static void prepareToolbarMenu(SettingsActivity act, Menu menu) {
+        MenuItem update = menu.findItem(R.id.action_check_updates);
+        if (Config.IS_PREVIEW && update != null) update.setVisible(false);
         MenuItem autoItem = menu.findItem(R.id.action_run_auto_setup);
         if (autoItem != null) {
             boolean showOnHome = act.getCurrentTabId() == R.id.nav_home && !act.isInSubPage();
@@ -732,6 +740,9 @@ final class FlavorUiBridge {
 
         // Category 1: Setup & Verification
         PreferenceCategory verifyCat = frag.addCategory(screen, "Setup & verification");
+        frag.addNavigationPref(verifyCat, R.drawable.ic_oui_home_outline,
+                "Setup overview", "Compatibility, setup guide and managed apps", null,
+                () -> h.navigateToSubPage(new HomeFragment(), "Setup overview", h.installedVersionName()));
 
         List<CompatChecker.ScopeEntry> scopeEntries = CompatChecker.buildScopeChecklist(ctx, prefs);
         int installedCount = 0;
@@ -750,7 +761,7 @@ final class FlavorUiBridge {
         frag.addNavigationPref(verifyCat,
                 R.drawable.ic_oui_download_circle_outline,
                 "Setup & downloads",
-                "KernelSU, Magisk, ZygiskNext, Vector, LSPosed and Gemma 4 links",
+                "OneSU, KernelSU, Magisk, Shizuku, ZygiskNext, Vector, LSPosed and Gemma 4",
                 null,
                 () -> h.navigateToSubPage(new FullToolsSubFragments.SetupDownloadsFragment(),
                         "Setup & downloads", "Official links and fixes"));
@@ -835,24 +846,29 @@ final class FlavorUiBridge {
         frag.addHapticsSection(screen, prefs);
 
         // Category 6: Updates & About
-        PreferenceCategory aboutCat = frag.addCategory(screen, "Updates & about");
-        if (ctx instanceof SettingsActivity) {
+        PreferenceCategory aboutCat = frag.addCategory(screen, Config.IS_PREVIEW ? "Preview" : "Updates & about");
+        if (!Config.IS_PREVIEW && ctx instanceof SettingsActivity) {
             SettingsActivity activity = (SettingsActivity)ctx;
             frag.addSwitchPref(aboutCat, R.drawable.ic_oui_download_circle_outline,
                     ctx.getString(R.string.alert_title), ReleaseAlertJob.summary(ctx),
                     ReleaseAlertJob.enabled(ctx), true, checked -> ReleaseAlertJob.change(activity,checked));
         }
-        String updSum = h.getUpdateStatusText() != null
-                ? h.getUpdateStatusText()
-                : ("Installed v" + ver);
-        Preference updPref = frag.addActionPref(aboutCat,
-                R.drawable.ic_oui_sync,
-                h.isUpdateChecking() ? "Checking GitHub Releases..." : "Check for updates",
-                updSum,
-                null,
-                h::runUpdateCheck);
-        if (h.getUpdateStatusText() != null && h.getUpdateStatusText().startsWith("Update available")) {
-            updPref.setDotVisibility(true);
+        if (Config.IS_PREVIEW) {
+            frag.addValuePref(aboutCat, 0, "Separate test installation",
+                    "Use only one version for module hooks. Device settings are shared across versions.", "v" + ver, null);
+        } else {
+            String updSum = h.getUpdateStatusText() != null
+                    ? h.getUpdateStatusText()
+                    : ("Installed v" + ver);
+            Preference updPref = frag.addActionPref(aboutCat,
+                    R.drawable.ic_oui_sync,
+                    h.isUpdateChecking() ? "Checking GitHub Releases..." : "Check for updates",
+                    updSum,
+                    null,
+                    h::runUpdateCheck);
+            if (h.getUpdateStatusText() != null && h.getUpdateStatusText().startsWith("Update available")) {
+                updPref.setDotVisibility(true);
+            }
         }
 
         frag.addNavigationPref(aboutCat,

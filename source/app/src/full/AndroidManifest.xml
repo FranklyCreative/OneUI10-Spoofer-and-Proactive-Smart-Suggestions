@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <permission android:name="uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE"
+    <permission android:name="${applicationId}.permission.SYSUI_BRIDGE"
         android:protectionLevel="signature"
         android:label="Send reply suggestions to System UI" />
-    <uses-permission android:name="uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE" />
+    <uses-permission android:name="${applicationId}.permission.SYSUI_BRIDGE" />
     <queries>
+        <package android:name="com.google.android.googlequicksearchbox" />
+        <package android:name="com.google.android.apps.bard" />
+        <package android:name="moe.shizuku.privileged.api" />
         <package android:name="uk.localresearch.oneuicheck" />
         <package android:name="com.samsung.android.app.memory" />
         <package android:name="com.sec.android.app.soundalive" />
@@ -71,10 +74,15 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <application>
+        <provider android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true" android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
         <service android:name=".ReleaseAlertJob" android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
         <meta-data android:name="xposedmodule" android:value="true" />
-        <meta-data android:name="xposeddescription" android:value="Features Unlocker v4.4.2: Optional automatic update alerts, One UI 9.5 visual and UX refinement built on Samsung SESL9 with One UI Lab native floating blur bottom navigation and active-tab pill capsule, unfolded Galaxy Z Fold responsive 620dp layout, high-contrast dark blur AlertDialogs, unified single Hero readiness card, 1-tap pending apply bar, dedicated System &gt; Edge panel toggle and live unlock sub-page, clean plain-English categories, and full preservation of One UI 10 &amp; AI 20271 spoofing, 37-tag live floating_feature.xml AI &amp; Edge Panel patcher, Gallery Remaster / Live Effect / Zoom Enhancer / Live Wallpapers, Smart View, Ask Bixby / Writing / Photo / Health / Now Brief / Call Assist suites, Samsung Headline pill, Torch Fix, Spoof Check, JSON backup/restore, My Collections AI, and local Gemma 4 Smart Replies." />
+        <meta-data android:name="xposeddescription" android:value="Features Unlocker 4.6.3 • App settings, Gallery and Photo Assist checks, Samsung Headline and Gemini Live setup." />
         <meta-data android:name="xposedminversion" android:value="93" />
         <meta-data android:name="xposedsharedprefs" android:value="true" />
         <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />

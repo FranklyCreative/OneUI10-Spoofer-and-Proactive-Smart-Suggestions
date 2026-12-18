@@ -54,7 +54,16 @@ final class SettingsBackupHelper {
             Config.K_GALLERY_ZOOM_ENHANCER,
             Config.K_GALLERY_LIVE_WALLPAPER,
             Config.K_SMART_VIEW,
-            Config.K_EDGE_PANEL
+            Config.K_EDGE_PANEL,
+            Config.K_CALL_RECORDING_OTHER_APPS,
+            Config.K_GALLERY_SHORTS_COUNTRY,
+            Config.K_CAMERA_OPEN_GATE,
+            Config.K_PRO_SCAN,
+            Config.K_GALLERY_SMART_LASSO,
+            Config.K_GALLERY_SEARCH_SUMMARY,
+            Config.K_BROWSER_DEV_MENU,
+            Config.K_GALLERY_CREATE_MOVIE,
+            Config.K_WEATHER_PDE
     )));
 
     private static final Set<String> KNOWN_CATEGORIES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
@@ -215,6 +224,11 @@ final class SettingsBackupHelper {
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    /** True when a validated backup map enables Gallery Zoom Enhancer (timeline crash warning). */
+    public static boolean hasZoomEnhancerWarning(Map<String, Object> parsed) {
+        return parsed != null && Boolean.TRUE.equals(parsed.get(Config.K_GALLERY_ZOOM_ENHANCER));
     }
 
     /** Applies a validated map from parseJson into SharedPreferences and returns the number of entries written. */

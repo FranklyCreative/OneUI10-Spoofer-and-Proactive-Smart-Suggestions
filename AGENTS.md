@@ -4,7 +4,7 @@ For AI coding agents (Codex, Cursor, Antigravity and similar). Humans can start 
 
 ## What this is
 
-An Xposed / LSPosed / Vector module (**Features Unlocker**, formerly One UI 10 Spoofer) for rooted Samsung phones. For apps the user scopes, it reports One UI 10, Samsung Galaxy AI `20271` + suite flags, and optionally the SM-S958B / Galaxy S27 Ultra identity. Version **4.0** (versionCode `27`) is a total **SESL9** (Samsung One UI 9) UI rebuild built on `tribalfs/sesl-androidx` and `tribalfs/sesl-material-components-android`, folding in all v3.3 engineering upgrades: zero-`su` `/proc/self/mountinfo` Incremental-FS (IncFS) Vector safeguard, expanded DEX-level AI flags for Now Suite (`smartsuggestions`, `dressroom`, `rubin.app`), Samsung Health (`shealth`), and Voice Recorder (`voicenote`, isolated from Keyboard), and Live XML Patcher v4.0. Package: `uk.localresearch.oneuimodule2`. Current source: **4.1.1 (versionCode 29)**. Licence: Apache 2.0.
+An Xposed / LSPosed / Vector module (**Features Unlocker**, formerly One UI 10 Spoofer) for rooted Samsung phones. For apps the user scopes, it reports One UI 10, Samsung Galaxy AI `20271` + suite flags, and optionally the SM-S958B / Galaxy S27 Ultra identity. Version **4.0** (versionCode `27`) is a total **SESL9** (Samsung One UI 9) UI rebuild built on `tribalfs/sesl-androidx` and `tribalfs/sesl-material-components-android`, folding in all v3.3 engineering upgrades: zero-`su` `/proc/self/mountinfo` Incremental-FS (IncFS) Vector safeguard, expanded DEX-level AI flags for Now Suite (`smartsuggestions`, `dressroom`, `rubin.app`), Samsung Health (`shealth`), and Voice Recorder (`voicenote`, isolated from Keyboard), and Live XML Patcher v4.0. Package: `uk.localresearch.oneuimodule2`. Current source: **4.6.3 (versionCode 41)**. Licence: Apache 2.0.
 
 It does not install One UI 10, does not modify system files, and does not unlock features that need newer APKs. A separate KernelSU module for the flashlight lives in [extras/torch-fix](extras/torch-fix/); leave it alone unless the task is about that module.
 
@@ -39,7 +39,7 @@ export JAVA_HOME=/path/to/jdk-25
 
 For release distribution, align (`zipalign -p -f 4`), sign with `apksigner`, and verify:
 - Official release cert SHA-256: `e10deba638d15a20e197076723431dcf33124bbdded4f5b5b859000c3761a4af`
-- Exact 6 Full permissions (`aapt2 dump permissions`): `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS`, `INTERNET`, `VIBRATE`, `uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE`
+- Exact 7 Full permissions (`aapt2 dump permissions`): `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS`, `INTERNET`, `VIBRATE`, `uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE`, `moe.shizuku.manager.permission.API_V23` (merged from the Full-only Shizuku provider)
 - Exact 3 uncompressed `lib/arm64-v8a/*.so`: `libLiteRt.so`, `libLiteRtClGlAccelerator.so`, `liblitertlm_jni.so`
 
 See [BUILD.md](BUILD.md) for full signing and installation instructions.
@@ -69,7 +69,7 @@ All under `source/app/src/uk/localresearch/oneuimodule2/`:
 - `SpoofTestActivity.java` — SESL9 isolated `:spoofcheck` verifier (`static boolean isSelfHooked()` is hooked by `SpoofHooks.java` — never rename/remove!)
 - `SuggestionSheetActivity.java` — SESL9 One UI 9 bottom quick-reply sheet (`Theme.FeaturesUnlocker.Sheet`, `singleTop`, `excludeFromRecents`, `EXTRA_ID = "suggest_id"`)
 - `OneUiHaptics.java` — Flagship One UI 9.5 HD linear-motor haptics engine (7 semantic cues, `VibrationEffect.Composition` primitives + `VibrationAttributes.USAGE_TOUCH`, API 30-37 safe fallbacks, `K_HAPTICS` preference cache)
-- `FloatingFeaturePatchHelper.java` — Live zero-reboot `/system/etc/floating_feature.xml` patcher (27 Safe Galaxy AI tags + optional `sep_basic` boost via DirtyFrag-safe bind-mount, plus persistent KernelSU/Magisk zip `GalaxyAI-FloatingFeature-Fix-v4.0.zip`; read-only probe never invokes `su`)
+- `FloatingFeaturePatchHelper.java` — Live zero-reboot `/system/etc/floating_feature.xml` patcher (safe Galaxy AI tags from `FloatingFeaturePatchHelper.SAFE_AI_TAGS` + optional `sep_basic` boost via DirtyFrag-safe bind-mount, plus persistent KernelSU/Magisk zip `GalaxyAI-FloatingFeature-Fix-v4.0.zip`; read-only probe never invokes `su`)
 - `SettingsBackupHelper.java` — Validated JSON settings export/import (including `K_SYSUI_INLINE_REPLIES` and manual overrides)
 - `CompatChecker.java` — Device/One UI compatibility evaluator, Port ROM mismatch detector, zero-`su` `/proc/self/mountinfo` IncFS detector (`isIncrementalFsMount`, `probeApkIncrementalFs`), `summarizeForDevice`, 12-item SDK-tailored `companionRequirements`, installed-first `buildScopeChecklist`, `diagnoseIssues`, and 1-tap `computeAutoSetupPrefs`
 - `SpoofHooks.java` — One UI / SEP / `getprop` / Samsung AI floating-feature (`SemFloatingFeature` & `FloatingFeature` AI version `20271`, `DISABLE_NATIVE_AI=false`, Writing/Transcript/Bixby/Photo/Health/Now/More AI flags, cloud-safe Honeyboard, SDK<37 SmartCapture AI-safe guard) / optional expanded device identity spoof for scoped apps

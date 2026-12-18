@@ -38,6 +38,9 @@ public final class GalaxyLabsOverlapHelper {
     static final String KEY_VOICE_SCHEDULE = "voicerecorder.schedule";
     static final String KEY_RAW_DEVICE = "raw.device";
     static final String KEY_PREMIUM_ENTRY = "premium.entry";
+    public static final String KEY_CAMERA_OPEN_GATE = "camera.opengate";
+    public static final String KEY_CAMERA_PRO_SCAN = "camera.proscan";
+    public static final String KEY_BROWSER_DEV = "browser.developer";
 
     static final String OVERLAY_S27_WALLPAPER_PATH =
             "/data/overlays/homewallpaper/downloads/com.eddie.galaxylabs.signature.s27";
@@ -52,6 +55,9 @@ public final class GalaxyLabsOverlapHelper {
             KEY_VOICE_SCHEDULE,
             KEY_RAW_DEVICE,
             KEY_PREMIUM_ENTRY,
+            KEY_CAMERA_OPEN_GATE,
+            KEY_CAMERA_PRO_SCAN,
+            KEY_BROWSER_DEV,
             KEY_AI,
             KEY_ONEUI
     ));
@@ -66,6 +72,9 @@ public final class GalaxyLabsOverlapHelper {
         m.put(KEY_VOICE_SCHEDULE, "Voice Recorder Scheduled Recording (voicerecorder.schedule)");
         m.put(KEY_RAW_DEVICE, "Expert RAW One UI / device profile (raw.device)");
         m.put(KEY_PREMIUM_ENTRY, "Galaxy Premium entry (premium.entry)");
+        m.put(KEY_CAMERA_OPEN_GATE, "Camera Open Gate XML mount (camera.opengate)");
+        m.put(KEY_CAMERA_PRO_SCAN, "Document Scan Pro Scan (camera.proscan)");
+        m.put(KEY_BROWSER_DEV, "Samsung Internet Developer menu (browser.developer)");
         m.put(KEY_AI, "Galaxy AI global toggle (ai)");
         m.put(KEY_ONEUI, "One UI spoof toggle (oneui)");
         KEY_LABELS = Collections.unmodifiableMap(m);

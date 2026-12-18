@@ -4,6 +4,7 @@ The module is Apache 2.0 (see the `LICENSE` file at the top of the repository). 
 
 | Component | Version | Licence | Notes |
 | --- | --- | --- | --- |
+| Shizuku API and provider (Full only) | 13.1.5 | MIT | [Shizuku-API-LICENSE.txt](Shizuku-API-LICENSE.txt) |
 | LiteRT-LM (`litertlm-android`) | 0.20.0 | Apache 2.0 | `LiteRT-LM-LICENSE.txt`, `LiteRT-LM-THIRD_PARTY_NOTICE.txt` |
 | LiteRT and LiteRT GPU accelerator | 2.4.0 | Apache 2.0 | `LiteRT-LICENSE.txt`, `LiteRT-THIRD_PARTY_NOTICE.txt` (the same notice file ships in both artefacts) |
 | Kotlin standard library and reflection | 2.4.0 | Apache 2.0 | https://github.com/JetBrains/kotlin |

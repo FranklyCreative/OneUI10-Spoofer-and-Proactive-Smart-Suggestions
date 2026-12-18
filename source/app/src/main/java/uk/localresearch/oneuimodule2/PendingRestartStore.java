@@ -83,7 +83,7 @@ final class PendingRestartStore {
         if (prior == null) {
             prior = new State(current, Collections.emptyList(), false);
         }
-        if (result == null || !result.rootAvailable) {
+        if (result == null || !result.accessGranted) {
             return prior;
         }
 
@@ -137,6 +137,15 @@ final class PendingRestartStore {
             o.put("smartView", s.smartView);
             o.put("galleryLiveWallpaper", s.galleryLiveWallpaper);
             o.put("edgePanel", s.edgePanel);
+            o.put("callRecordingOtherApps", s.callRecordingOtherApps);
+            o.put("galleryShortsCountry", s.galleryShortsCountry);
+            o.put("cameraOpenGate", s.cameraOpenGate);
+            o.put("proScan", s.proScan);
+            o.put("gallerySmartLasso", s.gallerySmartLasso);
+            o.put("gallerySearchSummary", s.gallerySearchSummary);
+            o.put("browserDevMenu", s.browserDevMenu);
+            o.put("galleryCreateMovie", s.galleryCreateMovie);
+            o.put("weatherPde", s.weatherPde);
             JSONObject presets = new JSONObject();
             for (Map.Entry<String, Boolean> e : s.presets.entrySet()) {
                 presets.put(e.getKey(), Boolean.TRUE.equals(e.getValue()));
@@ -185,7 +194,16 @@ final class PendingRestartStore {
                     o.optBoolean("zoomEnhancer", Config.D_GALLERY_ZOOM_ENHANCER),
                     o.optBoolean("smartView", Config.D_SMART_VIEW),
                     o.optBoolean("galleryLiveWallpaper", Config.D_GALLERY_LIVE_WALLPAPER),
-                    o.optBoolean("edgePanel", Config.D_EDGE_PANEL)
+                    o.optBoolean("edgePanel", Config.D_EDGE_PANEL),
+                    o.optBoolean("callRecordingOtherApps", Config.D_CALL_RECORDING_OTHER_APPS),
+                    o.optBoolean("galleryShortsCountry", Config.D_GALLERY_SHORTS_COUNTRY),
+                    o.optBoolean("cameraOpenGate", Config.D_CAMERA_OPEN_GATE),
+                    o.optBoolean("proScan", Config.D_PRO_SCAN),
+                    o.optBoolean("gallerySmartLasso", Config.D_GALLERY_SMART_LASSO),
+                    o.optBoolean("gallerySearchSummary", Config.D_GALLERY_SEARCH_SUMMARY),
+                    o.optBoolean("browserDevMenu", Config.D_BROWSER_DEV_MENU),
+                    o.optBoolean("galleryCreateMovie", Config.D_GALLERY_CREATE_MOVIE),
+                    o.optBoolean("weatherPde", Config.D_WEATHER_PDE)
             );
         } catch (Throwable ignored) {
             return null;

@@ -68,7 +68,7 @@ public final class CompanionMatrixFragment extends Fragment {
         }
 
         TextView cHdr = rootView.findViewById(R.id.matrix_compat_header);
-        cHdr.setText("Compatible with your phone (" + compat.size() + ")");
+        cHdr.setText("Meets Android requirement (" + compat.size() + ")");
         SeslLinearLayoutCompat cCard = rootView.findViewById(R.id.matrix_compat_card);
         cCard.removeAllViews();
         for (int i = 0; i < compat.size(); i++) {
@@ -103,11 +103,13 @@ public final class CompanionMatrixFragment extends Fragment {
         TextView tvSub = row.findViewById(R.id.row_subtitle);
         TextView tvBadge = row.findViewById(R.id.row_badge);
 
+        boolean disabled = !req.installed && CompatChecker.isPackageDisabled(requireContext(), req.packageName);
+        boolean older = CompatChecker.belowRecommendation(req.installedVersion, req.recommendedVersion);
         tvTitle.setText(req.featureName);
         StringBuilder sb = new StringBuilder();
         sb.append("Recommended: ").append(req.recommendedVersion)
                 .append(" \u00b7 Installed: ")
-                .append(req.installed ? ("v" + req.installedVersion) : "Not installed")
+                .append(req.installed ? ("v" + req.installedVersion) : (disabled ? "Disabled" : "Not installed"))
                 .append("\n").append(req.packageName);
         if (req.note != null && !req.note.isEmpty()) {
             sb.append("\n").append(req.note);
@@ -121,13 +123,13 @@ public final class CompanionMatrixFragment extends Fragment {
             tvBadge.setTextColor(ContextCompat.getColor(requireContext(), R.color.oneui_text_secondary));
             tvBadge.setBackgroundTintList(ColorStateList.valueOf(
                     ContextCompat.getColor(requireContext(), R.color.oneui_surface_variant)));
-        } else if (req.installed) {
+        } else if (req.installed && !older) {
             tvBadge.setText("Installed");
             tvBadge.setTextColor(ContextCompat.getColor(requireContext(), R.color.oneui_success));
             tvBadge.setBackgroundTintList(ColorStateList.valueOf(
                     ContextCompat.getColor(requireContext(), R.color.oneui_success_container)));
         } else {
-            tvBadge.setText("Missing");
+            tvBadge.setText(older ? "Older version" : (disabled ? "Disabled" : "Missing"));
             tvBadge.setTextColor(ContextCompat.getColor(requireContext(), R.color.oneui_warning));
             tvBadge.setBackgroundTintList(ColorStateList.valueOf(
                     ContextCompat.getColor(requireContext(), R.color.oneui_warning_container)));

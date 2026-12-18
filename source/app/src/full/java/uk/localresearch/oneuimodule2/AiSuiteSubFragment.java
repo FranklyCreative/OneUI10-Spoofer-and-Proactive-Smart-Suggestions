@@ -278,15 +278,13 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.togglePresetWithFeatureSync("transcript_assist", checked);
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        addSwitchPref(ctl,
+        addNavigationPref(ctl,
+                R.drawable.ic_oui_bixby,
                 "Bixby AI & Voice Wakeup",
-                "Bixby Agent and Bixby Voice Wakeup",
-                h.isPresetOn("bixby"),
-                unlocked,
-                checked -> {
-                    h.togglePresetWithFeatureSync("bixby", checked);
-                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
+                (h.isPresetOn("bixby") ? "On" : "Off") + " \u00b7 Managed under AI Select & Bixby",
+                null,
+                () -> h.navigateToSubPage(newInstance(SUITE_AI_SELECT),
+                        "AI Select & Ask Bixby", "Compatibility checks & capture"));
 
         addGate(ctl, h, Config.AppGate.SCHEDULE, "Scheduled recording",
                 "Show scheduling in Voice Recorder on One UI 9.5 or later. No recording starts here.",
@@ -325,10 +323,42 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         final CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
         boolean unlocked = addAvailabilityGateIfNeeded(screen, CompatChecker.CAT_OBJECT_ERASER);
 
-        PreferenceCategory ctl = addCategory(screen, "Photo Assist & Creative Studio");
+        String gallery = "com.sec.android.gallery3d";
+        String editor = "com.sec.android.mimage.photoretouching";
+        String studio = "com.sec.android.app.vepreload";
+        boolean labsReady = available(h, GalaxyLabsOverlapHelper.GALAXY_LABS_PKG);
+        boolean galleryReady = available(h, gallery);
+        boolean editorReady = available(h, editor);
+        boolean studioReady = available(h, studio);
+        boolean assist = prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER);
+        boolean running = h.isModuleHookActive() && prefs.getBoolean(Config.K_ENABLED, Config.D_ENABLED);
+        PreferenceCategory tools = addCategory(screen, "Gallery tools");
+        Intent labsIntent = labsReady ? h.safeLaunchIntent(GalaxyLabsOverlapHelper.GALAXY_LABS_PKG) : null;
+        String guide = AppReadiness.shorts(galleryReady, studioReady, labsReady);
+        if (labsIntent != null) {
+            addNavigationPref(tools, R.drawable.ic_oui_labs_outline, "Shorts in Galaxy Labs", guide,
+                    null, () -> {
+                        try { startActivity(labsIntent); }
+                        catch (android.content.ActivityNotFoundException | SecurityException e) {
+                            h.showToast("Open Photo Editor in Galaxy Labs.");
+                        }
+                    });
+        } else {
+            addActionPref(tools, "Shorts", guide, null, null);
+        }
+        String check = AppReadiness.gallery(galleryReady, editorReady, assist, h.isPresetOn("samsungapps"),
+                h.isPresetOn("photoeditor"), running);
+        addNavigationPref(tools, R.drawable.ic_oui_image_outline, check,
+                "Check Gallery and Photo Editor in Vector. Galaxy Labs handles Gemini for Photo Assist.",
+                null, h::openXposedManager);
+        addActionPref(tools, "Restart Gallery and Photo Editor",
+                "Save any edits first. Only these two apps will close.", null,
+                () -> h.promptRestartPackages(Arrays.asList(gallery, editor), false));
+
+        PreferenceCategory ctl = addCategory(screen, "Photo Assist");
         addSwitchPref(ctl,
-                "Enable Photo Assist, Remaster & Live Effect",
-                "Remaster, Live effect 3D chips, Object/Shadow/Reflection Eraser, Best Face & Creative Studio (AI-safe mode)",
+                "Photo Assist",
+                "Remaster, erasers, Live effect and Best Face. Also selects the Samsung apps and editor presets.",
                 prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER),
                 unlocked,
                 checked -> {
@@ -344,8 +374,8 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
         addSwitchPref(ctl,
-                "Live effect 3D Gaussian Splatting (experimental)",
-                "Optional opt-in for high-end devices (SAIV_SUPPORT_3DPHOTO_GS). Regular Live effect chips stay enabled above without this.",
+                "3D Live effect",
+                "Experimental. Leave off for standard Live effect.",
                 prefs.getBoolean(Config.K_LIVE_EFFECT_GS, Config.D_LIVE_EFFECT_GS),
                 unlocked,
                 checked -> {
@@ -356,20 +386,18 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
         addSwitchPref(ctl,
-                "Gallery Zoom Enhancer (Galaxy AI / SPAC)",
-                "Shows the Gallery option. Samsung controls photo eligibility and cloud access. This switch does not send photos to Gemini or ChatGPT.",
-                prefs.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER),
+                "Shorts region override",
+                "Off by default. Overrides Gallery's regional/locale gate for Shorts when AI 20271 is active. Shorts appears in Discover and the 5\u201330 item selection bar, not the bottom Menu.",
+                prefs.getBoolean(Config.K_GALLERY_SHORTS_COUNTRY, Config.D_GALLERY_SHORTS_COUNTRY),
                 unlocked,
                 checked -> {
-                    SharedPreferences.Editor ed = prefs.edit().putBoolean(Config.K_GALLERY_ZOOM_ENHANCER, checked);
-                    if (checked) ed.putBoolean(Config.K_PRESET_PREFIX + "photoeditor", true);
-                    ed.commit();
+                    prefs.edit().putBoolean(Config.K_GALLERY_SHORTS_COUNTRY, checked).commit();
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
         addSwitchPref(ctl,
-                "Gallery Live Wallpapers",
-                "Unlocks Live Effect and Video Wallpaper actions in Samsung Gallery and Wallpaper & Style (non-destructive VIDEO wallpaper style + 3D Photo). Automatically yields if Galaxy Labs handles wallpapers.",
+                "Live wallpapers",
+                "Use a video or Live effect photo as wallpaper.",
                 prefs.getBoolean(Config.K_GALLERY_LIVE_WALLPAPER, Config.D_GALLERY_LIVE_WALLPAPER),
                 unlocked,
                 checked -> {
@@ -379,45 +407,92 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        GalaxyLabsOverlapHelper.OverlapReport glOverlap = GalaxyLabsOverlapHelper.detect(requireContext());
-        if (glOverlap.galaxyLabsInstalled || glOverlap.hasAnyOverlap()) {
-            boolean galleryGlConflict = glOverlap.hasGalleryOrWallpaperOverlap();
-            String glTitle = galleryGlConflict
-                    ? "Galaxy Labs overlap detected"
-                    : "Galaxy Labs installed — auto-yield active";
-            String glBody = glOverlap.describeSummary()
-                    + " Features Unlocker checks Galaxy Labs preferences, S27 wallpaper overlays, and runtime states so Gallery Zoom, Live Wallpapers, Calendar, Voice Recorder, and Expert RAW never clash.";
-            addNoticeCardPref(ctl,
-                    galleryGlConflict ? R.drawable.ic_oui_error : R.drawable.ic_oui_info_outline,
-                    galleryGlConflict ? R.color.oneui_warning_container : R.color.oneui_surface,
-                    galleryGlConflict ? R.color.oneui_warning : R.color.oneui_text_primary,
-                    glTitle,
-                    glBody,
-                    "Scope checklist",
-                    () -> h.navigateToSubPage(new ScopeChecklistFragment(),
-                            "Scope Checklist", "Installed apps to tick"),
-                    null, null);
-        }
+        androidx.preference.SwitchPreferenceCompat zoomPref = addSwitchPref(ctl,
+                "Zoom Enhancer",
+                "Off recommended. Can crash Samsung Gallery on timeline load (missing AI.zoom_enhancer column in Media Provider). Live XML ZOOM_2K does not confirm database compatibility.",
+                prefs.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER),
+                unlocked,
+                null);
+        zoomPref.setOnPreferenceChangeListener((pref, next) -> {
+            boolean wantOn = Boolean.TRUE.equals(next);
+            if (!wantOn) {
+                prefs.edit().putBoolean(Config.K_GALLERY_ZOOM_ENHANCER, false).commit();
+                h.onPrefChanged();
+                if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                return true;
+            }
+            SeslGlassHelper.showGlassDialog(new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                    .setTitle("Enable Zoom Enhancer?")
+                    .setMessage("Warning: Samsung disabled Zoom Enhancer in Gallery 16.0.00.46. Turning it on can crash Gallery on timeline load with:\n\n"
+                            + "SQLiteException: no such column: AI.zoom_enhancer\n\n"
+                            + "Live XML ZOOM_2K does not verify Media Provider compatibility. If Gallery crashes, return here (Apps \u2192 Gallery \u2192 Zoom Enhancer) to switch it off and tap Restart Gallery and Photo Editor \u2014 you do not need to open Gallery to recover.")
+                    .setNegativeButton("Keep off", null)
+                    .setPositiveButton("Enable anyway", (d, w) -> {
+                        if (!isAdded()) return;
+                        prefs.edit().putBoolean(Config.K_GALLERY_ZOOM_ENHANCER, true).commit();
+                        h.onPrefChanged();
+                        reloadScreen();
+                    }));
+            return false;
+        });
         addSwitchPref(ctl,
-                "Photo Editor, Remaster, Live Effect & Studio",
-                "Applies Photo Assist flags inside photo editing, remaster, live effect, and AI core services",
-                h.isPresetOn("photoeditor"),
+                "Smart Lasso & Eraser",
+                "Experimental Gallery flag (SUPPORT_SMART_LASSO_AND_ERASER) for object capture/removal.",
+                prefs.getBoolean(Config.K_GALLERY_SMART_LASSO, Config.D_GALLERY_SMART_LASSO),
                 unlocked,
                 checked -> {
-                    h.togglePresetWithFeatureSync("photoeditor", checked);
+                    prefs.edit().putBoolean(Config.K_GALLERY_SMART_LASSO, checked).commit();
+                    h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
         addSwitchPref(ctl,
-                "Samsung Gallery",
-                "Included in Samsung apps preset (Gallery, Notes, Tips, Members, SoundAlive)",
-                h.isPresetOn("samsungapps"),
+                "Search result summary",
+                "Experimental Gallery flag (SUPPORT_SEARCH_RESULT_SUMMARY); fails closed if on-device summary model is unavailable.",
+                prefs.getBoolean(Config.K_GALLERY_SEARCH_SUMMARY, Config.D_GALLERY_SEARCH_SUMMARY),
                 unlocked,
                 checked -> {
-                    prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "samsungapps", checked).commit();
+                    prefs.edit().putBoolean(Config.K_GALLERY_SEARCH_SUMMARY, checked).commit();
                     h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
+        addSwitchPref(ctl,
+                "Create Movie (experimental)",
+                "Sets GALLERY_SUPPORT_STORYEDITOR=3 in Gallery for SUPPORT_CREATE_MOVIE. Keep Zoom Enhancer off.",
+                prefs.getBoolean(Config.K_GALLERY_CREATE_MOVIE, Config.D_GALLERY_CREATE_MOVIE),
+                unlocked,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_GALLERY_CREATE_MOVIE, checked).commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addSwitchPref(ctl,
+                "Document Scan Pro Scan",
+                "Unlocks Pro Scan in Samsung Document Scan (com.samsung.android.app.vex.scanner). Scope Document Scan in Vector/LSPosed.",
+                prefs.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN),
+                unlocked,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_PRO_SCAN, checked).commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addActionPref(ctl,
+                "Recompose (Photo Editor)",
+                "Photo assist \u2192 Adjust \u2192 Move/Recompose uses AI 20271 and 3DPHOTO_GS (no model spoof needed). Restart Photo Editor after applying live XML.",
+                null,
+                null);
+        addNavigationPref(ctl,
+                R.drawable.ic_oui_apps_outline,
+                "App presets managed automatically",
+                "Photo Editor (" + (h.isPresetOn("photoeditor") ? "on" : "off")
+                        + ") \u00b7 Samsung apps (" + (h.isPresetOn("samsungapps") ? "on" : "off")
+                        + ") \u00b7 Tap to review Other apps",
+                null,
+                () -> h.navigateToSubPage(AppPresetsSubFragment.newInstance(false),
+                        "App presets", "Other apps"));
 
         PreferenceCategory det = addCategory(screen, "Detected components");
+        addVersionRow(det, "Gallery", h.pkgVersion(gallery));
+        addVersionRow(det, "Studio", h.pkgVersion(studio));
         addVersionRow(det, "Samsung Photo Editor", device != null ? device.photoEditorVer : null);
         addVersionRow(det, "Live Effect Service", device != null ? device.liveEffectVer : h.pkgVersion("com.samsung.android.liveeffectservice"));
         addVersionRow(det, "Creative Studio (Sketchbook)", device != null ? device.sketchbookVer : null);
@@ -427,6 +502,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         addVersionRow(det, "Live Wallpaper (SpriteWallpaper)", device != null ? device.spriteWallpaperVer : h.pkgVersion("com.samsung.android.wallpaper.live"));
         addVersionRow(det, "Visual Cloud Core", device != null ? device.visualCloudCoreVer : null);
         addVersionRow(det, "Samsung AI Core", device != null ? device.aiCoreVer : null);
+        addVersionRow(det, "Document Scan", h.pkgVersion(Config.PKG_VEX_SCANNER));
 
         addQuickActionsAndFlags(screen, h, "Samsung Gallery", "com.sec.android.gallery3d",
                 Arrays.asList("com.sec.android.gallery3d",
@@ -438,8 +514,9 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                         "com.samsung.android.app.dressroom",
                         "com.samsung.android.wallpaper.live",
                         "com.samsung.android.visual.cloudcore",
-                        "com.samsung.android.aicore"),
-                "Packages: gallery3d, photoretouching, photoremasterservice, imageenhancer, liveeffectservice, sketchbook, dressroom, wallpaper.live, visual.cloudcore, aicore\n"
+                        "com.samsung.android.aicore",
+                        Config.PKG_VEX_SCANNER),
+                "Packages: gallery3d, photoretouching, photoremasterservice, imageenhancer, liveeffectservice, sketchbook, dressroom, wallpaper.live, visual.cloudcore, aicore, vex.scanner\n"
                         + Config.FF_SAIV_SUPPORT_AI_REVITAL + " = TRUE\n"
                         + Config.FF_SAIV_CONFIG_AI_REVITAL_VERSION + " = 1.9,4\n"
                         + Config.FF_MMFW_SUPPORT_AI_UPSCALER + " = TRUE\n"
@@ -447,7 +524,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                         + Config.FF_SAIV_SUPPORT_3DPHOTO_VIEW + " = TRUE\n"
                         + Config.FF_LOCKSCREEN_WALLPAPER_STYLE + " += VIDEO\n"
                         + Config.FF_VIDEO_CLIPPING_MODE + " = NPU,unifiedclipper,foundational_segmentation\n"
-                        + Config.FF_GALLERY_ZOOM_TYPE + " = ZOOM_2K\n"
+                        + Config.FF_GALLERY_ZOOM_TYPE + " = ZOOM_2K (XML fallback; does not verify Media Provider AI.zoom_enhancer compatibility)\n"
                         + Config.FF_GENAI_OBJECT_ERASER + " = TRUE\n"
                         + Config.FF_GENAI_SHADOW_ERASER + " = TRUE\n"
                         + Config.FF_GENAI_REFLECTION_ERASER + " = TRUE\n"
@@ -469,7 +546,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         addSwitchPref(ctl,
                 "Enable Health Assist AI",
                 "Unlocks Galaxy AI wellness insights and Energy Score summaries inside Samsung Health (AI-safe mode)",
-                prefs.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST),
+                prefs.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST) || h.isPresetOn("health_assist"),
                 unlocked,
                 checked -> {
                     prefs.edit()
@@ -477,15 +554,6 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                             .putBoolean(Config.K_PRESET_PREFIX + "health_assist", checked)
                             .commit();
                     h.onPrefChanged();
-                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
-        addSwitchPref(ctl,
-                "Samsung Health app preset",
-                "Allows Features Unlocker to apply Health Assist flags inside Samsung Health",
-                h.isPresetOn("health_assist"),
-                unlocked,
-                checked -> {
-                    h.togglePresetWithFeatureSync("health_assist", checked);
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
 
@@ -541,7 +609,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         addSwitchPref(ctl,
                 "Enable Now Suite AI",
                 "Daily Now Brief summaries, contextual Now Nudge cards, Personal Agent Core, My Collection, and Photo Ambient wallpapers (AI-safe mode)",
-                prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE),
+                prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE) || h.isPresetOn("now_suite"),
                 unlocked,
                 checked -> {
                     prefs.edit()
@@ -551,19 +619,21 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        addSwitchPref(ctl,
-                "PDI, Personal Agent Core, My Collection & Dressroom",
-                "Applies Now Suite flags to Smart Suggestions (PDI), Personal Agent Core (PAC), My Collection, Customization Service, and Dressroom",
-                h.isPresetOn("now_suite"),
-                unlocked,
-                checked -> {
-                    h.togglePresetWithFeatureSync("now_suite", checked);
-                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
 
         addGate(ctl, h, Config.AppGate.DAILY_BRIEF, "PAC Daily Brief",
                 "Let Smart Suggestions request a daily brief. Personal Agent Core still needs to provide the data.",
                 unlocked && prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE));
+
+        addSwitchPref(ctl,
+                "Weather Personal Data Engine (PDE)",
+                "Experimental hook forcing ProfileFeaturesInfo.getSupportPDE() in Samsung Weather (com.sec.android.daemonapp). Requires Personal Data Intelligence.",
+                prefs.getBoolean(Config.K_WEATHER_PDE, Config.D_WEATHER_PDE),
+                unlocked,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_WEATHER_PDE, checked).commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
 
         addActionPref(ctl, "More Now brief options", "Audio brief, weather and widget navigation", null,
                 () -> h.navigateToSubPage(newInstance(SUITE_WIDGETS), "Now brief options", "Smart Suggestions"));
@@ -588,6 +658,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         addVersionRow(det, "Customization Service (Rubin)", h.pkgVersion("com.samsung.android.rubin.app"));
         addVersionRow(det, "Wallpaper & Style (Dressroom)", device != null ? device.dressroomVer : null);
         addVersionRow(det, "Live Wallpaper (SpriteWallpaper)", device != null ? device.spriteWallpaperVer : h.pkgVersion("com.samsung.android.wallpaper.live"));
+        addVersionRow(det, "Samsung Weather", h.pkgVersion("com.sec.android.daemonapp"));
 
         String appPkg = h.safeLaunchIntent("com.samsung.android.app.dressroom") != null
                 ? "com.samsung.android.app.dressroom" : "com.samsung.android.smartsuggestions";
@@ -599,8 +670,9 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                         "com.samsung.android.app.memory",
                         "com.samsung.android.app.dressroom",
                         "com.samsung.android.wallpaper.live",
-                        "com.samsung.android.rubin.app"),
-                "Packages: smartsuggestions, pac, app.memory, dressroom, wallpaper.live, rubin.app\n"
+                        "com.samsung.android.rubin.app",
+                        "com.sec.android.daemonapp"),
+                "Packages: smartsuggestions, pac, app.memory, dressroom, wallpaper.live, rubin.app, daemonapp\n"
                         + Config.FF_FRAMEWORK_NOW_NUDGE + " = 2\n"
                         + Config.FF_FRAMEWORK_PDC + " = TRUE\n"
                         + Config.FF_SYSUI_BRIEF_NOTIF + " = TRUE\n"
@@ -634,10 +706,48 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "galaxy_ai_more", checked).commit();
                     h.onPrefChanged();
                 });
+        androidx.preference.SwitchPreferenceCompat callRecPref = addSwitchPref(ctl,
+                "Record calls in other apps (CSC)",
+                "Off by default. Hooks CscFeature_VoiceCall_ConfigRecording for Phone, Call settings, In-Call UI, Call Services and Voice Recorder on AI 20271. Preserves consent announcements and Knox restrictions. Follow local call-recording laws.",
+                prefs.getBoolean(Config.K_CALL_RECORDING_OTHER_APPS, Config.D_CALL_RECORDING_OTHER_APPS),
+                unlocked,
+                null);
+        callRecPref.setOnPreferenceChangeListener((pref, next) -> {
+            boolean wantOn = Boolean.TRUE.equals(next);
+            if (!wantOn) {
+                prefs.edit().putBoolean(Config.K_CALL_RECORDING_OTHER_APPS, false).commit();
+                h.onPrefChanged();
+                if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                return true;
+            }
+            SeslGlassHelper.showGlassDialog(new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                    .setTitle("Enable call recording override?")
+                    .setMessage("This hooks CscFeature_VoiceCall_ConfigRecording to expose call recording and \"Record calls in other apps\" when AI 20271 is active.\n\n"
+                            + "Consent announcements and Knox/enterprise restrictions stay untouched. Make sure call recording is legal in your region before enabling.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Enable", (d, w) -> {
+                        if (!isAdded()) return;
+                        prefs.edit().putBoolean(Config.K_CALL_RECORDING_OTHER_APPS, true).commit();
+                        h.onPrefChanged();
+                        reloadScreen();
+                    }));
+            return false;
+        });
+        addSwitchPref(ctl,
+                "Samsung Internet developer menu",
+                "Keeps hidden Debug / Developer settings visible in Samsung Internet (com.sec.android.app.sbrowser). Yields if Galaxy Labs browser.developer is on.",
+                prefs.getBoolean(Config.K_BROWSER_DEV_MENU, Config.D_BROWSER_DEV_MENU),
+                unlocked,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_BROWSER_DEV_MENU, checked).commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
 
         PreferenceCategory det = addCategory(screen, "Detected Samsung AI apps");
         String[][] apps = {
                 {"Samsung Internet", "com.sec.android.app.sbrowser"},
+                {"Samsung Phone (Dialer)", "com.samsung.android.dialer"},
                 {"Samsung Phone (Call settings)", "com.samsung.android.app.telephonyui"},
                 {"Samsung Call Assist", "com.samsung.android.callassistant"},
                 {"Samsung In-Call UI (Live Translate)", "com.samsung.android.incallui"},
@@ -656,6 +766,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 ? "Samsung Internet" : "Samsung Interpreter";
         addQuickActionsAndFlags(screen, h, appLabel, appPkg,
                 Arrays.asList("com.sec.android.app.sbrowser",
+                        "com.samsung.android.dialer",
                         "com.samsung.android.app.telephonyui",
                         "com.samsung.android.callassistant",
                         "com.samsung.android.incallui",
@@ -663,8 +774,9 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                         "com.sec.android.app.vepreload",
                         "com.samsung.android.video",
                         "com.samsung.android.audioaiservice"),
-                "Packages: sbrowser, telephonyui, callassistant, incallui, interpreter, vepreload, video, audioaiservice\n"
+                "Packages: sbrowser, dialer, telephonyui, callassistant, incallui, interpreter, vepreload, video, audioaiservice\n"
                         + Config.FF_AI_VERSION + " = " + prefs.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION) + "\n"
+                        + Config.CSC_VOICE_CALL_CONFIG_RECORDING + " = " + Config.DEFAULT_VOICE_CALL_CONFIG_RECORDING + " (opt-in)\n"
                         + Config.FF_AUDIO_INTERPRETER + " = 1\n"
                         + Config.FF_FRAMEWORK_AI_BRIEF_FOR_UT + " = TRUE\n"
                         + Config.FF_VISION_IMAGE_TRANSLATION_OVERLAY + " = 5\n"
@@ -715,6 +827,10 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 R.color.oneui_primary,
                 () -> h.navigateToSubPage(new ScopeChecklistFragment(),
                         "Scope Checklist", "Installed apps to tick"));
+    }
+
+    private boolean available(SettingsHost h, String pkg) {
+        return h.pkgVersion(pkg) != null && !CompatChecker.isPackageDisabled(requireContext(), pkg);
     }
 
     private void addVersionRow(PreferenceCategory cat, String label, String ver) {

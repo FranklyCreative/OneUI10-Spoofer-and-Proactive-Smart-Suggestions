@@ -48,7 +48,7 @@ final class RootLogBridge {
     static String collectRootLogs() {
         if (!hasRootAccess()) {
             return "[Opt-in Root Crash & Hook Logs]\n"
-                    + "Root permission was not granted. Grant root in KernelSU or Magisk to include system-wide crash and hook logs.\n";
+                    + "Root permission was not granted. Grant root in OneSU, KernelSU or Magisk to include system-wide crash and hook logs.\n";
         }
         List<String> lines = BugReportCollector.collectFilteredLogs("all", true);
         StringBuilder sb = new StringBuilder();
