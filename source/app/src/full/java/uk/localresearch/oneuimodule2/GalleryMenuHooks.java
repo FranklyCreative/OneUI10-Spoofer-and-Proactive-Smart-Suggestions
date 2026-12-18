@@ -40,21 +40,10 @@ final class GalleryMenuHooks {
             if (!flags.isEnum() || !Modifier.isStatic(enabled.getModifiers())
                     || enabled.getReturnType() != boolean.class) return "unknown flag API";
             enabled.setAccessible(true);
-            // Let Gallery run its own country, selection, media and service checks.
-            XposedBridge.hookMethod(enabled, new XC_MethodHook() {
-                @Override protected void afterHookedMethod(MethodHookParam param) {
-                    if (param.hasThrowable() || !Boolean.FALSE.equals(param.getResult())) return;
-                    Object flag = param.args[0];
-                    if (flag instanceof Enum<?> && GalleryMenuPolicy.isVideoMenu(((Enum<?>) flag).name())
-                            && supported()) param.setResult(true);
-                }
-            });
-            try {
-                installShorts(loader, flags, enabled);
-                return "selection bar registered";
-            } catch (Throwable unavailable) {
-                return "Gen video only";
-            }
+            // On .47 the video availability method always returns false. Changing
+            // the independent video menu flag cannot make the service available.
+            installShorts(loader, flags, enabled);
+            return "Shorts selection bar registered";
         } catch (Throwable unavailable) {
             return "unavailable";
         }
@@ -88,12 +77,18 @@ final class GalleryMenuHooks {
                     GalleryMenuPolicy.Shorts choice = GalleryMenuPolicy.shorts(
                             Boolean.TRUE.equals(enabled.invoke(null, shorts.get(null))),
                             Boolean.TRUE.equals(allowed.invoke(null)), count);
-                    if (choice == GalleryMenuPolicy.Shorts.ACTION) action.setVisible(true);
-                    if (choice == GalleryMenuPolicy.Shorts.HINT) hint.setVisible(true);
+                    // Gallery's setMenuItemVisibility clears both states. Mirror its order,
+                    // including the hint action which explains invalid selection counts.
+                    showShorts(choice, action, hint);
                 } catch (Throwable ignored) {
                     // Leave Gallery's original result alone when the native contract differs.
                 }
             }
         });
+    }
+
+    static void showShorts(GalleryMenuPolicy.Shorts choice, MenuItem action, MenuItem hint) {
+        if (choice == GalleryMenuPolicy.Shorts.ACTION) action.setEnabled(true).setVisible(true);
+        if (choice == GalleryMenuPolicy.Shorts.HINT) hint.setEnabled(true).setVisible(true);
     }
 }
