@@ -1,0 +1,236 @@
+name: Full APK release
+run-name: "Full APK · ${{ inputs.source }} · ${{ inputs.draft && 'prepare draft' || 'check only' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "App branch to build (keep 'Use workflow from' on main)"
+        required: true
+        type: string
+        default: codex/unlocker-app-search
+      draft:
+        description: "Sign with the original Full key and prepare a private release draft"
+        type: boolean
+        required: true
+        default: false
+
+permissions: {}
+concurrency:
+  group: features-unlocker-full-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and test without signing credentials
+    if: >-
+      github.repository == 'FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - name: Validate branch
+        env:
+          BRANCH: ${{ inputs.source }}
+        run: |
+          set -euo pipefail
+          [[ "$BRANCH" =~ ^[a-zA-Z0-9][a-zA-Z0-9._/-]*$ ]]
+          git check-ref-format "refs/heads/$BRANCH"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/${{ inputs.source }}
+          persist-credentials: false
+      - id: source
+        name: Record exact source
+        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Prepare SDK and JVM tests
+        working-directory: source
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0'
+          mkdir -p tools deps/lib
+          curl --fail --silent --show-error --location --retry 3 \
+            https://repo.maven.apache.org/maven2/org/json/json/20250517/json-20250517.jar -o tools/json-20250517.jar
+      - name: Build both editions and run JVM checks
+        working-directory: source
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME_25="$JAVA_HOME"
+          export ANDROID_JAR="$ANDROID_HOME/platforms/android-37.0/android.jar"
+          ./gradlew :app:assembleFullDebug :app:assemblePlayDebug :app:assembleFullRelease
+          cache="$HOME/.gradle/caches/modules-2/files-2.1"
+          unzip -p "$cache"/com.google.ai.edge.litertlm/litertlm-android/0.20.0/*/*.aar classes.jar > deps/lib/litertlm-classes-0.20.0.jar
+          for jar in gson-2.14.0 kotlin-stdlib-2.4.0 kotlinx-coroutines-core-jvm-1.11.0 annotations-23.0.0; do
+            find "$cache" -name "$jar.jar" -exec cp {} deps/lib/ \;
+          done
+          ./test.sh
+          "$ANDROID_HOME/build-tools/37.0.0/zipalign" -P 16 -f 4 \
+            app/build/outputs/apk/full/release/app-full-release-unsigned.apk "$RUNNER_TEMP/full.apk"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-full-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/full.apk
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
+
+  check:
+    name: Verify the update against the public Full APK
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      sha256: ${{ steps.check.outputs.sha256 }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          merge-multiple: true
+      - name: Download the current stable APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern 'oneuimodule2-v*.apk' --output stable.apk
+      - name: Check identity, version, permissions, alignment and native libraries
+        id: check
+        env:
+          SOURCE_SHA: ${{ needs.build.outputs.commit }}
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;37.0.0'
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          "$tools/zipalign" -c -P 16 4 full.apk
+          "$tools/apksigner" verify --print-certs stable.apk > stable-cert.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: e10deba638d15a20e197076723431dcf33124bbdded4f5b5b859000c3761a4af' stable-cert.txt
+          "$tools/aapt2" dump badging stable.apk > stable.txt
+          "$tools/aapt2" dump badging full.apk > candidate.txt
+          "$tools/aapt2" dump permissions full.apk > permissions.txt
+          python3 - <<'PY'
+          import hashlib, os, pathlib, re, zipfile
+          def identity(filename):
+              text = pathlib.Path(filename).read_text()
+              m = re.search(r"^package: name='uk\.localresearch\.oneuimodule2' versionCode='(\d+)' versionName='(\d+\.\d+\.\d+)'", text, re.M)
+              if not m or 'application-debuggable' in text:
+                  raise SystemExit('Expected a non-debuggable Full APK with a stable version')
+              return int(m[1]), m[2]
+          code, version = identity('candidate.txt')
+          old_code, old = identity('stable.txt')
+          if code <= old_code or tuple(map(int, version.split('.'))) <= tuple(map(int, old.split('.'))):
+              raise SystemExit(f'Both versionCode and versionName must increase from {old} ({old_code})')
+          expected = {'android.permission.' + s for s in
+                      ('ACCESS_NETWORK_STATE', 'RECEIVE_BOOT_COMPLETED', 'POST_NOTIFICATIONS', 'INTERNET', 'VIBRATE')}
+          expected.update(('uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE', 'moe.shizuku.manager.permission.API_V23'))
+          permissions = set(re.findall(r"uses-permission[^:]*: name='([^']+)'", pathlib.Path('permissions.txt').read_text()))
+          if permissions != expected:
+              raise SystemExit('Full permissions changed. Review before signing.')
+          with zipfile.ZipFile('full.apk') as apk:
+              libs = [e for e in apk.infolist() if e.filename.endswith('.so')]
+              names = ['libLiteRt.so', 'libLiteRtClGlAccelerator.so', 'liblitertlm_jni.so']
+              if (sorted(e.filename for e in libs) != ['lib/arm64-v8a/' + n for n in names]
+                      or any(e.compress_type != zipfile.ZIP_STORED for e in libs)):
+                  raise SystemExit('Unexpected native libraries or compression')
+          digest = hashlib.sha256(pathlib.Path('full.apk').read_bytes()).hexdigest()
+          commit = os.environ['SOURCE_SHA']
+          if not re.fullmatch('[0-9a-f]{40}', commit):
+              raise SystemExit('Invalid source revision')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              print('version=' + version, file=out)
+              print('sha256=' + digest, file=out)
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              print(f'## Full {old} ({old_code}) → {version} ({code})', file=summary)
+              print(f'\nSource commit {commit}\n\nUnsigned SHA-256 {digest}', file=summary)
+          PY
+
+  sign:
+    name: Sign verified Full APK and create a draft
+    if: inputs.draft
+    needs: [build, check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: full-signing
+    permissions:
+      contents: write
+    steps:
+      # No source checkout, project scripts or caches on the signing runner.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          merge-multiple: true
+      - name: Verify the exact reviewed artifact and check tag availability
+        env:
+          EXPECTED: ${{ needs.check.outputs.sha256 }}
+          VERSION: ${{ needs.check.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          echo "$EXPECTED  full.apk" | sha256sum --check -
+          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$VERSION" --jq '.[].ref' > tags.txt
+          if grep -Fxq "refs/tags/v$VERSION" tags.txt; then echo 'Tag already exists'; exit 1; fi
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName' > releases.txt
+          if grep -Fxq "v$VERSION" releases.txt; then echo 'Release already exists'; exit 1; fi
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;37.0.0'
+      - name: Sign with the original Full certificate
+        env:
+          FULL_KEYSTORE_B64: ${{ secrets.FULL_KEYSTORE_B64 }}
+          FULL_STORE_PASSWORD: ${{ secrets.FULL_STORE_PASSWORD }}
+          FULL_KEY_ALIAS: ${{ secrets.FULL_KEY_ALIAS }}
+          FULL_KEY_PASSWORD: ${{ secrets.FULL_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${FULL_KEYSTORE_B64:?Missing Full keystore}" "${FULL_STORE_PASSWORD:?Missing store password}"
+          : "${FULL_KEY_ALIAS:?Missing alias}" "${FULL_KEY_PASSWORD:?Missing key password}"
+          store=$(mktemp "$RUNNER_TEMP/full-key.XXXXXXXX")
+          trap 'rm -f -- "$store"' EXIT
+          printf '%s' "$FULL_KEYSTORE_B64" | base64 --decode > "$store"
+          unset FULL_KEYSTORE_B64
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign --ks "$store" \
+            --ks-key-alias "$FULL_KEY_ALIAS" --ks-pass env:FULL_STORE_PASSWORD \
+            --key-pass env:FULL_KEY_PASSWORD --out signed.apk full.apk
+      - name: Verify the production certificate and make the checksum
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          "$tools/zipalign" -c -P 16 4 signed.apk
+          "$tools/apksigner" verify --print-certs signed.apk > cert.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: e10deba638d15a20e197076723431dcf33124bbdded4f5b5b859000c3761a4af' cert.txt
+          test "$(grep -Ec '^Signer #[0-9]+ certificate SHA-256 digest:' cert.txt)" = 1
+          apk="oneuimodule2-v$VERSION.apk"
+          mv signed.apk "$apk"
+          sha256sum "$apk" > "$apk.sha256"
+          sha256sum --check "$apk.sha256"
+      - name: Save an unpublished GitHub release for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+          SOURCE_SHA: ${{ needs.build.outputs.commit }}
+        run: |
+          set -euo pipefail
+          apk="oneuimodule2-v$VERSION.apk"
+          gh release create "v$VERSION" "$apk" "$apk.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" --draft \
+            --title "Features Unlocker $VERSION" \
+            --notes "Full release for existing Features Unlocker installations. The APK and SHA-256 checksum are attached."
+          echo "Draft prepared. Check the target commit, add release notes and publish from Releases when ready." >> "$GITHUB_STEP_SUMMARY"
