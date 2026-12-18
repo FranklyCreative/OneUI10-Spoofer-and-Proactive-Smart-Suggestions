@@ -137,7 +137,9 @@ jobs:
           tools="$ANDROID_HOME/build-tools/37.0.0"
           "$tools/zipalign" -c -P 16 4 full.apk
           "$tools/apksigner" verify --print-certs stable.apk > stable-cert.txt
-          grep -Fx 'Signer #1 certificate SHA-256 digest: e10deba638d15a20e197076723431dcf33124bbdded4f5b5b859000c3761a4af' stable-cert.txt
+          # SDK 37 prints "V3.0 Signer:" while earlier tools print "Signer #1".
+          signer=$(awk '/Signer.*certificate SHA-256 digest:/ {print $NF}' stable-cert.txt | sort -u)
+          [[ "$signer" == 'e10deba638d15a20e197076723431dcf33124bbdded4f5b5b859000c3761a4af' ]] || { echo 'Stable signing certificate mismatch'; exit 1; }
           "$tools/aapt2" dump badging stable.apk > stable.txt
           "$tools/aapt2" dump badging full.apk > candidate.txt
           "$tools/aapt2" dump permissions full.apk > permissions.txt
@@ -232,8 +234,8 @@ jobs:
           tools="$ANDROID_HOME/build-tools/37.0.0"
           "$tools/zipalign" -c -P 16 4 signed.apk
           "$tools/apksigner" verify --print-certs signed.apk > cert.txt
-          grep -Fx 'Signer #1 certificate SHA-256 digest: e10deba638d15a20e197076723431dcf33124bbdded4f5b5b859000c3761a4af' cert.txt
-          test "$(grep -Ec '^Signer #[0-9]+ certificate SHA-256 digest:' cert.txt)" = 1
+          signer=$(awk '/Signer.*certificate SHA-256 digest:/ {print $NF}' cert.txt | sort -u)
+          [[ "$signer" == 'e10deba638d15a20e197076723431dcf33124bbdded4f5b5b859000c3761a4af' ]] || { echo 'Full signing certificate mismatch'; exit 1; }
           apk="oneuimodule2-v$VERSION.apk"
           mv signed.apk "$apk"
           sha256sum "$apk" > "$apk.sha256"
