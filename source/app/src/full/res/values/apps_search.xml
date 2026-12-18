@@ -1,0 +1,10 @@
+<resources>
+    <string name="apps_search_hint">Find a feature</string>
+    <string name="apps_selected">Selected</string>
+    <string name="apps_selected_hint">Only show apps with options selected in Features Unlocker</string>
+    <string name="apps_selected_group">Selected in Unlocker</string>
+    <string name="apps_selected_unavailable">Selected but unavailable</string>
+    <string name="apps_no_match">No matching apps</string>
+    <string name="apps_no_selection">No matching selections</string>
+    <string name="apps_reset_hint">Clear the search and show all apps</string>
+</resources>

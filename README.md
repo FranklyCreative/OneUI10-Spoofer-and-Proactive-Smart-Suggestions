@@ -9,7 +9,9 @@ Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector m
 
 **Use at your own risk.** This is a personal test module, not an official or supported tool, and it is not affiliated with Samsung or Google.
 
-### Find a feature in 4.6.0 (Full and Preview)
+### Find a feature (Full and Preview)
+
+**Unreleased change.** Search the Apps list by name or feature. Try “Shorts” for Gallery or “pill” for Gemini Live. **Selected** shows groups with saved options in Features Unlocker, including paused and unavailable selections. A saved choice does not confirm that a feature is working. This filter excludes settings managed only by Galaxy Labs or the phone, such as Samsung’s saved Headline setting. Search runs locally on the built-in feature names. Tap the empty result to clear both filters.
 
 Start in **Apps**. Pick an app to see its settings. Unavailable features appear below the available ones. **Apps → Galaxy AI settings** keeps the grouped controls and software targets. **Tools → Setup & verification → Setup overview** opens the previous dashboard.
 
@@ -210,6 +212,8 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 | Galaxy S23, S22, S21 (One UI 6.1, Android 14) | Works | Unavailable (Capture 6.3.50 requires Android 15 / SDK 35) | Needs Android 17 | Needs One UI 9.5 | Rules fallback / Gemma if 8 GB+ RAM |
 
 ## Changelog
+
+- **Unreleased** adds local search and a Selected filter to the Apps tab. The filter keeps saved selections visible when the module is paused.
 
 - **4.6.0 (code 38)** opens with an app directory, moves advanced controls off the main screen, adds Gallery and Gemini Live checks and removes the universal minimum version for Expert RAW. The Full and Preview app IDs and saved settings are unchanged.
 

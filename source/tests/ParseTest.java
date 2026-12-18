@@ -4,6 +4,28 @@ public class ParseTest {
   static int fails = 0;
   static void check(String name, boolean ok){ System.out.println((ok?"PASS ":"FAIL ")+name); if(!ok) fails++; }
   public static void main(String[] a) throws Exception {
+    check("feature finder: Shorts and Galaxy Labs lead to Gallery",
+        AppTopic.GALLERY.matches("  SHORTS ",false,false)
+        && AppTopic.GALLERY.matches("labs galaxy",false,false)
+        && !AppTopic.GEMINI.matches("shorts",false,true));
+    check("feature finder: Headline and pill lead to Gemini Live",
+        AppTopic.GEMINI.matches("Pill",false,false)
+        && AppTopic.GEMINI.matches("GOOGLE-headline",false,true)
+        && !AppTopic.GALLERY.matches("Gemini Live",false,false));
+    check("feature finder: filter respects saved choices independent of runtime state",
+        AppTopic.GALLERY.matches("",true,true) && !AppTopic.GALLERY.matches("",true,false)
+        && !AppTopic.GALLERY.matches("shorts",true,false)
+        && !AppTopic.GALLERY.matches("health",true,true));
+    check("feature finder: words can be entered out of order",
+        AppTopic.WRITING.matches("recorder voice",true,true)
+        && AppTopic.CALLS.matches("live translate",false,false)
+        && AppTopic.CALLS.matches("call assist",false,true)
+        && AppTopic.OTHER.matches("lock good",false,false)
+        && AppTopic.OTHER.matches("smart view",false,true));
+    check("feature finder: clear shows every entry and unknown queries hide all entries",
+        java.util.Arrays.stream(AppTopic.values()).allMatch(t ->
+             t.matches("  ",false,false) && t.matches(t.title,false,false)
+             && !t.matches("unknownfeature",false,true)));
     check("app list: disabled module keeps selections paused",
         "Paused".equals(AppReadiness.feature(true, true, false)));
     check("app list: off is different from unavailable",
