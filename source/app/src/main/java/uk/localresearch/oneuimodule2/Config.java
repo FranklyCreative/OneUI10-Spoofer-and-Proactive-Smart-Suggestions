@@ -60,6 +60,7 @@ final class Config {
     public static final String K_GALLERY_SEARCH_SUMMARY = "gallery_search_summary";
     public static final String K_BROWSER_DEV_MENU = "browser_dev_menu";
     public static final String K_GALLERY_CREATE_MOVIE = "gallery_create_movie";
+    public static final String K_GALLERY_AI_MENU = "gallery_ai_menu";
     public static final String K_WEATHER_PDE = "weather_pde";
     static final String K_OVERRIDE_PREFIX = "manual_override_";
     static final String K_PRESET_PREFIX = "preset_";
@@ -104,6 +105,7 @@ final class Config {
     public static final boolean D_GALLERY_SEARCH_SUMMARY = false; // opt-in Gallery SUPPORT_SEARCH_RESULT_SUMMARY
     public static final boolean D_BROWSER_DEV_MENU = false; // opt-in Samsung Internet Developer menu
     public static final boolean D_GALLERY_CREATE_MOVIE = false; // opt-in Gallery SUPPORT_CREATE_MOVIE (STORYEDITOR=3)
+    public static final boolean D_GALLERY_AI_MENU = false;
     public static final boolean D_WEATHER_PDE = false; // opt-in Weather ProfileFeaturesInfo.getSupportPDE()
     public static final String PKG_VEX_SCANNER = "com.samsung.android.app.vex.scanner";
     public static final String CSC_VOICE_CALL_CONFIG_RECORDING = "CscFeature_VoiceCall_ConfigRecording";

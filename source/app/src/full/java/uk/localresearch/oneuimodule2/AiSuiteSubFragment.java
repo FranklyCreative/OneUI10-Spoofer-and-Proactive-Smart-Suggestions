@@ -317,6 +317,64 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                         + Config.FF_COMMON_AWESOME_INTEL + " = (empty)");
     }
 
+    // The system's Shorts redirect requires a Samsung signature permission. Use
+    // the public hub for it and check the editor's own Gen video page separately.
+    private void addGalleryAiLinks(PreferenceScreen screen, SettingsHost h, String editor,
+                                   boolean editorReady, boolean galleryReady) {
+        PreferenceCategory group = addCategory(screen, "Galaxy AI");
+        SharedPreferences prefs = h.getSpoofPrefs();
+        boolean menuOn = prefs.getBoolean(Config.K_GALLERY_AI_MENU, Config.D_GALLERY_AI_MENU);
+        boolean supported = false;
+        try {
+            long build = requireContext().getPackageManager()
+                    .getPackageInfo(GalleryMenuPolicy.PACKAGE, 0).getLongVersionCode();
+            supported = GalleryMenuPolicy.supported(GalleryMenuPolicy.PACKAGE, build);
+        } catch (PackageManager.NameNotFoundException | SecurityException ignored) {}
+        addSwitchPref(group, "Gallery selection menu",
+                supported ? "After restarting Gallery, select 5–30 items for Shorts or 1–5 still images for Gen video. Samsung checks availability."
+                        : "Only supported on Samsung Gallery 16.0.00.47. Inactive on other versions.",
+                menuOn, supported || menuOn, checked -> {
+                    prefs.edit().putBoolean(Config.K_GALLERY_AI_MENU, checked).commit();
+                    h.onPrefChanged();
+                });
+        addNavigationPref(group, R.drawable.ic_oui_image_outline, "Shorts",
+                AppReadiness.shortsSettings(available(h, "com.samsung.storyservice")),
+                null, h::openSamsungGalaxyAiSettings);
+
+        Intent video = new Intent("com.samsung.android.settings.action.INTELLIGENCE_SERVICE_SETTINGS")
+                .setClassName(editor, editor + ".GenVideoSettingsActivity");
+        PackageManager pm = requireContext().getPackageManager();
+        android.content.pm.ResolveInfo target = editorReady ? pm.resolveActivity(video, 0) : null;
+        android.content.pm.ActivityInfo info = target == null ? null : target.activityInfo;
+        boolean accessible = info != null && info.enabled && info.exported
+                && editor.equals(info.packageName) && (info.permission == null
+                || requireContext().checkSelfPermission(info.permission) == PackageManager.PERMISSION_GRANTED);
+        String guide = AppReadiness.genVideo(editorReady, accessible);
+        if (accessible) {
+            addNavigationPref(group, R.drawable.ic_oui_image_outline, "Gen video", guide,
+                    null, () -> openGalleryPage(video, "Gen video settings are unavailable."));
+        } else {
+            addActionPref(group, "Gen video", guide, null, null);
+        }
+        Intent gallery = galleryReady ? h.safeLaunchIntent("com.sec.android.gallery3d") : null;
+        String move = "Open a photo in Gallery, then try Photo assist → Adjust → Move or Recompose.";
+        if (gallery != null && editorReady) {
+            addNavigationPref(group, R.drawable.ic_oui_image_outline, "Recompose", move,
+                    null, () -> openGalleryPage(gallery, "Gallery is unavailable."));
+        } else {
+            addActionPref(group, "Recompose", "Check that Gallery and Photo Editor are enabled.", null, null);
+        }
+    }
+
+    private void openGalleryPage(Intent intent, String message) {
+        try {
+            startActivity(intent);
+        } catch (android.content.ActivityNotFoundException | SecurityException e) {
+            SettingsHost h = host();
+            if (h != null) h.showToast(message);
+        }
+    }
+
     // ==================== 3. PHOTO ASSIST & CREATIVE STUDIO ====================
     private void buildPhotoSuite(PreferenceScreen screen, SettingsHost h) {
         final SharedPreferences prefs = h.getSpoofPrefs();
@@ -332,11 +390,12 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         boolean studioReady = available(h, studio);
         boolean assist = prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER);
         boolean running = h.isModuleHookActive() && prefs.getBoolean(Config.K_ENABLED, Config.D_ENABLED);
+        addGalleryAiLinks(screen, h, editor, editorReady, galleryReady);
         PreferenceCategory tools = addCategory(screen, "Gallery tools");
         Intent labsIntent = labsReady ? h.safeLaunchIntent(GalaxyLabsOverlapHelper.GALAXY_LABS_PKG) : null;
         String guide = AppReadiness.shorts(galleryReady, studioReady, labsReady);
         if (labsIntent != null) {
-            addNavigationPref(tools, R.drawable.ic_oui_labs_outline, "Shorts in Galaxy Labs", guide,
+            addNavigationPref(tools, R.drawable.ic_oui_labs_outline, "Galaxy Labs", guide,
                     null, () -> {
                         try { startActivity(labsIntent); }
                         catch (android.content.ActivityNotFoundException | SecurityException e) {
@@ -344,7 +403,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                         }
                     });
         } else {
-            addActionPref(tools, "Shorts", guide, null, null);
+            addActionPref(tools, "Galaxy Labs", guide, null, null);
         }
         String check = AppReadiness.gallery(galleryReady, editorReady, assist, h.isPresetOn("samsungapps"),
                 h.isPresetOn("photoeditor"), running);
@@ -387,7 +446,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 });
         addSwitchPref(ctl,
                 "Shorts region override",
-                "Off by default. Overrides Gallery's regional/locale gate for Shorts when AI 20271 is active. Shorts appears in Discover and the 5\u201330 item selection bar, not the bottom Menu.",
+                "Separate regional setting for Shorts. The Gallery selection menu is controlled above.",
                 prefs.getBoolean(Config.K_GALLERY_SHORTS_COUNTRY, Config.D_GALLERY_SHORTS_COUNTRY),
                 unlocked,
                 checked -> {
@@ -475,11 +534,6 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        addActionPref(ctl,
-                "Recompose (Photo Editor)",
-                "Photo assist \u2192 Adjust \u2192 Move/Recompose uses AI 20271 and 3DPHOTO_GS (no model spoof needed). Restart Photo Editor after applying live XML.",
-                null,
-                null);
         addNavigationPref(ctl,
                 R.drawable.ic_oui_apps_outline,
                 "App presets managed automatically",

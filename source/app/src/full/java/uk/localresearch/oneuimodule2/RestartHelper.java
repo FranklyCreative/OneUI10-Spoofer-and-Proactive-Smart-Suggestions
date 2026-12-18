@@ -55,6 +55,7 @@ final class RestartHelper {
         final boolean browserDevMenu;
         final boolean galleryCreateMovie;
         final boolean weatherPde;
+        final boolean galleryAiMenu;
 
         PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
                       boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
@@ -184,6 +185,25 @@ final class RestartHelper {
                       boolean cameraOpenGate, boolean proScan,
                       boolean gallerySmartLasso, boolean gallerySearchSummary,
                       boolean browserDevMenu, boolean galleryCreateMovie, boolean weatherPde) {
+            this(enabled, oneui, sep, features, getprop, aiVersionOn,
+                    aiVersion, sysuiHeadline, modelOn, model, marketName, device,
+                    product, anyScoped, presets, objectEraser, aiAssistSuite, healthAssist,
+                    nowSuite, liveEffectGs, zoomEnhancer, smartView, galleryLiveWallpaper, edgePanel,
+                    callRecordingOtherApps, galleryShortsCountry, cameraOpenGate, proScan, gallerySmartLasso, gallerySearchSummary,
+                    browserDevMenu, galleryCreateMovie, weatherPde, Config.D_GALLERY_AI_MENU);
+        }
+
+        PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
+                      boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
+                      boolean modelOn, String model, String marketName, String device, String product,
+                      boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser,
+                      boolean aiAssistSuite, boolean healthAssist, boolean nowSuite,
+                      boolean liveEffectGs, boolean zoomEnhancer, boolean smartView,
+                      boolean galleryLiveWallpaper, boolean edgePanel,
+                      boolean callRecordingOtherApps, boolean galleryShortsCountry,
+                      boolean cameraOpenGate, boolean proScan,
+                      boolean gallerySmartLasso, boolean gallerySearchSummary,
+                      boolean browserDevMenu, boolean galleryCreateMovie, boolean weatherPde, boolean galleryAiMenu) {
             this.enabled = enabled;
             this.oneui = oneui;
             this.sep = sep;
@@ -217,6 +237,7 @@ final class RestartHelper {
             this.browserDevMenu = browserDevMenu;
             this.galleryCreateMovie = galleryCreateMovie;
             this.weatherPde = weatherPde;
+            this.galleryAiMenu = galleryAiMenu;
         }
     }
 
@@ -455,9 +476,11 @@ final class RestartHelper {
         if (browserDevChanged && isSafePackageToStop("com.sec.android.app.sbrowser")) {
             pkgs.add("com.sec.android.app.sbrowser");
         }
+        boolean galleryMenuChanged = before == null ? after.galleryAiMenu
+                : before.galleryAiMenu != after.galleryAiMenu;
         boolean createMovieChanged = (before == null && after.galleryCreateMovie)
                 || (before != null && before.galleryCreateMovie != after.galleryCreateMovie);
-        if (createMovieChanged && isSafePackageToStop("com.sec.android.gallery3d")) {
+        if ((createMovieChanged || galleryMenuChanged) && isSafePackageToStop("com.sec.android.gallery3d")) {
             pkgs.add("com.sec.android.gallery3d");
         }
         boolean weatherPdeChanged = (before == null && after.weatherPde)

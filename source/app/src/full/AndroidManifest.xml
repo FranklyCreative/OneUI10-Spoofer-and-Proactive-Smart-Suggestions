@@ -12,6 +12,7 @@
         <package android:name="com.samsung.android.app.memory" />
         <package android:name="com.sec.android.app.soundalive" />
         <package android:name="com.sec.android.gallery3d" />
+        <package android:name="com.samsung.storyservice" />
         <package android:name="com.sec.android.app.camera" />
         <package android:name="com.sec.android.app.clockpackage" />
         <package android:name="com.sec.android.daemonapp" />
@@ -82,7 +83,7 @@
         <service android:name=".ReleaseAlertJob" android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
         <meta-data android:name="xposedmodule" android:value="true" />
-        <meta-data android:name="xposeddescription" android:value="Features Unlocker 4.6.3 • App settings, Gallery and Photo Assist checks, Samsung Headline and Gemini Live setup." />
+        <meta-data android:name="xposeddescription" android:value="Features Unlocker 4.6.4 • App settings, Gallery and Photo Assist checks, Samsung Headline and Gemini Live setup." />
         <meta-data android:name="xposedminversion" android:value="93" />
         <meta-data android:name="xposedsharedprefs" android:value="true" />
         <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />

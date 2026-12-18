@@ -27,6 +27,18 @@ final class AppReadiness {
                 + "enable Shorts and reopen Gallery. Unlocker cannot verify the Galaxy Labs switch.";
     }
 
+    static String shortsSettings(boolean storyService) {
+        return storyService
+                ? "Open Galaxy AI and look for Shorts. To create one, use Gallery → Discover → Shorts."
+                : "Samsung Story Service is missing or disabled. Check Gallery → Discover for Shorts.";
+    }
+
+    static String genVideo(boolean editor, boolean pageAccessible) {
+        if (!editor) return "Check that Samsung Photo Editor is enabled.";
+        if (!pageAccessible) return "This editor has no accessible Gen video settings page. Check Galaxy Labs → Gen video.";
+        return "Open Samsung’s Gen video settings. Video creation depends on the editor and its service.";
+    }
+
     static String headline(boolean supported, boolean google, boolean enabled, boolean requested) {
         if (!supported) return "Headline unavailable";
         if (!google) return "Check Google app";

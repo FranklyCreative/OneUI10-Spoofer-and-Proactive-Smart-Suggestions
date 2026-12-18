@@ -3,7 +3,7 @@
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones with a native **Samsung One UI 9 (SESL9)** interface that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, optional automatic GitHub release notifications and manual update checks, and optional on-device Gemma 4 reply suggestions.
 
 - Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "Features Unlocker"; package ID is unchanged so v2.x/v3.x installs upgrade cleanly in place)
-- Source version 4.6.3 (versionCode 41)
+- Source version 4.6.4 (versionCode 42)
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
 
@@ -214,6 +214,7 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 
 ## Changelog
 
+- **4.6.4 (code 42)** adds an optional **Gallery selection menu** to Apps → Gallery. On Samsung Gallery 16.0.00.47, restart Gallery and select 5–30 items for Shorts or 1–5 still images for Gen video. Availability depends on Samsung’s checks. Other Gallery versions keep their original behaviour. The same screen adds Galaxy AI links. Shorts opens the Samsung AI list. Gen video opens the editor’s own settings page when available. Recompose opens Gallery and shows where to look in Photo assist. Search recognises Gen video and GenVideo. These links do not change Samsung Settings, grant service access or start generation.
 - **4.6.3 (code 41)** adds three opt-in switches (all off by default): **Samsung Internet developer menu** (`shouldDisableDebugSettings` hook in `com.sec.android.app.sbrowser`, with `GalaxyLabsOverlapHelper` monitoring for `browser.developer`), **Create Movie (experimental)** (`SEC_FLOATING_FEATURE_GALLERY_SUPPORT_STORYEDITOR=3` in Gallery for `SUPPORT_CREATE_MOVIE`, separate from Zoom Enhancer), and **Weather Personal Data Engine (PDE)** (`ProfileFeaturesInfo.getSupportPDE()` in `com.sec.android.daemonapp`, requiring Personal Data Intelligence). HoneyBoard Refine voice input, Samsung Health Mood Analysis, and carrier-gated Scam / Fake Call Detection remain held safely pending gate verification.
 
 - **4.6.2 (code 40)** adds opt-in **Camera Open Gate (`1920×1440` normal lens)** merged into `TorchFixHelper`'s single `/system/cameradata/camera-feature.xml` bind-mount alongside the opt-in `SUPPORT_OPEN_GATE` Camera hook (zero mount collision, model spoof stays off), **Document Scan Pro Scan** (`com.samsung.android.app.vex.scanner`), experimental Gallery **`SUPPORT_SMART_LASSO_AND_ERASER`** and **`SUPPORT_SEARCH_RESULT_SUMMARY`** switches (all off by default, separate from Zoom Enhancer), and `GalaxyLabsOverlapHelper` monitoring for `camera.opengate` / `camera.proscan`. Samsung Keyboard Refine voice input remains on hold pending visibility-gate verification.

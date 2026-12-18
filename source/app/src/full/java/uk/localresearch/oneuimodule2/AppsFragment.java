@@ -173,15 +173,16 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 || p.getBoolean(Config.K_GALLERY_SMART_LASSO, Config.D_GALLERY_SMART_LASSO)
                 || p.getBoolean(Config.K_GALLERY_SEARCH_SUMMARY, Config.D_GALLERY_SEARCH_SUMMARY)
                 || p.getBoolean(Config.K_GALLERY_CREATE_MOVIE, Config.D_GALLERY_CREATE_MOVIE)
+                || p.getBoolean(Config.K_GALLERY_AI_MENU, Config.D_GALLERY_AI_MENU)
                 || p.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN)
                 || h.isPresetOn("photoeditor");
         String gallerySummary = !gallery || !editor ? photo : !supported
                 ? h.unavailableBadge(CompatChecker.CAT_OBJECT_ERASER, "Check Photo Assist compatibility")
-                : photo + " · Shorts";
+                : photo;
         row(gallery && editor && supported, AppTopic.GALLERY, photoSelected, "com.sec.android.gallery3d",
                 R.drawable.ic_oui_image_outline, gallerySummary,
                 () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_PHOTO),
-                        "Gallery", "Photo Assist and Shorts"));
+                        "Gallery", "Photo Assist, Shorts and Gen video"));
         boolean headline = h.isCategoryAvailable(CompatChecker.CAT_HEADLINE);
         boolean google = usable(h, HeadlineSubFragment.GOOGLE);
         boolean hook = p.getBoolean(Config.K_SYSUI_HEADLINE, Config.D_SYSUI_HEADLINE);
