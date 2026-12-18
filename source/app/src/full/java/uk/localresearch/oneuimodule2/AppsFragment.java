@@ -174,6 +174,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 || p.getBoolean(Config.K_GALLERY_SEARCH_SUMMARY, Config.D_GALLERY_SEARCH_SUMMARY)
                 || p.getBoolean(Config.K_GALLERY_CREATE_MOVIE, Config.D_GALLERY_CREATE_MOVIE)
                 || p.getBoolean(Config.K_GALLERY_AI_MENU, Config.D_GALLERY_AI_MENU)
+                || p.getBoolean(Config.K_VIDEO_TAB, Config.D_VIDEO_TAB)
                 || p.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN)
                 || h.isPresetOn("photoeditor");
         String gallerySummary = !gallery || !editor ? photo : !supported

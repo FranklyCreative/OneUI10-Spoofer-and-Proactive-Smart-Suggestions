@@ -64,6 +64,7 @@ final class SettingsBackupHelper {
             Config.K_BROWSER_DEV_MENU,
             Config.K_GALLERY_CREATE_MOVIE,
             Config.K_GALLERY_AI_MENU,
+            Config.K_VIDEO_TAB,
             Config.K_WEATHER_PDE
     )));
 

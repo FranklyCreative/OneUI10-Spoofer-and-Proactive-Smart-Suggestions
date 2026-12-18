@@ -2594,7 +2594,29 @@ public class ParseTest {
     RestartHelper.PrefsSnapshot menuOn = new RestartHelper.PrefsSnapshot(
         true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
         "", "", false, pBase, false, false, false, false, false, false, false, false, false, false, false,
-        false, false, false, false, false, false, false, true);
+        false, false, false, false, false, false, false, true, false);
+    RestartHelper.PrefsSnapshot videoTab = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
+        "", "", false, pBase, false, false, false, false, false, false, false, false, false, false, false,
+        false, false, false, false, false, false, false, false, true);
+    RestartHelper.PrefsSnapshot videoSaved = PendingRestartStore.deserializeSnapshot(
+        PendingRestartStore.serializeSnapshot(videoTab));
+    check("Gen video UI targets only the inspected Photo Editor and keeps collage mode intact",
+        GalleryMenuPolicy.supportsEditor(GalleryMenuPolicy.EDITOR,401200100L,"4.0.12.0")
+        && !GalleryMenuPolicy.supportsEditor(GalleryMenuPolicy.PACKAGE,401200100L,"4.0.12.0")
+        && !GalleryMenuPolicy.supportsEditor(GalleryMenuPolicy.EDITOR,401200101L,"4.0.12.0")
+        && !GalleryMenuPolicy.supportsEditor(GalleryMenuPolicy.EDITOR,401200100L,"4.0.12.1")
+        && !GalleryMenuPolicy.showVideoTab(3,null) && GalleryMenuPolicy.showVideoTab(4,null)
+        && !GalleryMenuPolicy.showVideoTab(4,"collage_service") && !GalleryMenuPolicy.showVideoTab(5,"photo"));
+    check("Gen video is opt-in, saved, searchable and schedules only an editor restart",
+        !Config.D_VIDEO_TAB && !snap463Off.videoTab && videoSaved != null && videoSaved.videoTab
+        && AppTopic.GALLERY.matches("gen video tab",false,false)
+        && RestartHelper.computePlan(snap463Off, videoTab).packagesToForceStop
+            .equals(java.util.Collections.singletonList(GalleryMenuPolicy.EDITOR))
+        && RestartHelper.computePlan(videoTab, snap463Off).packagesToForceStop
+            .equals(java.util.Collections.singletonList(GalleryMenuPolicy.EDITOR))
+        && Boolean.TRUE.equals(SettingsBackupHelper.parseJson(SettingsBackupHelper.exportJson(
+            java.util.Collections.singletonMap(Config.K_VIDEO_TAB, Boolean.TRUE))).get(Config.K_VIDEO_TAB)));
     RestartHelper.PrefsSnapshot restoredMenu = PendingRestartStore.deserializeSnapshot(
         PendingRestartStore.serializeSnapshot(menuOn));
     check("Gallery menu backups and app-only restart work in both directions",
