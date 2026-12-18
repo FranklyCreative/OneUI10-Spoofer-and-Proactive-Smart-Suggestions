@@ -688,8 +688,27 @@ final class CompatChecker {
     static List<DiagnosticTip> diagnoseIssues(
             DeviceSnapshot d, boolean enabled, boolean aiAssistOn, boolean photoAssistOn,
             boolean healthOn, boolean nowOn, Map<String, Boolean> presets, boolean anyScoped) {
+        return diagnoseIssues(d, enabled, aiAssistOn, photoAssistOn, healthOn, nowOn, presets, anyScoped, false);
+    }
+
+    /**
+     * Pure-Java diagnostic engine surfacing actionable setup warnings and one-tap fixes,
+     * including Gallery Zoom Enhancer Media Provider compatibility warnings.
+     */
+    static List<DiagnosticTip> diagnoseIssues(
+            DeviceSnapshot d, boolean enabled, boolean aiAssistOn, boolean photoAssistOn,
+            boolean healthOn, boolean nowOn, Map<String, Boolean> presets, boolean anyScoped,
+            boolean zoomEnhancerOn) {
         List<DiagnosticTip> tips = new ArrayList<>();
         if (d == null) return tips;
+
+        if (zoomEnhancerOn) {
+            tips.add(new DiagnosticTip(
+                    "warn",
+                    "Zoom Enhancer enabled (Gallery crash risk)",
+                    "Zoom Enhancer can crash Samsung Gallery on timeline load with SQLiteException: no such column: AI.zoom_enhancer on Media Provider builds lacking that column. Live XML ZOOM_2K does not confirm database compatibility. Recover independently under Apps \u2192 Gallery \u2192 Zoom Enhancer and tap Restart Gallery without opening Gallery.",
+                    null));
+        }
 
         // 1. ADB incremental-fs (IncFS) Vector mount-namespace blocker, or LSPosed / Vector inactive
         if (!d.moduleActive && d.apkOnIncrementalFs) {
@@ -1025,8 +1044,8 @@ final class CompatChecker {
                 "Speech and language engine for Writing Assist and Transcript Assist.");
 
         addCompanion(list, "Samsung Photo Editor (Photo Assist)", "com.sec.android.mimage.photoretouching",
-                sdk37 ? "3.9.10.15" : "3.6.23.22+", d != null ? d.photoEditorVer : null, 30, sdk,
-                sdk37 ? "Android 17 / One UI 9.5 Photo Editor for Object Eraser and Generative Edit."
+                sdk37 ? "4.0.12.0" : "3.6.23.22+", d != null ? d.photoEditorVer : null, 30, sdk,
+                sdk37 ? "Android 17 / One UI 9.5 Photo Editor for Object Eraser, Generative Edit, and Recompose."
                         : "Use 3.6.23.22+ on Android 15-16 or your stock Photo Editor on older One UI (AI-safe mode).");
 
         addCompanion(list, "Visual Cloud Core (Photo Assist)", "com.samsung.android.visual.cloudcore",

@@ -108,160 +108,15 @@ public final class GalaxyAiPrefsFragment extends BaseSeslPrefsFragment {
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
 
-        // Category 2: Galaxy AI features
-        PreferenceCategory suitesCat = addCategory(screen, "Galaxy AI features");
-
-        // 1. AI Select & Ask Bixby
-        boolean selAvail = !h.isCategoryDimmed(CompatChecker.CAT_AI_SELECT);
-        boolean selOn = h.isPresetOn("aiselect");
-        String selSum = !selAvail
-                ? h.unavailableBadge(CompatChecker.CAT_AI_SELECT, "Needs Capture 6.3.50+")
-                : suiteSummary("Ask Bixby, Smart Capture and compatibility checks", selOn, hooksEnabled);
-        addSplitSuitePref(suitesCat,
-                R.drawable.ic_oui_bixby,
-                "AI Select & Ask Bixby",
-                selSum,
+        // Category 2: App features live in Apps (single canonical home, like Galaxy Labs)
+        PreferenceCategory appsCat = addCategory(screen, "App features");
+        addNavigationPref(appsCat,
+                R.drawable.ic_oui_apps_outline,
+                "Manage app features in Apps",
+                FlavorUiBridge.countEnabledGalaxyAiSuites(prefs)
+                        + " of 6 suites configured \u00b7 AI Select, Gallery, Calls, Writing, Now Brief & Health",
                 null,
-                selAvail,
-                selOn,
-                () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_AI_SELECT),
-                        "AI Select & Ask Bixby", "Compatibility checks & capture"),
-                checked -> {
-                    prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "aiselect", checked).commit();
-                    h.onPrefChanged();
-                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
-
-        // 2. Writing & Transcript Assist
-        boolean wrAvail = !h.isCategoryDimmed(CompatChecker.CAT_WRITING_TRANSCRIPT);
-        boolean wrOn = prefs.getBoolean(Config.K_AI_ASSIST_SUITE, Config.D_AI_ASSIST_SUITE)
-                || h.isPresetOn("writing_assist") || h.isPresetOn("transcript_assist") || h.isPresetOn("bixby");
-        String wrSum = !wrAvail
-                ? h.unavailableBadge(CompatChecker.CAT_WRITING_TRANSCRIPT, "Keyboard & Recorder missing")
-                : suiteSummary("Keyboard, Voice Recorder, Core Services and Bixby", wrOn, hooksEnabled);
-        addSplitSuitePref(suitesCat,
-                R.drawable.ic_oui_edit,
-                "Writing & Transcript Assist",
-                wrSum,
-                null,
-                wrAvail,
-                wrOn,
-                () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_WRITING),
-                        "Writing & Transcript Assist", "Keyboard, Recorder & Bixby"),
-                checked -> {
-                    SharedPreferences.Editor ed = prefs.edit().putBoolean(Config.K_AI_ASSIST_SUITE, checked);
-                    if (checked) {
-                        ed.putBoolean(Config.K_PRESET_PREFIX + "writing_assist", true);
-                        ed.putBoolean(Config.K_PRESET_PREFIX + "transcript_assist", true);
-                    } else {
-                        ed.putBoolean(Config.K_PRESET_PREFIX + "writing_assist", false);
-                        ed.putBoolean(Config.K_PRESET_PREFIX + "transcript_assist", false);
-                        ed.putBoolean(Config.K_PRESET_PREFIX + "bixby", false);
-                    }
-                    ed.commit();
-                    h.onPrefChanged();
-                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
-
-        // 3. Photo Assist & Creative Studio
-        boolean phAvail = !h.isCategoryDimmed(CompatChecker.CAT_OBJECT_ERASER);
-        boolean phOn = prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER)
-                || h.isPresetOn("photoeditor");
-        String phSum = !phAvail
-                ? h.unavailableBadge(CompatChecker.CAT_OBJECT_ERASER, "Photo Editor not found")
-                : suiteSummary("Erasers, Best Face, Sketchbook and Cloud Core", phOn, hooksEnabled);
-        addSplitSuitePref(suitesCat,
-                R.drawable.ic_oui_image_outline,
-                "Photo Assist & Creative Studio",
-                phSum,
-                null,
-                phAvail,
-                phOn,
-                () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_PHOTO),
-                        "Photo Assist & Studio", "Erasers, Best Face & Cloud Core"),
-                checked -> {
-                    SharedPreferences.Editor ed = prefs.edit().putBoolean(Config.K_OBJECT_ERASER, checked);
-                    if (checked) {
-                        ed.putBoolean(Config.K_PRESET_PREFIX + "photoeditor", true);
-                        ed.putBoolean(Config.K_PRESET_PREFIX + "samsungapps", true);
-                    } else {
-                        ed.putBoolean(Config.K_PRESET_PREFIX + "photoeditor", false);
-                    }
-                    ed.commit();
-                    h.onPrefChanged();
-                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
-
-        // 4. Health Assist
-        boolean hlAvail = !h.isCategoryDimmed(CompatChecker.CAT_HEALTH_ASSIST);
-        boolean hlOn = prefs.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST)
-                || h.isPresetOn("health_assist");
-        String hlSum = !hlAvail
-                ? h.unavailableBadge(CompatChecker.CAT_HEALTH_ASSIST, "Samsung Health missing")
-                : suiteSummary("Samsung Health insights and Energy Score", hlOn, hooksEnabled);
-        addSplitSuitePref(suitesCat,
-                R.drawable.ic_oui_samsung_health,
-                "Health Assist",
-                hlSum,
-                null,
-                hlAvail,
-                hlOn,
-                () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_HEALTH),
-                        "Health Assist", "Samsung Health AI"),
-                checked -> {
-                    prefs.edit()
-                            .putBoolean(Config.K_HEALTH_ASSIST, checked)
-                            .putBoolean(Config.K_PRESET_PREFIX + "health_assist", checked)
-                            .commit();
-                    h.onPrefChanged();
-                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
-
-        // 5. Now Brief, Now Nudge & Ambient
-        boolean nowAvail = !h.isCategoryDimmed(CompatChecker.CAT_NOW_SUITE);
-        boolean nowOn = prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE)
-                || h.isPresetOn("now_suite");
-        String nowSum = !nowAvail
-                ? h.unavailableBadge(CompatChecker.CAT_NOW_SUITE, "Smart Suggestions missing")
-                : suiteSummary("Personal Data Intelligence, My Collection and Ambient", nowOn, hooksEnabled);
-        addSplitSuitePref(suitesCat,
-                R.drawable.ic_oui_wallpaper,
-                "Now Brief, Now Nudge & Ambient",
-                nowSum,
-                null,
-                nowAvail,
-                nowOn,
-                () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_NOW),
-                        "Now Brief & Ambient", "PDI, PAC & My Collection"),
-                checked -> {
-                    prefs.edit()
-                            .putBoolean(Config.K_NOW_SUITE, checked)
-                            .putBoolean(Config.K_PRESET_PREFIX + "now_suite", checked)
-                            .commit();
-                    h.onPrefChanged();
-                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
-
-        // 6. Call, Browsing, Interpreter & Video AI
-        boolean moreAvail = !h.isCategoryDimmed(CompatChecker.CAT_MORE_AI);
-        boolean moreOn = h.isPresetOn("galaxy_ai_more");
-        String moreSum = !moreAvail
-                ? h.unavailableBadge(CompatChecker.CAT_MORE_AI, "Requires Android 11+")
-                : suiteSummary("Call Assist, Internet, Interpreter, Audio and Video AI", moreOn, hooksEnabled);
-        addSplitSuitePref(suitesCat,
-                R.drawable.ic_oui_call,
-                "Call, Browsing, Interpreter & Video AI",
-                moreSum,
-                null,
-                moreAvail,
-                moreOn,
-                () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_MORE_AI),
-                        "Call, Browsing & Video AI", "8 Samsung AI apps"),
-                checked -> {
-                    prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "galaxy_ai_more", checked).commit();
-                    h.onPrefChanged();
-                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
+                () -> h.selectTab(R.id.nav_home));
 
         // Category 3: Connected AI & visuals
         PreferenceCategory connCat = addCategory(screen, "Connected AI & visuals");
@@ -295,9 +150,5 @@ public final class GalaxyAiPrefsFragment extends BaseSeslPrefsFragment {
                 "Play the screen-edge aurora animation once",
                 null,
                 h::previewEdgeGlow);
-    }
-
-    private static String suiteSummary(String description, boolean configured, boolean hooksEnabled) {
-        return description;
     }
 }

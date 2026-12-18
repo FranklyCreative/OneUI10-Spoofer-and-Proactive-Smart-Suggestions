@@ -314,6 +314,8 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             boolean nowSuiteOn = p.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE);
             boolean smartViewOn = p.getBoolean(Config.K_SMART_VIEW, Config.D_SMART_VIEW);
             boolean edgePanelOn = p.getBoolean(Config.K_EDGE_PANEL, Config.D_EDGE_PANEL);
+            boolean callRecordingOn = p.getBoolean(Config.K_CALL_RECORDING_OTHER_APPS, Config.D_CALL_RECORDING_OTHER_APPS);
+            boolean shortsCountryOn = p.getBoolean(Config.K_GALLERY_SHORTS_COUNTRY, Config.D_GALLERY_SHORTS_COUNTRY);
             if (!Config.validAiVersion(aiVersion)) {
                 log("ignoring invalid AI version '" + aiVersion + "', using default " + Config.D_AI_VERSION);
                 aiVersion = Config.D_AI_VERSION;
@@ -341,7 +343,9 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             String preset = Config.presetFor(lp.packageName);
             boolean presetOn = isSelfTest || (preset != null
                     && p.getBoolean(Config.K_PRESET_PREFIX + preset, Config.PRESET_DEFAULTS.get(preset)));
-            if (!presetOn && !anyScoped) {
+            boolean optInCallRecording = callRecordingOn && Config.isCallRecordingTarget(lp.packageName);
+            boolean optInShortsCountry = shortsCountryOn && "com.sec.android.gallery3d".equals(lp.packageName);
+            if (!presetOn && !anyScoped && !optInCallRecording && !optInShortsCountry) {
                 log("scoped in Vector but not ticked in the module's app list"
                         + (preset == null ? " (not in any preset)" : " (preset '" + preset + "' is off)")
                         + ", nothing hooked.");
@@ -423,7 +427,8 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             // 5b. Samsung SemFloatingFeature AI version (20271), native AI enable flag, Photo Assist, Writing/Transcript/Bixby Assist, Health Assist, and Now Suite
             boolean effectiveAiAssist = aiAssistOn || "writing_assist".equals(preset)
                     || "transcript_assist".equals(preset) || "bixby".equals(preset);
-            boolean effectivePhotoAssist = objectEraserOn || "photoeditor".equals(preset);
+            // Decoupled from preset_photoeditor so enabling 3D Live effect / Zoom Enhancer does not override object_eraser=false.
+            boolean effectivePhotoAssist = objectEraserOn;
             boolean effectiveHealthAssist = healthAssistOn || "health_assist".equals(preset);
             boolean effectiveNowSuite = nowSuiteOn || "now_suite".equals(preset);
             boolean hookFf = aiVersionOn
@@ -444,6 +449,12 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                     && (zoomEnhancerOn || galleryLiveWallpaperOn)) {
                 status.append("; gallery features ").append(
                         hookGalleryFeatures(cl, zoomEnhancerOn, galleryLiveWallpaperOn));
+            }
+            if (!isSelfTest && optInCallRecording) {
+                status.append("; csc call_recording ").append(hookCscFeature(cl, lp.packageName));
+            }
+            if (!isSelfTest && optInShortsCountry) {
+                status.append("; gallery shorts ").append(hookGalleryShortsCountry(cl));
             }
             if (!isSelfTest && Config.isGalleryLiveWallpaperTarget(lp.packageName)
                     && !"com.sec.android.gallery3d".equals(lp.packageName)
@@ -479,7 +490,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                     String summary = formatActiveSuitesSummary(lp.packageName, lp.processName, skipVersionSpoof,
                             aiVersionOn, aiVersion, effectivePhotoAssist, effectiveAiAssist,
                             effectiveHealthAssist, effectiveNowSuite, effectiveSmartView,
-                            galleryLiveWallpaperOn);
+                            galleryLiveWallpaperOn, effectiveEdgePanel);
                     try { XposedBridge.log("[" + Config.TAG + "] " + summary); } catch (Throwable ignored) {}
                     try { Log.i(Config.TAG, summary); } catch (Throwable ignored) {}
                 }
@@ -632,6 +643,9 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             if (!activeZoom && !activeLiveWp) {
                 return "yielded (Galaxy Labs)";
             }
+            if (activeZoom) {
+                log("gallery zoom enhancer enabled (requires Media Provider AI.zoom_enhancer column)");
+            }
 
             Class<?> cls = XposedHelpers.findClassIfExists(
                     "com.samsung.android.gallery.support.utils.Features", cl);
@@ -691,6 +705,98 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
         } catch (Throwable t) {
             return "FAILED (" + t.getClass().getSimpleName() + ")";
         }
+    }
+
+    /** Opt-in SemCscFeature hook for call recording on allowed targets; never bypasses Knox/MDM/TTS notice. */
+    private String hookCscFeature(ClassLoader cl, final String targetPkg) {
+        try {
+            Class<?> cls = XposedHelpers.findClassIfExists(
+                    "com.samsung.android.feature.SemCscFeature", cl);
+            if (cls == null) return "absent";
+            int n = XposedBridge.hookAllMethods(cls, "getString", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        if (param == null || param.hasThrowable() || param.args == null) return;
+                        if (param.args.length < 1 || param.args.length > 2) return;
+                        if (!(param.args[0] instanceof String)) return;
+                        String key = (String) param.args[0];
+                        String realStr = param.getResult() instanceof String ? (String) param.getResult() : null;
+                        String out = Config.resolveCscFeature(targetPkg, key, realStr, true);
+                        if (out == null) return;
+                        hit("SemCscFeature.getString(" + key + ")", realStr, out);
+                        param.setResult(out);
+                    } catch (Throwable ignored) {}
+                }
+            }).size();
+            return n > 0 ? "OK (" + n + " methods)" : "absent";
+        } catch (Throwable t) {
+            return "FAILED (" + t.getClass().getSimpleName() + ")";
+        }
+    }
+
+    /**
+     * Opt-in Gallery Shorts regional gate override (com.sec.android.gallery3d 16.0.00.46 only).
+     * Exact verified targets:
+     *   - com.samsung.android.gallery.module.story.shorts.ShortsCreation#isCountrySupported(Context)
+     *   - com.samsung.android.gallery.module.abstraction.ShortsSupportPreference#isCountrySupported()
+     *   - com.samsung.android.gallery.module.abstraction.ShortsSupportPreference#isSupported()
+     * Never spoofs GalaxyPremium.
+     */
+    private String hookGalleryShortsCountry(ClassLoader cl) {
+        int hooked = 0;
+        List<String> notes = new ArrayList<>();
+        XC_MethodHook allowTrue = new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                try {
+                    if (param == null || param.hasThrowable()) return;
+                    if (Boolean.TRUE.equals(param.getResult())) return;
+                    String mLabel = param.method != null
+                            ? param.method.getDeclaringClass().getSimpleName() + "." + param.method.getName()
+                            : "ShortsGate";
+                    hit(mLabel, param.getResult(), Boolean.TRUE);
+                    param.setResult(Boolean.TRUE);
+                } catch (Throwable ignored) {}
+            }
+        };
+        try {
+            Class<?> sc = XposedHelpers.findClassIfExists(
+                    "com.samsung.android.gallery.module.story.shorts.ShortsCreation", cl);
+            if (sc != null) {
+                java.lang.reflect.Method m = sc.getDeclaredMethod("isCountrySupported", Context.class);
+                XposedBridge.hookMethod(m, allowTrue);
+                hooked++;
+                notes.add("ShortsCreation.isCountrySupported");
+                log("gallery shorts hook installed: ShortsCreation.isCountrySupported(Context)");
+            } else {
+                log("gallery shorts hook skipped: ShortsCreation absent");
+            }
+        } catch (Throwable t) {
+            log("gallery shorts hook skipped: ShortsCreation.isCountrySupported (" + t.getClass().getSimpleName() + ")");
+        }
+        try {
+            Class<?> sp = XposedHelpers.findClassIfExists(
+                    "com.samsung.android.gallery.module.abstraction.ShortsSupportPreference", cl);
+            if (sp != null) {
+                for (String name : new String[]{"isCountrySupported", "isSupported"}) {
+                    try {
+                        java.lang.reflect.Method m = sp.getDeclaredMethod(name);
+                        XposedBridge.hookMethod(m, allowTrue);
+                        hooked++;
+                        notes.add("ShortsSupportPreference." + name);
+                        log("gallery shorts hook installed: ShortsSupportPreference." + name + "()");
+                    } catch (Throwable t) {
+                        log("gallery shorts hook skipped: ShortsSupportPreference." + name + " (" + t.getClass().getSimpleName() + ")");
+                    }
+                }
+            } else {
+                log("gallery shorts hook skipped: ShortsSupportPreference absent");
+            }
+        } catch (Throwable t) {
+            log("gallery shorts hook skipped: ShortsSupportPreference (" + t.getClass().getSimpleName() + ")");
+        }
+        return hooked > 0 ? "OK (" + String.join(", ", notes) + ")" : "absent";
     }
 
     /**

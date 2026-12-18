@@ -22,6 +22,8 @@ import java.util.EnumMap;
 
 /** Compact app directory. Navigate first, change switches only on the detail page. */
 public final class AppsFragment extends BaseSeslPrefsFragment {
+    private static final String STATE_QUERY = "apps_query";
+    private static final String STATE_SELECTED = "apps_selected";
     private PreferenceCategory available;
     private PreferenceCategory unavailable;
     private PreferenceCategory more;
@@ -33,6 +35,20 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
     private boolean selectedOnly;
     private SearchView search;
     private AppCompatCheckBox filter;
+
+    @Override public void onCreate(@Nullable Bundle state) {
+        super.onCreate(state);
+        if (state != null) {
+            query = state.getString(STATE_QUERY, "");
+            selectedOnly = state.getBoolean(STATE_SELECTED, false);
+        }
+    }
+
+    @Override public void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putString(STATE_QUERY, query == null ? "" : query);
+        out.putBoolean(STATE_SELECTED, selectedOnly);
+    }
 
     @Override public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup parent,
                                        @Nullable Bundle state) {
@@ -59,7 +75,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 return true;
             }
             @Override public boolean onQueryTextChange(String text) {
-                query = text;
+                query = text == null ? "" : text;
                 applyFilter();
                 return true;
             }
@@ -68,12 +84,13 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
             selectedOnly = checked;
             applyFilter();
         });
+        applyFilter();
         return root;
     }
 
     @Override public void onDestroyView() {
-        search.setOnQueryTextListener(null);
-        filter.setOnCheckedChangeListener(null);
+        if (search != null) search.setOnQueryTextListener(null);
+        if (filter != null) filter.setOnCheckedChangeListener(null);
         search = null;
         filter = null;
         super.onDestroyView();
@@ -138,7 +155,9 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 "Ask Bixby", h.isPresetOn("aiselect"));
         suite(h, AppTopic.CALLS, "com.samsung.android.dialer", R.drawable.ic_oui_call,
                 CompatChecker.CAT_MORE_AI, AiSuiteSubFragment.SUITE_MORE_AI,
-                "Interpreter and media", h.isPresetOn("galaxy_ai_more"));
+                "Call recording, Interpreter and media",
+                h.isPresetOn("galaxy_ai_more")
+                        || p.getBoolean(Config.K_CALL_RECORDING_OTHER_APPS, Config.D_CALL_RECORDING_OTHER_APPS));
         boolean gallery = usable(h, "com.sec.android.gallery3d");
         boolean editor = usable(h, "com.sec.android.mimage.photoretouching");
         String photo = AppReadiness.gallery(gallery, editor,
@@ -149,7 +168,8 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 || p.getBoolean(Config.K_LIVE_EFFECT_GS, Config.D_LIVE_EFFECT_GS)
                 || p.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER)
                 || p.getBoolean(Config.K_GALLERY_LIVE_WALLPAPER, Config.D_GALLERY_LIVE_WALLPAPER)
-                || h.isPresetOn("photoeditor") || h.isPresetOn("samsungapps");
+                || p.getBoolean(Config.K_GALLERY_SHORTS_COUNTRY, Config.D_GALLERY_SHORTS_COUNTRY)
+                || h.isPresetOn("photoeditor");
         String gallerySummary = !gallery || !editor ? photo : !supported
                 ? h.unavailableBadge(CompatChecker.CAT_OBJECT_ERASER, "Check Photo Assist compatibility")
                 : photo + " · Shorts";
@@ -182,7 +202,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 p.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST) || h.isPresetOn("health_assist"));
         more = addCategory(screen, "More");
         rows.put(AppTopic.SETTINGS, addNavigationPref(more, R.drawable.ic_oui_star_outline,
-                AppTopic.SETTINGS.title, "All switches, target software and effects", null,
+                AppTopic.SETTINGS.title, "Version targets, edge glow and AI tools", null,
                 () -> h.navigateToSubPage(new GalaxyAiPrefsFragment(), "Galaxy AI",
                         FlavorUiBridge.buildGalaxyAiSubtitle(p))));
         selections.put(AppTopic.SETTINGS, false); // A directory, never a selected app.

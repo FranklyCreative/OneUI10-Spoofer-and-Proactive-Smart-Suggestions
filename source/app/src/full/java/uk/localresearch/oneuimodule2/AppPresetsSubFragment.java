@@ -69,13 +69,11 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
                 null);
 
         boolean anyRiskyOn = h.isPresetOn("samsung_camera")
-                || h.isPresetOn("store")
-                || h.isPresetOn("settings")
                 || prefs.getBoolean(Config.K_ANY_SCOPED, Config.D_ANY_SCOPED);
         if (anyRiskyOn) {
             addActionPref(warnCat,
                     "Switch off all risky presets",
-                    "Turns off Samsung Camera, Galaxy Store, Android Settings, and Allow any scoped app",
+                    "Turns off Samsung Camera and Allow any scoped app",
                     R.color.oneui_error,
                     () -> {
                         h.switchOffRiskyPresets();
@@ -86,10 +84,6 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
         PreferenceCategory cat = addCategory(screen, "Experimental & High-Risk Presets");
         addPresetSwitch(cat, h, "samsung_camera", "Samsung Camera (experimental)",
                 "Non-S26 camera builds can crash when spoofed. Model spoof is always skipped inside Camera.");
-        addPresetSwitch(cat, h, "store", "Galaxy Store (risky)",
-                "May offer app updates that will not run on your phone.");
-        addPresetSwitch(cat, h, "settings", "Android Settings (risky)",
-                "Can crash Android Settings. Use Live Galaxy AI XML Patcher instead.");
         addSwitchPref(cat,
                 "Allow any other scoped app",
                 "Applies to other unblocked apps selected in Vector or LSPosed. Leave this off to use only the listed presets.",
@@ -100,6 +94,11 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
+        addActionPref(cat,
+                "Galaxy Store & Android Settings blocked",
+                "Hard-blocked for safety in Config.BLOCKED. Use Live Galaxy AI XML Patcher instead of hooking Settings.",
+                null,
+                null);
     }
 
     private void addPresetSwitch(PreferenceCategory cat, SettingsHost h, String id, String title, String desc) {
@@ -112,7 +111,7 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
             }
         }
         String installBadge = installed > 0
-                ? (total > 1 ? ("Enabled (" + installed + "/" + total + ")") : "Enabled")
+                ? (total > 1 ? ("Installed (" + installed + "/" + total + ")") : "Installed")
                 : "Missing or disabled";
         addSwitchPref(cat,
                 title,

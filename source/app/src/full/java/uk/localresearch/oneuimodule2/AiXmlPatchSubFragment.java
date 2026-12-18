@@ -11,7 +11,7 @@ import java.util.Map;
 
 /**
  * Dedicated SESL9 sub-page for Live Galaxy AI XML Patcher (/system/etc/floating_feature.xml).
- * Supports 30 safe tags, A-series sep_basic boost, live zero-reboot bind-mount,
+ * Supports safe Galaxy AI tags, A-series sep_basic boost, live zero-reboot bind-mount,
  * persistent KernelSU/Magisk module install, ZIP export, and live removal.
  */
 public final class AiXmlPatchSubFragment extends BaseSeslPrefsFragment {

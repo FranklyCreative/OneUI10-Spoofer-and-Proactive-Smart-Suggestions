@@ -683,11 +683,14 @@ public class ParseTest {
         && "auto".equals(SuggestionsConfig.normalizeBackend("tpu"))
         && "auto".equals(SuggestionsConfig.normalizeBackend(null)));
 
-    // 5. FloatingFeaturePatchHelper (36 Safe Galaxy AI tags + sep_basic + zip + LF scripts)
-    check("v4.0 ffpatch: SAFE_AI_TAGS contains 37 Galaxy AI flags including Stella",
-        FloatingFeaturePatchHelper.SAFE_AI_TAGS.size() == 37
+    // 5. FloatingFeaturePatchHelper (61 Safe Galaxy AI tags + sep_basic + zip + LF scripts)
+    check("v4.6 ffpatch: SAFE_AI_TAGS contains 61 Galaxy AI flags including Stella, 3DPHOTO_GS, framework AI, bargein & Beta 3 tags",
+        FloatingFeaturePatchHelper.SAFE_AI_TAGS.size() == 61
         && "TRUE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_SUPPORT_STELLA"))
         && "20271".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION"))
+        && "20271".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_FRAMEWORK_CONFIG_AI_VERSION"))
+        && "2".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_BIXBY_CONFIG_BARGEIN_FUNCTION"))
+        && "TRUE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO_GS"))
         && "FALSE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI"))
         && "".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE"))
         && "TRUE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_COMMON_SUPPORT_BIXBY"))
@@ -698,7 +701,15 @@ public class ParseTest {
         && "510".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_SAMSUNG_SEARCH_SEMANTIC_SEARCH_VERSION"))
         && "TRUE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_MSCH_SUPPORT_NLSEARCH"))
         && "5".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_VISION_CONFIG_IMAGE_TRANSLATION_OVERLAY_VERSION"))
-        && "TRUE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_FRAMEWORK_SUPPORT_AI_BRIEF_FOR_UT")));
+        && "TRUE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_FRAMEWORK_SUPPORT_AI_BRIEF_FOR_UT"))
+        && "TRUE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_MMFW_SUPPORT_VIDEOSERACH"))
+        && "RECAP".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_VISION_CONFIG_STORYGEN"))
+        && "V1".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_VISION_CONFIG_SCENE_TEXT_INPAINTING_VERSION"))
+        && "TRUE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_SIP_SUPPORT_EMOJI_SHORTCUT"))
+        && "TRUE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_GENAI_SUPPORT_IMAGE_CLIPPER"))
+        && "TRUE".equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.get("SEC_FLOATING_FEATURE_AUDIO_SUPPORT_MULTI_DEVICE_SOUND"))
+        && !FloatingFeaturePatchHelper.SAFE_AI_TAGS.containsKey("SEC_FLOATING_FEATURE_SAIV_CONFIG_UPSCALE_CAMERA_ZOOM_ENHANCE_RANGE")
+        && !FloatingFeaturePatchHelper.SAFE_AI_TAGS.containsKey("SEC_FLOATING_FEATURE_SAIV_DISABLE_NPU_UPSCALER"));
     check("v3.0 ffpatch: malformed or null XML rejected cleanly",
         FloatingFeaturePatchHelper.patchFloatingFeatureXml(null, false) == null
         && FloatingFeaturePatchHelper.patchFloatingFeatureXml("", false) == null
@@ -1485,11 +1496,36 @@ public class ParseTest {
     byte[] postFsBytes = java.nio.file.Files.readAllBytes(postFsPath);
     String postFsText = new String(postFsBytes, java.nio.charset.StandardCharsets.UTF_8);
     boolean postFsParity = !postFsText.contains("\r");
+    java.util.Set<String> postFsScalarTags = new java.util.LinkedHashSet<>();
+    java.util.regex.Matcher scalarMatcher = java.util.regex.Pattern.compile(
+        "printf '\\s*<(SEC_FLOATING_FEATURE_[A-Z0-9_]+)>([^<]*)</\\1>").matcher(postFsText);
+    java.util.Map<String, Integer> scalarCounts = new java.util.LinkedHashMap<>();
+    while (scalarMatcher.find()) {
+      String k = scalarMatcher.group(1);
+      if ("SEC_FLOATING_FEATURE_GALLERY_CONFIG_ZOOM_TYPE".equals(k)
+          || "SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY".equals(k)
+          || "SEC_FLOATING_FEATURE_COMMON_CONFIG_EDGE".equals(k)
+          || "SEC_FLOATING_FEATURE_SYSTEMUI_CONFIG_EDGELIGHTING_FRAME_EFFECT".equals(k)
+          || "SEC_FLOATING_FEATURE_LOCKSCREEN_CONFIG_WALLPAPER_STYLE".equals(k)
+          || "SEC_FLOATING_FEATURE_SAIV_CONFIG_MIDAS".equals(k)
+          || "SEC_FLOATING_FEATURE_GALLERY_CONFIG_LIVEFOCUS_EFFECT_DUAL_BOKEH".equals(k)) {
+        continue;
+      }
+      postFsScalarTags.add(k);
+      scalarCounts.put(k, scalarCounts.getOrDefault(k, 0) + 1);
+    }
     for (java.util.Map.Entry<String, String> tag : FloatingFeaturePatchHelper.SAFE_AI_TAGS.entrySet()) {
       String xmlLine = "<" + tag.getKey() + ">" + tag.getValue() + "</" + tag.getKey() + ">";
-      if (!postFsText.contains(xmlLine)) postFsParity = false;
+      int first = postFsText.indexOf(xmlLine);
+      int second = first >= 0 ? postFsText.indexOf(xmlLine, first + xmlLine.length()) : -1;
+      if (first < 0 || second < 0 || !Integer.valueOf(2).equals(scalarCounts.get(tag.getKey()))) {
+        postFsParity = false;
+      }
     }
-    check("v4.0 pdi: post-fs-data.sh stays LF-only and mirrors all SAFE_AI_TAGS byte-for-byte", postFsParity);
+    if (!postFsScalarTags.equals(FloatingFeaturePatchHelper.SAFE_AI_TAGS.keySet())) {
+      postFsParity = false;
+    }
+    check("v4.6 pdi: post-fs-data.sh stays LF-only and mirrors all 61 SAFE_AI_TAGS 1:1 (replace + insert)", postFsParity);
     RestartHelper.PrefsSnapshot snapNowOff = new RestartHelper.PrefsSnapshot(
         true, 100000, 190000, true, true, true, 20271, true, false, "SM-S958B", "Galaxy S27 Ultra", "", "", false, pBase, false, false, false, false);
     RestartHelper.PrefsSnapshot snapNowOn = new RestartHelper.PrefsSnapshot(
@@ -1819,9 +1855,9 @@ public class ParseTest {
         && String.valueOf(Config.resolveFloatingFeature(
             "getString", Config.FF_SAIV_CONFIG_MIDAS, 20271, true, true, false, false, false,
             "com.sec.android.gallery3d", "CUSTOM_TOKEN,UPSCALE", false, false, false)).startsWith("CUSTOM_TOKEN,UPSCALE,")
-        && Config.resolveFloatingFeature(
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature(
             "getBoolean", Config.FF_SAIV_SUPPORT_3DPHOTO_GS, 20271, true, true, false, false, false,
-            "com.samsung.android.liveeffectservice", null, false, false, false) == null
+            "com.samsung.android.liveeffectservice", null, false, false, false))
         && Boolean.TRUE.equals(Config.resolveFloatingFeature(
             "getBoolean", Config.FF_SAIV_SUPPORT_3DPHOTO_GS, 20271, true, false, false, false, false,
             "com.samsung.android.liveeffectservice", null, true, false, false))
@@ -2290,6 +2326,148 @@ public class ParseTest {
         && "Tasks Edge".equals(HomeUiState.friendlyPackageName("com.samsung.android.app.taskedge"))
         && "Clipboard Edge".equals(HomeUiState.friendlyPackageName("com.samsung.android.app.clipboardedge"))
         && "Edge Panels".equals(HomeUiState.friendlyPackageName("com.samsung.android.app.cocktailbarservice")));
+
+    // v4.6.0: Zoom Enhancer crash safety, Call Recording CSC, Gallery Shorts region override,
+    // Beta 3 safe floating features, Honeyboard safety, SpoofHooks summary, module.prop & AppTopic search hardening
+    CompatChecker.DeviceSnapshot s26uBeta3 = new CompatChecker.DeviceSnapshot(
+        37, 90500, 20271, "6.3.50", "5.0.10.86", "1.0.00.60", false, "4.0.12.0",
+        true, true, true, true, true,
+        "5.9.50.10", "21.5.96.15", "1.3.10.25", "3.0.02.16", "2.1.09.57",
+        "7.2.0.061", "4.0", "2.3", "1.0", "7.4.02.9", "1.0",
+        null, 37, "17", true, true, true, "sep_basic", false, "1.0.00.75",
+        "1.0", "1.0", "8.0", true, "panel");
+    java.util.Map<String, Object> autoBeta3 = CompatChecker.computeAutoSetupPrefs(s26uBeta3);
+    java.util.List<CompatChecker.DiagnosticTip> zoomOffTips = CompatChecker.diagnoseIssues(
+        s26uBeta3, true, false, true, false, false, pBase, false, false);
+    java.util.List<CompatChecker.DiagnosticTip> zoomOnTips = CompatChecker.diagnoseIssues(
+        s26uBeta3, true, false, true, false, false, pBase, false, true);
+    boolean hasZoomWarnOff = zoomOffTips.stream().anyMatch(t -> t.title.contains("Zoom Enhancer"));
+    boolean hasZoomWarnOn = zoomOnTips.stream().anyMatch(t -> "warn".equals(t.severity)
+        && "Zoom Enhancer enabled (Gallery crash risk)".equals(t.title)
+        && t.detail.contains("AI.zoom_enhancer")
+        && t.detail.contains("ZOOM_2K"));
+    java.util.Map<String, Object> bkZoomOn = new java.util.LinkedHashMap<>();
+    bkZoomOn.put(Config.K_GALLERY_ZOOM_ENHANCER, Boolean.TRUE);
+    java.util.Map<String, Object> bkZoomOff = new java.util.LinkedHashMap<>();
+    bkZoomOff.put(Config.K_GALLERY_ZOOM_ENHANCER, Boolean.FALSE);
+    RestartHelper.PrefsSnapshot snapZoomOff = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
+        "", "", false, pBase, false, false, false, false, false, false, false, false, false);
+    RestartHelper.PrefsSnapshot snapZoomOn = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
+        "", "", false, pBase, false, false, false, false, false, true, false, false, false);
+    RestartHelper.RestartPlan planZoomRecovery = RestartHelper.computePlan(snapZoomOn, snapZoomOff);
+    check("v4.6 zoom safety: default off, auto-setup off, diagnoseIssues warning, ZOOM_2K independence, backup warning & recovery targets",
+        !Config.D_GALLERY_ZOOM_ENHANCER
+        && !Boolean.TRUE.equals(autoBeta3.get(Config.K_GALLERY_ZOOM_ENHANCER))
+        && !hasZoomWarnOff
+        && hasZoomWarnOn
+        && Config.resolveFloatingFeature(
+            "getString", Config.FF_SAIV_CONFIG_UPSCALE_CAMERA_ZOOM_ENHANCE_RANGE, 20271, true, true, false, false, false,
+            "com.sec.android.gallery3d", null, false, false, false) == null
+        && SettingsBackupHelper.hasZoomEnhancerWarning(bkZoomOn)
+        && !SettingsBackupHelper.hasZoomEnhancerWarning(bkZoomOff)
+        && !SettingsBackupHelper.hasZoomEnhancerWarning(null)
+        && planZoomRecovery.packagesToForceStop.contains("com.sec.android.gallery3d")
+        && planZoomRecovery.packagesToForceStop.contains("com.samsung.android.photoremasterservice"));
+
+    java.util.Map<String, Object> bkV46In = new java.util.LinkedHashMap<>();
+    bkV46In.put(Config.K_CALL_RECORDING_OTHER_APPS, Boolean.TRUE);
+    bkV46In.put(Config.K_GALLERY_SHORTS_COUNTRY, Boolean.TRUE);
+    java.util.Map<String, Object> bkV46Out = SettingsBackupHelper.parseJson(SettingsBackupHelper.exportJson(bkV46In));
+    RestartHelper.PrefsSnapshot snapV46Off = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
+        "", "", false, pBase, false, false, false, false, false, false, false, false, false, false, false);
+    RestartHelper.PrefsSnapshot snapV46CallOn = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
+        "", "", false, pBase, false, false, false, false, false, false, false, false, false, true, false);
+    RestartHelper.PrefsSnapshot snapV46ShortsOn = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
+        "", "", false, pBase, false, false, false, false, false, false, false, false, false, false, true);
+    RestartHelper.RestartPlan planCallRec = RestartHelper.computePlan(snapV46Off, snapV46CallOn);
+    RestartHelper.RestartPlan planShorts = RestartHelper.computePlan(snapV46Off, snapV46ShortsOn);
+    RestartHelper.PrefsSnapshot v46Deser = PendingRestartStore.deserializeSnapshot(
+        PendingRestartStore.serializeSnapshot(new RestartHelper.PrefsSnapshot(
+            true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
+            "", "", false, pBase, false, false, false, false, false, false, false, false, false, true, true)));
+    check("v4.6 call recording CSC & shorts country: defaults, targets, resolver, backup & restart round-trip",
+        "call_recording_other_apps".equals(Config.K_CALL_RECORDING_OTHER_APPS)
+        && !Config.D_CALL_RECORDING_OTHER_APPS
+        && "gallery_shorts_country".equals(Config.K_GALLERY_SHORTS_COUNTRY)
+        && !Config.D_GALLERY_SHORTS_COUNTRY
+        && Config.isCallRecordingTarget("com.samsung.android.app.telephonyui")
+        && Config.isCallRecordingTarget("com.samsung.android.dialer")
+        && Config.isCallRecordingTarget("com.samsung.android.incallui")
+        && Config.isCallRecordingTarget("com.sec.android.app.voicenote")
+        && Config.isCallRecordingTarget("com.samsung.android.callassistant")
+        && !Config.isCallRecordingTarget("com.sec.android.gallery3d")
+        && !Config.isCallRecordingTarget("com.android.settings")
+        && Config.isMoreAiTarget("com.samsung.android.dialer")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.dialer")
+        && "galaxy_ai_more".equals(Config.presetFor("com.samsung.android.dialer"))
+        && Config.resolveCscFeature("com.samsung.android.app.telephonyui", Config.CSC_VOICE_CALL_CONFIG_RECORDING, "", false) == null
+        && Config.resolveCscFeature("com.sec.android.gallery3d", Config.CSC_VOICE_CALL_CONFIG_RECORDING, "", true) == null
+        && Config.resolveCscFeature("com.samsung.android.app.telephonyui", Config.CSC_VOICE_CALL_CONFIG_RECORDING, "RecordingAllowed", true) == null
+        && Config.resolveCscFeature("com.samsung.android.app.telephonyui", Config.CSC_VOICE_CALL_CONFIG_RECORDING, "RecordingAllowedByMenu", true) == null
+        && Config.DEFAULT_VOICE_CALL_CONFIG_RECORDING.equals(
+            Config.resolveCscFeature("com.samsung.android.dialer", Config.CSC_VOICE_CALL_CONFIG_RECORDING, null, true))
+        && Config.DEFAULT_VOICE_CALL_CONFIG_RECORDING.equals(
+            Config.resolveCscFeature("com.samsung.android.app.telephonyui", Config.CSC_VOICE_CALL_CONFIG_RECORDING, "Disable", true))
+        && Boolean.TRUE.equals(bkV46Out.get(Config.K_CALL_RECORDING_OTHER_APPS))
+        && Boolean.TRUE.equals(bkV46Out.get(Config.K_GALLERY_SHORTS_COUNTRY))
+        && planCallRec.packagesToForceStop.contains("com.samsung.android.app.telephonyui")
+        && planCallRec.packagesToForceStop.contains("com.samsung.android.dialer")
+        && planCallRec.packagesToForceStop.contains("com.samsung.android.incallui")
+        && planCallRec.packagesToForceStop.contains("com.sec.android.app.voicenote")
+        && planCallRec.packagesToForceStop.contains("com.samsung.android.callassistant")
+        && planShorts.packagesToForceStop.contains("com.sec.android.gallery3d")
+        && v46Deser != null && v46Deser.callRecordingOtherApps && v46Deser.galleryShortsCountry);
+
+    String modulePropText = new String(
+        java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/full/assets/ai-ff-fix/module.prop")),
+        java.nio.charset.StandardCharsets.UTF_8);
+    String arraysXmlText = new String(
+        java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/full/res/values/arrays.xml")),
+        java.nio.charset.StandardCharsets.UTF_8);
+    check("v4.6 Beta 3 floating features, Honeyboard safety, module.prop & scope arrays",
+        Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_COMMON_SUPPORT_STELLA, 20271, true, false, false, false, false, "com.sec.android.gallery3d"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_SAIV_SUPPORT_3DPHOTO_GS, 20271, true, true, false, false, false, "com.sec.android.mimage.photoretouching"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_SAIV_SUPPORT_3DPHOTO_GS, 20271, true, false, false, false, false, "com.sec.android.mimage.photoretouching", null, true, false, false))
+        && Config.resolveFloatingFeature("getBoolean", Config.FF_SAIV_SUPPORT_3DPHOTO_GS, 20271, true, false, false, false, false, "com.sec.android.mimage.photoretouching") == null
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_MMFW_SUPPORT_VIDEOSERACH, 20271, true, true, false, false, false, "com.sec.android.gallery3d"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_MMFW_SUPPORT_HDR2SDR_MAX_8K, 20271, true, false, false, false, false, "com.sec.android.app.vepreload"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_GALLERY_SUPPORT_LOG_CORRECT_COLOR, 20271, true, true, false, false, false, "com.sec.android.gallery3d"))
+        && "RECAP".equals(Config.resolveFloatingFeature("getString", Config.FF_VISION_CONFIG_STORYGEN, 20271, true, true, false, false, false, "com.sec.android.gallery3d"))
+        && "V1".equals(Config.resolveFloatingFeature("getString", Config.FF_VISION_CONFIG_SCENE_TEXT_INPAINTING_VERSION, 20271, true, true, false, false, false, "com.sec.android.mimage.photoretouching"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_VISION_SUPPORT_AI_MY_FAVORITE_CONTENTS, 20271, true, false, false, false, true, "com.samsung.android.app.memory"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_CAMERA_SUPPORT_AIFRC, 20271, true, false, false, false, false, "com.sec.android.app.vepreload"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_CAMERA_SUPPORT_GALLERY_LR, 20271, true, true, false, false, false, "com.sec.android.gallery3d"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_SIP_SUPPORT_EMOJI_SHORTCUT, 20271, true, false, true, false, false, "com.samsung.android.honeyboard"))
+        && Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_OFFLINE_LLM, 20271, true, false, true, false, false, "com.samsung.android.honeyboard") == null
+        && Config.resolveFloatingFeature("getString", Config.FF_GENAI_FOUNDATION_MODEL, 20271, true, false, true, false, false, "com.samsung.android.honeyboard") == null
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_BIXBY_SUPPORT_VOICE_TO_TEXT_MESSAGE, 20271, true, false, true, false, false, "com.samsung.android.bixby.agent"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_GENAI_SUPPORT_IMAGE_CLIPPER, 20271, true, false, false, false, false, "com.samsung.android.app.smartcapture"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_AUDIO_SUPPORT_MULTI_DEVICE_SOUND, 20271, true, false, false, false, false, "com.sec.android.app.soundalive"))
+        && modulePropText.contains("Patches 61 safe Galaxy AI flags")
+        && arraysXmlText.contains("<item>com.sec.android.app.soundalive</item>")
+        && arraysXmlText.contains("<item>com.samsung.android.app.notes</item>")
+        && arraysXmlText.contains("<item>com.samsung.android.dialer</item>"));
+
+    String edgeSummary = SpoofHooks.formatActiveSuitesSummary(
+        "com.samsung.android.app.taskedge", "com.samsung.android.app.taskedge", true,
+        true, 20271, false, false, false, false, false, false, true);
+    check("v4.6 SpoofHooks 12-arg summary includes edge_panel & AppTopic null-safety/word-prefix matching",
+        edgeSummary.contains("edge_panel")
+        && AppTopic.GALLERY.matches(null, false, false)
+        && !AppTopic.OTHER.matches("art", false, false)
+        && !AppTopic.COLLECTION.matches("on", false, false)
+        && !AppTopic.BRIEF.matches("he", false, false)
+        && AppTopic.GALLERY.matches("photo", false, false)
+        && AppTopic.GALLERY.matches("shorts", false, false)
+        && AppTopic.GALLERY.matches("recompose", false, false)
+        && AppTopic.GALLERY.matches("zoom", false, false)
+        && AppTopic.CALLS.matches("call record", false, false)
+        && AppTopic.CALLS.matches("other apps", false, false));
 
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }

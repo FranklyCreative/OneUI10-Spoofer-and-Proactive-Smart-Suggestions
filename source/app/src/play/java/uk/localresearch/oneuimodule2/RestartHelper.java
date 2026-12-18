@@ -34,6 +34,8 @@ final class RestartHelper {
         final boolean smartView = false;
         final boolean galleryLiveWallpaper = false;
         final boolean edgePanel = false;
+        final boolean callRecordingOtherApps = false;
+        final boolean galleryShortsCountry = false;
 
         PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
                       boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
@@ -63,6 +65,15 @@ final class RestartHelper {
                       boolean aiAssistSuite, boolean healthAssist, boolean nowSuite,
                       boolean liveEffectGs, boolean zoomEnhancer, boolean smartView,
                       boolean galleryLiveWallpaper, boolean edgePanel) {}
+
+        PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
+                      boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
+                      boolean modelOn, String model, String marketName, String device, String product,
+                      boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser,
+                      boolean aiAssistSuite, boolean healthAssist, boolean nowSuite,
+                      boolean liveEffectGs, boolean zoomEnhancer, boolean smartView,
+                      boolean galleryLiveWallpaper, boolean edgePanel,
+                      boolean callRecordingOtherApps, boolean galleryShortsCountry) {}
     }
 
     static final class RestartPlan {

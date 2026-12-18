@@ -184,26 +184,11 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
                             "Torch fix", ts.shortLabel()));
         }
 
-        // Category 3: App Scope Presets
-        PreferenceCategory presetCat = addCategory(screen, "App presets");
-
-        int safeOn = 0;
-        String[] safeIds = {"test", "camera", "goodlock", "samsungapps", "smart_view", "edge_panel"};
-        for (String id : safeIds) {
-            if (h.isPresetOn(id)) safeOn++;
-        }
-        addNavigationPref(presetCat,
-                R.drawable.ic_oui_apps_outline,
-                "Safe app presets",
-                safeOn + " of " + safeIds.length + " enabled \u00b7 Test app, Clock & Weather, Good Lock, Samsung apps, Smart View, Edge",
-                null,
-                () -> h.navigateToSubPage(AppPresetsSubFragment.newInstance(false),
-                        "Safe app presets", "Recommended Samsung presets"));
+        // Category 3: Advanced (safe app presets live solely under Apps -> Other apps)
+        PreferenceCategory presetCat = addCategory(screen, "Advanced");
 
         int riskyOn = 0;
-        for (String id : new String[]{"samsung_camera", "store", "settings"}) {
-            if (h.isPresetOn(id)) riskyOn++;
-        }
+        if (h.isPresetOn("samsung_camera")) riskyOn++;
         if (prefs.getBoolean(Config.K_ANY_SCOPED, Config.D_ANY_SCOPED)) riskyOn++;
         if (riskyOn > 0) {
             Preference riskyPref = addBadgeNavigationPref(presetCat,
@@ -219,7 +204,7 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
             addNavigationPref(presetCat,
                     R.drawable.ic_oui_error,
                     "Experimental presets",
-                    "All off (recommended) \u00b7 Camera, Galaxy Store, Settings and custom scope",
+                    "All off (recommended) \u00b7 Samsung Camera and custom scope",
                     null,
                     () -> h.navigateToSubPage(AppPresetsSubFragment.newInstance(true),
                             "Caution & experimental", "High-risk & custom scopes"));

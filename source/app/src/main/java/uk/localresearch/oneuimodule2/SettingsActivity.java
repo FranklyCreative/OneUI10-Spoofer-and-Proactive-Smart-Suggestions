@@ -905,7 +905,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 prefs.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST),
                 prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE),
                 readPresetMap(),
-                prefs.getBoolean(Config.K_ANY_SCOPED, Config.D_ANY_SCOPED));
+                prefs.getBoolean(Config.K_ANY_SCOPED, Config.D_ANY_SCOPED),
+                prefs.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER));
     }
 
     @Override
@@ -1726,17 +1727,38 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                         showToast("Invalid backup file. Choose a Features Unlocker JSON backup.");
                         return;
                     }
-                    int count = SettingsBackupHelper.applyToPrefs(prefs, finalParsed);
-                    OneUiHaptics.setEnabledCache(prefs.getBoolean(Config.K_HAPTICS, Config.D_HAPTICS));
-                    syncMasterSwitchBar();
-                    onPrefChanged();
-                    refreshCurrentFragment();
-                    invalidateOptionsMenu();
-                    pulseGlow(AiEdgeGlowOverlay.PulseKind.SETUP);
-                    showToast("Restored " + count + " settings.");
+                    if (!BuildConfig.IS_PLAY_FLAVOR && SettingsBackupHelper.hasZoomEnhancerWarning(finalParsed)) {
+                        SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(SettingsActivity.this)
+                                .setTitle("Zoom Enhancer is enabled in this backup")
+                                .setMessage("Enabling Zoom Enhancer can crash Samsung Gallery on timeline load when Media Provider lacks the AI.zoom_enhancer column. Live XML ZOOM_2K does not confirm compatibility.\n\nRestore with Zoom Enhancer turned off?")
+                                .setPositiveButton("Restore with Zoom Enhancer off", (d, w) -> {
+                                    if (isFinishing() || isDestroyed()) return;
+                                    Map<String, Object> safe = new LinkedHashMap<>(finalParsed);
+                                    safe.put(Config.K_GALLERY_ZOOM_ENHANCER, Boolean.FALSE);
+                                    finishRestorePrefs(safe);
+                                })
+                                .setNeutralButton("Keep Zoom Enhancer on", (d, w) -> {
+                                    if (isFinishing() || isDestroyed()) return;
+                                    finishRestorePrefs(finalParsed);
+                                })
+                                .setNegativeButton("Cancel", null));
+                        return;
+                    }
+                    finishRestorePrefs(finalParsed);
                 });
             });
         }
+    }
+
+    private void finishRestorePrefs(Map<String, Object> finalParsed) {
+        int count = SettingsBackupHelper.applyToPrefs(prefs, finalParsed);
+        OneUiHaptics.setEnabledCache(prefs.getBoolean(Config.K_HAPTICS, Config.D_HAPTICS));
+        syncMasterSwitchBar();
+        onPrefChanged();
+        refreshCurrentFragment();
+        invalidateOptionsMenu();
+        pulseGlow(AiEdgeGlowOverlay.PulseKind.SETUP);
+        showToast("Restored " + count + " settings.");
     }
 
     private void finishSafWrite(@Nullable String err, String okMsg) {
@@ -1879,7 +1901,9 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 prefs.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER),
                 prefs.getBoolean(Config.K_SMART_VIEW, Config.D_SMART_VIEW),
                 prefs.getBoolean(Config.K_GALLERY_LIVE_WALLPAPER, Config.D_GALLERY_LIVE_WALLPAPER),
-                prefs.getBoolean(Config.K_EDGE_PANEL, Config.D_EDGE_PANEL)
+                prefs.getBoolean(Config.K_EDGE_PANEL, Config.D_EDGE_PANEL),
+                prefs.getBoolean(Config.K_CALL_RECORDING_OTHER_APPS, Config.D_CALL_RECORDING_OTHER_APPS),
+                prefs.getBoolean(Config.K_GALLERY_SHORTS_COUNTRY, Config.D_GALLERY_SHORTS_COUNTRY)
         );
     }
 }

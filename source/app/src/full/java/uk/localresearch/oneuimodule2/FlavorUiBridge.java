@@ -143,12 +143,17 @@ final class FlavorUiBridge {
                 || isPreset(prefs, "transcript_assist")
                 || isPreset(prefs, "bixby")) n++;
         if (prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER)
+                || prefs.getBoolean(Config.K_LIVE_EFFECT_GS, Config.D_LIVE_EFFECT_GS)
+                || prefs.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER)
+                || prefs.getBoolean(Config.K_GALLERY_LIVE_WALLPAPER, Config.D_GALLERY_LIVE_WALLPAPER)
+                || prefs.getBoolean(Config.K_GALLERY_SHORTS_COUNTRY, Config.D_GALLERY_SHORTS_COUNTRY)
                 || isPreset(prefs, "photoeditor")) n++;
         if (prefs.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST)
                 || isPreset(prefs, "health_assist")) n++;
         if (prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE)
                 || isPreset(prefs, "now_suite")) n++;
-        if (isPreset(prefs, "galaxy_ai_more")) n++;
+        if (isPreset(prefs, "galaxy_ai_more")
+                || prefs.getBoolean(Config.K_CALL_RECORDING_OTHER_APPS, Config.D_CALL_RECORDING_OTHER_APPS)) n++;
         return n;
     }
 

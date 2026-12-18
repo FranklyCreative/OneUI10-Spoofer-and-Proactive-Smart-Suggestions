@@ -278,15 +278,13 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.togglePresetWithFeatureSync("transcript_assist", checked);
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        addSwitchPref(ctl,
+        addNavigationPref(ctl,
+                R.drawable.ic_oui_bixby,
                 "Bixby AI & Voice Wakeup",
-                "Bixby Agent and Bixby Voice Wakeup",
-                h.isPresetOn("bixby"),
-                unlocked,
-                checked -> {
-                    h.togglePresetWithFeatureSync("bixby", checked);
-                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
+                (h.isPresetOn("bixby") ? "On" : "Off") + " \u00b7 Managed under AI Select & Bixby",
+                null,
+                () -> h.navigateToSubPage(newInstance(SUITE_AI_SELECT),
+                        "AI Select & Ask Bixby", "Compatibility checks & capture"));
 
         addGate(ctl, h, Config.AppGate.SCHEDULE, "Scheduled recording",
                 "Show scheduling in Voice Recorder on One UI 9.5 or later. No recording starts here.",
@@ -388,14 +386,12 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
         addSwitchPref(ctl,
-                "Zoom Enhancer",
-                "Samsung decides which photos and devices are eligible.",
-                prefs.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER),
+                "Shorts region override",
+                "Off by default. Overrides Gallery's regional/locale gate for Shorts when AI 20271 is active. Shorts appears in Discover and the 5\u201330 item selection bar, not the bottom Menu.",
+                prefs.getBoolean(Config.K_GALLERY_SHORTS_COUNTRY, Config.D_GALLERY_SHORTS_COUNTRY),
                 unlocked,
                 checked -> {
-                    SharedPreferences.Editor ed = prefs.edit().putBoolean(Config.K_GALLERY_ZOOM_ENHANCER, checked);
-                    if (checked) ed.putBoolean(Config.K_PRESET_PREFIX + "photoeditor", true);
-                    ed.commit();
+                    prefs.edit().putBoolean(Config.K_GALLERY_SHORTS_COUNTRY, checked).commit();
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
@@ -411,25 +407,48 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        PreferenceCategory presets = addCategory(screen, "App selection");
-        addSwitchPref(presets,
-                "Photo Editor and services",
-                "Includes Remaster, Creative Studio, Live Effect and AI services",
-                h.isPresetOn("photoeditor"),
+        androidx.preference.SwitchPreferenceCompat zoomPref = addSwitchPref(ctl,
+                "Zoom Enhancer",
+                "Off recommended. Can crash Samsung Gallery on timeline load (missing AI.zoom_enhancer column in Media Provider). Live XML ZOOM_2K does not confirm database compatibility.",
+                prefs.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER),
                 unlocked,
-                checked -> {
-                    h.togglePresetWithFeatureSync("photoeditor", checked);
-                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
-        addSwitchPref(presets,
-                "Samsung apps",
-                "Includes Gallery, Notes, Contacts, Calendar, Expert RAW and wearables",
-                h.isPresetOn("samsungapps"),
-                unlocked,
-                checked -> {
-                    prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "samsungapps", checked).commit();
-                    h.onPrefChanged();
-                });
+                null);
+        zoomPref.setOnPreferenceChangeListener((pref, next) -> {
+            boolean wantOn = Boolean.TRUE.equals(next);
+            if (!wantOn) {
+                prefs.edit().putBoolean(Config.K_GALLERY_ZOOM_ENHANCER, false).commit();
+                h.onPrefChanged();
+                if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                return true;
+            }
+            SeslGlassHelper.showGlassDialog(new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                    .setTitle("Enable Zoom Enhancer?")
+                    .setMessage("Warning: Samsung disabled Zoom Enhancer in Gallery 16.0.00.46. Turning it on can crash Gallery on timeline load with:\n\n"
+                            + "SQLiteException: no such column: AI.zoom_enhancer\n\n"
+                            + "Live XML ZOOM_2K does not verify Media Provider compatibility. If Gallery crashes, return here (Apps \u2192 Gallery \u2192 Zoom Enhancer) to switch it off and tap Restart Gallery and Photo Editor \u2014 you do not need to open Gallery to recover.")
+                    .setNegativeButton("Keep off", null)
+                    .setPositiveButton("Enable anyway", (d, w) -> {
+                        if (!isAdded()) return;
+                        prefs.edit().putBoolean(Config.K_GALLERY_ZOOM_ENHANCER, true).commit();
+                        h.onPrefChanged();
+                        reloadScreen();
+                    }));
+            return false;
+        });
+        addActionPref(ctl,
+                "Recompose (Photo Editor)",
+                "Photo assist \u2192 Adjust \u2192 Move/Recompose uses AI 20271 and 3DPHOTO_GS (no model spoof needed). Restart Photo Editor after applying live XML.",
+                null,
+                null);
+        addNavigationPref(ctl,
+                R.drawable.ic_oui_apps_outline,
+                "App presets managed automatically",
+                "Photo Editor (" + (h.isPresetOn("photoeditor") ? "on" : "off")
+                        + ") \u00b7 Samsung apps (" + (h.isPresetOn("samsungapps") ? "on" : "off")
+                        + ") \u00b7 Tap to review Other apps",
+                null,
+                () -> h.navigateToSubPage(AppPresetsSubFragment.newInstance(false),
+                        "App presets", "Other apps"));
 
         PreferenceCategory det = addCategory(screen, "Detected components");
         addVersionRow(det, "Gallery", h.pkgVersion(gallery));
@@ -463,7 +482,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                         + Config.FF_SAIV_SUPPORT_3DPHOTO_VIEW + " = TRUE\n"
                         + Config.FF_LOCKSCREEN_WALLPAPER_STYLE + " += VIDEO\n"
                         + Config.FF_VIDEO_CLIPPING_MODE + " = NPU,unifiedclipper,foundational_segmentation\n"
-                        + Config.FF_GALLERY_ZOOM_TYPE + " = ZOOM_2K\n"
+                        + Config.FF_GALLERY_ZOOM_TYPE + " = ZOOM_2K (XML fallback; does not verify Media Provider AI.zoom_enhancer compatibility)\n"
                         + Config.FF_GENAI_OBJECT_ERASER + " = TRUE\n"
                         + Config.FF_GENAI_SHADOW_ERASER + " = TRUE\n"
                         + Config.FF_GENAI_REFLECTION_ERASER + " = TRUE\n"
@@ -485,7 +504,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         addSwitchPref(ctl,
                 "Enable Health Assist AI",
                 "Unlocks Galaxy AI wellness insights and Energy Score summaries inside Samsung Health (AI-safe mode)",
-                prefs.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST),
+                prefs.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST) || h.isPresetOn("health_assist"),
                 unlocked,
                 checked -> {
                     prefs.edit()
@@ -493,15 +512,6 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                             .putBoolean(Config.K_PRESET_PREFIX + "health_assist", checked)
                             .commit();
                     h.onPrefChanged();
-                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
-        addSwitchPref(ctl,
-                "Samsung Health app preset",
-                "Allows Features Unlocker to apply Health Assist flags inside Samsung Health",
-                h.isPresetOn("health_assist"),
-                unlocked,
-                checked -> {
-                    h.togglePresetWithFeatureSync("health_assist", checked);
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
 
@@ -557,7 +567,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         addSwitchPref(ctl,
                 "Enable Now Suite AI",
                 "Daily Now Brief summaries, contextual Now Nudge cards, Personal Agent Core, My Collection, and Photo Ambient wallpapers (AI-safe mode)",
-                prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE),
+                prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE) || h.isPresetOn("now_suite"),
                 unlocked,
                 checked -> {
                     prefs.edit()
@@ -565,15 +575,6 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                             .putBoolean(Config.K_PRESET_PREFIX + "now_suite", checked)
                             .commit();
                     h.onPrefChanged();
-                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
-        addSwitchPref(ctl,
-                "PDI, Personal Agent Core, My Collection & Dressroom",
-                "Applies Now Suite flags to Smart Suggestions (PDI), Personal Agent Core (PAC), My Collection, Customization Service, and Dressroom",
-                h.isPresetOn("now_suite"),
-                unlocked,
-                checked -> {
-                    h.togglePresetWithFeatureSync("now_suite", checked);
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
 
@@ -650,10 +651,38 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "galaxy_ai_more", checked).commit();
                     h.onPrefChanged();
                 });
+        androidx.preference.SwitchPreferenceCompat callRecPref = addSwitchPref(ctl,
+                "Record calls in other apps (CSC)",
+                "Off by default. Hooks CscFeature_VoiceCall_ConfigRecording for Phone, Call settings, In-Call UI, Call Services and Voice Recorder on AI 20271. Preserves consent announcements and Knox restrictions. Follow local call-recording laws.",
+                prefs.getBoolean(Config.K_CALL_RECORDING_OTHER_APPS, Config.D_CALL_RECORDING_OTHER_APPS),
+                unlocked,
+                null);
+        callRecPref.setOnPreferenceChangeListener((pref, next) -> {
+            boolean wantOn = Boolean.TRUE.equals(next);
+            if (!wantOn) {
+                prefs.edit().putBoolean(Config.K_CALL_RECORDING_OTHER_APPS, false).commit();
+                h.onPrefChanged();
+                if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                return true;
+            }
+            SeslGlassHelper.showGlassDialog(new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                    .setTitle("Enable call recording override?")
+                    .setMessage("This hooks CscFeature_VoiceCall_ConfigRecording to expose call recording and \"Record calls in other apps\" when AI 20271 is active.\n\n"
+                            + "Consent announcements and Knox/enterprise restrictions stay untouched. Make sure call recording is legal in your region before enabling.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Enable", (d, w) -> {
+                        if (!isAdded()) return;
+                        prefs.edit().putBoolean(Config.K_CALL_RECORDING_OTHER_APPS, true).commit();
+                        h.onPrefChanged();
+                        reloadScreen();
+                    }));
+            return false;
+        });
 
         PreferenceCategory det = addCategory(screen, "Detected Samsung AI apps");
         String[][] apps = {
                 {"Samsung Internet", "com.sec.android.app.sbrowser"},
+                {"Samsung Phone (Dialer)", "com.samsung.android.dialer"},
                 {"Samsung Phone (Call settings)", "com.samsung.android.app.telephonyui"},
                 {"Samsung Call Assist", "com.samsung.android.callassistant"},
                 {"Samsung In-Call UI (Live Translate)", "com.samsung.android.incallui"},
@@ -672,6 +701,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 ? "Samsung Internet" : "Samsung Interpreter";
         addQuickActionsAndFlags(screen, h, appLabel, appPkg,
                 Arrays.asList("com.sec.android.app.sbrowser",
+                        "com.samsung.android.dialer",
                         "com.samsung.android.app.telephonyui",
                         "com.samsung.android.callassistant",
                         "com.samsung.android.incallui",
@@ -679,8 +709,9 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                         "com.sec.android.app.vepreload",
                         "com.samsung.android.video",
                         "com.samsung.android.audioaiservice"),
-                "Packages: sbrowser, telephonyui, callassistant, incallui, interpreter, vepreload, video, audioaiservice\n"
+                "Packages: sbrowser, dialer, telephonyui, callassistant, incallui, interpreter, vepreload, video, audioaiservice\n"
                         + Config.FF_AI_VERSION + " = " + prefs.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION) + "\n"
+                        + Config.CSC_VOICE_CALL_CONFIG_RECORDING + " = " + Config.DEFAULT_VOICE_CALL_CONFIG_RECORDING + " (opt-in)\n"
                         + Config.FF_AUDIO_INTERPRETER + " = 1\n"
                         + Config.FF_FRAMEWORK_AI_BRIEF_FOR_UT + " = TRUE\n"
                         + Config.FF_VISION_IMAGE_TRANSLATION_OVERLAY + " = 5\n"

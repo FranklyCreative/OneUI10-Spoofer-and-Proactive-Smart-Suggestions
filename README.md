@@ -11,12 +11,13 @@ Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector m
 
 ### Find a feature (Full and Preview)
 
-**Unreleased change.** Search the Apps list by name or feature. Try “Shorts” for Gallery or “pill” for Gemini Live. **Selected** shows groups with saved options in Features Unlocker, including paused and unavailable selections. A saved choice does not confirm that a feature is working. This filter excludes settings managed only by Galaxy Labs or the phone, such as Samsung’s saved Headline setting. Search runs locally on the built-in feature names. Tap the empty result to clear both filters.
+**Unreleased change.** Search the Apps list by name or feature (word-prefix matching, saved across rotation). Try “Shorts”, “recompose” or “zoom” for Gallery, “call recording” or “other apps” for Calls, or “pill” for Gemini Live. **Selected** shows groups with saved options in Features Unlocker, including paused and unavailable selections (without `samsungapps` cross-highlighting Gallery). A saved choice does not confirm that a feature is working. Tap the empty result to clear both filters.
 
-Start in **Apps**. Pick an app to see its settings. Unavailable features appear below the available ones. **Apps → Galaxy AI settings** keeps the grouped controls and software targets. **Tools → Setup & verification → Setup overview** opens the previous dashboard.
+Start in **Apps**, the single home for app feature switches. Unavailable features appear below the available ones. **Apps → Galaxy AI settings** holds global version targets, edge glow and connected AI tools (without repeating the six app switches). **System** holds Permanent unlocks, Live patches, Edge panel, Headline hook, Smart View and Experimental presets (hard-blocked Galaxy Store and Settings switches are removed). **Tools → Setup & verification → Setup overview** opens the previous dashboard.
 
-- **Apps → Gallery** checks Gallery, Photo Editor, Studio and the relevant presets. The restart action targets only Gallery and Photo Editor. Save your edits first.
-- **Shorts** belongs to **Galaxy Labs → Photo Editor → Enable Shorts**. Select Gallery in that module's scope. Reopen Gallery and go to **Discover → Shorts → Create** on One UI 9.5. The independent Gemini provider in Galaxy Labs can send images to Google when you use it. Check its costs and settings before generating anything.
+- **Apps → Gallery** checks Gallery, Photo Editor, Studio and the relevant presets. **Zoom Enhancer** is off by default with a crash-risk confirmation warning because Samsung disabled it in Gallery 16.0.00.46 (forcing it crashes on timeline load with `SQLiteException: no such column: AI.zoom_enhancer`; live XML `ZOOM_2K` does not verify database compatibility). Turn it off here and tap **Restart Gallery and Photo Editor** without opening Gallery. **Recompose** (`Photo assist → Adjust → Move/Recompose`) uses AI `20271` and `3DPHOTO_GS` (no model spoof needed; restart Photo Editor after applying live XML). **Shorts region override** is opt-in and off by default. The restart action targets only Gallery and Photo Editor. Save your edits first.
+- **Shorts** belongs to **Galaxy Labs → Photo Editor → Enable Shorts** (or the opt-in **Shorts region override** above). On One UI 9.5, Shorts appears in **Discover → Shorts → Create** and the 5–30 item selection bar, not the bottom Menu. The independent Gemini provider in Galaxy Labs can send images to Google when you use it. Check its costs and settings before generating anything.
+- **Apps → Calls, Browser & Video** adds an opt-in **Record calls in other apps (CSC)** switch (off by default) hooking `CscFeature_VoiceCall_ConfigRecording` to `RecordingAllowedByMenu` for Phone, Call settings, In-Call UI, Call Services and Voice Recorder on AI `20271`. Consent announcements and Knox restrictions remain untouched; follow local call-recording laws.
 - **Apps → Gemini Live** checks the saved Samsung Headline setting and links to Google notifications. A saved setting does not establish that Google has posted a compatible ongoing notification. Agent access also depends on Google's rollout.
 - Use the **Galaxy Store** build of **Expert RAW** offered for your device. Camera profiles vary by device family even when the signature and package name match.
 
@@ -213,7 +214,7 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 
 ## Changelog
 
-- **Unreleased** adds local search and a Selected filter to the Apps tab. The filter keeps saved selections visible when the module is paused.
+- **Unreleased** adds Zoom Enhancer crash-risk warnings, restore prompt and independent Gallery recovery; safe Beta 3 XML/hook parity (`STELLA`, `3DPHOTO_GS`, `FRAMEWORK_CONFIG_AI_VERSION`, `BIXBY_BARGEIN_FUNC`); opt-in **Record calls in other apps (CSC)** and **Shorts region override** switches (both off by default); deduplicated Galaxy-Labs-simple menus; and hardened local Apps search (null-safe word-prefix matching, saved filter state, fixed `Selected` cross-highlighting).
 
 - **4.6.0 (code 38)** opens with an app directory, moves advanced controls off the main screen, adds Gallery and Gemini Live checks and removes the universal minimum version for Expert RAW. The Full and Preview app IDs and saved settings are unchanged.
 

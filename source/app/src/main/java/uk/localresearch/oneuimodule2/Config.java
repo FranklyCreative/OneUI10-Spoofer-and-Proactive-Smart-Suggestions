@@ -52,6 +52,8 @@ final class Config {
     static final String K_GALLERY_LIVE_WALLPAPER = "gallery_live_wallpaper";
     static final String K_SMART_VIEW = "smart_view";
     static final String K_EDGE_PANEL = "edge_panel";
+    public static final String K_CALL_RECORDING_OTHER_APPS = "call_recording_other_apps";
+    public static final String K_GALLERY_SHORTS_COUNTRY = "gallery_shorts_country";
     static final String K_OVERRIDE_PREFIX = "manual_override_";
     static final String K_PRESET_PREFIX = "preset_";
 
@@ -87,6 +89,17 @@ final class Config {
     static final boolean D_GALLERY_LIVE_WALLPAPER = false; // opt-in Gallery Live Wallpapers (Live Effect & Video Wallpaper)
     static final boolean D_SMART_VIEW = false; // opt-in Smart View & Cast unlock (AI-safe mode)
     static final boolean D_EDGE_PANEL = false; // opt-in Edge panel & add-ons unlock (AI-safe mode)
+    public static final boolean D_CALL_RECORDING_OTHER_APPS = false; // opt-in CSC call recording unlock (preserves consent/Knox)
+    public static final boolean D_GALLERY_SHORTS_COUNTRY = false; // opt-in Gallery Shorts regional gate override
+    public static final String CSC_VOICE_CALL_CONFIG_RECORDING = "CscFeature_VoiceCall_ConfigRecording";
+    public static final String DEFAULT_VOICE_CALL_CONFIG_RECORDING = "RecordingAllowedByMenu";
+    static final String[] CALL_RECORDING_TARGETS = {
+            "com.samsung.android.app.telephonyui",
+            "com.samsung.android.dialer",
+            "com.samsung.android.incallui",
+            "com.sec.android.app.voicenote",
+            "com.samsung.android.callassistant"
+    };
 
     static final String TEST_APP = "uk.localresearch.oneuicheck";
     static final String SELF_TEST_PROCESS_SUFFIX = ":spoofcheck";
@@ -95,6 +108,7 @@ final class Config {
     static final String FF_DISABLE_NATIVE_AI = "SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI";
     static final String FF_COMMON_SUPPORT_GENAI = "SEC_FLOATING_FEATURE_COMMON_SUPPORT_GENAI";
     static final String FF_COMMON_SUPPORT_BIXBY = "SEC_FLOATING_FEATURE_COMMON_SUPPORT_BIXBY";
+    static final String FF_COMMON_SUPPORT_STELLA = "SEC_FLOATING_FEATURE_COMMON_SUPPORT_STELLA";
     static final String FF_GENAI_LLM_VERSION = "SEC_FLOATING_FEATURE_GENAI_CONFIG_LLM_VERSION";
     static final String FF_GENAI_FOUNDATION_MODEL = "SEC_FLOATING_FEATURE_GENAI_CONFIG_FOUNDATION_MODEL";
     static final String FF_GENAI_OFFLINE_LLM = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_OFFLINE_LANGUAGEMODEL";
@@ -145,6 +159,27 @@ final class Config {
     static final String FF_SAMSUNG_SEARCH_SEMANTIC_VERSION = "SEC_FLOATING_FEATURE_SAMSUNG_SEARCH_SEMANTIC_SEARCH_VERSION";
     static final String FF_MSCH_NLSEARCH = "SEC_FLOATING_FEATURE_MSCH_SUPPORT_NLSEARCH";
     static final String FF_VISION_IMAGE_TRANSLATION_OVERLAY = "SEC_FLOATING_FEATURE_VISION_CONFIG_IMAGE_TRANSLATION_OVERLAY_VERSION";
+    static final String FF_MMFW_SUPPORT_TARGET_TRACKING = "SEC_FLOATING_FEATURE_MMFW_SUPPORT_TARGET_TRACKING";
+    static final String FF_MMFW_SUPPORT_MEDIA_CONTEXT_ANALYZER = "SEC_FLOATING_FEATURE_MMFW_SUPPORT_MEDIA_CONTEXT_ANALYZER";
+    static final String FF_MMFW_SUPPORT_VIDEOSERACH = "SEC_FLOATING_FEATURE_MMFW_SUPPORT_VIDEOSERACH";
+    static final String FF_MMFW_SUPPORT_VIDEO_SEARCH = "SEC_FLOATING_FEATURE_MMFW_SUPPORT_VIDEO_SEARCH";
+    static final String FF_MMFW_SUPPORT_LONGEXPOSURE_EFFECT = "SEC_FLOATING_FEATURE_MMFW_SUPPORT_LONGEXPOSURE_EFFECT";
+    static final String FF_MMFW_SUPPORT_PHOTOHDR = "SEC_FLOATING_FEATURE_MMFW_SUPPORT_PHOTOHDR";
+    static final String FF_MMFW_SUPPORT_HDR2SDR = "SEC_FLOATING_FEATURE_MMFW_SUPPORT_HDR2SDR";
+    static final String FF_MMFW_SUPPORT_HDR2SDR_MAX_8K = "SEC_FLOATING_FEATURE_MMFW_SUPPORT_HDR2SDR_MAX_8K";
+    static final String FF_MMFW_SUPPORT_HDR_2_SDR = "SEC_FLOATING_FEATURE_MMFW_SUPPORT_HDR_2_SDR";
+    static final String FF_GALLERY_SUPPORT_LOG_CORRECT_COLOR = "SEC_FLOATING_FEATURE_GALLERY_SUPPORT_LOG_CORRECT_COLOR";
+    static final String FF_GALLERY_SUPPORT_SPC_LOCATION_POI = "SEC_FLOATING_FEATURE_GALLERY_SUPPORT_SPC_LOCATION_POI";
+    static final String FF_GALLERY_SUPPORT_GO_TO_URL = "SEC_FLOATING_FEATURE_GALLERY_SUPPORT_GO_TO_URL";
+    static final String FF_VISION_CONFIG_STORYGEN = "SEC_FLOATING_FEATURE_VISION_CONFIG_STORYGEN";
+    static final String FF_VISION_CONFIG_SCENE_TEXT_INPAINTING_VERSION = "SEC_FLOATING_FEATURE_VISION_CONFIG_SCENE_TEXT_INPAINTING_VERSION";
+    static final String FF_VISION_SUPPORT_AI_MY_FAVORITE_CONTENTS = "SEC_FLOATING_FEATURE_VISION_SUPPORT_AI_MY_FAVORITE_CONTENTS";
+    static final String FF_CAMERA_SUPPORT_AIFRC = "SEC_FLOATING_FEATURE_CAMERA_SUPPORT_AIFRC";
+    static final String FF_CAMERA_SUPPORT_GALLERY_LR = "SEC_FLOATING_FEATURE_CAMERA_SUPPORT_GALLERY_LR";
+    static final String FF_SIP_SUPPORT_EMOJI_SHORTCUT = "SEC_FLOATING_FEATURE_SIP_SUPPORT_EMOJI_SHORTCUT";
+    static final String FF_BIXBY_SUPPORT_VOICE_TO_TEXT_MESSAGE = "SEC_FLOATING_FEATURE_BIXBY_SUPPORT_VOICE_TO_TEXT_MESSAGE";
+    static final String FF_GENAI_SUPPORT_IMAGE_CLIPPER = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_IMAGE_CLIPPER";
+    static final String FF_AUDIO_SUPPORT_MULTI_DEVICE_SOUND = "SEC_FLOATING_FEATURE_AUDIO_SUPPORT_MULTI_DEVICE_SOUND";
     static final String PROP_SYSUI_HEADLINE = "persist.debug.sysui.headline";
     static final String PROP_BLOCK_BIXBY_EFFECT = "persist.debug.block_headlin_bixby_automation_effect";
     static final String PROP_WFD_ENABLE = "persist.debug.wfd.enable";
@@ -277,6 +312,7 @@ final class Config {
                 || "com.samsung.android.smartmirroring".equals(pkg)
                 || "com.sec.android.app.sbrowser".equals(pkg)
                 || "com.samsung.android.app.telephonyui".equals(pkg)
+                || "com.samsung.android.dialer".equals(pkg)
                 || "com.samsung.android.callassistant".equals(pkg)
                 || "com.samsung.android.incallui".equals(pkg)
                 || "com.samsung.android.app.interpreter".equals(pkg)
@@ -372,18 +408,40 @@ final class Config {
     }
 
     /**
-     * Browser, Call/Telephony/InCallUI/CallAssistant, Interpreter, Video Editor, Video Player,
+     * Browser, Call/Telephony/Dialer/InCallUI/CallAssistant, Interpreter, Video Editor, Video Player,
      * and Audio Eraser Galaxy AI targets.
      */
     static boolean isMoreAiTarget(String pkg) {
         return "com.sec.android.app.sbrowser".equals(pkg)
                 || "com.samsung.android.app.telephonyui".equals(pkg)
+                || "com.samsung.android.dialer".equals(pkg)
                 || "com.samsung.android.callassistant".equals(pkg)
                 || "com.samsung.android.incallui".equals(pkg)
                 || "com.samsung.android.app.interpreter".equals(pkg)
                 || "com.sec.android.app.vepreload".equals(pkg)
                 || "com.samsung.android.video".equals(pkg)
                 || "com.samsung.android.audioaiservice".equals(pkg);
+    }
+
+    /** Phone, Dialer, InCallUI, Voice Recorder, and Call Assistant targets for opt-in CSC call recording. */
+    public static boolean isCallRecordingTarget(String pkg) {
+        return "com.samsung.android.app.telephonyui".equals(pkg)
+                || "com.samsung.android.dialer".equals(pkg)
+                || "com.samsung.android.incallui".equals(pkg)
+                || "com.sec.android.app.voicenote".equals(pkg)
+                || "com.samsung.android.callassistant".equals(pkg);
+    }
+
+    /** Pure-Java resolver for SemCscFeature call-recording gate. Never overwrites existing allowed values. */
+    public static String resolveCscFeature(String pkg, String key, String origVal, boolean callRecordingOn) {
+        if (!callRecordingOn || !isCallRecordingTarget(pkg) || !CSC_VOICE_CALL_CONFIG_RECORDING.equals(key)) {
+            return null;
+        }
+        if (origVal != null
+                && (origVal.contains("RecordingAllowed") || origVal.contains("RecordingAllowedByMenu"))) {
+            return null;
+        }
+        return DEFAULT_VOICE_CALL_CONFIG_RECORDING;
     }
 
     /** Preset id -> packages. Order is the order shown in the settings screen. */
@@ -441,6 +499,7 @@ final class Config {
         add("galaxy_ai_more", "Call, Browsing, Interpreter & Video AI", false,
                 "com.sec.android.app.sbrowser",
                 "com.samsung.android.app.telephonyui",
+                "com.samsung.android.dialer",
                 "com.samsung.android.callassistant",
                 "com.samsung.android.incallui",
                 "com.samsung.android.app.interpreter",
@@ -624,12 +683,19 @@ final class Config {
                 if ("getString".equals(methodName)) return "FALSE";
                 return null;
             }
-            if (FF_COMMON_SUPPORT_GENAI.equals(key)) {
+            if (FF_COMMON_SUPPORT_GENAI.equals(key) || FF_COMMON_SUPPORT_STELLA.equals(key)) {
                 if ("getBoolean".equals(methodName)) return Boolean.TRUE;
                 if ("getString".equals(methodName)) return "TRUE";
                 return null;
             }
-            if (isBixbyOrCaptureTarget(pkg) && FF_COMMON_SUPPORT_BIXBY.equals(key)) {
+            if (isBixbyOrCaptureTarget(pkg)) {
+                if (FF_COMMON_SUPPORT_BIXBY.equals(key) || FF_GENAI_SUPPORT_IMAGE_CLIPPER.equals(key)) {
+                    if ("getBoolean".equals(methodName)) return Boolean.TRUE;
+                    if ("getString".equals(methodName)) return "TRUE";
+                    return null;
+                }
+            }
+            if ("com.sec.android.app.soundalive".equals(pkg) && FF_AUDIO_SUPPORT_MULTI_DEVICE_SOUND.equals(key)) {
                 if ("getBoolean".equals(methodName)) return Boolean.TRUE;
                 if ("getString".equals(methodName)) return "TRUE";
                 return null;
@@ -731,6 +797,26 @@ final class Config {
                     if ("getInt".equals(methodName)) return Integer.valueOf(0);
                     return null;
                 }
+                if (FF_MMFW_SUPPORT_TARGET_TRACKING.equals(key)
+                        || FF_MMFW_SUPPORT_MEDIA_CONTEXT_ANALYZER.equals(key)
+                        || FF_MMFW_SUPPORT_VIDEOSERACH.equals(key)
+                        || FF_MMFW_SUPPORT_VIDEO_SEARCH.equals(key)
+                        || FF_MMFW_SUPPORT_LONGEXPOSURE_EFFECT.equals(key)
+                        || FF_MMFW_SUPPORT_PHOTOHDR.equals(key)
+                        || FF_MMFW_SUPPORT_HDR2SDR.equals(key)
+                        || FF_MMFW_SUPPORT_HDR2SDR_MAX_8K.equals(key)
+                        || FF_MMFW_SUPPORT_HDR_2_SDR.equals(key)
+                        || FF_CAMERA_SUPPORT_AIFRC.equals(key)
+                        || FF_BIXBY_SUPPORT_VOICE_TO_TEXT_MESSAGE.equals(key)
+                        || FF_AUDIO_SUPPORT_MULTI_DEVICE_SOUND.equals(key)) {
+                    if ("getBoolean".equals(methodName)) return Boolean.TRUE;
+                    if ("getString".equals(methodName)) return "TRUE";
+                    return null;
+                }
+                if (FF_VISION_CONFIG_STORYGEN.equals(key)) {
+                    if ("getString".equals(methodName)) return "RECAP";
+                    return null;
+                }
             }
         }
         if ((galleryLiveWallpaperOn || objectEraserOn) && isGalleryLiveWallpaperTarget(pkg)) {
@@ -767,9 +853,33 @@ final class Config {
                         || FF_SAIV_SUPPORT_AI_REVITAL.equals(key)
                         || FF_MMFW_SUPPORT_AI_UPSCALER.equals(key)
                         || FF_SAIV_SUPPORT_3DPHOTO.equals(key)
-                        || FF_SAIV_SUPPORT_3DPHOTO_VIEW.equals(key)) {
+                        || FF_SAIV_SUPPORT_3DPHOTO_VIEW.equals(key)
+                        || FF_MMFW_SUPPORT_TARGET_TRACKING.equals(key)
+                        || FF_MMFW_SUPPORT_MEDIA_CONTEXT_ANALYZER.equals(key)
+                        || FF_MMFW_SUPPORT_VIDEOSERACH.equals(key)
+                        || FF_MMFW_SUPPORT_VIDEO_SEARCH.equals(key)
+                        || FF_MMFW_SUPPORT_LONGEXPOSURE_EFFECT.equals(key)
+                        || FF_MMFW_SUPPORT_PHOTOHDR.equals(key)
+                        || FF_MMFW_SUPPORT_HDR2SDR.equals(key)
+                        || FF_MMFW_SUPPORT_HDR2SDR_MAX_8K.equals(key)
+                        || FF_MMFW_SUPPORT_HDR_2_SDR.equals(key)
+                        || FF_GALLERY_SUPPORT_LOG_CORRECT_COLOR.equals(key)
+                        || FF_GALLERY_SUPPORT_SPC_LOCATION_POI.equals(key)
+                        || FF_GALLERY_SUPPORT_GO_TO_URL.equals(key)
+                        || FF_VISION_SUPPORT_AI_MY_FAVORITE_CONTENTS.equals(key)
+                        || FF_CAMERA_SUPPORT_AIFRC.equals(key)
+                        || FF_CAMERA_SUPPORT_GALLERY_LR.equals(key)
+                        || FF_GENAI_SUPPORT_IMAGE_CLIPPER.equals(key)) {
                     if ("getBoolean".equals(methodName)) return Boolean.TRUE;
                     if ("getString".equals(methodName)) return "TRUE";
+                    return null;
+                }
+                if (FF_VISION_CONFIG_STORYGEN.equals(key)) {
+                    if ("getString".equals(methodName)) return "RECAP";
+                    return null;
+                }
+                if (FF_VISION_CONFIG_SCENE_TEXT_INPAINTING_VERSION.equals(key)) {
+                    if ("getString".equals(methodName)) return "V1";
                     return null;
                 }
                 if (FF_GALLERY_BEST_FACE.equals(key)) {
@@ -810,7 +920,7 @@ final class Config {
                     return null;
                 }
             }
-            if (liveEffectGsOn && FF_SAIV_SUPPORT_3DPHOTO_GS.equals(key)) {
+            if ((objectEraserOn || liveEffectGsOn) && FF_SAIV_SUPPORT_3DPHOTO_GS.equals(key)) {
                 if ("getBoolean".equals(methodName)) return Boolean.TRUE;
                 if ("getString".equals(methodName)) return "TRUE";
                 return null;
@@ -832,7 +942,8 @@ final class Config {
             }
             if ((!isHoneyboard && FF_GENAI_OFFLINE_LLM.equals(key))
                     || FF_COMMON_AI_AGENT.equals(key)
-                    || FF_COMMON_SUPPORT_GENAI.equals(key)) {
+                    || FF_COMMON_SUPPORT_GENAI.equals(key)
+                    || FF_SIP_SUPPORT_EMOJI_SHORTCUT.equals(key)) {
                 if ("getBoolean".equals(methodName)) return Boolean.TRUE;
                 if ("getString".equals(methodName)) return "TRUE";
                 return null;
@@ -856,7 +967,8 @@ final class Config {
                     || "com.samsung.android.bixby.wakeup".equals(pkg)) {
                 if (FF_COMMON_SUPPORT_BIXBY.equals(key)
                         || FF_BIXBY_LONG_KEY.equals(key)
-                        || FF_FRAMEWORK_PDC.equals(key)) {
+                        || FF_FRAMEWORK_PDC.equals(key)
+                        || FF_BIXBY_SUPPORT_VOICE_TO_TEXT_MESSAGE.equals(key)) {
                     if ("getBoolean".equals(methodName)) return Boolean.TRUE;
                     if ("getString".equals(methodName)) return "TRUE";
                     return null;
@@ -920,7 +1032,8 @@ final class Config {
                     || FF_COMMON_SUPPORT_GENAI.equals(key)
                     || FF_COMMON_AI_AGENT.equals(key)
                     || FF_MSCH_NLSEARCH.equals(key)
-                    || FF_GENAI_C2PA.equals(key)) {
+                    || FF_GENAI_C2PA.equals(key)
+                    || FF_VISION_SUPPORT_AI_MY_FAVORITE_CONTENTS.equals(key)) {
                 if ("getBoolean".equals(methodName)) return Boolean.TRUE;
                 if ("getString".equals(methodName)) return "TRUE";
                 return null;

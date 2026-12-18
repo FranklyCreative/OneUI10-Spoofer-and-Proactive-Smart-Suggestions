@@ -46,6 +46,8 @@ final class RestartHelper {
         final boolean smartView;
         final boolean galleryLiveWallpaper;
         final boolean edgePanel;
+        final boolean callRecordingOtherApps;
+        final boolean galleryShortsCountry;
 
         PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
                       boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
@@ -123,6 +125,21 @@ final class RestartHelper {
                       boolean aiAssistSuite, boolean healthAssist, boolean nowSuite,
                       boolean liveEffectGs, boolean zoomEnhancer, boolean smartView,
                       boolean galleryLiveWallpaper, boolean edgePanel) {
+            this(enabled, oneui, sep, features, getprop, aiVersionOn, aiVersion, sysuiHeadline,
+                    modelOn, model, marketName, device, product, anyScoped, presets,
+                    objectEraser, aiAssistSuite, healthAssist, nowSuite, liveEffectGs, zoomEnhancer,
+                    smartView, galleryLiveWallpaper, edgePanel,
+                    Config.D_CALL_RECORDING_OTHER_APPS, Config.D_GALLERY_SHORTS_COUNTRY);
+        }
+
+        PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
+                      boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
+                      boolean modelOn, String model, String marketName, String device, String product,
+                      boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser,
+                      boolean aiAssistSuite, boolean healthAssist, boolean nowSuite,
+                      boolean liveEffectGs, boolean zoomEnhancer, boolean smartView,
+                      boolean galleryLiveWallpaper, boolean edgePanel,
+                      boolean callRecordingOtherApps, boolean galleryShortsCountry) {
             this.enabled = enabled;
             this.oneui = oneui;
             this.sep = sep;
@@ -147,6 +164,8 @@ final class RestartHelper {
             this.smartView = smartView;
             this.galleryLiveWallpaper = galleryLiveWallpaper;
             this.edgePanel = edgePanel;
+            this.callRecordingOtherApps = callRecordingOtherApps;
+            this.galleryShortsCountry = galleryShortsCountry;
         }
     }
 
@@ -351,6 +370,18 @@ final class RestartHelper {
                     if (isSafePackageToStop(p)) pkgs.add(p);
                 }
             }
+        }
+        boolean callRecordingChanged = (before == null && after.callRecordingOtherApps)
+                || (before != null && before.callRecordingOtherApps != after.callRecordingOtherApps);
+        if (callRecordingChanged) {
+            for (String p : Config.CALL_RECORDING_TARGETS) {
+                if (isSafePackageToStop(p)) pkgs.add(p);
+            }
+        }
+        boolean shortsCountryChanged = (before == null && after.galleryShortsCountry)
+                || (before != null && before.galleryShortsCountry != after.galleryShortsCountry);
+        if (shortsCountryChanged) {
+            if (isSafePackageToStop("com.sec.android.gallery3d")) pkgs.add("com.sec.android.gallery3d");
         }
         return new RestartPlan(new ArrayList<>(pkgs), needsSystemUi);
     }

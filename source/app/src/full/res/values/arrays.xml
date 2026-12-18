@@ -30,12 +30,15 @@
         <item>com.samsung.android.rubin.app</item>
         <item>com.sec.android.app.sbrowser</item>
         <item>com.samsung.android.app.telephonyui</item>
+        <item>com.samsung.android.dialer</item>
         <item>com.samsung.android.callassistant</item>
         <item>com.samsung.android.incallui</item>
         <item>com.samsung.android.app.interpreter</item>
         <item>com.sec.android.app.vepreload</item>
         <item>com.samsung.android.video</item>
         <item>com.samsung.android.audioaiservice</item>
+        <item>com.sec.android.app.soundalive</item>
+        <item>com.samsung.android.app.notes</item>
         <item>com.samsung.android.calendar</item>
         <item>com.samsung.android.app.contacts</item>
         <item>com.samsung.android.app.galaxyraw</item>
