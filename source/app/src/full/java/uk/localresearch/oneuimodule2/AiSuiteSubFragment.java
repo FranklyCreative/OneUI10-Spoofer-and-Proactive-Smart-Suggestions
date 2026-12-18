@@ -331,7 +331,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
             supported = GalleryMenuPolicy.supported(GalleryMenuPolicy.PACKAGE, build);
         } catch (PackageManager.NameNotFoundException | SecurityException ignored) {}
         addSwitchPref(group, "Gallery selection menu",
-                supported ? "After restarting Gallery, select 5–30 items for Shorts or 1–5 still images for Gen video. Samsung checks availability."
+                supported ? "Restart Gallery, then select 5–30 items for Shorts. This Gallery version hides Gen video in the selection bar."
                         : "Only supported on Samsung Gallery 16.0.00.47. Inactive on other versions.",
                 menuOn, supported || menuOn, checked -> {
                     prefs.edit().putBoolean(Config.K_GALLERY_AI_MENU, checked).commit();

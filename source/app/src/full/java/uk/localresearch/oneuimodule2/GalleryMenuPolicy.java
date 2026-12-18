@@ -3,15 +3,10 @@ package uk.localresearch.oneuimodule2;
 /** Only the selection bar implementation in this Gallery release was inspected. */
 final class GalleryMenuPolicy {
     static final String PACKAGE = "com.sec.android.gallery3d";
-    static final String VIDEO = "SUPPORT_GEN_VIDEO_LIST_MENU";
     private GalleryMenuPolicy() {}
 
     static boolean supported(String pkg, long build) {
         return PACKAGE.equals(pkg) && build == 1600000047L;
-    }
-
-    static boolean isVideoMenu(String flag) {
-        return VIDEO.equals(flag);
     }
 
     enum Shorts { UNCHANGED, ACTION, HINT }

@@ -2551,9 +2551,22 @@ public class ParseTest {
         !Config.D_GALLERY_AI_MENU && GalleryMenuPolicy.supported("com.sec.android.gallery3d",1600000047L)
         && !GalleryMenuPolicy.supported("com.android.settings",1600000047L)
         && !GalleryMenuPolicy.supported("com.sec.android.gallery3d",1600000046L)
-        && !GalleryMenuPolicy.supported("com.sec.android.gallery3d",1600000048L)
-        && GalleryMenuPolicy.isVideoMenu("SUPPORT_GEN_VIDEO_LIST_MENU")
-        && !GalleryMenuPolicy.isVideoMenu("SUPPORT_SHORTS") && !GalleryMenuPolicy.isVideoMenu(null));
+        && !GalleryMenuPolicy.supported("com.sec.android.gallery3d",1600000048L));
+    java.util.List<String> menuCalls = new java.util.ArrayList<>();
+    java.util.function.Function<String, android.view.MenuItem> menuItem = name ->
+        (android.view.MenuItem) java.lang.reflect.Proxy.newProxyInstance(ParseTest.class.getClassLoader(),
+            new Class<?>[]{android.view.MenuItem.class}, (proxy, method, args) -> {
+                menuCalls.add(name + "." + method.getName() + "=" + args[0]);
+                return proxy;
+            });
+    android.view.MenuItem shortsAction = menuItem.apply("action"), shortsHint = menuItem.apply("hint");
+    for (GalleryMenuPolicy.Shorts state : new GalleryMenuPolicy.Shorts[]{
+        GalleryMenuPolicy.Shorts.UNCHANGED, GalleryMenuPolicy.Shorts.ACTION, GalleryMenuPolicy.Shorts.HINT}) {
+      GalleryMenuHooks.showShorts(state, shortsAction, shortsHint);
+    }
+    check("Gallery restores both enabled and visible state only for the selected Shorts action",
+        menuCalls.equals(java.util.Arrays.asList("action.setEnabled=true", "action.setVisible=true",
+            "hint.setEnabled=true", "hint.setVisible=true")));
     check("Shorts needs native support, shows hints beyond the limits and ignores an empty selection",
         GalleryMenuPolicy.shorts(false,true,5) == GalleryMenuPolicy.Shorts.UNCHANGED
         && GalleryMenuPolicy.shorts(true,false,5) == GalleryMenuPolicy.Shorts.UNCHANGED
