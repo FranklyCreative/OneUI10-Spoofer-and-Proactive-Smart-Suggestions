@@ -61,8 +61,25 @@ jobs:
           set -euo pipefail
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0'
           mkdir -p tools deps/lib
-          curl --fail --silent --show-error --location --retry 3 \
-            https://repo.maven.apache.org/maven2/org/json/json/20250517/json-20250517.jar -o tools/json-20250517.jar
+          jar=org/json/json/20250517/json-20250517.jar
+          if ! curl -fsSL --retry 1 "https://repo.maven.apache.org/maven2/$jar" -o tools/json-20250517.jar; then
+            curl -fsSL --retry 3 "https://maven-central.storage-download.googleapis.com/maven2/$jar" -o tools/json-20250517.jar
+            # Avoid a rate-limited Central host for Gradle too. Keep Google and GitHub Packages unchanged.
+            mkdir -p "$HOME/.gradle/init.d"
+            cat > "$HOME/.gradle/init.d/central-mirror.gradle" <<'GROOVY'
+          settingsEvaluated { s ->
+              [s.pluginManagement.repositories, s.dependencyResolutionManagement.repositories].each { repos ->
+                  repos.each { repo ->
+                      if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository &&
+                              repo.url.host == 'repo.maven.apache.org') {
+                          repo.url = URI.create('https://maven-central.storage-download.googleapis.com/maven2/')
+                      }
+                  }
+              }
+          }
+          GROOVY
+          fi
+          echo '3ea61b2a06e31edf1c91134fe9106b0ebb16628be169f3db75bc7a2b06b45796  tools/json-20250517.jar' | sha256sum --check -
       - name: Build both editions and run JVM checks
         working-directory: source
         env:
