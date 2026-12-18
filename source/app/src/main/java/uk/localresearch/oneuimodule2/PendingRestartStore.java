@@ -143,6 +143,9 @@ final class PendingRestartStore {
             o.put("proScan", s.proScan);
             o.put("gallerySmartLasso", s.gallerySmartLasso);
             o.put("gallerySearchSummary", s.gallerySearchSummary);
+            o.put("browserDevMenu", s.browserDevMenu);
+            o.put("galleryCreateMovie", s.galleryCreateMovie);
+            o.put("weatherPde", s.weatherPde);
             JSONObject presets = new JSONObject();
             for (Map.Entry<String, Boolean> e : s.presets.entrySet()) {
                 presets.put(e.getKey(), Boolean.TRUE.equals(e.getValue()));
@@ -197,7 +200,10 @@ final class PendingRestartStore {
                     o.optBoolean("cameraOpenGate", Config.D_CAMERA_OPEN_GATE),
                     o.optBoolean("proScan", Config.D_PRO_SCAN),
                     o.optBoolean("gallerySmartLasso", Config.D_GALLERY_SMART_LASSO),
-                    o.optBoolean("gallerySearchSummary", Config.D_GALLERY_SEARCH_SUMMARY)
+                    o.optBoolean("gallerySearchSummary", Config.D_GALLERY_SEARCH_SUMMARY),
+                    o.optBoolean("browserDevMenu", Config.D_BROWSER_DEV_MENU),
+                    o.optBoolean("galleryCreateMovie", Config.D_GALLERY_CREATE_MOVIE),
+                    o.optBoolean("weatherPde", Config.D_WEATHER_PDE)
             );
         } catch (Throwable ignored) {
             return null;

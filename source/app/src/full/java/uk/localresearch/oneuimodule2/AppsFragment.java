@@ -157,7 +157,8 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 CompatChecker.CAT_MORE_AI, AiSuiteSubFragment.SUITE_MORE_AI,
                 "Call recording, Interpreter and media",
                 h.isPresetOn("galaxy_ai_more")
-                        || p.getBoolean(Config.K_CALL_RECORDING_OTHER_APPS, Config.D_CALL_RECORDING_OTHER_APPS));
+                        || p.getBoolean(Config.K_CALL_RECORDING_OTHER_APPS, Config.D_CALL_RECORDING_OTHER_APPS)
+                        || p.getBoolean(Config.K_BROWSER_DEV_MENU, Config.D_BROWSER_DEV_MENU));
         boolean gallery = usable(h, "com.sec.android.gallery3d");
         boolean editor = usable(h, "com.sec.android.mimage.photoretouching");
         String photo = AppReadiness.gallery(gallery, editor,
@@ -171,6 +172,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 || p.getBoolean(Config.K_GALLERY_SHORTS_COUNTRY, Config.D_GALLERY_SHORTS_COUNTRY)
                 || p.getBoolean(Config.K_GALLERY_SMART_LASSO, Config.D_GALLERY_SMART_LASSO)
                 || p.getBoolean(Config.K_GALLERY_SEARCH_SUMMARY, Config.D_GALLERY_SEARCH_SUMMARY)
+                || p.getBoolean(Config.K_GALLERY_CREATE_MOVIE, Config.D_GALLERY_CREATE_MOVIE)
                 || p.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN)
                 || h.isPresetOn("photoeditor");
         String gallerySummary = !gallery || !editor ? photo : !supported
@@ -199,7 +201,9 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 () -> h.navigateToSubPage(new MyCollectionsAiFragment(), "My Collection", "AI provider"));
         suite(h, AppTopic.BRIEF, "com.samsung.android.smartsuggestions", R.drawable.ic_oui_wallpaper,
                 CompatChecker.CAT_NOW_SUITE, AiSuiteSubFragment.SUITE_NOW, "Now Nudge and Ambient",
-                p.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE) || h.isPresetOn("now_suite"));
+                p.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE)
+                        || p.getBoolean(Config.K_WEATHER_PDE, Config.D_WEATHER_PDE)
+                        || h.isPresetOn("now_suite"));
         suite(h, AppTopic.HEALTH, "com.sec.android.app.shealth", R.drawable.ic_oui_samsung_health,
                 CompatChecker.CAT_HEALTH_ASSIST, AiSuiteSubFragment.SUITE_HEALTH, "Health Assist",
                 p.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST) || h.isPresetOn("health_assist"));

@@ -6,14 +6,14 @@ import java.util.Locale;
 enum AppTopic {
     SELECT("AI Select", "ask bixby smart capture screenshot"),
     CALLS("Calls, Browser & Video", "samsung phone dialer call assist call recording record calls "
-            + "other apps voip live translate internet interpreter media studio video editor player"),
+            + "other apps voip live translate internet developer menu debug settings interpreter media studio video editor player"),
     GALLERY("Gallery", "photo assist editor shorts galaxy labs object eraser zoom enhancer "
-            + "smart lasso search summary pro scan document scan "
+            + "smart lasso search summary pro scan document scan create movie story editor "
             + "recompose move adjust live effect 3d wallpaper remaster creative studio expert raw"),
     GEMINI("Gemini Live", "google samsung headline status bar pill ongoing notification now bar"),
     WRITING("Keyboard & Voice Recorder", "writing assist transcripts transcription scheduled recording bixby"),
     COLLECTION("My Collection", "collections ai provider api key"),
-    BRIEF("Now Brief", "now nudge ambient audio brief weather widget suggestions widgets"),
+    BRIEF("Now Brief", "now nudge ambient audio brief weather pde personal data engine widget suggestions widgets"),
     HEALTH("Samsung Health", "health assist mood analysis"),
     SETTINGS("Galaxy AI settings", "targets effects version model edge glow"),
     OTHER("Other apps", "clock weather good lock quickstar home up multistar lockstar samsung apps "

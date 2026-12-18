@@ -58,6 +58,9 @@ final class Config {
     public static final String K_PRO_SCAN = "camera_pro_scan";
     public static final String K_GALLERY_SMART_LASSO = "gallery_smart_lasso";
     public static final String K_GALLERY_SEARCH_SUMMARY = "gallery_search_summary";
+    public static final String K_BROWSER_DEV_MENU = "browser_dev_menu";
+    public static final String K_GALLERY_CREATE_MOVIE = "gallery_create_movie";
+    public static final String K_WEATHER_PDE = "weather_pde";
     static final String K_OVERRIDE_PREFIX = "manual_override_";
     static final String K_PRESET_PREFIX = "preset_";
 
@@ -99,6 +102,9 @@ final class Config {
     public static final boolean D_PRO_SCAN = false; // opt-in Document Scan Pro Scan
     public static final boolean D_GALLERY_SMART_LASSO = false; // opt-in Gallery SUPPORT_SMART_LASSO_AND_ERASER
     public static final boolean D_GALLERY_SEARCH_SUMMARY = false; // opt-in Gallery SUPPORT_SEARCH_RESULT_SUMMARY
+    public static final boolean D_BROWSER_DEV_MENU = false; // opt-in Samsung Internet Developer menu
+    public static final boolean D_GALLERY_CREATE_MOVIE = false; // opt-in Gallery SUPPORT_CREATE_MOVIE (STORYEDITOR=3)
+    public static final boolean D_WEATHER_PDE = false; // opt-in Weather ProfileFeaturesInfo.getSupportPDE()
     public static final String PKG_VEX_SCANNER = "com.samsung.android.app.vex.scanner";
     public static final String CSC_VOICE_CALL_CONFIG_RECORDING = "CscFeature_VoiceCall_ConfigRecording";
     public static final String DEFAULT_VOICE_CALL_CONFIG_RECORDING = "RecordingAllowedByMenu";
@@ -152,6 +158,7 @@ final class Config {
     static final String FF_GALLERY_LIVEFOCUS_DUAL_BOKEH =
             "SEC_FLOATING_FEATURE_GALLERY_CONFIG_LIVEFOCUS_EFFECT_DUAL_BOKEH";
     static final String FF_GALLERY_ZOOM_TYPE = "SEC_FLOATING_FEATURE_GALLERY_CONFIG_ZOOM_TYPE";
+    public static final String FF_GALLERY_STORYEDITOR = "SEC_FLOATING_FEATURE_GALLERY_SUPPORT_STORYEDITOR";
     static final String FF_MMFW_SUPPORT_AI_UPSCALER = "SEC_FLOATING_FEATURE_MMFW_SUPPORT_AI_UPSCALER";
     static final String FF_SAIV_SUPPORT_3DPHOTO = "SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO";
     static final String FF_SAIV_SUPPORT_3DPHOTO_VIEW = "SEC_FLOATING_FEATURE_SAIV_SUPPORT_3DPHOTO_VIEW";
@@ -645,6 +652,16 @@ final class Config {
         return "com.sec.android.app.camera".equals(pkg);
     }
 
+    /** Target package for opt-in Samsung Internet Developer menu hook. */
+    public static boolean isBrowserDevMenuTarget(String pkg) {
+        return "com.sec.android.app.sbrowser".equals(pkg);
+    }
+
+    /** Target package for opt-in Samsung Weather PDE hook. */
+    public static boolean isWeatherPdeTarget(String pkg) {
+        return "com.sec.android.daemonapp".equals(pkg);
+    }
+
     /** Pure-Java resolver for Samsung SemFloatingFeature AI overrides. Returns null when not overridden. */
     static Object resolveFloatingFeature(String methodName, String key, int aiVersion) {
         return resolveFloatingFeature(methodName, key, aiVersion, true, false, false, false, false,
@@ -702,7 +719,25 @@ final class Config {
                                          Object realResult, boolean liveEffectGsOn,
                                          boolean zoomEnhancerOn, boolean smartViewOn,
                                          boolean galleryLiveWallpaperOn, boolean edgePanelOn) {
+        return resolveFloatingFeature(methodName, key, aiVersion, aiVersionOn, objectEraserOn, aiAssistOn,
+                healthAssistOn, nowSuiteOn, pkg, realResult, liveEffectGsOn, zoomEnhancerOn, smartViewOn,
+                galleryLiveWallpaperOn, edgePanelOn, false);
+    }
+
+    /** Complete pure-Java resolver including Edge panel and opt-in Gallery Create Movie (STORYEDITOR=3). */
+    static Object resolveFloatingFeature(String methodName, String key, int aiVersion,
+                                         boolean aiVersionOn, boolean objectEraserOn, boolean aiAssistOn,
+                                         boolean healthAssistOn, boolean nowSuiteOn, String pkg,
+                                         Object realResult, boolean liveEffectGsOn,
+                                         boolean zoomEnhancerOn, boolean smartViewOn,
+                                         boolean galleryLiveWallpaperOn, boolean edgePanelOn,
+                                         boolean galleryCreateMovieOn) {
         if (methodName == null || key == null) return null;
+        if (galleryCreateMovieOn && "com.sec.android.gallery3d".equals(pkg) && FF_GALLERY_STORYEDITOR.equals(key)) {
+            if ("getInt".equals(methodName)) return Integer.valueOf(3);
+            if ("getString".equals(methodName)) return "3";
+            return null;
+        }
         if (aiVersionOn) {
             if (FF_AI_VERSION.equals(key) || FF_FRAMEWORK_AI_VERSION.equals(key)) {
                 if ("getInt".equals(methodName)) return Integer.valueOf(aiVersion);

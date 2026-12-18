@@ -2534,6 +2534,55 @@ public class ParseTest {
         && deser462 != null && deser462.cameraOpenGate && deser462.proScan
         && deser462.gallerySmartLasso && deser462.gallerySearchSummary);
 
+    // v4.6.3 (code 41): Samsung Internet developer menu, Gallery Create Movie (STORYEDITOR=3), Weather PDE
+    java.util.Map<String, Object> bk463In = new java.util.LinkedHashMap<>();
+    bk463In.put(Config.K_BROWSER_DEV_MENU, Boolean.TRUE);
+    bk463In.put(Config.K_GALLERY_CREATE_MOVIE, Boolean.TRUE);
+    bk463In.put(Config.K_WEATHER_PDE, Boolean.TRUE);
+    java.util.Map<String, Object> bk463Out = SettingsBackupHelper.parseJson(SettingsBackupHelper.exportJson(bk463In));
+    RestartHelper.PrefsSnapshot snap463Off = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
+        "", "", false, pBase, false, false, false, false, false, false, false, false, false, false, false,
+        false, false, false, false, false, false, false);
+    RestartHelper.PrefsSnapshot snap463On = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
+        "", "", false, pBase, false, false, false, false, false, false, false, false, false, false, false,
+        false, false, false, false, true, true, true);
+    RestartHelper.RestartPlan plan463 = RestartHelper.computePlan(snap463Off, snap463On);
+    RestartHelper.PrefsSnapshot deser463 = PendingRestartStore.deserializeSnapshot(
+        PendingRestartStore.serializeSnapshot(snap463On));
+    java.util.Map<String, Object> gl463Prefs = new java.util.LinkedHashMap<>();
+    gl463Prefs.put(GalaxyLabsOverlapHelper.KEY_ENABLED, Boolean.TRUE);
+    gl463Prefs.put(GalaxyLabsOverlapHelper.KEY_BROWSER_DEV, Boolean.TRUE);
+    GalaxyLabsOverlapHelper.OverlapReport rep463 = GalaxyLabsOverlapHelper.inspect(true, gl463Prefs, false, null);
+    check("v4.6.3 Browser dev menu, Gallery Create Movie (STORYEDITOR=3), Weather PDE, overlap, backup & 33-arg RestartHelper/PendingRestartStore",
+        !Config.D_BROWSER_DEV_MENU && !Config.D_GALLERY_CREATE_MOVIE && !Config.D_WEATHER_PDE
+        && Config.isBrowserDevMenuTarget("com.sec.android.app.sbrowser")
+        && !Config.isBrowserDevMenuTarget("com.sec.android.gallery3d")
+        && Config.isWeatherPdeTarget("com.sec.android.daemonapp")
+        && !Config.isWeatherPdeTarget("com.sec.android.app.shealth")
+        && Integer.valueOf(3).equals(Config.resolveFloatingFeature(
+            "getInt", Config.FF_GALLERY_STORYEDITOR, 20271, true, false, false, false, false,
+            "com.sec.android.gallery3d", null, false, false, false, false, false, true))
+        && "3".equals(Config.resolveFloatingFeature(
+            "getString", Config.FF_GALLERY_STORYEDITOR, 20271, true, false, false, false, false,
+            "com.sec.android.gallery3d", null, false, false, false, false, false, true))
+        && Config.resolveFloatingFeature(
+            "getInt", Config.FF_GALLERY_STORYEDITOR, 20271, true, false, false, false, false,
+            "com.sec.android.gallery3d", null, false, false, false, false, false, false) == null
+        && Config.resolveFloatingFeature(
+            "getInt", Config.FF_GALLERY_STORYEDITOR, 20271, true, false, false, false, false,
+            "com.sec.android.mimage.photoretouching", null, false, false, false, false, false, true) == null
+        && !FloatingFeaturePatchHelper.SAFE_AI_TAGS.containsKey(Config.FF_GALLERY_STORYEDITOR)
+        && rep463.overlapsKey(GalaxyLabsOverlapHelper.KEY_BROWSER_DEV)
+        && Boolean.TRUE.equals(bk463Out.get(Config.K_BROWSER_DEV_MENU))
+        && Boolean.TRUE.equals(bk463Out.get(Config.K_GALLERY_CREATE_MOVIE))
+        && Boolean.TRUE.equals(bk463Out.get(Config.K_WEATHER_PDE))
+        && plan463.packagesToForceStop.contains("com.sec.android.app.sbrowser")
+        && plan463.packagesToForceStop.contains("com.sec.android.gallery3d")
+        && plan463.packagesToForceStop.contains("com.sec.android.daemonapp")
+        && deser463 != null && deser463.browserDevMenu && deser463.galleryCreateMovie && deser463.weatherPde);
+
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }
 }

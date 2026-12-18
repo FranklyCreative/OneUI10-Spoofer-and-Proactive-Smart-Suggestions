@@ -456,6 +456,16 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
         addSwitchPref(ctl,
+                "Create Movie (experimental)",
+                "Sets GALLERY_SUPPORT_STORYEDITOR=3 in Gallery for SUPPORT_CREATE_MOVIE. Keep Zoom Enhancer off.",
+                prefs.getBoolean(Config.K_GALLERY_CREATE_MOVIE, Config.D_GALLERY_CREATE_MOVIE),
+                unlocked,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_GALLERY_CREATE_MOVIE, checked).commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addSwitchPref(ctl,
                 "Document Scan Pro Scan",
                 "Unlocks Pro Scan in Samsung Document Scan (com.samsung.android.app.vex.scanner). Scope Document Scan in Vector/LSPosed.",
                 prefs.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN),
@@ -614,6 +624,17 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 "Let Smart Suggestions request a daily brief. Personal Agent Core still needs to provide the data.",
                 unlocked && prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE));
 
+        addSwitchPref(ctl,
+                "Weather Personal Data Engine (PDE)",
+                "Experimental hook forcing ProfileFeaturesInfo.getSupportPDE() in Samsung Weather (com.sec.android.daemonapp). Requires Personal Data Intelligence.",
+                prefs.getBoolean(Config.K_WEATHER_PDE, Config.D_WEATHER_PDE),
+                unlocked,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_WEATHER_PDE, checked).commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+
         addActionPref(ctl, "More Now brief options", "Audio brief, weather and widget navigation", null,
                 () -> h.navigateToSubPage(newInstance(SUITE_WIDGETS), "Now brief options", "Smart Suggestions"));
 
@@ -637,6 +658,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         addVersionRow(det, "Customization Service (Rubin)", h.pkgVersion("com.samsung.android.rubin.app"));
         addVersionRow(det, "Wallpaper & Style (Dressroom)", device != null ? device.dressroomVer : null);
         addVersionRow(det, "Live Wallpaper (SpriteWallpaper)", device != null ? device.spriteWallpaperVer : h.pkgVersion("com.samsung.android.wallpaper.live"));
+        addVersionRow(det, "Samsung Weather", h.pkgVersion("com.sec.android.daemonapp"));
 
         String appPkg = h.safeLaunchIntent("com.samsung.android.app.dressroom") != null
                 ? "com.samsung.android.app.dressroom" : "com.samsung.android.smartsuggestions";
@@ -648,8 +670,9 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                         "com.samsung.android.app.memory",
                         "com.samsung.android.app.dressroom",
                         "com.samsung.android.wallpaper.live",
-                        "com.samsung.android.rubin.app"),
-                "Packages: smartsuggestions, pac, app.memory, dressroom, wallpaper.live, rubin.app\n"
+                        "com.samsung.android.rubin.app",
+                        "com.sec.android.daemonapp"),
+                "Packages: smartsuggestions, pac, app.memory, dressroom, wallpaper.live, rubin.app, daemonapp\n"
                         + Config.FF_FRAMEWORK_NOW_NUDGE + " = 2\n"
                         + Config.FF_FRAMEWORK_PDC + " = TRUE\n"
                         + Config.FF_SYSUI_BRIEF_NOTIF + " = TRUE\n"
@@ -710,6 +733,16 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     }));
             return false;
         });
+        addSwitchPref(ctl,
+                "Samsung Internet developer menu",
+                "Keeps hidden Debug / Developer settings visible in Samsung Internet (com.sec.android.app.sbrowser). Yields if Galaxy Labs browser.developer is on.",
+                prefs.getBoolean(Config.K_BROWSER_DEV_MENU, Config.D_BROWSER_DEV_MENU),
+                unlocked,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_BROWSER_DEV_MENU, checked).commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
 
         PreferenceCategory det = addCategory(screen, "Detected Samsung AI apps");
         String[][] apps = {

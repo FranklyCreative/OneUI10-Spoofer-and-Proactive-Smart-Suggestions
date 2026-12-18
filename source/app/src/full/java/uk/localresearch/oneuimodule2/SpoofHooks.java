@@ -199,6 +199,20 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                                              Object realResult, boolean liveEffectGsOn,
                                              boolean zoomEnhancerOn, boolean smartViewOn,
                                              boolean galleryLiveWallpaperOn, boolean edgePanelOn) {
+        return resolveFloatingFeatureArgs(methodName, args, aiVersion, aiVersionOn, objectEraserOn,
+                aiAssistOn, healthAssistOn, nowSuiteOn, targetPkg, realResult, liveEffectGsOn,
+                zoomEnhancerOn, smartViewOn, galleryLiveWallpaperOn, edgePanelOn, false);
+    }
+
+    /** Complete pure-Java argument validator including Edge Panel and Gallery Create Movie. */
+    static Object resolveFloatingFeatureArgs(String methodName, Object[] args, int aiVersion,
+                                             boolean aiVersionOn, boolean objectEraserOn,
+                                             boolean aiAssistOn, boolean healthAssistOn,
+                                             boolean nowSuiteOn, String targetPkg,
+                                             Object realResult, boolean liveEffectGsOn,
+                                             boolean zoomEnhancerOn, boolean smartViewOn,
+                                             boolean galleryLiveWallpaperOn, boolean edgePanelOn,
+                                             boolean galleryCreateMovieOn) {
         if (methodName == null || methodName.isEmpty()) return null;
         if (args == null || args.length < 1 || args.length > 2) return null;
         if (!(args[0] instanceof String)) return null;
@@ -207,7 +221,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
         return Config.resolveFloatingFeature(methodName, key, aiVersion, aiVersionOn,
                 objectEraserOn, aiAssistOn, healthAssistOn, nowSuiteOn, targetPkg,
                 realResult, liveEffectGsOn, zoomEnhancerOn, smartViewOn, galleryLiveWallpaperOn,
-                edgePanelOn);
+                edgePanelOn, galleryCreateMovieOn);
     }
 
     private void installAppGate(ClassLoader cl, Config.AppGate gate) {
@@ -320,6 +334,9 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             boolean proScanOn = p.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN);
             boolean smartLassoOn = p.getBoolean(Config.K_GALLERY_SMART_LASSO, Config.D_GALLERY_SMART_LASSO);
             boolean searchSummaryOn = p.getBoolean(Config.K_GALLERY_SEARCH_SUMMARY, Config.D_GALLERY_SEARCH_SUMMARY);
+            boolean browserDevMenuOn = p.getBoolean(Config.K_BROWSER_DEV_MENU, Config.D_BROWSER_DEV_MENU);
+            boolean galleryCreateMovieOn = p.getBoolean(Config.K_GALLERY_CREATE_MOVIE, Config.D_GALLERY_CREATE_MOVIE);
+            boolean weatherPdeOn = p.getBoolean(Config.K_WEATHER_PDE, Config.D_WEATHER_PDE);
             if (!Config.validAiVersion(aiVersion)) {
                 log("ignoring invalid AI version '" + aiVersion + "', using default " + Config.D_AI_VERSION);
                 aiVersion = Config.D_AI_VERSION;
@@ -351,9 +368,12 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             boolean optInShortsCountry = shortsCountryOn && "com.sec.android.gallery3d".equals(lp.packageName);
             boolean optInCameraOpenGate = cameraOpenGateOn && Config.isCameraOpenGateTarget(lp.packageName);
             boolean optInProScan = proScanOn && Config.isProScanTarget(lp.packageName);
-            boolean optInGalleryExp = (smartLassoOn || searchSummaryOn) && "com.sec.android.gallery3d".equals(lp.packageName);
+            boolean optInGalleryExp = (smartLassoOn || searchSummaryOn || galleryCreateMovieOn) && "com.sec.android.gallery3d".equals(lp.packageName);
+            boolean optInBrowserDev = browserDevMenuOn && Config.isBrowserDevMenuTarget(lp.packageName);
+            boolean optInWeatherPde = weatherPdeOn && Config.isWeatherPdeTarget(lp.packageName);
             if (!presetOn && !anyScoped && !optInCallRecording && !optInShortsCountry
-                    && !optInCameraOpenGate && !optInProScan && !optInGalleryExp) {
+                    && !optInCameraOpenGate && !optInProScan && !optInGalleryExp
+                    && !optInBrowserDev && !optInWeatherPde) {
                 log("scoped in Vector but not ticked in the module's app list"
                         + (preset == null ? " (not in any preset)" : " (preset '" + preset + "' is off)")
                         + ", nothing hooked.");
@@ -381,7 +401,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                 // Only observe these capability checks. Never read a note or a weather profile.
                 if (healthAssistOn && "com.sec.android.app.shealth".equals(lp.packageName)) {
                     observeCapability(cl, "com.moodanalysis.library.MoodAnalysisLibrary", "isAvailable", "DiaryMoodAnalysis");
-                } else if ("com.sec.android.daemonapp".equals(lp.packageName)) {
+                } else if (!weatherPdeOn && "com.sec.android.daemonapp".equals(lp.packageName)) {
                     observeCapability(cl, "com.samsung.android.weather.persistence.database.models.profile.ProfileFeaturesInfo",
                             "getSupportPDE", "Weather PDE");
                 }
@@ -452,12 +472,13 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                     || (effectiveHealthAssist && Config.isHealthAssistTarget(lp.packageName))
                     || (effectiveNowSuite && Config.isNowSuiteTarget(lp.packageName))
                     || (effectiveSmartView && Config.isSmartViewTarget(lp.packageName))
-                    || (effectiveEdgePanel && Config.isEdgePanelTarget(lp.packageName));
+                    || (effectiveEdgePanel && Config.isEdgePanelTarget(lp.packageName))
+                    || (galleryCreateMovieOn && "com.sec.android.gallery3d".equals(lp.packageName));
             status.append("; floating AI ").append(
                     hookFf ? hookFloatingFeature(cl, aiVersion, aiVersionOn, effectivePhotoAssist,
                             effectiveAiAssist, effectiveHealthAssist, effectiveNowSuite, lp.packageName,
                             liveEffectGsOn, zoomEnhancerOn, effectiveSmartView, galleryLiveWallpaperOn,
-                            effectiveEdgePanel) : "off");
+                            effectiveEdgePanel, galleryCreateMovieOn) : "off");
 
             if (!isSelfTest && "com.sec.android.gallery3d".equals(lp.packageName)
                     && (zoomEnhancerOn || galleryLiveWallpaperOn || smartLassoOn || searchSummaryOn)) {
@@ -475,6 +496,12 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             }
             if (!isSelfTest && optInCameraOpenGate) {
                 status.append("; open_gate ").append(hookCameraOpenGate(cl));
+            }
+            if (!isSelfTest && optInBrowserDev) {
+                status.append("; browser_dev ").append(hookBrowserDevMenu(cl));
+            }
+            if (!isSelfTest && optInWeatherPde) {
+                status.append("; weather_pde ").append(hookWeatherPde(cl));
             }
             if (!isSelfTest && Config.isGalleryLiveWallpaperTarget(lp.packageName)
                     && !"com.sec.android.gallery3d".equals(lp.packageName)
@@ -1060,13 +1087,72 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
         }
     }
 
+    /** Opt-in Samsung Internet Developer menu hook; yields if Galaxy Labs browser.developer is active. */
+    private String hookBrowserDevMenu(ClassLoader cl) {
+        try {
+            if (GalaxyLabsOverlapHelper.shouldYieldInHook(
+                    GalaxyLabsOverlapHelper.KEY_BROWSER_DEV, pkg)) {
+                log("browser_dev yielded to Galaxy Labs (browser.developer)");
+                return "yielded (Galaxy Labs)";
+            }
+            Class<?> cls = XposedHelpers.findClassIfExists(
+                    "com.sec.android.app.sbrowser.settings.SettingsFragmentUtil", cl);
+            if (cls == null) return "absent";
+            java.lang.reflect.Method m = cls.getDeclaredMethod("shouldDisableDebugSettings", String.class);
+            if (m.getReturnType() != boolean.class) return "skipped (return mismatch)";
+            XposedBridge.hookMethod(m, new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        if (param == null || param.hasThrowable()) return;
+                        if (Boolean.FALSE.equals(param.getResult())) return;
+                        hit("SettingsFragmentUtil.shouldDisableDebugSettings", param.getResult(), Boolean.FALSE);
+                        param.setResult(Boolean.FALSE);
+                    } catch (Throwable ignored) {}
+                }
+            });
+            log("browser_dev hook installed: SettingsFragmentUtil.shouldDisableDebugSettings(String)");
+            return "OK";
+        } catch (Throwable t) {
+            log("browser_dev hook skipped (" + t.getClass().getSimpleName() + ")");
+            return "skipped (" + t.getClass().getSimpleName() + ")";
+        }
+    }
+
+    /** Opt-in Weather PDE hook (ProfileFeaturesInfo.getSupportPDE -> true). */
+    private String hookWeatherPde(ClassLoader cl) {
+        try {
+            Class<?> cls = XposedHelpers.findClassIfExists(
+                    "com.samsung.android.weather.persistence.database.models.profile.ProfileFeaturesInfo", cl);
+            if (cls == null) return "absent";
+            java.lang.reflect.Method m = cls.getDeclaredMethod("getSupportPDE");
+            if (m.getReturnType() != boolean.class) return "skipped (return mismatch)";
+            XposedBridge.hookMethod(m, new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        if (param == null || param.hasThrowable()) return;
+                        if (Boolean.TRUE.equals(param.getResult())) return;
+                        hit("ProfileFeaturesInfo.getSupportPDE", param.getResult(), Boolean.TRUE);
+                        param.setResult(Boolean.TRUE);
+                    } catch (Throwable ignored) {}
+                }
+            });
+            log("weather_pde hook installed: ProfileFeaturesInfo.getSupportPDE()");
+            return "OK";
+        } catch (Throwable t) {
+            log("weather_pde hook skipped (" + t.getClass().getSimpleName() + ")");
+            return "skipped (" + t.getClass().getSimpleName() + ")";
+        }
+    }
+
     private String hookFloatingFeature(ClassLoader cl, final int aiVersion,
                                        final boolean aiVersionOn, final boolean objectEraserOn,
                                        final boolean aiAssistOn, final boolean healthAssistOn,
                                        final boolean nowSuiteOn, final String targetPkg,
                                        final boolean liveEffectGsOn, final boolean zoomEnhancerOn,
                                        final boolean smartViewOn, final boolean galleryLiveWallpaperOn,
-                                       final boolean edgePanelOn) {
+                                       final boolean edgePanelOn, final boolean galleryCreateMovieOn) {
         int n = 0;
         XC_MethodHook h = new XC_MethodHook() {
             @Override
@@ -1077,7 +1163,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                             aiVersion, aiVersionOn, objectEraserOn, aiAssistOn,
                             healthAssistOn, nowSuiteOn, targetPkg,
                             param.getResult(), liveEffectGsOn, zoomEnhancerOn, smartViewOn,
-                            galleryLiveWallpaperOn, edgePanelOn);
+                            galleryLiveWallpaperOn, edgePanelOn, galleryCreateMovieOn);
                     if (out == null) return;
                     String clsLabel = param.method.getDeclaringClass() != null
                             ? param.method.getDeclaringClass().getSimpleName() : "SemFloatingFeature";
@@ -1107,6 +1193,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                 + (nowSuiteOn && Config.isNowSuiteTarget(targetPkg) ? "+now" : "")
                 + (smartViewOn && Config.isSmartViewTarget(targetPkg) ? "+smartview" : "")
                 + (edgePanelOn && Config.isEdgePanelTarget(targetPkg) ? "+edgepanel" : "")
+                + (galleryCreateMovieOn && "com.sec.android.gallery3d".equals(targetPkg) ? "+movie" : "")
                 + (aiVersionOn && Config.isMoreAiTarget(targetPkg) ? "+moreai" : "");
         return n > 0 ? "OK (" + tag + ", " + n + " methods)" : "absent";
     }
