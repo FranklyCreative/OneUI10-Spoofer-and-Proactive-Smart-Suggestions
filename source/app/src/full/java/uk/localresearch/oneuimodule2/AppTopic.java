@@ -8,6 +8,7 @@ enum AppTopic {
     CALLS("Calls, Browser & Video", "samsung phone dialer call assist call recording record calls "
             + "other apps voip live translate internet interpreter media studio video editor player"),
     GALLERY("Gallery", "photo assist editor shorts galaxy labs object eraser zoom enhancer "
+            + "smart lasso search summary pro scan document scan "
             + "recompose move adjust live effect 3d wallpaper remaster creative studio expert raw"),
     GEMINI("Gemini Live", "google samsung headline status bar pill ongoing notification now bar"),
     WRITING("Keyboard & Voice Recorder", "writing assist transcripts transcription scheduled recording bixby"),
@@ -16,7 +17,7 @@ enum AppTopic {
     HEALTH("Samsung Health", "health assist mood analysis"),
     SETTINGS("Galaxy AI settings", "targets effects version model edge glow"),
     OTHER("Other apps", "clock weather good lock quickstar home up multistar lockstar samsung apps "
-            + "tips notes members soundalive smart view cast edge panel clipboard spoof check");
+            + "tips notes members soundalive smart view cast edge panel clipboard camera open gate torch spoof check");
 
     final String title;
     private final String[] tokens;

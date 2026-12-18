@@ -2469,6 +2469,71 @@ public class ParseTest {
         && AppTopic.CALLS.matches("call record", false, false)
         && AppTopic.CALLS.matches("other apps", false, false));
 
+    // v4.6.2 (code 40): Merged TorchFixHelper Open Gate XML, Pro Scan, Gallery Smart Lasso & Search Summary,
+    // GalaxyLabsOverlapHelper monitoring, SettingsBackupHelper, RestartHelper 30-arg & PendingRestartStore round-trip
+    String sampleCamXml = "<resources>\n"
+        + "    <local name=\"BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_1920X1440\" value=\"false\" hdr=\"true\" apv=\"true\" supported-mode=\"video,pro_video\"/>\n"
+        + "    <local name=\"FRONT_CAMCORDER_RESOLUTION_FEATURE_MAP_1920X1440\" value=\"false\" hdr=\"true\" supported-mode=\"video,pro_video\"/>\n"
+        + "</resources>\n";
+    String camTorchOnly = TorchFixHelper.patchCameraFeatureXml(sampleCamXml, false);
+    String camMerged = TorchFixHelper.patchCameraFeatureXml(sampleCamXml, true);
+    String camMergedAgain = TorchFixHelper.patchCameraFeatureXml(camMerged, true);
+    check("v4.6.2 TorchFixHelper: merged flashlight + Open Gate XML preserves attributes, leaves FRONT false, omits 4000X3000/4080X3060, idempotent",
+        TorchFixHelper.hasFlashlightFlag(camTorchOnly)
+        && !TorchFixHelper.hasOpenGateFlags(camTorchOnly)
+        && camTorchOnly.contains("BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_1920X1440\" value=\"false\"")
+        && TorchFixHelper.hasFlashlightFlag(camMerged)
+        && TorchFixHelper.hasOpenGateFlags(camMerged)
+        && camMerged.contains("value=\"true\" hdr=\"true\" apv=\"true\" supported-mode=\"video,pro_video\"")
+        && camMerged.contains("name=\"FRONT_CAMCORDER_RESOLUTION_FEATURE_MAP_1920X1440\" value=\"false\"")
+        && !camMerged.contains("4000X3000")
+        && !camMerged.contains("4080X3060")
+        && camMerged.equals(camMergedAgain));
+
+    java.util.Map<String, Object> bk462In = new java.util.LinkedHashMap<>();
+    bk462In.put(Config.K_CAMERA_OPEN_GATE, Boolean.TRUE);
+    bk462In.put(Config.K_PRO_SCAN, Boolean.TRUE);
+    bk462In.put(Config.K_GALLERY_SMART_LASSO, Boolean.TRUE);
+    bk462In.put(Config.K_GALLERY_SEARCH_SUMMARY, Boolean.TRUE);
+    java.util.Map<String, Object> bk462Out = SettingsBackupHelper.parseJson(SettingsBackupHelper.exportJson(bk462In));
+    RestartHelper.PrefsSnapshot snap462Off = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
+        "", "", false, pBase, false, false, false, false, false, false, false, false, false, false, false,
+        false, false, false, false);
+    RestartHelper.PrefsSnapshot snap462On = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
+        "", "", false, pBase, false, false, false, false, false, false, false, false, false, false, false,
+        true, true, true, true);
+    RestartHelper.RestartPlan plan462 = RestartHelper.computePlan(snap462Off, snap462On);
+    RestartHelper.PrefsSnapshot deser462 = PendingRestartStore.deserializeSnapshot(
+        PendingRestartStore.serializeSnapshot(snap462On));
+    java.util.Map<String, Object> gl462Prefs = new java.util.LinkedHashMap<>();
+    gl462Prefs.put(GalaxyLabsOverlapHelper.KEY_ENABLED, Boolean.TRUE);
+    gl462Prefs.put(GalaxyLabsOverlapHelper.KEY_CAMERA_OPEN_GATE, Boolean.TRUE);
+    gl462Prefs.put(GalaxyLabsOverlapHelper.KEY_CAMERA_PRO_SCAN, Boolean.TRUE);
+    GalaxyLabsOverlapHelper.OverlapReport rep462 = GalaxyLabsOverlapHelper.inspect(true, gl462Prefs, false, null);
+    check("v4.6.2 Config, scope, overlap, backup & 30-arg RestartHelper/PendingRestartStore round-trip",
+        !Config.D_CAMERA_OPEN_GATE && !Config.D_PRO_SCAN
+        && !Config.D_GALLERY_SMART_LASSO && !Config.D_GALLERY_SEARCH_SUMMARY
+        && Config.isGallerySmartLassoFeatureName("SUPPORT_SMART_LASSO_AND_ERASER")
+        && Config.isGallerySearchSummaryFeatureName("SUPPORT_SEARCH_RESULT_SUMMARY")
+        && Config.isProScanTarget(Config.PKG_VEX_SCANNER)
+        && Config.isCameraOpenGateTarget("com.sec.android.app.camera")
+        && Config.shouldSkipModelSpoof("com.sec.android.app.camera")
+        && Config.shouldSkipVersionSpoof(Config.PKG_VEX_SCANNER)
+        && arraysXmlText.contains("<item>com.samsung.android.app.vex.scanner</item>")
+        && rep462.overlapsKey(GalaxyLabsOverlapHelper.KEY_CAMERA_OPEN_GATE)
+        && rep462.overlapsKey(GalaxyLabsOverlapHelper.KEY_CAMERA_PRO_SCAN)
+        && Boolean.TRUE.equals(bk462Out.get(Config.K_CAMERA_OPEN_GATE))
+        && Boolean.TRUE.equals(bk462Out.get(Config.K_PRO_SCAN))
+        && Boolean.TRUE.equals(bk462Out.get(Config.K_GALLERY_SMART_LASSO))
+        && Boolean.TRUE.equals(bk462Out.get(Config.K_GALLERY_SEARCH_SUMMARY))
+        && plan462.packagesToForceStop.contains("com.sec.android.app.camera")
+        && plan462.packagesToForceStop.contains(Config.PKG_VEX_SCANNER)
+        && plan462.packagesToForceStop.contains("com.sec.android.gallery3d")
+        && deser462 != null && deser462.cameraOpenGate && deser462.proScan
+        && deser462.gallerySmartLasso && deser462.gallerySearchSummary);
+
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }
 }

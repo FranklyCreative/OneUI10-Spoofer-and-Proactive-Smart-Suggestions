@@ -435,6 +435,36 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     }));
             return false;
         });
+        addSwitchPref(ctl,
+                "Smart Lasso & Eraser",
+                "Experimental Gallery flag (SUPPORT_SMART_LASSO_AND_ERASER) for object capture/removal.",
+                prefs.getBoolean(Config.K_GALLERY_SMART_LASSO, Config.D_GALLERY_SMART_LASSO),
+                unlocked,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_GALLERY_SMART_LASSO, checked).commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addSwitchPref(ctl,
+                "Search result summary",
+                "Experimental Gallery flag (SUPPORT_SEARCH_RESULT_SUMMARY); fails closed if on-device summary model is unavailable.",
+                prefs.getBoolean(Config.K_GALLERY_SEARCH_SUMMARY, Config.D_GALLERY_SEARCH_SUMMARY),
+                unlocked,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_GALLERY_SEARCH_SUMMARY, checked).commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addSwitchPref(ctl,
+                "Document Scan Pro Scan",
+                "Unlocks Pro Scan in Samsung Document Scan (com.samsung.android.app.vex.scanner). Scope Document Scan in Vector/LSPosed.",
+                prefs.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN),
+                unlocked,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_PRO_SCAN, checked).commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
         addActionPref(ctl,
                 "Recompose (Photo Editor)",
                 "Photo assist \u2192 Adjust \u2192 Move/Recompose uses AI 20271 and 3DPHOTO_GS (no model spoof needed). Restart Photo Editor after applying live XML.",
@@ -462,6 +492,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         addVersionRow(det, "Live Wallpaper (SpriteWallpaper)", device != null ? device.spriteWallpaperVer : h.pkgVersion("com.samsung.android.wallpaper.live"));
         addVersionRow(det, "Visual Cloud Core", device != null ? device.visualCloudCoreVer : null);
         addVersionRow(det, "Samsung AI Core", device != null ? device.aiCoreVer : null);
+        addVersionRow(det, "Document Scan", h.pkgVersion(Config.PKG_VEX_SCANNER));
 
         addQuickActionsAndFlags(screen, h, "Samsung Gallery", "com.sec.android.gallery3d",
                 Arrays.asList("com.sec.android.gallery3d",
@@ -473,8 +504,9 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                         "com.samsung.android.app.dressroom",
                         "com.samsung.android.wallpaper.live",
                         "com.samsung.android.visual.cloudcore",
-                        "com.samsung.android.aicore"),
-                "Packages: gallery3d, photoretouching, photoremasterservice, imageenhancer, liveeffectservice, sketchbook, dressroom, wallpaper.live, visual.cloudcore, aicore\n"
+                        "com.samsung.android.aicore",
+                        Config.PKG_VEX_SCANNER),
+                "Packages: gallery3d, photoretouching, photoremasterservice, imageenhancer, liveeffectservice, sketchbook, dressroom, wallpaper.live, visual.cloudcore, aicore, vex.scanner\n"
                         + Config.FF_SAIV_SUPPORT_AI_REVITAL + " = TRUE\n"
                         + Config.FF_SAIV_CONFIG_AI_REVITAL_VERSION + " = 1.9,4\n"
                         + Config.FF_MMFW_SUPPORT_AI_UPSCALER + " = TRUE\n"

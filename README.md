@@ -3,7 +3,7 @@
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones with a native **Samsung One UI 9 (SESL9)** interface that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, optional automatic GitHub release notifications and manual update checks, and optional on-device Gemma 4 reply suggestions.
 
 - Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "Features Unlocker"; package ID is unchanged so v2.x/v3.x installs upgrade cleanly in place)
-- Source version 4.6.1 (versionCode 39)
+- Source version 4.6.2 (versionCode 40)
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
 
@@ -213,6 +213,8 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 | Galaxy S23, S22, S21 (One UI 6.1, Android 14) | Works | Unavailable (Capture 6.3.50 requires Android 15 / SDK 35) | Needs Android 17 | Needs One UI 9.5 | Rules fallback / Gemma if 8 GB+ RAM |
 
 ## Changelog
+
+- **4.6.2 (code 40)** adds opt-in **Camera Open Gate (`1920×1440` normal lens)** merged into `TorchFixHelper`'s single `/system/cameradata/camera-feature.xml` bind-mount alongside the opt-in `SUPPORT_OPEN_GATE` Camera hook (zero mount collision, model spoof stays off), **Document Scan Pro Scan** (`com.samsung.android.app.vex.scanner`), experimental Gallery **`SUPPORT_SMART_LASSO_AND_ERASER`** and **`SUPPORT_SEARCH_RESULT_SUMMARY`** switches (all off by default, separate from Zoom Enhancer), and `GalaxyLabsOverlapHelper` monitoring for `camera.opengate` / `camera.proscan`. Samsung Keyboard Refine voice input remains on hold pending visibility-gate verification.
 
 - **4.6.1 (code 39)** adds Zoom Enhancer crash-risk warnings, restore prompt and independent Gallery recovery; safe Beta 3 XML/hook parity (61 tags including `STELLA`, `3DPHOTO_GS`, `FRAMEWORK_CONFIG_AI_VERSION`, `BIXBY_BARGEIN_FUNC`); opt-in **Record calls in other apps (CSC)** and **Shorts region override** switches (both off by default, Dialer kept AI-safe); deduplicated Galaxy-Labs-simple menus; and hardened local Apps search (null-safe word-prefix matching, saved filter state, fixed `Selected` cross-highlighting).
 

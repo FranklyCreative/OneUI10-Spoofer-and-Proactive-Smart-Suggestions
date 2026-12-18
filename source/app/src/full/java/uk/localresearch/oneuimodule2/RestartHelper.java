@@ -48,6 +48,10 @@ final class RestartHelper {
         final boolean edgePanel;
         final boolean callRecordingOtherApps;
         final boolean galleryShortsCountry;
+        final boolean cameraOpenGate;
+        final boolean proScan;
+        final boolean gallerySmartLasso;
+        final boolean gallerySearchSummary;
 
         PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
                       boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
@@ -140,6 +144,24 @@ final class RestartHelper {
                       boolean liveEffectGs, boolean zoomEnhancer, boolean smartView,
                       boolean galleryLiveWallpaper, boolean edgePanel,
                       boolean callRecordingOtherApps, boolean galleryShortsCountry) {
+            this(enabled, oneui, sep, features, getprop, aiVersionOn, aiVersion, sysuiHeadline,
+                    modelOn, model, marketName, device, product, anyScoped, presets,
+                    objectEraser, aiAssistSuite, healthAssist, nowSuite, liveEffectGs, zoomEnhancer,
+                    smartView, galleryLiveWallpaper, edgePanel, callRecordingOtherApps, galleryShortsCountry,
+                    Config.D_CAMERA_OPEN_GATE, Config.D_PRO_SCAN,
+                    Config.D_GALLERY_SMART_LASSO, Config.D_GALLERY_SEARCH_SUMMARY);
+        }
+
+        PrefsSnapshot(boolean enabled, int oneui, int sep, boolean features, boolean getprop,
+                      boolean aiVersionOn, int aiVersion, boolean sysuiHeadline,
+                      boolean modelOn, String model, String marketName, String device, String product,
+                      boolean anyScoped, Map<String, Boolean> presets, boolean objectEraser,
+                      boolean aiAssistSuite, boolean healthAssist, boolean nowSuite,
+                      boolean liveEffectGs, boolean zoomEnhancer, boolean smartView,
+                      boolean galleryLiveWallpaper, boolean edgePanel,
+                      boolean callRecordingOtherApps, boolean galleryShortsCountry,
+                      boolean cameraOpenGate, boolean proScan,
+                      boolean gallerySmartLasso, boolean gallerySearchSummary) {
             this.enabled = enabled;
             this.oneui = oneui;
             this.sep = sep;
@@ -166,6 +188,10 @@ final class RestartHelper {
             this.edgePanel = edgePanel;
             this.callRecordingOtherApps = callRecordingOtherApps;
             this.galleryShortsCountry = galleryShortsCountry;
+            this.cameraOpenGate = cameraOpenGate;
+            this.proScan = proScan;
+            this.gallerySmartLasso = gallerySmartLasso;
+            this.gallerySearchSummary = gallerySearchSummary;
         }
     }
 
@@ -382,6 +408,22 @@ final class RestartHelper {
                 || (before != null && before.galleryShortsCountry != after.galleryShortsCountry);
         if (shortsCountryChanged) {
             if (isSafePackageToStop("com.sec.android.gallery3d")) pkgs.add("com.sec.android.gallery3d");
+        }
+        boolean openGateChanged = (before == null && after.cameraOpenGate)
+                || (before != null && before.cameraOpenGate != after.cameraOpenGate);
+        if (openGateChanged && isSafePackageToStop("com.sec.android.app.camera")) {
+            pkgs.add("com.sec.android.app.camera");
+        }
+        boolean proScanChanged = (before == null && after.proScan)
+                || (before != null && before.proScan != after.proScan);
+        if (proScanChanged && isSafePackageToStop(Config.PKG_VEX_SCANNER)) {
+            pkgs.add(Config.PKG_VEX_SCANNER);
+        }
+        boolean galleryExpChanged = (before == null && (after.gallerySmartLasso || after.gallerySearchSummary))
+                || (before != null && (before.gallerySmartLasso != after.gallerySmartLasso
+                        || before.gallerySearchSummary != after.gallerySearchSummary));
+        if (galleryExpChanged && isSafePackageToStop("com.sec.android.gallery3d")) {
+            pkgs.add("com.sec.android.gallery3d");
         }
         return new RestartPlan(new ArrayList<>(pkgs), needsSystemUi);
     }

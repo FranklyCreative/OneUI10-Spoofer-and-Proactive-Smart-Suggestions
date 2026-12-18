@@ -169,6 +169,9 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 || p.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER)
                 || p.getBoolean(Config.K_GALLERY_LIVE_WALLPAPER, Config.D_GALLERY_LIVE_WALLPAPER)
                 || p.getBoolean(Config.K_GALLERY_SHORTS_COUNTRY, Config.D_GALLERY_SHORTS_COUNTRY)
+                || p.getBoolean(Config.K_GALLERY_SMART_LASSO, Config.D_GALLERY_SMART_LASSO)
+                || p.getBoolean(Config.K_GALLERY_SEARCH_SUMMARY, Config.D_GALLERY_SEARCH_SUMMARY)
+                || p.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN)
                 || h.isPresetOn("photoeditor");
         String gallerySummary = !gallery || !editor ? photo : !supported
                 ? h.unavailableBadge(CompatChecker.CAT_OBJECT_ERASER, "Check Photo Assist compatibility")
@@ -211,7 +214,8 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 () -> h.navigateToSubPage(AppPresetsSubFragment.newInstance(false), "App presets", "Other apps")));
         selections.put(AppTopic.OTHER, h.isPresetOn("test") || h.isPresetOn("camera")
                 || h.isPresetOn("goodlock") || h.isPresetOn("samsungapps")
-                || h.isPresetOn("smart_view") || h.isPresetOn("edge_panel"));
+                || h.isPresetOn("smart_view") || h.isPresetOn("edge_panel")
+                || p.getBoolean(Config.K_CAMERA_OPEN_GATE, Config.D_CAMERA_OPEN_GATE));
         empty = addCategory(screen, null);
         addActionPref(empty, R.drawable.ic_oui_clear, getString(R.string.apps_no_match),
                 getString(R.string.apps_reset_hint), null, this::resetFilter);

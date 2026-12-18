@@ -56,7 +56,11 @@ final class SettingsBackupHelper {
             Config.K_SMART_VIEW,
             Config.K_EDGE_PANEL,
             Config.K_CALL_RECORDING_OTHER_APPS,
-            Config.K_GALLERY_SHORTS_COUNTRY
+            Config.K_GALLERY_SHORTS_COUNTRY,
+            Config.K_CAMERA_OPEN_GATE,
+            Config.K_PRO_SCAN,
+            Config.K_GALLERY_SMART_LASSO,
+            Config.K_GALLERY_SEARCH_SUMMARY
     )));
 
     private static final Set<String> KNOWN_CATEGORIES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(

@@ -149,6 +149,7 @@ final class FloatingFeaturePatchHelper {
             "com.samsung.android.calendar",
             "com.samsung.android.app.notes",
             "com.samsung.android.app.galaxyraw",
+            "com.samsung.android.app.vex.scanner",
             "com.samsung.accessory.budsunitemgr",
             "com.samsung.android.app.taskedge",
             "com.samsung.android.app.clipboardedge",
