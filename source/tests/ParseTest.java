@@ -46,6 +46,19 @@ public class ParseTest {
         && AppReadiness.shorts(true,true,false).contains("Galaxy Labs"));
     check("Shorts: installed apps alone cannot prove a switch is on",
         AppReadiness.shorts(true,true,true).contains("cannot verify"));
+    check("Shorts points to the public AI hub or explains a missing Story Service",
+        AppReadiness.shortsSettings(true).contains("Galaxy AI")
+        && AppReadiness.shortsSettings(false).contains("Story Service"));
+    check("Gen video distinguishes missing editor, inaccessible page and service readiness",
+        AppReadiness.genVideo(false,false).contains("Photo Editor")
+        && AppReadiness.genVideo(false,true).contains("Photo Editor")
+        && AppReadiness.genVideo(true,false).contains("no accessible")
+        && AppReadiness.genVideo(true,true).contains("depends"));
+    check("Gallery search finds Gen video and Recompose without altering the Selected filter",
+        AppTopic.GALLERY.matches("gen video",false,false)
+        && AppTopic.GALLERY.matches("GenVideo",true,true)
+        && AppTopic.GALLERY.matches("recompose",false,false)
+        && !AppTopic.GALLERY.matches("gen video",true,false));
     check("Headline: persisted option is independent of hook",
         AppReadiness.headline(true,true,true,false).equals("Headline enabled"));
     check("Headline: do not equate requested hook with a Live session",
@@ -2534,6 +2547,22 @@ public class ParseTest {
         && deser462 != null && deser462.cameraOpenGate && deser462.proScan
         && deser462.gallerySmartLasso && deser462.gallerySearchSummary);
 
+    check("Gallery menu only supports the inspected app and build",
+        !Config.D_GALLERY_AI_MENU && GalleryMenuPolicy.supported("com.sec.android.gallery3d",1600000047L)
+        && !GalleryMenuPolicy.supported("com.android.settings",1600000047L)
+        && !GalleryMenuPolicy.supported("com.sec.android.gallery3d",1600000046L)
+        && !GalleryMenuPolicy.supported("com.sec.android.gallery3d",1600000048L)
+        && GalleryMenuPolicy.isVideoMenu("SUPPORT_GEN_VIDEO_LIST_MENU")
+        && !GalleryMenuPolicy.isVideoMenu("SUPPORT_SHORTS") && !GalleryMenuPolicy.isVideoMenu(null));
+    check("Shorts needs native support, shows hints beyond the limits and ignores an empty selection",
+        GalleryMenuPolicy.shorts(false,true,5) == GalleryMenuPolicy.Shorts.UNCHANGED
+        && GalleryMenuPolicy.shorts(true,false,5) == GalleryMenuPolicy.Shorts.UNCHANGED
+        && GalleryMenuPolicy.shorts(true,true,0) == GalleryMenuPolicy.Shorts.UNCHANGED
+        && GalleryMenuPolicy.shorts(true,true,4) == GalleryMenuPolicy.Shorts.HINT
+        && GalleryMenuPolicy.shorts(true,true,5) == GalleryMenuPolicy.Shorts.ACTION
+        && GalleryMenuPolicy.shorts(true,true,30) == GalleryMenuPolicy.Shorts.ACTION
+        && GalleryMenuPolicy.shorts(true,true,31) == GalleryMenuPolicy.Shorts.HINT);
+
     // v4.6.3 (code 41): Samsung Internet developer menu, Gallery Create Movie (STORYEDITOR=3), Weather PDE
     java.util.Map<String, Object> bk463In = new java.util.LinkedHashMap<>();
     bk463In.put(Config.K_BROWSER_DEV_MENU, Boolean.TRUE);
@@ -2549,6 +2578,18 @@ public class ParseTest {
         "", "", false, pBase, false, false, false, false, false, false, false, false, false, false, false,
         false, false, false, false, true, true, true);
     RestartHelper.RestartPlan plan463 = RestartHelper.computePlan(snap463Off, snap463On);
+    RestartHelper.PrefsSnapshot menuOn = new RestartHelper.PrefsSnapshot(
+        true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
+        "", "", false, pBase, false, false, false, false, false, false, false, false, false, false, false,
+        false, false, false, false, false, false, false, true);
+    RestartHelper.PrefsSnapshot restoredMenu = PendingRestartStore.deserializeSnapshot(
+        PendingRestartStore.serializeSnapshot(menuOn));
+    check("Gallery menu backups and app-only restart work in both directions",
+        !snap463Off.galleryAiMenu && restoredMenu != null && restoredMenu.galleryAiMenu
+        && RestartHelper.computePlan(snap463Off, menuOn).packagesToForceStop.contains(GalleryMenuPolicy.PACKAGE)
+        && RestartHelper.computePlan(menuOn, snap463Off).packagesToForceStop.contains(GalleryMenuPolicy.PACKAGE)
+        && Boolean.TRUE.equals(SettingsBackupHelper.parseJson(SettingsBackupHelper.exportJson(
+            java.util.Collections.singletonMap(Config.K_GALLERY_AI_MENU, Boolean.TRUE))).get(Config.K_GALLERY_AI_MENU)));
     RestartHelper.PrefsSnapshot deser463 = PendingRestartStore.deserializeSnapshot(
         PendingRestartStore.serializeSnapshot(snap463On));
     java.util.Map<String, Object> gl463Prefs = new java.util.LinkedHashMap<>();

@@ -336,6 +336,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             boolean searchSummaryOn = p.getBoolean(Config.K_GALLERY_SEARCH_SUMMARY, Config.D_GALLERY_SEARCH_SUMMARY);
             boolean browserDevMenuOn = p.getBoolean(Config.K_BROWSER_DEV_MENU, Config.D_BROWSER_DEV_MENU);
             boolean galleryCreateMovieOn = p.getBoolean(Config.K_GALLERY_CREATE_MOVIE, Config.D_GALLERY_CREATE_MOVIE);
+            boolean galleryMenuOn = p.getBoolean(Config.K_GALLERY_AI_MENU, Config.D_GALLERY_AI_MENU);
             boolean weatherPdeOn = p.getBoolean(Config.K_WEATHER_PDE, Config.D_WEATHER_PDE);
             if (!Config.validAiVersion(aiVersion)) {
                 log("ignoring invalid AI version '" + aiVersion + "', using default " + Config.D_AI_VERSION);
@@ -368,7 +369,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             boolean optInShortsCountry = shortsCountryOn && "com.sec.android.gallery3d".equals(lp.packageName);
             boolean optInCameraOpenGate = cameraOpenGateOn && Config.isCameraOpenGateTarget(lp.packageName);
             boolean optInProScan = proScanOn && Config.isProScanTarget(lp.packageName);
-            boolean optInGalleryExp = (smartLassoOn || searchSummaryOn || galleryCreateMovieOn) && "com.sec.android.gallery3d".equals(lp.packageName);
+            boolean optInGalleryExp = (smartLassoOn || searchSummaryOn || galleryCreateMovieOn || galleryMenuOn) && "com.sec.android.gallery3d".equals(lp.packageName);
             boolean optInBrowserDev = browserDevMenuOn && Config.isBrowserDevMenuTarget(lp.packageName);
             boolean optInWeatherPde = weatherPdeOn && Config.isWeatherPdeTarget(lp.packageName);
             if (!presetOn && !anyScoped && !optInCallRecording && !optInShortsCountry
@@ -484,6 +485,10 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                     && (zoomEnhancerOn || galleryLiveWallpaperOn || smartLassoOn || searchSummaryOn)) {
                 status.append("; gallery features ").append(
                         hookGalleryFeatures(cl, zoomEnhancerOn, galleryLiveWallpaperOn, smartLassoOn, searchSummaryOn));
+            }
+            if (!isSelfTest && galleryMenuOn && GalleryMenuPolicy.PACKAGE.equals(lp.packageName)
+                    && lp.packageName.equals(lp.processName)) {
+                status.append("; Gallery AI menu ").append(GalleryMenuHooks.install(cl));
             }
             if (!isSelfTest && optInCallRecording) {
                 status.append("; csc call_recording ").append(hookCscFeature(cl, lp.packageName));

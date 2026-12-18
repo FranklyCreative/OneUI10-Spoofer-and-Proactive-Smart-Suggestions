@@ -57,11 +57,11 @@ jobs:
       - name: Check Full release before offline signing
         run: |
           tools="$ANDROID_HOME/build-tools/37.0.0"
-          apk=oneuimodule2-v4.6.3-unsigned.apk
+          apk=oneuimodule2-v4.6.4-unsigned.apk
           "$tools/zipalign" -P 16 -f 4 app/build/outputs/apk/full/release/app-full-release-unsigned.apk "$apk"
           "$tools/zipalign" -c -P 16 4 "$apk"
           "$tools/aapt2" dump badging "$apk" > badging.txt
-          grep -F "package: name='uk.localresearch.oneuimodule2' versionCode='41' versionName='4.6.3'" badging.txt
+          grep -F "package: name='uk.localresearch.oneuimodule2' versionCode='42' versionName='4.6.4'" badging.txt
           "$tools/aapt2" dump permissions "$apk" > permissions.txt
           python3 - "$apk" <<'PY'
           import re, sys, zipfile
@@ -85,7 +85,7 @@ jobs:
           "$tools/zipalign" -P 16 -f 4 app/build/outputs/apk/full/preview/app-full-preview-unsigned.apk "$apk"
           "$tools/zipalign" -c -P 16 4 "$apk"
           "$tools/aapt2" dump badging "$apk" > preview-badging.txt
-          grep -F "package: name='uk.localresearch.oneuimodule2.preview' versionCode='41' versionName='4.6.3-preview'" preview-badging.txt
+          grep -F "package: name='uk.localresearch.oneuimodule2.preview' versionCode='42' versionName='4.6.4-preview'" preview-badging.txt
           grep -F "application-label:'Features Unlocker Preview'" preview-badging.txt
           if grep -F 'application-debuggable' preview-badging.txt; then exit 1; fi
           "$tools/aapt2" dump permissions "$apk" > preview-permissions.txt
@@ -105,7 +105,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Full-unsigned-for-offline-signing
-          path: source/oneuimodule2-v4.6.3-unsigned.apk
+          path: source/oneuimodule2-v4.6.4-unsigned.apk
           retention-days: 1
           if-no-files-found: error
           compression-level: 0
