@@ -36,4 +36,5 @@
     <color name="oneui_floating_nav_checked">#29FFFFFF</color>
     <color name="oneui_scrim_start">#00010102</color>
     <color name="oneui_scrim_mid">#C8010102</color>
+    <color name="studio_primary_action">#598FFF</color>
 </resources>

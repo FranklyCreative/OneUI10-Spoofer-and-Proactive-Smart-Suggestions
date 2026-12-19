@@ -4,6 +4,9 @@ public class ParseTest {
   static int fails = 0;
   static void check(String name, boolean ok){ System.out.println((ok?"PASS ":"FAIL ")+name); if(!ok) fails++; }
   public static void main(String[] a) throws Exception {
+    check("studio action contrast meets 4.5 to 1 in light and dark mode",
+        SeslDesignHelper.contrastRatio(0xFFFFFFFF, 0xFF2E65D4) >= 4.5
+        && SeslDesignHelper.contrastRatio(0xFF000000, 0xFF598FFF) >= 4.5);
     check("window: floating bar includes bottom safe area exactly once",
         WindowPolicy.clearance(72, 264, false) == 264);
     check("window: drawer and subpages respect system navigation",
