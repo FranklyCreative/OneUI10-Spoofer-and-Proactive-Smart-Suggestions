@@ -112,6 +112,8 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
 
 ## 4.7.7
 
+AI Select → Check root access tests the current session without reading logs. Setup lists BakaSU and OneSU separately when both are installed. A failed root probe leaves Bixby onboarding unverified.
+
 Features Unlocker is now **OneUi Pro**. Download **OneUi-Pro-v4.7.7.apk**. The second APK is the identical file under the earlier name for older update checkers. Install just one. The package ID, signature and settings stay the same.
 
 ## 4.7.6

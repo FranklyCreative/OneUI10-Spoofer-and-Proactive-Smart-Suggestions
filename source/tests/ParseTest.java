@@ -123,6 +123,16 @@ public class ParseTest {
 
   public static void main(String[] a) throws Exception {
     testCreationTools();
+    check("BakaSU and ReSukiSU share a package but keep separate names",
+        RootManager.displayName(RootManager.BAKA,"BakaSU").equals("BakaSU")
+        && RootManager.displayName(RootManager.BAKA,"ReSukiSU").equals("ReSukiSU")
+        && !RestartHelper.isSafePackageToStop(RootManager.BAKA));
+    check("Bixby separates timeout, launch failure, exit and verified root",
+        RootLogBridge.probeIssue(-2,List.of()).contains("timed out")
+        && RootLogBridge.probeIssue(-1,List.of()).contains("start su")
+        && RootLogBridge.probeIssue(1,List.of("0")).contains("code 1")
+        && RootLogBridge.probeIssue(0,List.of("10001"))!=null
+        && RootLogBridge.probeIssue(0,List.of("0"))==null);
     String branded = "OneUi-Pro-v4.7.7.apk";
     String download = Config.ALLOWED_RELEASE_PREFIX + "download/v4.7.7/";
     var files = new org.json.JSONArray();

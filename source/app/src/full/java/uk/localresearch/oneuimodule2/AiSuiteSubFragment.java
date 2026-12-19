@@ -193,6 +193,26 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     () -> showDiagnosticDetailDialog(h, gate, isGate1, isGate3));
         }
 
+        addActionPref(gates, "Check root access", "Check this app’s root session without collecting logs or restarting apps.", null, () -> {
+            android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
+            h.runExclusiveAsync(() -> {
+                String problem = RootLogBridge.rootIssue();
+                ui.post(() -> {
+                    if (!isResumed() || getView() == null) return;
+                    androidx.appcompat.app.AlertDialog.Builder dialog = new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                            .setTitle(problem == null ? "Root access verified" : "Root check incomplete")
+                            .setMessage(problem == null ? "Run advanced check to verify Bixby setup."
+                                    : problem + "\n\nCheck " + Config.PKG + " in the active manager. No logs were collected.")
+                            .setNegativeButton("Close",null);
+                    if (problem != null) {
+                        Intent manager = h.safeLaunchIntent(RootManager.BAKA);
+                        if (manager != null) dialog.setPositiveButton("Open root manager", (d,w) -> openPage(manager,"Open your root manager manually."));
+                    }
+                    SeslGlassHelper.showGlassDialog(dialog);
+                });
+            });
+        });
+
         // Put the opt-in advanced check ahead of general quick actions
         addNavigationPref(gates,
                 R.drawable.ic_oui_labs_outline,

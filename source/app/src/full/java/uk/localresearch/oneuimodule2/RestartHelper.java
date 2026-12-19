@@ -321,7 +321,7 @@ final class RestartHelper {
     static boolean isSafePackageToStop(String pkg) {
         if (pkg == null || !pkg.matches("[a-zA-Z0-9._]{3,128}")) return false;
         if (Config.PKG.equals(pkg) || RestartAccess.MANAGER.equals(pkg)
-                || RootManager.KSU.equals(pkg) || RootManager.NEXT.equals(pkg)
+                || RootManager.BAKA.equals(pkg) || RootManager.KSU.equals(pkg) || RootManager.NEXT.equals(pkg)
                 || "com.topjohnwu.magisk".equals(pkg)) return false;
         if ("android".equals(pkg) || "system".equals(pkg)
                 || "com.android.systemui".equals(pkg)
@@ -619,7 +619,7 @@ final class RestartHelper {
                 : "unavailable".equals(result) ? "Android could not start su."
                 : "failed".equals(result) ? "The root command failed."
                 : "Root session could not be verified.";
-        return reason + " A saved grant can outlast a root session. Check OneSU or use Shizuku for apps. System UI requires root.";
+        return reason + " A saved grant can outlast a root session. Check your root manager or use Shizuku for apps. System UI requires root.";
     }
 
     private static String runSu(String cmd) {

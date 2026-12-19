@@ -46,6 +46,7 @@
         <package android:name="io.github.jingmatrix.lsposed" />
         <package android:name="org.lsposed.vector" />
         <package android:name="org.matrix.vector.manager" />
+        <package android:name="com.resukisu.resukisu" />
         <package android:name="me.weishu.kernelsu" />
         <package android:name="com.rifsxd.ksunext" />
         <package android:name="com.topjohnwu.magisk" />
