@@ -29,7 +29,7 @@ final class AppReadiness {
 
     static String shortsSettings(boolean storyService) {
         return storyService
-                ? "Open Galaxy AI and look for Shorts. To create one, use Gallery → Discover → Shorts."
+                ? "Open Galaxy AI for Shorts settings. If creation fails, try five different local photos in Gallery → Discover → Shorts and check Samsung Studio."
                 : "Samsung Story Service is missing or disabled. Check Gallery → Discover for Shorts.";
     }
 

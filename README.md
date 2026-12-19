@@ -108,6 +108,12 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
 
+## Unreleased fixes after 4.7.4
+
+- Ask Bixby keeps the last explicit onboarding result for up to 24 hours on the same Bixby installation. The timestamp distinguishes a saved check from a live query. Recheck after changing setup. A failed check clears the result. Only the outcome, time and install identifiers are saved privately.
+- My Collection shows manual AI tools and a separate Memory AI setup path. Testing a provider in Unlocker cannot configure Samsung’s app. Inactive collection switches are hidden and existing credentials are unchanged.
+- Gallery guidance separates menu visibility from video generation, Shorts creation and the wallpaper destinations offered by Samsung. Health lists the Samsung Core Services version alongside the Health version.
+
 ## What it does
 
 1. **Version spoofing.** For apps you scope in Vector or LSPosed, it reports One UI 10 instead of One UI 9.5: `ro.build.version.oneui` 90500 becomes 100000, and SEP / `SEM_PLATFORM_INT` 180500 becomes 190000. It also answers One UI feature checks and `getprop` queries for those values, and spoofs Samsung AI floating features via `SemFloatingFeature` / `FloatingFeature` (`SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION` -> `20271`, `SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI` -> `false`, matching Galaxy Labs, on by default and editable in settings). Only the ticked apps see the change. The system itself is never changed.

@@ -163,23 +163,39 @@ final class AskBixbyDiagnostics {
         return new Report(gates, passed);
     }
 
-    /** Extracts bixby_provision_completed from opt-in root probe output if present. */
+    // This is a dated observation, never a permanent claim about Bixby setup.
+    static final long MAX_AGE_MS = 24L * 60 * 60 * 1000;
+
+    static Boolean lastObservation(String installation, String recordedInstallation,
+                                   long checkedAt, long now, Boolean result) {
+        if (installation == null || installation.isEmpty() || !installation.equals(recordedInstallation)
+                || checkedAt <= 0 || checkedAt > now || now - checkedAt >= MAX_AGE_MS) return null;
+        return result;
+    }
+
+    private static final String PROBE_LABEL = "Live bixby_provision_completed (su): ";
+    private static final java.util.regex.Pattern VALUE = java.util.regex.Pattern.compile(
+            "(?:^|[\\s,])bixby_provision_completed\\s*[:=]\\s*(true|false|1|0)(?=$|[\\s,])",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** Only the provider response counts. Crash logs can contain historical results. */
     @Nullable
-    static Boolean parseOnboardingFromProbe(@Nullable String rootProbeOutput) {
-        if (rootProbeOutput == null || rootProbeOutput.isEmpty()) return null;
-        String lo = rootProbeOutput.toLowerCase(java.util.Locale.ROOT);
-        if (lo.contains("bixby_provision_completed=true")
-                || lo.contains("bixby_provision_completed = true")
-                || lo.contains("bixby_provision_completed: true")
-                || lo.contains("bixby_provision_completed=1")) {
-            return Boolean.TRUE;
+    static Boolean parseOnboardingFromProbe(@Nullable String output) {
+        if (output == null) return null;
+        if (output.startsWith("[Ask Bixby Live Root Probes (su)]")) {
+            int start = output.indexOf("\n" + PROBE_LABEL);
+            int logs = output.indexOf("\n[Opt-in Root");
+            if (start < 0 || (logs >= 0 && start >= logs)) return null;
+            start += PROBE_LABEL.length() + 1;
+            int end = output.indexOf('\n', start);
+            output = output.substring(start, end < 0 ? output.length() : end);
+        } else if (!output.trim().startsWith("bixby_provision_completed")) {
+            return null;
         }
-        if (lo.contains("bixby_provision_completed=false")
-                || lo.contains("bixby_provision_completed = false")
-                || lo.contains("bixby_provision_completed: false")
-                || lo.contains("bixby_provision_completed=0")) {
-            return Boolean.FALSE;
-        }
-        return null;
+        java.util.regex.Matcher match = VALUE.matcher(output);
+        if (!match.find()) return null;
+        String value = match.group(1);
+        if (match.find()) return null;
+        return "1".equals(value) || "true".equalsIgnoreCase(value);
     }
 }

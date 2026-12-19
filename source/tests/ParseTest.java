@@ -1832,6 +1832,34 @@ public class ParseTest {
         && Boolean.FALSE.equals(AskBixbyDiagnostics.parseOnboardingFromProbe("bixby_provision_completed=0"))
         && AskBixbyDiagnostics.parseOnboardingFromProbe("bixby_provision_completed=null") == null);
 
+    String liveBixby = "[Ask Bixby Live Root Probes (su)]\nLive bixby_provision_completed (su): ";
+    String staleBixby = "\n\n[Opt-in Root Crash & Hook Logs (Sanitized)]\nbixby_provision_completed=true";
+    check("Bixby retains only the current provider result, ignoring historical log lines",
+        Boolean.FALSE.equals(AskBixbyDiagnostics.parseOnboardingFromProbe(
+            liveBixby + "Row: 0 bixby_provision_completed=0" + staleBixby))
+        && Boolean.TRUE.equals(AskBixbyDiagnostics.parseOnboardingFromProbe(
+            liveBixby + "Row: 0 bixby_provision_completed = true" + staleBixby))
+        && AskBixbyDiagnostics.parseOnboardingFromProbe(liveBixby + "(timed out)" + staleBixby) == null
+        && AskBixbyDiagnostics.parseOnboardingFromProbe("bixby_provision_completed=10") == null
+        && AskBixbyDiagnostics.parseOnboardingFromProbe(liveBixby +
+            "bixby_provision_completed=1 | bixby_provision_completed=0") == null);
+    check("Bixby reopens with either verified outcome on the same installation",
+        Boolean.TRUE.equals(AskBixbyDiagnostics.lastObservation("a","a",100,101,true))
+        && Boolean.FALSE.equals(AskBixbyDiagnostics.lastObservation("a","a",100,101,false)));
+    check("Bixby rejects missing, changed, expired, future and failed observations",
+        AskBixbyDiagnostics.lastObservation(null,"a",100,101,true) == null
+        && AskBixbyDiagnostics.lastObservation("b","a",100,101,true) == null
+        && AskBixbyDiagnostics.lastObservation("a","a",100,100+86400000L,true) == null
+        && AskBixbyDiagnostics.lastObservation("a","a",102,101,true) == null
+        && AskBixbyDiagnostics.lastObservation("a","a",100,101,null) == null);
+    check("Verifying a manual provider does not claim Samsung integration",
+        CollectionsKeyStore.manualSummary("Gemini",true).contains("Gemini test passed")
+        && CollectionsKeyStore.manualSummary("Gemini",true).contains("separate")
+        && CollectionsKeyStore.manualSummary("Gemini",false).contains("Manual AI tools"));
+    check("Shorts troubleshooting distinguishes the creation flow from the menu",
+        AppReadiness.shortsSettings(true).contains("five different local photos")
+        && AppReadiness.shortsSettings(true).contains("Studio"));
+
     // Structured log parser
     LogEntryParser.Entry logE1 = LogEntryParser.parseLine(
         "12-13 07:31:42.105  2410  2410 I OneUI10Spoof: hooked AI_VERSION=20271");

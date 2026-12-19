@@ -197,10 +197,10 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 "Writing and transcripts", p.getBoolean(Config.K_AI_ASSIST_SUITE, Config.D_AI_ASSIST_SUITE)
                         || h.isPresetOn("writing_assist") || h.isPresetOn("transcript_assist") || h.isPresetOn("bixby"));
         boolean memory = usable(h, "com.samsung.android.app.memory");
-        row(memory, AppTopic.COLLECTION, CollectionsKeyStore.isBridgeEnabled(requireContext()),
+        row(memory, AppTopic.COLLECTION, CollectionsKeyStore.countSavedCredentials(requireContext()) > 0,
                 "com.samsung.android.app.memory", R.drawable.ic_oui_labs_outline,
-                memory ? CollectionsKeyStore.buildEntrySummary(requireContext()) : "Enable or install My Collection",
-                () -> h.navigateToSubPage(new MyCollectionsAiFragment(), "My Collection", "AI provider"));
+                CollectionsKeyStore.buildEntrySummary(requireContext()),
+                () -> h.navigateToSubPage(new MyCollectionsAiFragment(), "My Collection", "Manual AI tools"));
         suite(h, AppTopic.BRIEF, "com.samsung.android.smartsuggestions", R.drawable.ic_oui_wallpaper,
                 CompatChecker.CAT_NOW_SUITE, AiSuiteSubFragment.SUITE_NOW, "Now Nudge and Ambient",
                 p.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE)

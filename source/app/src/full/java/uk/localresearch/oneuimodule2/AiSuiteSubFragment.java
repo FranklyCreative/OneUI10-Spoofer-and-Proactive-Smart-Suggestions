@@ -1,5 +1,6 @@
 package uk.localresearch.oneuimodule2;
 
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
@@ -29,8 +30,39 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
     static final String SUITE_NOW = "now";
     static final String SUITE_MORE_AI = "more_ai";
 
-    private Boolean bixbyOnboardingVerified = null;
-    private boolean bixbyProbeRunning = false;
+    private boolean bixbyProbeRunning;
+    private static final String BIXBY_CHECK = "private_bixby_check";
+
+    private static String bixbyInstallation(Context app) {
+        try {
+            android.content.pm.PackageInfo info = app.getPackageManager()
+                    .getPackageInfo("com.samsung.android.bixby.agent", 0);
+            if (info.applicationInfo == null || !info.applicationInfo.enabled) return null;
+            return info.firstInstallTime + "/" + info.lastUpdateTime + "/" + info.getLongVersionCode();
+        } catch (PackageManager.NameNotFoundException | SecurityException missing) {
+            return null;
+        }
+    }
+
+    private final SharedPreferences.OnSharedPreferenceChangeListener checkListener = (prefs, key) -> {
+        if (!bixbyProbeRunning && isResumed() && (key == null || "checked".equals(key))
+                && getArguments() != null && SUITE_AI_SELECT.equals(getArguments().getString(ARG_SUITE))) {
+            if (getView() != null) getView().post(() -> { if (isResumed()) reloadScreen(); });
+        }
+    };
+
+    @Override public void onStart() {
+        super.onStart();
+        requireContext().getSharedPreferences(BIXBY_CHECK, Context.MODE_PRIVATE)
+                .registerOnSharedPreferenceChangeListener(checkListener);
+    }
+
+    @Override public void onStop() {
+        requireContext().getSharedPreferences(BIXBY_CHECK, Context.MODE_PRIVATE)
+                .unregisterOnSharedPreferenceChangeListener(checkListener);
+        super.onStop();
+    }
+
 
     static AiSuiteSubFragment newInstance(String suiteId) {
         AiSuiteSubFragment f = new AiSuiteSubFragment();
@@ -114,6 +146,17 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     == PackageManager.SIGNATURE_MATCH;
         } catch (Throwable ignored) {}
 
+        Context app = requireContext().getApplicationContext();
+        SharedPreferences checks = app.getSharedPreferences(BIXBY_CHECK, Context.MODE_PRIVATE);
+        String installation = bixbyInstallation(app);
+        long checkedAt = checks.getLong("checked", 0);
+        Boolean bixbyOnboardingVerified = AskBixbyDiagnostics.lastObservation(installation,
+                checks.getString("installation", null), checkedAt, System.currentTimeMillis(),
+                checks.contains("result") ? checks.getBoolean("result", false) : null);
+        if (checkedAt != 0 && bixbyOnboardingVerified == null) {
+            checks.edit().remove("installation").remove("result").remove("checked").apply();
+        }
+
         AskBixbyDiagnostics.Report report = AskBixbyDiagnostics.evaluate(
                 device != null ? device.sdkInt : android.os.Build.VERSION.SDK_INT,
                 device != null ? device.realAiInt : 0,
@@ -138,6 +181,10 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
             DiagState displayState = (isGate3 && bixbyProbeRunning) ? DiagState.CHECKING : gate.state;
             String displaySummary = (isGate3 && bixbyProbeRunning)
                     ? "Checking Bixby onboarding..." : gate.summary;
+            if (isGate3 && !bixbyProbeRunning && bixbyOnboardingVerified != null) {
+                displaySummary += " · Last checked " + java.text.DateFormat.getDateTimeInstance(
+                        java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(new java.util.Date(checkedAt));
+            }
             addDiagnosticPref(gates,
                     displayState,
                     gate.title,
@@ -156,18 +203,26 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 null,
                 () -> {
                     if (bixbyProbeRunning) return;
+                    String before = bixbyInstallation(app);
+                    android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
                     if (!h.runExclusiveAsync(() -> {
-                        final String res = BugReportCollector.collectRootLogs();
-                        final Boolean parsed = AskBixbyDiagnostics.parseOnboardingFromProbe(res);
-                        if (getActivity() != null) {
-                            getActivity().runOnUiThread(() -> {
+                        String log = null;
+                        try {
+                            log = BugReportCollector.collectRootLogs();
+                        } finally {
+                            String res = log;
+                            Boolean parsed = AskBixbyDiagnostics.parseOnboardingFromProbe(res);
+                            SharedPreferences.Editor edit = checks.edit().clear();
+                            if (parsed != null && before != null && before.equals(bixbyInstallation(app))) {
+                                edit.putString("installation", before).putBoolean("result", parsed)
+                                        .putLong("checked", System.currentTimeMillis());
+                            }
+                            edit.apply();
+                            ui.post(() -> {
                                 bixbyProbeRunning = false;
-                                if (parsed != null) {
-                                    bixbyOnboardingVerified = parsed;
-                                }
-                                if (!isAdded()) return;
+                                if (!isResumed() || getView() == null) return;
                                 reloadScreen();
-                                h.showMonospaceDialog("Ask Bixby advanced check", res, "Ask Bixby Probe");
+                                if (res != null) h.showMonospaceDialog("Ask Bixby advanced check", res, "Ask Bixby Probe");
                             });
                         }
                     })) return;
@@ -354,7 +409,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
             } catch (PackageManager.NameNotFoundException | SecurityException ignored) {}
         }
         addSwitchPref(group, "Gen video tab",
-                tabSupported ? "Show Gen video beside Style in Photo assist. Restart Photo Editor. Generation requires a compatible service and may cost money."
+                tabSupported ? "Adds the tab beside Style. Restart Photo Editor. Generate needs a working video service with its own setup. Charges may apply."
                         : "Requires Samsung Photo Editor 4.0.12.0 (401200100). Inactive on other builds.",
                 tabOn, tabSupported || tabOn, checked -> {
                     prefs.edit().putBoolean(Config.K_VIDEO_TAB, checked).commit();
@@ -472,7 +527,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 });
         addSwitchPref(ctl,
                 "Live wallpapers",
-                "Use a video or Live effect photo as wallpaper.",
+                "Shows the wallpaper action in Gallery. Samsung’s picker decides whether a video can go on the Home screen, Lock screen or both.",
                 prefs.getBoolean(Config.K_GALLERY_LIVE_WALLPAPER, Config.D_GALLERY_LIVE_WALLPAPER),
                 unlocked,
                 checked -> {
@@ -641,7 +696,8 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         addOfflineTool(mood, h, true);
 
         PreferenceCategory det = addCategory(screen, "Detected app");
-        addVersionRow(det, "Samsung Health", device != null ? device.shealthVer : null);
+        addVersionRow(det, "Samsung Health", device != null ? device.shealthVer : h.pkgVersion("com.sec.android.app.shealth"));
+        addVersionRow(det, "Samsung Core Services", h.pkgVersion("com.samsung.android.scs"));
 
         addQuickActionsAndFlags(screen, h, "Samsung Health", "com.sec.android.app.shealth",
                 Collections.singletonList("com.sec.android.app.shealth"),
@@ -712,7 +768,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         Intent memory = h.safeLaunchIntent("com.tjg.memorygemini");
         addActionPref(ai, "Open Memory AI settings", memory == null
                         ? "Memory AI is unavailable. Check its installation in Vector."
-                        : "Choose ChatGPT in Memory AI. Captures can go to OpenAI and plan limits apply. Keep Galaxy Labs’ Gemini option for My Collection off.",
+                        : "Choose one provider in Memory AI. Configure it there separately. Your provider may receive captures and charge for requests.",
                 null, memory == null ? null : () -> {
                     try { startActivity(memory); }
                     catch (RuntimeException e) { h.showToast("Could not open Memory AI."); }

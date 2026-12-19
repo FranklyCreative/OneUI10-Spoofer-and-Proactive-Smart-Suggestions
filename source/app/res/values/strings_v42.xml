@@ -12,7 +12,7 @@
     <string name="sub_tools">Diagnostics and maintenance</string>
     <string name="sub_smart_replies_local">Private suggestions generated on your phone</string>
     <string name="sub_smart_replies_short">On-device suggestions</string>
-    <string name="sub_collections_ai">Connect an AI provider</string>
+    <string name="sub_collections_ai">Manual AI tools</string>
 
     <!-- Master switch labels -->
     <string name="switchbar_module_hooks_on">Module hooks</string>
@@ -97,8 +97,8 @@
 
     <!-- My Collections AI -->
     <string name="collections_cat_header">AI connections</string>
-    <string name="collections_intro_title">Use your own AI provider</string>
-    <string name="collections_intro_body">Extract items, organise saved content and ask questions about your collections.</string>
+    <string name="collections_intro_title">Manual AI tools</string>
+    <string name="collections_intro_body">Test a connection or send a text prompt here. Samsung My Collection cannot use this key. Set up your chosen provider separately in Memory AI if you use it.</string>
     <string name="collections_intro_privacy">How your data is used</string>
     <string name="collections_cat_connection">Connection</string>
     <string name="collections_provider">Provider</string>
