@@ -1,0 +1,41 @@
+package uk.localresearch.oneuimodule2;
+
+import android.app.Application;
+import android.net.Uri;
+import androidx.lifecycle.AndroidViewModel;
+import androidx.lifecycle.MutableLiveData;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** Retain one explicit action across rotation without retaining the Activity. */
+public final class MediaJob extends AndroidViewModel {
+    interface Task { String run(Application app) throws Exception; }
+    final MutableLiveData<String> messages = new MutableLiveData<>();
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    volatile boolean busy;
+    volatile Uri saved;
+    volatile boolean staged;
+    Uri reference;
+    boolean portrait = true;
+
+    public MediaJob(Application app) { super(app); }
+
+    void start(String progress, String error, Task task) {
+        if (busy) return;
+        saved = null;
+        busy = true;
+        messages.setValue(progress);
+        worker.execute(() -> {
+            String result;
+            try { result = task.run(getApplication()); }
+            catch (Exception failed) { result = error; }
+            String message = result;
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                busy = false;
+                messages.setValue(message);
+            });
+        });
+    }
+
+    @Override protected void onCleared() { worker.shutdownNow(); }
+}

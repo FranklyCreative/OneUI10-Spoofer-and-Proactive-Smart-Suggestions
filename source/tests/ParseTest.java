@@ -3,7 +3,126 @@ import java.util.List;
 public class ParseTest {
   static int fails = 0;
   static void check(String name, boolean ok){ System.out.println((ok?"PASS ":"FAIL ")+name); if(!ok) fails++; }
+  static void testCreationTools() throws Exception {
+    check("Cinematic is opt-in on one camera contract",
+        BetaSupport.supportedCamera("SM-S948B","S948BXXU7ZZLF",1750201000L,"17.5.02.1")
+        && !BetaSupport.supportedCamera("SM-S948U","S948BXXU7ZZLF",1750201000L,"17.5.02.1")
+        && !BetaSupport.supportedCamera("SM-S948B","other",1750201000L,"17.5.02.1")
+        && !BetaSupport.supportedCamera("SM-S948B","S948BXXU7ZZLF",1750201001L,"17.5.02.1")
+        && !BetaSupport.supportedCamera("SM-S948B","S948BXXU7ZZLF",1750201000L,null));
+    check("Camera keeps all unrelated options and yields to another module",
+        BetaSupport.allowCinema(true,false,BetaSupport.LOOK)
+        && !BetaSupport.allowCinema(true,false,"unrelated")
+        && !BetaSupport.allowCinema(false,false,BetaSupport.LOOK)
+        && !BetaSupport.allowCinema(true,true,BetaSupport.LOOK));
+    var labs = GalaxyLabsOverlapHelper.inspect(true, java.util.Map.of(
+        "camera.portraitcinemalook",true,"settings.proactive",true,
+        "memory.google",true,"photo.genvideo.google",true),false,"");
+    check("Recognise 0.8.8 options separately", !labs.cameraFree()
+        && labs.overlapsKey(GalaxyLabsOverlapHelper.KEY_PROACTIVE)
+        && labs.overlapsKey(GalaxyLabsOverlapHelper.KEY_VIDEO_GOOGLE)
+        && labs.overlapsKey(GalaxyLabsOverlapHelper.KEY_MEMORY_GOOGLE));
+    check("One owner for both Portrait video switches",
+        !GalaxyLabsOverlapHelper.inspect(true,java.util.Map.of("camera.portrait24fps",true),false,"").cameraFree()
+        && GalaxyLabsOverlapHelper.inspect(true,java.util.Map.of("camera.portrait24fps",true,"enabled",false),false,"").cameraFree());
+    check("Assistant fallback explains what is available",
+        BetaSupport.assistantSummary(false).contains("unavailable") && BetaSupport.assistantSummary(true).contains("apps"));
+    check("Search by tool or Samsung feature",
+        AppTopic.BETA.matches("Cinematic look",false,false) && AppTopic.BETA.matches("Proactive",false,false)
+        && AppTopic.BETA.matches("S27 wallpaper",false,false) && AppTopic.HEALTH.matches("mood",false,false)
+        && AppTopic.GALLERY.matches("offline",false,false) && AppTopic.GALLERY.matches("Gemini video",false,false));
+    check("Silent picker confirms only a changed Home screen with our own service",
+        BetaSupport.changedToHomeVideo(2,3,true) && !BetaSupport.changedToHomeVideo(2,2,true)
+        && !BetaSupport.changedToHomeVideo(-1,3,true) && !BetaSupport.changedToHomeVideo(2,3,false));
+    check("Verified wallpaper names", S27Pack.entry(0).equals("image1/image_001.webp")
+        && S27Pack.entry(9).equals("dex_image5/dex_image_005.webp")
+        && S27Pack.entry(14).equals("infinity5/infinity_005.mp4"));
+    boolean rejected=false;
+    try { S27Pack.entry(15); } catch (IllegalArgumentException ok) { rejected=true; }
+    check("Only the approved pack and known indices", rejected && S27Pack.matches(451833002L,S27Pack.DIGEST)
+        && !S27Pack.matches(S27Pack.SIZE,"broken") && !S27Pack.matches(S27Pack.SIZE-1,S27Pack.DIGEST));
+    var temp=java.nio.file.Files.createTempDirectory("wallpaper-");
+    var zip=temp.resolve("pack.zip");
+    var out=temp.resolve("still.webp");
+    try {
+      try(var stream=new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(zip))) {
+        stream.putNextEntry(new java.util.zip.ZipEntry(S27Pack.entry(0)));
+        stream.write(new byte[]{7,6,5});
+        stream.closeEntry();
+      }
+      S27Pack.extract(zip.toFile(),0,out.toFile());
+      check("Direct lookup only inside the selected archive",
+          java.util.Arrays.equals(java.nio.file.Files.readAllBytes(out),new byte[]{7,6,5}));
+      rejected=false;
+      try { S27Pack.importPack(new java.io.ByteArrayInputStream(new byte[]{0}),zip.toFile()); }
+      catch (java.io.IOException ok) { rejected=true; }
+      check("Invalid import cannot replace an existing wallpaper pack",rejected && java.nio.file.Files.size(zip)>1);
+    } finally {
+      java.nio.file.Files.deleteIfExists(out);
+      java.nio.file.Files.deleteIfExists(zip);
+      java.nio.file.Files.deleteIfExists(temp);
+    }
+    rejected=false;
+    try { StudioMedia.transfer(new java.io.ByteArrayInputStream(new byte[5]),new java.io.ByteArrayOutputStream(),4); }
+    catch (java.io.IOException ok) { rejected=true; }
+    check("Media copy is capped",rejected);
+    check("Five to thirty slides, ten to sixty seconds", ShortFrames.validCount(5) && ShortFrames.validCount(30)
+        && !ShortFrames.validCount(4) && !ShortFrames.validCount(31)
+        && ShortFrames.timeUs(ShortFrames.PER_SLIDE*5)==10_000_000L
+        && ShortFrames.timeUs(ShortFrames.PER_SLIDE*30)==60_000_000L);
+    ShortFrames dark=new ShortFrames(2,2), light=new ShortFrames(2,2), blend=new ShortFrames(2,2);
+    dark.convert(new int[4]);
+    light.convert(new int[]{-1,-1,-1,-1});
+    blend.blend(dark,light,2);
+    check("BT601 black, white and neutral fade",
+        (dark.data[0][0]&255)==16 && (light.data[0][0]&255)==235 && (blend.data[0][0]&255)==126
+        && (blend.data[1][0]&255)==128 && (blend.data[2][0]&255)==128);
+    var frame=java.nio.ByteBuffer.allocate(12);
+    frame.position(1);
+    blend.copyPlane(0,frame,4,1);
+    check("Skip row padding and preserve offsets",frame.get(0)==0 && frame.get(2)==126
+        && frame.get(3)==0 && frame.get(5)==126 && frame.get(6)==126 && frame.get(7)==0);
+    ShortFrames red=new ShortFrames(4,2);
+    int[] pixels=new int[8];
+    java.util.Arrays.fill(pixels,0xffff0000);
+    red.convert(pixels);
+    var uv=java.nio.ByteBuffer.allocate(4);
+    red.copyPlane(1,uv,4,2);
+    uv.position(1);
+    red.copyPlane(2,uv,4,2);
+    check("Correct UV channels for interleaved encoder", (uv.get(0)&255)==90 && (uv.get(1)&255)==240
+        && uv.get(0)==uv.get(2) && uv.get(1)==uv.get(3));
+    var request=VideoRequest.body("  clouds  ",null,true);
+    var format=request.getJSONObject("response_format");
+    check("Five-second text-only request has no photo, credential or stored interaction",
+        !request.getBoolean("store") && request.getJSONArray("input").length()==1 && !request.has("key")
+        && "clouds".equals(request.getJSONArray("input").getJSONObject(0).getString("text"))
+        && "video".equals(format.getString("type")) && "5s".equals(format.getString("duration"))
+        && "9:16".equals(format.getString("aspect_ratio")) && !VideoRequest.ENDPOINT.contains("?"));
+    var landscape=VideoRequest.body("Clouds","AA==",false);
+    check("Optional photo and landscape request",landscape.getJSONArray("input").length()==2
+        && landscape.getJSONArray("input").getJSONObject(0).getString("mime_type").equals("image/jpeg")
+        && landscape.getJSONObject("response_format").getString("aspect_ratio").equals("16:9"));
+    rejected=false;
+    try { VideoRequest.body(" ",null,true); } catch(IllegalArgumentException ok) { rejected=true; }
+    check("No blank prompts",rejected);
+    var clip=new org.json.JSONObject().put("type","video").put("mime_type","video/mp4").put("data","AA==");
+    var step=new org.json.JSONObject().put("type","model_output").put("content",new org.json.JSONArray().put(clip));
+    var response=new org.json.JSONObject().put("status","completed").put("steps",new org.json.JSONArray().put(step));
+    check("Decode a completed model video", "AA==".equals(VideoRequest.video(response)));
+    step.put("type","user_input");
+    check("Ignore input media", VideoRequest.video(response)==null);
+    step.put("type","model_output");
+    check("Ignore failures, incomplete output and non-video content",
+        VideoRequest.video(response.put("status","in_progress"))==null
+        && VideoRequest.video(response.put("status","completed").put("error","blocked"))==null
+        && VideoRequest.video(response.put("error",org.json.JSONObject.NULL).put("steps",new org.json.JSONArray()))==null);
+    check("Quota and access have separate explanations", VideoRequest.failure(429).contains("quota")
+        && VideoRequest.failure(403).contains("billing"));
+  }
+
   public static void main(String[] a) throws Exception {
+    testCreationTools();
     check("manual prompts are restricted to the selected service",
         ManualPrompt.endpoint("gemini", "gemini-flash-latest").endsWith(":generateContent")
         && ManualPrompt.endpoint("claude", "claude-haiku-4-5").equals("https://api.anthropic.com/v1/messages")

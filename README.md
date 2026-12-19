@@ -3,7 +3,7 @@
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones with a native **Samsung One UI 9 (SESL9)** interface that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, optional automatic GitHub release notifications and manual update checks, and optional on-device Gemma 4 reply suggestions.
 
 - Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "Features Unlocker"; package ID is unchanged so v2.x/v3.x installs upgrade cleanly in place)
-- Source version 4.7.4 (versionCode 49)
+- Source version 4.7.5 (versionCode 50) · test build
 - Full follows stable GitHub releases. Preview 4.7.3 and later check for Preview prereleases separately. Older Preview versions need one manual Preview update. Each edition offers a manual check and optional daily alerts.
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
@@ -108,7 +108,26 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
 
-## Unreleased fixes after 4.7.4
+## 4.7.5 test build
+
+### Apps → One UI 9.5
+
+The compatibility work follows [Eddie’s Galaxy Labs 0.8.8 release notes](https://github.com/erikhoevik/Galaxy-Labs-Releases/releases/tag/v0.8.8). The reference APK is build 200133. No Galaxy Labs APK or wallpaper is bundled.
+
+- **Cinematic look** is experimental and off by default. Only SM-S948B, firmware S948BXXU7ZZLF and Camera 17.5.02.1 (1750201000) qualify. Keep one owner for both Portrait video options. If Galaxy Labs provides 24 fps or Cinematic look, leave the Unlocker switch off. Private settings may prevent automatic conflict detection. With Camera in the module scope, restart Camera, try Portrait video at rear FHD 24 fps and check Quick controls. Samsung still chooses compatible modes, filters and frame rates. If 24 fps or filters are absent, turn the switch off.
+- **Proactive assistance** opens Android’s personal context page when available. The checked beta disables it. In that case the app offers the assistant settings and Galaxy Labs. The separate Allowed apps page affects Unlocker notification replies only. App labels now fall back to package names and a failed save shows a warning.
+- **Galaxy S27 wallpapers** uses the [publisher’s optional v1 ZIP](https://github.com/erikhoevik/Galaxy-Labs-Releases/releases/tag/wallpapers-s27-v1). Import the 452 MB ZIP once. The app checks its exact size and SHA-256 before accepting it. Choose one of five phone images, five DeX images or five Infinity videos. You can remove the private pack copy later.
+
+### Apps → Gallery
+
+- **Shorts and Gen video** offers independent ways to create a file when Samsung’s editor fails. Create a 720 × 1280 silent MP4 offline from 5–30 photos. Each photo lasts two seconds. Originals stay untouched.
+- **Gen video with Gemini** uses [Gemini Omni Flash](https://aistudio.google.com/docs/omni). A five-second request sends your description and optional selected image directly to Google after confirmation. Your project needs video access and may be charged. No automatic retries. Check usage before resubmitting a timed-out request. Keep the page open until it finishes. Both tools save to Movies/Features Unlocker.
+- **Home screen video** previews a silent loop in Android’s live wallpaper picker. Choose a local video up to 150 MB or an imported Infinity video. Applying it keeps a private copy. The device controls available destinations.
+
+### Setup fixes
+
+- **Samsung Health** can open Mood and Check in directly when the installed app exposes these screens. Diary analysis remains a separate Samsung feature. Unlocker does not read health records.
+- **My Collection** supports Android text sharing to Unlocker where the source offers Share or text selection. Review the text and provider before sending. Charges may apply. Samsung’s own background analysis needs its own provider setup.
 
 - Ask Bixby keeps the last explicit onboarding result for up to 24 hours on the same Bixby installation. The timestamp distinguishes a saved check from a live query. Recheck after changing setup. A failed check clears the result. Only the outcome, time and install identifiers are saved privately.
 - My Collection shows manual AI tools and a separate Memory AI setup path. Testing a provider in Unlocker cannot configure Samsung’s app. Inactive collection switches are hidden and existing credentials are unchanged.

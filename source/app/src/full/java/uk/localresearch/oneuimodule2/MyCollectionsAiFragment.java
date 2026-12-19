@@ -164,6 +164,9 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
                 () -> showConnectionDetailsDialog(ctx, h));
 
         PreferenceCategory samsung = addCategory(screen, "Samsung My Collection");
+        addActionPref(samsung, "Summarise a shared item",
+                "Select text in My Collection or another app and use Share → Summarise with Unlocker. Review the text before sending. Uses the provider and key above.",
+                null, null);
         android.content.Intent memory = h.safeLaunchIntent(PKG_MEMORY_AI_MODULE);
         if (memory != null) {
             addNavigationPref(samsung, R.drawable.ic_oui_apps_outline, "Open Memory AI",

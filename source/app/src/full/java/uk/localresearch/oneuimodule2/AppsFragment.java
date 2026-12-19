@@ -210,6 +210,10 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 CompatChecker.CAT_HEALTH_ASSIST, AiSuiteSubFragment.SUITE_HEALTH, "Health Assist",
                 p.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST) || h.isPresetOn("health_assist"));
         more = addCategory(screen, "More");
+        rows.put(AppTopic.BETA, addNavigationPref(more, R.drawable.ic_oui_labs_outline,
+                AppTopic.BETA.title, "Cinematic look, Proactive assistance and S27 wallpapers", null,
+                () -> h.navigateToSubPage(new BetaFeaturesFragment(), "One UI 9.5", "Galaxy Labs compatibility")));
+        selections.put(AppTopic.BETA, p.getBoolean(BetaSupport.CINEMA, false));
         rows.put(AppTopic.SETTINGS, addNavigationPref(more, R.drawable.ic_oui_star_outline,
                 AppTopic.SETTINGS.title, "Version targets, edge glow and AI tools", null,
                 () -> h.navigateToSubPage(new GalaxyAiPrefsFragment(), "Galaxy AI",

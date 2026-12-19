@@ -423,7 +423,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         String guide = AppReadiness.genVideo(editorReady, accessible);
         if (accessible) {
             addNavigationPref(group, R.drawable.ic_oui_image_outline, "Gen video settings", guide,
-                    null, () -> openGalleryPage(video, "Gen video settings are unavailable."));
+                    null, () -> openPage(video, "Gen video settings are unavailable."));
         } else {
             addActionPref(group, "Gen video settings", guide, null, null);
         }
@@ -431,13 +431,13 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         String move = "Open a photo in Gallery, then try Photo assist → Adjust → Move or Recompose.";
         if (gallery != null && editorReady) {
             addNavigationPref(group, R.drawable.ic_oui_image_outline, "Recompose", move,
-                    null, () -> openGalleryPage(gallery, "Gallery is unavailable."));
+                    null, () -> openPage(gallery, "Gallery is unavailable."));
         } else {
             addActionPref(group, "Recompose", "Check that Gallery and Photo Editor are enabled.", null, null);
         }
     }
 
-    private void openGalleryPage(Intent intent, String message) {
+    private void openPage(Intent intent, String message) {
         try {
             startActivity(intent);
         } catch (android.content.ActivityNotFoundException | SecurityException e) {
@@ -461,6 +461,13 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         boolean studioReady = available(h, studio);
         boolean assist = prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER);
         boolean running = h.isModuleHookActive() && prefs.getBoolean(Config.K_ENABLED, Config.D_ENABLED);
+        PreferenceCategory create = addCategory(screen, "Create");
+        addNavigationPref(create, R.drawable.ic_oui_image_outline, "Shorts and Gen video",
+                "Make a Short offline or generate a clip with Gemini. Separate from Samsung’s editor.", null,
+                () -> h.navigateToSubPage(new GalleryStudioFragment(), "Create video", "Save to Gallery"));
+        addNavigationPref(create, R.drawable.ic_oui_apps_outline, "Home screen video",
+                "Preview a looping video or choose an S27 wallpaper.", null,
+                () -> h.navigateToSubPage(new WallpaperToolsFragment(), "Wallpapers", "Home and Lock screens"));
         addGalleryAiLinks(screen, h, editor, editorReady, galleryReady);
         PreferenceCategory tools = addCategory(screen, "Gallery tools");
         Intent labsIntent = labsReady ? h.safeLaunchIntent(GalaxyLabsOverlapHelper.GALAXY_LABS_PKG) : null;
@@ -618,6 +625,8 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         PreferenceCategory det = addCategory(screen, "Detected components");
         addVersionRow(det, "Gallery", h.pkgVersion(gallery));
         addVersionRow(det, "Studio", h.pkgVersion(studio));
+        addVersionRow(det, "Story Service", h.pkgVersion("com.samsung.storyservice"));
+        addVersionRow(det, "Samsung Core Services", h.pkgVersion("com.samsung.android.scs"));
         addVersionRow(det, "Samsung Photo Editor", device != null ? device.photoEditorVer : null);
         addVersionRow(det, "Live Effect Service", device != null ? device.liveEffectVer : h.pkgVersion("com.samsung.android.liveeffectservice"));
         addVersionRow(det, "Creative Studio (Sketchbook)", device != null ? device.sketchbookVer : null);
@@ -682,7 +691,20 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
 
-        PreferenceCategory mood = addCategory(screen, "Mood analysis");
+        PreferenceCategory mood = addCategory(screen, "Mood summary");
+        Intent chart = new Intent(BetaSupport.MOOD).setPackage("com.sec.android.app.shealth");
+        Intent log = new Intent(BetaSupport.CHECK_IN).setPackage("com.sec.android.app.shealth");
+        if (BetaFeaturesFragment.canOpen(requireContext(), chart)) {
+            addNavigationPref(mood, R.drawable.ic_oui_apps_outline, "Open Mood summary",
+                    "See your check-ins on Samsung Health’s Mood screen. Availability depends on recorded entries.",
+                    null, () -> openPage(chart, "Open Mindfulness in Samsung Health."));
+        }
+        if (BetaFeaturesFragment.canOpen(requireContext(), log)) {
+            addNavigationPref(mood, R.drawable.ic_oui_list, "Check in",
+                    "Record your mood in Samsung Health. Unlocker cannot read your entries.",
+                    null, () -> openPage(log, "Open Mood check-in in Samsung Health."));
+        }
+        mood = addCategory(screen, "Diary analysis");
         Intent health = h.safeLaunchIntent("com.sec.android.app.shealth");
         addActionPref(mood, "Find Mood analysis in Samsung Health",
                 "Open Samsung Health → More options → Settings → Health assist → Mood analysis. The page can appear even if analysis is unavailable.",

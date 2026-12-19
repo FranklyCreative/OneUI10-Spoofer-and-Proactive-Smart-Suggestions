@@ -5,6 +5,8 @@
         android:label="Send reply suggestions to System UI" />
     <uses-permission android:name="${applicationId}.permission.SYSUI_BRIDGE" />
     <queries>
+        <intent><action android:name="android.settings.PERSONAL_CONTEXT_SETTINGS" /></intent>
+        <intent><action android:name="android.settings.VOICE_INPUT_SETTINGS" /></intent>
         <package android:name="com.google.android.googlequicksearchbox" />
         <package android:name="com.google.android.apps.bard" />
         <package android:name="moe.shizuku.privileged.api" />
@@ -83,7 +85,7 @@
         <service android:name=".ReleaseAlertJob" android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
         <meta-data android:name="xposedmodule" android:value="true" />
-        <meta-data android:name="xposeddescription" android:value="Features Unlocker 4.7.2 • App settings, Gallery and Photo Assist checks, Samsung Headline and Gemini Live setup." />
+        <meta-data android:name="xposeddescription" android:value="Features Unlocker 4.7.5 • App settings, Gallery and Photo Assist checks, Samsung Headline and Gemini Live setup." />
         <meta-data android:name="xposedminversion" android:value="93" />
         <meta-data android:name="xposedsharedprefs" android:value="true" />
         <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />
@@ -93,6 +95,24 @@
                 <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
             </intent-filter>
         </activity>
+        <activity android:name=".SelectedTextActivity" android:exported="true"
+            android:excludeFromRecents="true" android:label="Summarise with Unlocker">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+        <service android:name=".HomeVideoService" android:permission="android.permission.BIND_WALLPAPER"
+            android:label="Unlocker video" android:exported="true">
+            <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/home_video" />
+        </service>
         <activity android:name=".SpoofTestActivity" android:process=":spoofcheck" android:exported="false" android:label="Features Unlocker Check" android:theme="@style/Theme.FeaturesUnlocker" />
     </application>
 </manifest>

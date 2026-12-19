@@ -370,6 +370,11 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                     && p.getBoolean(Config.K_PRESET_PREFIX + preset, Config.PRESET_DEFAULTS.get(preset)));
             boolean optInCallRecording = callRecordingOn && Config.isCallRecordingTarget(lp.packageName);
             boolean optInShortsCountry = shortsCountryOn && "com.sec.android.gallery3d".equals(lp.packageName);
+            boolean cinemaOnly = !isSelfTest && BetaSupport.CAMERA.equals(lp.packageName)
+                    && lp.packageName.equals(lp.processName) && p.getBoolean(BetaSupport.CINEMA, false);
+            if (cinemaOnly) {
+                log("Portrait video: " + PortraitCinema.install(lp.classLoader));
+            }
             boolean optInCameraOpenGate = cameraOpenGateOn && Config.isCameraOpenGateTarget(lp.packageName);
             boolean optInProScan = proScanOn && Config.isProScanTarget(lp.packageName);
             boolean optInGalleryExp = (smartLassoOn || searchSummaryOn || galleryCreateMovieOn || galleryMenuOn) && "com.sec.android.gallery3d".equals(lp.packageName);
@@ -378,6 +383,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             if (!presetOn && !anyScoped && !optInCallRecording && !optInShortsCountry
                     && !optInCameraOpenGate && !optInProScan && !optInGalleryExp
                     && !optInBrowserDev && !optInWeatherPde && !videoTabOn) {
+                if (cinemaOnly) return;
                 log("scoped in Vector but not ticked in the module's app list"
                         + (preset == null ? " (not in any preset)" : " (preset '" + preset + "' is off)")
                         + ", nothing hooked.");

@@ -32,6 +32,11 @@ public final class GalaxyLabsOverlapHelper {
     static final String KEY_ONEUI = "oneui";
 
     static final String KEY_DRESSROOM_S27_WALLPAPERS = "dressroom.s27wallpapers";
+    static final String KEY_PORTRAIT = "camera.portrait24fps";
+    static final String KEY_CINEMA = "camera.portraitcinemalook";
+    static final String KEY_PROACTIVE = "settings.proactive";
+    static final String KEY_VIDEO_GOOGLE = "photo.genvideo.google";
+    static final String KEY_MEMORY_GOOGLE = "memory.google";
     static final String KEY_GALLERY_ZOOM = "gallery.zoom";
     static final String KEY_PHOTO_SHORTS = "photo.shorts";
     static final String KEY_CALENDAR_EVENTS = "calendar.events";
@@ -49,6 +54,7 @@ public final class GalaxyLabsOverlapHelper {
 
     static final List<String> MONITORED_KEYS = Collections.unmodifiableList(Arrays.asList(
             KEY_DRESSROOM_S27_WALLPAPERS,
+            KEY_PORTRAIT, KEY_CINEMA, KEY_PROACTIVE, KEY_VIDEO_GOOGLE, KEY_MEMORY_GOOGLE,
             KEY_GALLERY_ZOOM,
             KEY_PHOTO_SHORTS,
             KEY_CALENDAR_EVENTS,
@@ -66,6 +72,11 @@ public final class GalaxyLabsOverlapHelper {
     static {
         Map<String, String> m = new LinkedHashMap<>();
         m.put(KEY_DRESSROOM_S27_WALLPAPERS, "S27 Live/Signature Wallpapers (dressroom.s27wallpapers)");
+        m.put(KEY_PORTRAIT, "Portrait video 24 fps");
+        m.put(KEY_CINEMA, "Portrait video Cinematic look");
+        m.put(KEY_PROACTIVE, "Proactive assistance");
+        m.put(KEY_VIDEO_GOOGLE, "Gen video with Google");
+        m.put(KEY_MEMORY_GOOGLE, "My Collection with Google");
         m.put(KEY_GALLERY_ZOOM, "Gallery Zoom Enhancer (gallery.zoom)");
         m.put(KEY_PHOTO_SHORTS, "Photo Shorts (photo.shorts)");
         m.put(KEY_CALENDAR_EVENTS, "Calendar cal_sync6 compat (calendar.events)");
@@ -111,6 +122,10 @@ public final class GalaxyLabsOverlapHelper {
             return s27OverlayPresent || overlapsKey(KEY_DRESSROOM_S27_WALLPAPERS);
         }
 
+        boolean cameraFree() {
+            return !overlapsKey(KEY_PORTRAIT) && !overlapsKey(KEY_CINEMA);
+        }
+
         boolean overlapsZoomEnhancer() {
             return overlapsKey(KEY_GALLERY_ZOOM);
         }
@@ -136,9 +151,8 @@ public final class GalaxyLabsOverlapHelper {
                 return "Galaxy Labs not detected.";
             }
             if (!hasAnyOverlap()) {
-                return "Galaxy Labs is installed, but its remote prefs are sandboxed or idle. "
-                        + "Features Unlocker automatically yields at runtime whenever a Galaxy Labs "
-                        + "hook or state is already active so neither module clashes.";
+                return prefsReadable ? "No shared options detected in the available Galaxy Labs settings."
+                        : "Galaxy Labs options are private. Check each feature there before enabling it here.";
             }
             List<String> parts = new ArrayList<>();
             for (String k : activeKeys) {
@@ -149,7 +163,7 @@ public final class GalaxyLabsOverlapHelper {
                 parts.add("S27 wallpaper overlay APK/folder");
             }
             return "Active Galaxy Labs overlap detected: " + String.join(", ", parts)
-                    + ". Features Unlocker will automatically yield on shared hooks to avoid conflicts.";
+                    + ". Keep only one module enabled for each shared feature.";
         }
     }
 
