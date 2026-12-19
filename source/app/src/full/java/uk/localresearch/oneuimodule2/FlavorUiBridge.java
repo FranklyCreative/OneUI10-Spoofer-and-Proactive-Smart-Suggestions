@@ -927,6 +927,9 @@ final class FlavorUiBridge {
         frag.addNavigationPref(thanks, 0, "Josh Skinner", "@thatjoshguy on X", null,
                 () -> h.openUrl("https://x.com/thatjoshguy"));
 
+        frag.addNavigationPref(thanks, 0, "Project Cipher & DaManMikey", "t.me/thecipherproject", null,
+                () -> h.openUrl("https://t.me/thecipherproject"));
+
         PreferenceCategory creditsCat = frag.addCategory(screen, "Open-source credits");
         frag.addNavigationPref(creditsCat, 0,
                 "Samsung One UI 9 UI (SESL9)",

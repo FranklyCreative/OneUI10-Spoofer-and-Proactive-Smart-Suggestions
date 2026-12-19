@@ -305,3 +305,5 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 ## Contributing
 
 Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and [BUILD.md](BUILD.md). If you are an AI coding agent, start with [AGENTS.md](AGENTS.md). Third-party licences (including `tribalfs/sesl-androidx`, `tribalfs/sesl-material-components-android`, and LiteRT-LM) are noted in [licences/](licences/).
+
+Special thanks to [Project Cipher and DaManMikey](https://t.me/thecipherproject).
