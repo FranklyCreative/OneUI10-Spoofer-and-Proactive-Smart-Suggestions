@@ -83,6 +83,7 @@ final class CollectionsAiClient {
                         "Enter a valid HTTPS endpoint URL.");
             }
             conn = (HttpURLConnection) new URL(targetUrl).openConnection();
+            conn.setInstanceFollowRedirects(false);
             conn.setRequestMethod("GET");
             conn.setConnectTimeout(TIMEOUT_MS);
             conn.setReadTimeout(TIMEOUT_MS);

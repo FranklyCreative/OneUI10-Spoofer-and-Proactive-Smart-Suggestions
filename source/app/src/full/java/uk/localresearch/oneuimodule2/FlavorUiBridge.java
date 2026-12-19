@@ -914,6 +914,12 @@ final class FlavorUiBridge {
                 h.isWorldReadable() ? "Available" : "Unavailable",
                 h.isWorldReadable() ? R.color.oneui_success : R.color.oneui_warning);
 
+        PreferenceCategory thanks = frag.addCategory(screen, "Special thanks");
+        frag.addNavigationPref(thanks, 0, "Fahad Ali Javed", "@fahadalijaved on X", null,
+                () -> h.openUrl("https://x.com/fahadalijaved"));
+        frag.addNavigationPref(thanks, 0, "Josh Skinner", "@thatjoshguy on X", null,
+                () -> h.openUrl("https://x.com/thatjoshguy"));
+
         PreferenceCategory creditsCat = frag.addCategory(screen, "Open-source credits");
         frag.addNavigationPref(creditsCat, 0,
                 "Samsung One UI 9 UI (SESL9)",

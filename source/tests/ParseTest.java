@@ -4,6 +4,17 @@ public class ParseTest {
   static int fails = 0;
   static void check(String name, boolean ok){ System.out.println((ok?"PASS ":"FAIL ")+name); if(!ok) fails++; }
   public static void main(String[] a) throws Exception {
+    check("manual prompts are restricted to the selected service",
+        ManualPrompt.endpoint("gemini", "gemini-flash-latest").endsWith(":generateContent")
+        && ManualPrompt.endpoint("claude", "claude-haiku-4-5").equals("https://api.anthropic.com/v1/messages")
+        && ManualPrompt.endpoint("custom", "x") == null && ManualPrompt.endpoint("gemini", "../escape") == null);
+    check("manual prompts read final output from each provider",
+        ManualPrompt.parse("gemini", "{'candidates':[{'content':{'parts':[{'thought':true,'text':'omit'},{'text':'OK'}]}}]}").equals("OK")
+        && ManualPrompt.parse("claude", "{'content':[{'text':'OK'}]}").equals("OK")
+        && ManualPrompt.parse("openai", "{'output':[{'type':'message','content':[{'text':'OK'}]}]}").equals("OK"));
+    check("studio action contrast meets 4.5 to 1 in light and dark mode",
+        SeslDesignHelper.contrastRatio(0xFFFFFFFF, 0xFF2E65D4) >= 4.5
+        && SeslDesignHelper.contrastRatio(0xFF000000, 0xFF598FFF) >= 4.5);
     check("window: floating bar includes bottom safe area exactly once",
         WindowPolicy.clearance(72, 264, false) == 264);
     check("window: drawer and subpages respect system navigation",
@@ -1834,12 +1845,11 @@ public class ParseTest {
         && CollectionsAiClient.resolveConflictState(true, null) == CollectionsAiClient.ConflictState.UNABLE_TO_VERIFY);
 
     // AiEdgeGlowOverlay refined durations (Section 12)
-    check("v4.2 motion: AiEdgeGlowOverlay durations match One UI 9.5 choreography",
-        AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.OPEN) >= 900L
-        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.OPEN) <= 1100L
-        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.SETUP) == 900L
-        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.APPLY) >= 1200L
-        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.APPLY) <= 1400L);
+    check("v4.7.1 motion: sparkle pulses last 50 percent longer",
+        AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.OPEN) == 1500L
+        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.SETUP) == 1350L
+        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.SAVE) == 1350L
+        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.APPLY) == 1950L);
 
     // 19. v4.3.0: Gallery Remaster/Live Effect/Zoom Enhancer, Edge Panel, Smart View, Weather AI, ChatGPT Fallback
     check("v4.3 csv & edge helpers: mergeCsvTokens, mergeEdgePanelConfig, needsEdgePanelBoost",

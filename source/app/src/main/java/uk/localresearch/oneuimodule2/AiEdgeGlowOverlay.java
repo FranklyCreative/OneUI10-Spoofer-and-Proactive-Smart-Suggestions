@@ -184,14 +184,14 @@ final class AiEdgeGlowOverlay extends View {
 
     /** Pure-Java pulse duration table (ms), restrained One UI 9.5 choreography. */
     static long durationMs(PulseKind kind) {
-        if (kind == null) return 900L;
+        if (kind == null) return 1350L;
         switch (kind) {
-            case OPEN: return 1000L;
-            case SETUP: return 900L;
-            case APPLY: return 1300L;
+            case OPEN: return 1500L;
+            case SETUP: return 1350L;
+            case APPLY: return 1950L;
             case SAVE:
             default:
-                return 900L;
+                return 1350L;
         }
     }
 

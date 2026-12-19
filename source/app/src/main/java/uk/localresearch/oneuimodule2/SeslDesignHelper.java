@@ -247,7 +247,8 @@ final class SeslDesignHelper {
 
     static void applyPrimaryPill(View view) {
         Context ctx = view.getContext();
-        int accent = accentColor(ctx);
+        int accent = ContextCompat.getColor(ctx, R.color.studio_primary_action);
+        view.setBackgroundTintList(null);
         view.setBackground(pillDrawable(ctx, accent, null, 999f));
         if (view instanceof TextView) {
             ((TextView) view).setTextColor(accentOnPrimaryColor(ctx, accent));
