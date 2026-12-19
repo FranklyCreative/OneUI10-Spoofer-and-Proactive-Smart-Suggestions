@@ -67,7 +67,7 @@ final class OneUiStyle {
                 focusBlock = 0xFF17171A;
                 elevated = 0xFF252528;
                 pill = 0xFF3A3A3D;
-                pillActive = 0xFF233659;
+                pillActive = 0xFF414144;
                 segTrack = 0xFF17171A;
                 segSelected = 0xFF2E2E33;
                 divider = 0xA63A3A3D;
@@ -75,7 +75,7 @@ final class OneUiStyle {
                 textBody = 0xFFCCCCCE;
                 textSecondary = 0xFFA3A3A7;
                 accent = 0xFF387AFF;
-                accentText = 0xFF6FA0FF;
+                accentText = 0xFFF1F1F3;
                 green = 0xFF58DB9C;
                 greenSoft = 0xFF143125;
                 orange = 0xFFFC864C;
@@ -88,7 +88,7 @@ final class OneUiStyle {
                 focusBlock = 0xFFFCFCFF;
                 elevated = 0xFFFFFFFF;
                 pill = 0xFFE4E4E7;
-                pillActive = 0xFFDCE8FF;
+                pillActive = 0xFFDBDBDE;
                 segTrack = 0xFFEBEBEF;
                 segSelected = 0xFFDADAE0;
                 divider = 0xFFE4E4E7;
@@ -96,7 +96,7 @@ final class OneUiStyle {
                 textBody = 0xFF4D4D52;
                 textSecondary = 0xFF636368;
                 accent = 0xFF387AFF;
-                accentText = 0xFF2E65D4;
+                accentText = 0xFF242426;
                 green = 0xFF11A85F;
                 greenSoft = 0xFFE3F7EC;
                 orange = 0xFFE65B17;
@@ -345,8 +345,8 @@ final class OneUiStyle {
         btn.setGravity(Gravity.CENTER);
         btn.setMinHeight(dp(ctx, 48));
         btn.setPadding(dp(ctx, 20), dp(ctx, 12), dp(ctx, 20), dp(ctx, 12));
-        btn.setTextColor(primary ? Color.WHITE : t.textPrimary);
-        btn.setBackground(rippleBg(ctx, primary ? t.accent : t.pill, t.ripple, 99));
+        btn.setTextColor(primary ? SeslDesignHelper.accentOnPrimaryColor(ctx, t.accentText) : t.textPrimary);
+        btn.setBackground(rippleBg(ctx, primary ? t.accentText : t.pill, t.ripple, 99));
         btn.setClickable(true);
         btn.setFocusable(true);
         btn.setOnClickListener(v -> {

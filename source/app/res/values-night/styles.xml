@@ -4,7 +4,7 @@
     <style name="Theme.FeaturesUnlocker" parent="Theme.AppCompat.NoActionBar">
         <item name="colorPrimary">@color/sesl_primary_color_dark</item>
         <item name="colorPrimaryDark">@color/sesl_primary_color_dark</item>
-        <item name="colorAccent">@color/sesl_primary_color_dark</item>
+        <item name="colorAccent">@color/studio_primary_action</item>
 
         <item name="android:windowBackground">@color/sesl_round_and_bgcolor_dark</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
@@ -26,7 +26,7 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="colorPrimary">@color/sesl_primary_color_dark</item>
-        <item name="colorAccent">@color/sesl_primary_color_dark</item>
+        <item name="colorAccent">@color/studio_primary_action</item>
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">true</item>
