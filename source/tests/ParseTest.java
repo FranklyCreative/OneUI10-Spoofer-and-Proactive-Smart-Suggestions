@@ -2263,6 +2263,13 @@ public class ParseTest {
     bk431In.put(Config.K_GALLERY_LIVE_WALLPAPER, Boolean.TRUE);
     java.util.Map<String, Object> bk431Out = SettingsBackupHelper.parseJson(SettingsBackupHelper.exportJson(bk431In));
 
+    for (String theme : new String[]{"values", "values-night"}) {
+        String style = java.nio.file.Files.readString(java.nio.file.Paths.get("app/res", theme, "styles.xml"));
+        check("overflow: dedicated background and high opacity in " + theme,
+            style.contains("name=\"actionOverflowMenuStyle\">@style/Widget.FeaturesUnlocker.Overflow")
+            && style.contains("name=\"android:popupBackground\">@drawable/overflow_clear_panel")
+            && style.contains("name=\"overflow_panel_fill\">#FA"));
+    }
     String mainManifest = new String(java.nio.file.Files.readAllBytes(
         java.nio.file.Paths.get("app", "AndroidManifest.xml")), java.nio.charset.StandardCharsets.UTF_8);
     String fullManifest = new String(java.nio.file.Files.readAllBytes(

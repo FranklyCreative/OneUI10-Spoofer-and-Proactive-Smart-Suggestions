@@ -46,8 +46,8 @@ import java.util.function.BooleanSupplier;
  *
  * Applies real Samsung {@code android.view.SemBlurInfo} ({@link #BLUR_MODE_CANVAS} for in-window
  * floating controls like the bottom navigation pill and contextual pending-restart bar,
- * {@link #BLUR_MODE_WINDOW} for floating dialogs, bottom sheets, suggestion sheets, and
- * popup menus) via SESL9's {@link SemBlurCompat} with safe reflection fallback to
+ * {@link #BLUR_MODE_WINDOW} for floating sheets, excluding overflow menus)
+ * via SESL9's {@link SemBlurCompat} with safe reflection fallback to
  * {@code android.view.SemBlurInfo$Builder} -> {@code View.semSetBlurInfo}, paired with subtle
  * frosted translucency, a crisp 1dp inner specular rim, and accessible Reduce
  * Transparency fallbacks.
@@ -78,7 +78,6 @@ final class SeslGlassHelper {
     private static final int GLASS_OUTER_HAIRLINE_DARK = 0x1FFFFFFF;
 
     private static final int PILL_BLUR_RADIUS_PX = 14;
-    private static final int POPUP_BLUR_RADIUS_PX = 16;
     private static final int SURFACE_BLUR_RADIUS_PX = 18;
     private static final int WINDOW_BG_BLUR_RADIUS_PX = 12;
     private static final int WINDOW_BEHIND_BLUR_RADIUS_PX = 0;
@@ -121,10 +120,10 @@ final class SeslGlassHelper {
     }
 
     @NonNull
-    private static LayerDrawable createPopupGlassDrawable(@NonNull Context ctx, boolean liveBlurActive,
+    private static LayerDrawable createPopupGlassDrawable(@NonNull Context ctx, boolean translucent,
                                                           @Nullable Rect padding) {
         boolean dark = SeslDesignHelper.isDarkMode(ctx);
-        int fillColor = liveBlurActive
+        int fillColor = translucent
                 ? (dark ? GLASS_POPUP_DARK_LIVE : GLASS_POPUP_LIGHT_LIVE)
                 : (dark ? GLASS_FALLBACK_DARK : GLASS_FALLBACK_LIGHT);
         LayerDrawable layer = createLayeredGlassDrawable(ctx, 26f, fillColor);
@@ -289,39 +288,13 @@ final class SeslGlassHelper {
         toolbar.addOnAttachStateChangeListener(watcher);
     }
 
-    /**
-     * Enhances a SESL9 Toolbar overflow popup window with frosted glass (BLUR_MODE_WINDOW,
-     * 26dp clip, zero double-opaquing, zero square corner border). Retries briefly across
-     * {@code post} and {@code postDelayed(40ms/100ms)} to handle asynchronous overflow creation.
-     */
+    /** The SESL overflow window is created asynchronously after the toolbar action. */
     static void enhanceToolbarOverflowPopup(@Nullable Toolbar toolbar) {
         if (toolbar == null) return;
-        runWithShortRetry(toolbar, () -> tryEnhanceToolbarOverflowPopup(toolbar));
-    }
-
-    private static boolean tryEnhanceToolbarOverflowPopup(@NonNull Toolbar toolbar) {
-        try {
-            Object menuView = invokeFirst(toolbar.getClass(), toolbar,
-                    new String[]{"seslGetMenuView"}, new Class<?>[]{}, new Object[]{});
-            if (menuView != null) {
-                Object presenter = invokeFirst(menuView.getClass(), menuView,
-                        new String[]{"seslGetActionMenuPresenter"}, new Class<?>[]{}, new Object[]{});
-                if (presenter != null) {
-                    Object overflowHelper = invokeFirst(presenter.getClass(), presenter,
-                            new String[]{"seslGetOverflowPopup"}, new Class<?>[]{}, new Object[]{});
-                    PopupWindow popup = resolvePopupWindowFromHelper(overflowHelper);
-                    if (stylePopupWindow(popup)) {
-                        return true;
-                    }
-                }
-            }
-
-            Object fallbackPopup = invokeFirst(toolbar.getClass(), toolbar,
-                    new String[]{"seslGetMenuPopupWindow"}, new Class<?>[]{}, new Object[]{});
-            return (fallbackPopup instanceof PopupWindow) && stylePopupWindow((PopupWindow) fallbackPopup);
-        } catch (Throwable ignored) {
-            return false;
-        }
+        runWithShortRetry(toolbar, () -> {
+            if (!toolbar.isAttachedToWindow() || !toolbar.isOverflowMenuShowing()) return false;
+            return stylePopupWindow(toolbar.seslGetMenuPopupWindow());
+        });
     }
 
     /**
@@ -356,99 +329,42 @@ final class SeslGlassHelper {
         }
     }
 
-    /**
-     * Applies translucent frosted glass ({@link #BLUR_MODE_WINDOW}, 26dp clip,
-     * specular 1dp rim, outer hairline, zero double-blur) to any showing {@link PopupWindow}.
-     */
+    /** Keep both the list and its support window clear of backdrop blur. */
     static boolean stylePopupWindow(@Nullable PopupWindow popup) {
         if (popup == null || !popup.isShowing()) return false;
-        try {
-            View contentView = popup.getContentView();
-            Object bgViewObj = invokeFirst(popup.getClass(), popup,
-                    new String[]{"seslGetBackgroundView"}, new Class<?>[]{}, new Object[]{});
-            View bgView = (bgViewObj instanceof View) ? (View) bgViewObj : null;
-            View blurTarget = (contentView != null) ? contentView : bgView;
-            View glassTarget = (bgView != null) ? bgView : contentView;
-            if (blurTarget == null || glassTarget == null) return false;
+        View content = popup.getContentView();
+        if (content == null) return false;
+        styleMenuPanel(content, popup);
+        // A list popup can finish applying its preset on the first layout.
+        content.post(() -> {
+            if (popup.isShowing() && popup.getContentView() == content) styleMenuPanel(content, popup);
+        });
+        return true;
+    }
 
-            Context ctx = glassTarget.getContext();
-            boolean dark = SeslDesignHelper.isDarkMode(ctx);
-            float radiusPx = SeslDesignHelper.dpF(ctx, 26f);
-
-            if (bgView != null && contentView != null && bgView != contentView) {
-                // SESL9 ListPopupWindow hooks BackgroundBlurDrawable on contentView (MenuDropDownListView);
-                // setting blur on PopupBackgroundView drops SurfaceFlinger blur regions to 0.
-                clearSemBlur(bgView);
-
-                // Transfer outer margin/padding from bgView onto contentView once so contentView
-                // covers bgView edge-to-edge without an unblurred bottom strip.
-                int moveLeft = bgView.getPaddingLeft();
-                int moveTop = bgView.getPaddingTop();
-                int moveRight = bgView.getPaddingRight();
-                int moveBottom = bgView.getPaddingBottom();
-                if (moveLeft > 0 || moveTop > 0 || moveRight > 0 || moveBottom > 0) {
-                    contentView.setPadding(
-                            contentView.getPaddingLeft() + moveLeft,
-                            contentView.getPaddingTop() + moveTop,
-                            contentView.getPaddingRight() + moveRight,
-                            contentView.getPaddingBottom() + moveBottom);
-                }
-
-                bgView.setBackgroundTintList(null);
-                bgView.setOutlineProvider(new RoundRectOutlineProvider(radiusPx, -1f));
-                bgView.setClipToOutline(true);
-                applySoftShadow(bgView, dark ? 6f : 8f, dark);
-
-                contentView.setBackground(null);
-                contentView.setBackgroundTintList(null);
-                contentView.setOutlineProvider(new RoundRectOutlineProvider(radiusPx, -1f));
-                contentView.setClipToOutline(true);
-
-                boolean blurApplied = applySemBlur(
-                        contentView, BLUR_MODE_WINDOW, POPUP_BLUR_RADIUS_PX, radiusPx, dark);
-                bgView.setBackground(createPopupGlassDrawable(ctx, blurApplied, null));
-                bgView.setPadding(0, 0, 0, 0);
-
-                installLayoutBlurRetry(contentView, blurApplied,
-                        () -> applySemBlur(contentView, BLUR_MODE_WINDOW, POPUP_BLUR_RADIUS_PX, radiusPx, dark),
-                        () -> {
-                            bgView.setBackground(createPopupGlassDrawable(ctx, true, null));
-                            bgView.setPadding(0, 0, 0, 0);
-                        });
-            } else {
-                // Single-view fallback: apply background drawable BEFORE applySemBlur so
-                // setBackground() never overwrites the BackgroundBlurDrawable region.
-                Rect padding = resolvePopupPadding(ctx, glassTarget, popup);
-                glassTarget.setBackgroundTintList(null);
-                glassTarget.setOutlineProvider(new RoundRectOutlineProvider(radiusPx, -1f));
-                glassTarget.setClipToOutline(true);
-                applySoftShadow(glassTarget, dark ? 6f : 8f, dark);
-
-                boolean useLive = !isReduceTransparencyEnabled(ctx)
-                        && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S;
-                glassTarget.setBackground(createPopupGlassDrawable(ctx, useLive, padding));
-                boolean blurApplied = applySemBlur(
-                        blurTarget, BLUR_MODE_WINDOW, POPUP_BLUR_RADIUS_PX, radiusPx, dark);
-                if (!blurApplied && useLive) {
-                    glassTarget.setBackground(createPopupGlassDrawable(ctx, false, padding));
-                }
-
-                installLayoutBlurRetry(blurTarget, blurApplied,
-                        () -> {
-                            glassTarget.setBackground(createPopupGlassDrawable(ctx, true, padding));
-                            if (applySemBlur(
-                                    blurTarget, BLUR_MODE_WINDOW, POPUP_BLUR_RADIUS_PX, radiusPx, dark)) {
-                                return true;
-                            }
-                            glassTarget.setBackground(createPopupGlassDrawable(ctx, false, padding));
-                            return false;
-                        },
-                        () -> {});
-            }
-            return true;
-        } catch (Throwable ignored) {
-            return false;
+    private static void styleMenuPanel(@NonNull View content, @NonNull PopupWindow popup) {
+        Context ctx = content.getContext();
+        Object background = invokeFirst(popup.getClass(), popup,
+                new String[]{"seslGetBackgroundView"}, new Class<?>[]{}, new Object[]{});
+        View surface = background instanceof View ? (View) background : content;
+        clearSemBlur(content);
+        if (surface != content) {
+            clearSemBlur(surface);
+            int l = content.getPaddingLeft(), t = content.getPaddingTop();
+            int r = content.getPaddingRight(), b = content.getPaddingBottom();
+            content.setBackgroundTintList(null);
+            content.setBackground(null);
+            content.setPadding(l, t, r, b);
         }
+        View root = content.getRootView();
+        if (root != content && root != surface) clearSemBlur(root);
+        Rect padding = resolvePopupPadding(ctx, surface, popup);
+        surface.setBackgroundTintList(null);
+        surface.setOutlineProvider(new RoundRectOutlineProvider(SeslDesignHelper.dpF(ctx, 26f), -1f));
+        surface.setClipToOutline(true);
+        surface.setBackground(createPopupGlassDrawable(ctx, !isReduceTransparencyEnabled(ctx), padding));
+        surface.setPadding(padding.left, padding.top, padding.right, padding.bottom);
+        applySoftShadow(surface, 4f, SeslDesignHelper.isDarkMode(ctx));
     }
 
     @NonNull
