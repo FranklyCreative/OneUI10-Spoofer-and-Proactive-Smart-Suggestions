@@ -110,7 +110,7 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
 
 ## After 4.7.5
 
-Start Shizuku opens the installed manager from the restart sheet or Permanent unlocks. Tap Start there and return to review pending apps. Opening the manager never applies changes. Root diagnostics now distinguish a missing command, timeout and failed identity check.
+Start Shizuku uses root from the restart sheet or Permanent unlocks. Unlocker checks the installed manager’s signing certificate and ARM64 launcher path, then waits for a service connection. If unavailable, open Shizuku for wireless debugging. Starting the service leaves pending apps untouched. Root diagnostics now distinguish a missing command, timeout and failed identity check.
 
 ## 4.7.5
 

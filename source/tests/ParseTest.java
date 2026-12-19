@@ -123,6 +123,11 @@ public class ParseTest {
 
   public static void main(String[] a) throws Exception {
     testCreationTools();
+    String starter="/data/app/~~sample==/moe.shizuku.privileged.api-example==/lib/arm64/libshizuku.so";
+    check("Shizuku startup accepts only the installed ARM64 manager path",RestartHelper.validStarter(starter)
+        && !RestartHelper.validStarter(starter+"; echo invalid") && !RestartHelper.validStarter(null)
+        && !RestartHelper.validStarter(starter.replace("moe.shizuku","other"))
+        && !RestartHelper.validStarter(starter.replace("~~sample==","..")));
     check("Only a successful numeric root identity qualifies", RestartHelper.verifiedRoot("0\n")
         && RestartHelper.verifiedRoot("notice\n0\n") && !RestartHelper.verifiedRoot("10000")
         && !RestartHelper.verifiedRoot(null) && !RestartHelper.verifiedRoot("failed"));

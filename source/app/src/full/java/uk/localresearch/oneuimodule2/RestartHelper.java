@@ -656,6 +656,28 @@ final class RestartHelper {
         }
     }
 
+    static boolean validStarter(String path) {
+        return path != null && path.matches("/data/app/(?:~~[A-Za-z0-9_+=-]+/)?moe\\.shizuku\\.privileged\\.api-[A-Za-z0-9_+=-]+/lib/arm64/libshizuku\\.so");
+    }
+
+    static boolean startShizuku(android.content.Context context) {
+        try {
+            android.content.pm.PackageManager pm = context.getPackageManager();
+            String pkg = "moe.shizuku.privileged.api";
+            String fingerprint = "268b5590e868fb08bae7e0ac413564cd1ff88f5ccff74af9dbd0dc918e30db30";
+            byte[] digest = new byte[32];
+            for (int i=0; i<32; i++) digest[i] = (byte)Integer.parseInt(fingerprint.substring(2*i,2*i+2),16);
+            android.content.pm.ApplicationInfo app = pm.getApplicationInfo(pkg,0);
+            if (!app.enabled || !pm.hasSigningCertificate(pkg,digest,
+                    android.content.pm.PackageManager.CERT_INPUT_SHA256)) return false;
+            java.io.File file = new java.io.File(app.nativeLibraryDir,"libshizuku.so");
+            String path = file.getAbsolutePath();
+            if (!validStarter(path) || !path.equals(file.getCanonicalPath()) || !file.isFile()
+                    || !path.equals(new java.io.File(app.sourceDir).getParent()+"/lib/arm64/libshizuku.so")) return false;
+            return runSuCode("'" + path + "'") == 0;
+        } catch (Exception unavailable) { return false; }
+    }
+
     private static int runSuCode(String cmd) {
         Process p = null;
         try {
