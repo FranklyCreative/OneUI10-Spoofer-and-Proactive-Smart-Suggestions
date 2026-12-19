@@ -62,10 +62,10 @@ final class SeslGlassHelper {
 
     private static final int GLASS_PILL_LIGHT_LIVE = 0xF5FCFCFE;
     private static final int GLASS_PILL_DARK_LIVE = 0xF519191C;
-    private static final int GLASS_POPUP_LIGHT_LIVE = 0xF5FCFCFE;
-    private static final int GLASS_POPUP_DARK_LIVE = 0xF519191C;
-    private static final int GLASS_DIALOG_LIGHT_LIVE = 0xF4FFFFFF;
-    private static final int GLASS_DIALOG_DARK_LIVE = 0xEE1D1D22;
+    private static final int GLASS_POPUP_LIGHT_LIVE = 0xFAFCFCFE;
+    private static final int GLASS_POPUP_DARK_LIVE = 0xFA19191C;
+    private static final int GLASS_DIALOG_LIGHT_LIVE = 0xFAFFFFFF;
+    private static final int GLASS_DIALOG_DARK_LIVE = 0xFA1D1D22;
 
     // Opaque-safe frosted fallback when live blur is unavailable or Reduce Transparency is enabled
     private static final int GLASS_FALLBACK_LIGHT = 0xFFFFFFFF;
@@ -557,7 +557,8 @@ final class SeslGlassHelper {
 
         WindowManager.LayoutParams lp = window.getAttributes();
         if (lp != null) {
-            lp.dimAmount = dark ? 0.56f : 0.38f;
+            lp.flags |= WindowManager.LayoutParams.FLAG_DIM_BEHIND;
+            lp.dimAmount = dark ? 0.58f : 0.46f;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isReduceTransparencyEnabled(ctx)) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
                 lp.setBlurBehindRadius(WINDOW_BEHIND_BLUR_RADIUS_PX);
@@ -589,8 +590,6 @@ final class SeslGlassHelper {
         Window window = dialog.getWindow();
         if (window == null) return;
 
-        applyDialogWindowBlur(window, ctx);
-
         View panel = dialog.findViewById(androidx.appcompat.R.id.parentPanel);
         if (panel == null) {
             View content = dialog.findViewById(android.R.id.content);
@@ -599,6 +598,7 @@ final class SeslGlassHelper {
             }
         }
         if (panel != null) {
+            applyDialogWindowBlur(window, ctx);
             int insetH = SeslDesignHelper.dp(ctx, 10f);
             int insetV = SeslDesignHelper.dp(ctx, 8f);
             ViewGroup.LayoutParams lp = panel.getLayoutParams();
@@ -638,7 +638,29 @@ final class SeslGlassHelper {
                     listView.setCacheColorHint(Color.TRANSPARENT);
                 }
             }
-            applyFrostedGlassSurface(panel, 26f, true);
+            // SESL can replace the parentPanel background after showing a custom view.
+            // Keep an independent rounded surface on the stable host, under all panels.
+            boolean live = false;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isReduceTransparencyEnabled(ctx)) {
+                try { live = window.getWindowManager().isCrossWindowBlurEnabled(); }
+                catch (RuntimeException ignored) { /* Keep an opaque background. */ }
+            }
+            Drawable fill = createGlassDrawable(ctx, 26f, false, live);
+            if (panel.getParent() instanceof android.widget.FrameLayout &&
+                    lp instanceof ViewGroup.MarginLayoutParams) {
+                View host = (View) panel.getParent();
+                ViewGroup.MarginLayoutParams m = (ViewGroup.MarginLayoutParams) lp;
+                int l = host.getPaddingLeft(), t = host.getPaddingTop();
+                int r = host.getPaddingRight(), b = host.getPaddingBottom();
+                host.setBackgroundTintList(null);
+                host.setBackground(new android.graphics.drawable.InsetDrawable(
+                        fill, m.leftMargin, m.topMargin, m.rightMargin, m.bottomMargin));
+                host.setPadding(l, t, r, b);
+                panel.setBackground(null);
+            } else {
+                panel.setBackgroundTintList(null);
+                panel.setBackground(fill);
+            }
             applySoftShadow(panel, 8f, SeslDesignHelper.isDarkMode(ctx));
         }
     }

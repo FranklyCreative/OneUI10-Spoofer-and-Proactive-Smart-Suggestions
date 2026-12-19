@@ -12,14 +12,14 @@ import java.util.Locale;
 import javax.net.ssl.HttpsURLConnection;
 
 /**
- * Manual, on-demand GitHub Releases update checker (full flavor only).
- * Never called automatically in the background or from any Xposed hook.
+ * GitHub Releases checker for the manual action and opt-in daily alerts.
+ * Full follows stable releases. Preview only reads tagged preview APKs.
  * Supports both legacy and renamed repository URLs and manually follows bounded
  * HTTPS redirects (HTTP 301/302/303/307/308) strictly across GitHub hosts.
  */
 final class UpdateChecker {
     private static final int TIMEOUT_MS = 8000;
-    private static final int MAX_RESPONSE_BYTES = 256 * 1024;
+    private static final int MAX_RESPONSE_BYTES = 512 * 1024;
     private static final int MAX_NOTES_CHARS = 600;
     static final int MAX_REDIRECTS = 5;
 
@@ -200,21 +200,54 @@ final class UpdateChecker {
         }
     }
 
-    /**
-     * Fetches the latest GitHub release over HTTPS with bounded (max 5 hops) manual redirect handling
-     * for HTTP 301/302/303/307/308 strictly across allowlisted HTTPS GitHub hosts.
-     * Call only from a background thread on user tap.
-     */
+    /** Only versioned Preview prereleases with the matching asset under that tag are eligible. */
+    static ReleaseInfo parsePreviewFeed(String json) {
+        if (json == null) return null;
+        ReleaseInfo latest = null;
+        try {
+            JSONArray releases = new JSONArray(json);
+            for (int i = 0; i < releases.length(); i++) {
+                JSONObject item = releases.optJSONObject(i);
+                if (item == null || item.optBoolean("draft", true) || !item.optBoolean("prerelease", false)) continue;
+                String tag = item.optString("tag_name", "");
+                if (!tag.matches("v[0-9]+[.][0-9]+[.][0-9]+-preview")) continue;
+                if (latest != null && !isNewer(latest.tagName, tag)) continue;
+                String file = "Features-Unlocker-" + tag.substring(1, tag.length() - "-preview".length()) + "-Preview.apk";
+                String page = item.optString("html_url", "");
+                String prefix = Config.ALLOWED_RELEASE_PREFIX + "tag/" + tag;
+                String repo = page.equals(prefix) ? Config.ALLOWED_RELEASE_PREFIX : Config.ALLOWED_RELEASE_PREFIX_RENAMED;
+                if (!page.equals(repo + "tag/" + tag)) continue;
+                String expected = repo + "download/" + tag + "/" + file;
+                JSONArray assets = item.optJSONArray("assets");
+                if (assets == null) continue;
+                for (int j = 0; j < assets.length(); j++) {
+                    JSONObject asset = assets.optJSONObject(j);
+                    if (asset == null || !file.equals(asset.optString("name"))
+                            || !expected.equals(asset.optString("browser_download_url"))) continue;
+                    String notes = item.optString("body", "").trim();
+                    if (notes.length() > MAX_NOTES_CHARS) notes = notes.substring(0, MAX_NOTES_CHARS) + "…";
+                    latest = new ReleaseInfo(tag, item.optString("name", tag), page, expected, null, notes);
+                    break;
+                }
+            }
+        } catch (Exception ignored) { return null; }
+        return latest;
+    }
+
     static boolean shouldNotify(String installed, ReleaseInfo release, String lastTag) {
+        return shouldNotify(installed, release, lastTag, Config.IS_PREVIEW);
+    }
+
+    static boolean shouldNotify(String installed, ReleaseInfo release, String lastTag, boolean preview) {
         return release != null && release.apkDownloadUrl != null &&
-                release.tagName.matches("[vV]?[0-9]+([.][0-9]+){1,3}") &&
+                release.tagName.matches(preview ? "v[0-9]+[.][0-9]+[.][0-9]+-preview" : "[vV]?[0-9]+([.][0-9]+){1,3}") &&
                 isNewer(installed, release.tagName) &&
                 (lastTag.isEmpty() || isNewer(lastTag,release.tagName));
     }
 
     static CheckResult fetchLatestRelease() {
         try {
-            URL current = new URL(Config.URL_LATEST_RELEASE_API);
+            URL current = new URL(Config.IS_PREVIEW ? Config.URL_PREVIEW_RELEASES_API : Config.URL_LATEST_RELEASE_API);
             if (!isAllowedGitHubHost(current)) {
                 return new CheckResult(null, "Update endpoint is not an allowed GitHub host");
             }
@@ -246,9 +279,10 @@ final class UpdateChecker {
                         return new CheckResult(null, "GitHub returned HTTP " + code);
                     }
                     String json = readBoundedUtf8(conn.getInputStream(), MAX_RESPONSE_BYTES);
-                    ReleaseInfo info = parseReleaseJson(json);
+                    ReleaseInfo info = Config.IS_PREVIEW ? parsePreviewFeed(json) : parseReleaseJson(json);
                     if (info == null) {
-                        return new CheckResult(null, "Could not parse GitHub release metadata");
+                        return new CheckResult(null, Config.IS_PREVIEW ? "No matching Preview APK in recent GitHub releases"
+                                : "Could not parse GitHub release metadata");
                     }
                     return new CheckResult(info, null);
                 } finally {

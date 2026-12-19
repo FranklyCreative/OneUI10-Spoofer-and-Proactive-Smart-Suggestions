@@ -138,7 +138,7 @@ public final class ReleaseAlertJob extends JobService {
                 getSystemService(NotificationManager.class).cancel(JOB);
             return;
         }
-        Intent view = new Intent(Intent.ACTION_VIEW,Uri.parse(Config.URL_LATEST_RELEASE));
+        Intent view = new Intent(Intent.ACTION_VIEW,Uri.parse(info.htmlUrl));
         PendingIntent open = PendingIntent.getActivity(this,JOB,view,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification alert = new Notification.Builder(this,CHANNEL)

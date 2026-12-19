@@ -760,21 +760,23 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
             TextView k = new androidx.appcompat.widget.AppCompatTextView(ctx);
             k.setText(pair[0]);
             k.setTextSize(14f);
-            k.setTextColor(ContextCompat.getColor(ctx, R.color.oneui_text_secondary));
+            k.setTextColor(SeslDesignHelper.isDarkMode(ctx) ? 0xFFD5D5DC : 0xFF45454D);
             row.addView(k, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.44f));
 
             TextView v = new androidx.appcompat.widget.AppCompatTextView(ctx);
             v.setText(pair[1]);
             v.setTextSize(14f);
-            v.setTextColor(ContextCompat.getColor(ctx, R.color.oneui_text_primary));
+            v.setTextColor(SeslDesignHelper.isDarkMode(ctx) ? 0xFFF8F8FC : 0xFF18181D);
             v.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_END);
             row.addView(v, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.56f));
 
             container.addView(row);
         }
+        androidx.core.widget.NestedScrollView scroll = new androidx.core.widget.NestedScrollView(ctx);
+        scroll.addView(container);
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
                 .setTitle(title)
-                .setView(container)
+                .setView(scroll)
                 .setPositiveButton("Close", null));
     }
 

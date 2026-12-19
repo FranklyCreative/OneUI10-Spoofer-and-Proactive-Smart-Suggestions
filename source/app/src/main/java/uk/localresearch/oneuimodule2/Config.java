@@ -220,6 +220,7 @@ final class Config {
     static final String URL_RELEASES = "https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases";
     static final String URL_LATEST_RELEASE = "https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases/latest";
     static final String URL_LATEST_RELEASE_API = "https://api.github.com/repos/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases/latest";
+    static final String URL_PREVIEW_RELEASES_API = "https://api.github.com/repos/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases?per_page=20";
     static final String ALLOWED_RELEASE_PREFIX = "https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases/";
     static final String ALLOWED_RELEASE_PREFIX_RENAMED = "https://github.com/FranklyCreative/Features-Unlocker/releases/";
     static final String URL_NEW_ISSUE = "https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/issues/new";
