@@ -546,10 +546,10 @@ final class RestartHelper {
             return new ExecResult(true, 0, false, "Nothing needed restarting.",
                     Collections.emptyList(), Collections.emptyList(), false, false);
         }
-        String idOut = runSu("id");
-        if (idOut == null || !idOut.contains("uid=0")) {
+        String idOut = runSu("id -u");
+        if (!verifiedRoot(idOut)) {
             return new ExecResult(false, 0, false,
-                    "Grant Features Unlocker root access in OneSU, KernelSU or Magisk, or force-stop the affected apps manually.",
+                    rootFailure(idOut),
                     Collections.emptyList(), plan.packagesToForceStop, plan.needsSystemUiRestart, false);
         }
 
@@ -610,6 +610,18 @@ final class RestartHelper {
 
     static final long SU_TIMEOUT_SECONDS = 15L;
 
+    static boolean verifiedRoot(String out) {
+        return out != null && out.trim().matches("(?s)(?:.*\\n)?0");
+    }
+
+    static String rootFailure(String result) {
+        String reason = "timeout".equals(result) ? "Root check timed out."
+                : "unavailable".equals(result) ? "Android could not start su."
+                : "failed".equals(result) ? "The root command failed."
+                : "Root session could not be verified.";
+        return reason + " A saved grant can outlast a root session. Check OneSU or use Shizuku for apps. System UI requires root.";
+    }
+
     private static String runSu(String cmd) {
         Process p = null;
         try {
@@ -631,10 +643,12 @@ final class RestartHelper {
             if (!finished) {
                 p.destroyForcibly();
                 try { reader.join(500L); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
-                return null;
+                return "timeout";
             }
             try { reader.join(1000L); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
-            return p.exitValue() == 0 ? sb.toString() : null;
+            return p.exitValue() == 0 ? sb.toString() : "failed";
+        } catch (java.io.IOException unavailable) {
+            return "unavailable";
         } catch (Throwable t) {
             return null;
         } finally {

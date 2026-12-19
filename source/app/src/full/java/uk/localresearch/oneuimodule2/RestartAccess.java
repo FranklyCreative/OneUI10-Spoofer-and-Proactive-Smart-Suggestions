@@ -48,10 +48,23 @@ final class RestartAccess {
         return host.pkgVersion(MANAGER) != null || state() != State.STOPPED;
     }
 
+    static void openManager(SettingsHost host, android.content.Context ctx) {
+        try {
+            android.content.Intent launch = host.safeLaunchIntent(MANAGER);
+            if (launch != null) {
+                ctx.startActivity(launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                host.showToast("Tap Start in Shizuku, then return and choose Apply now.");
+                return;
+            }
+        } catch (RuntimeException unavailable) { }
+        host.showToast("Open Shizuku from your apps and tap Start.");
+    }
+
     static void configure(SettingsHost host, Dialog sheet, Button apps, Button root,
                           boolean mixed, Runnable confirmed) {
         root.setText(mixed ? "Apply all with root" : "Stop apps with root");
-        apps.setText(mixed ? "Stop apps only with Shizuku" : "Stop apps with Shizuku");
+        boolean setup = state() == State.STOPPED;
+        apps.setText(setup ? "Start Shizuku" : mixed ? "Stop apps only with Shizuku" : "Stop apps with Shizuku");
         apps.setVisibility(View.VISIBLE);
         int request = REQUEST.incrementAndGet();
         Shizuku.OnRequestPermissionResultListener listener = (code, result) -> {
@@ -80,7 +93,13 @@ final class RestartAccess {
         });
         apps.setOnClickListener(v -> {
             State current = state();
-            if (current == State.READY) {
+            if (current == State.STOPPED) {
+                sheet.dismiss();
+                openManager(host, apps.getContext());
+            } else if (setup) {
+                sheet.dismiss();
+                host.showToast("Shizuku is running. Review pending apps again.");
+            } else if (current == State.READY) {
                 confirmed.run();
             } else if (current == State.ASK) {
                 apps.setEnabled(false);

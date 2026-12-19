@@ -123,6 +123,11 @@ public class ParseTest {
 
   public static void main(String[] a) throws Exception {
     testCreationTools();
+    check("Only a successful numeric root identity qualifies", RestartHelper.verifiedRoot("0\n")
+        && RestartHelper.verifiedRoot("notice\n0\n") && !RestartHelper.verifiedRoot("10000")
+        && !RestartHelper.verifiedRoot(null) && !RestartHelper.verifiedRoot("failed"));
+    check("Differentiate missing su and a timeout", RestartHelper.rootFailure("unavailable").contains("start su")
+        && RestartHelper.rootFailure("timeout").contains("timed out"));
     check("manual prompts are restricted to the selected service",
         ManualPrompt.endpoint("gemini", "gemini-flash-latest").endsWith(":generateContent")
         && ManualPrompt.endpoint("claude", "claude-haiku-4-5").equals("https://api.anthropic.com/v1/messages")

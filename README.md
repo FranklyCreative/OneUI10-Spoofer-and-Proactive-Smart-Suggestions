@@ -108,7 +108,11 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
 
-## 4.7.5 test build
+## After 4.7.5
+
+Start Shizuku opens the installed manager from the restart sheet or Permanent unlocks. Tap Start there and return to review pending apps. Opening the manager never applies changes. Root diagnostics now distinguish a missing command, timeout and failed identity check.
+
+## 4.7.5
 
 ### Apps → One UI 9.5
 
