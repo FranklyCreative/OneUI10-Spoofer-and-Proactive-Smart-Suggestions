@@ -118,11 +118,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
                 android:layout_weight="1"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
+                    android:fontFamily="sans-serif-medium"
                 android:lineHeight="@dimen/oneui_line_summary"
-                android:maxLines="2"
-                android:textColor="@color/oneui_text_primary"
+                    android:textColor="@color/oneui_text_primary"
                 android:textSize="@dimen/oneui_text_summary" />
 
             <androidx.appcompat.widget.AppCompatButton
@@ -130,7 +128,7 @@
                 style="@style/Widget.FeaturesUnlocker.Button.Primary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minHeight="40dp"
+                android:minHeight="48dp"
                 android:minWidth="76dp"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"

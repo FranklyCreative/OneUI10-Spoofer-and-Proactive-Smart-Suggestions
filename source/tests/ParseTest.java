@@ -4,6 +4,17 @@ public class ParseTest {
   static int fails = 0;
   static void check(String name, boolean ok){ System.out.println((ok?"PASS ":"FAIL ")+name); if(!ok) fails++; }
   public static void main(String[] a) throws Exception {
+    check("window: floating bar includes bottom safe area exactly once",
+        WindowPolicy.clearance(72, 264, false) == 264);
+    check("window: drawer and subpages respect system navigation",
+        WindowPolicy.clearance(86, 0, false) == 86);
+    check("window: IME already taken out by host", WindowPolicy.clearance(86, 264, true) == 0);
+    check("window: compact headers on folds, short windows and larger fonts",
+        WindowPolicy.compactHeader(740, 800, 1f) && WindowPolicy.compactHeader(340, 490, 1f)
+        && WindowPolicy.compactHeader(360, 840, 1.5f) && !WindowPolicy.compactHeader(390, 830, 1f));
+    check("window: labels fit phone, narrow or enlarged tabs use named icons",
+        WindowPolicy.showLabels(360, 4, 1f) && !WindowPolicy.showLabels(248, 4, 1f)
+        && !WindowPolicy.showLabels(330, 4, 1.6f));
     check("feature finder: Shorts and Galaxy Labs lead to Gallery",
         AppTopic.GALLERY.matches("  SHORTS ",false,false)
         && AppTopic.GALLERY.matches("labs galaxy",false,false)

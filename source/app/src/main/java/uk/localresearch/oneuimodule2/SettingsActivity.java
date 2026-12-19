@@ -125,6 +125,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     private boolean suppressNavCallback = false;
     private boolean imeVisible = false;
     private int bottomChromeClearancePx = 0;
+    private int safeBottomPx;
+    private int lastFoldScreenHeightDp = -1;
     private int subPageSeq = 0;
     private final Deque<SubPageHeader> subPageHeaders = new ArrayDeque<>();
     private String updateStatusText = null;
@@ -211,13 +213,14 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                     WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             Insets imeInsets = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
             imeVisible = imeInsets.bottom > sysBars.bottom;
+            safeBottomPx = safeBars.bottom;
             contentHost.setPadding(safeBars.left, safeBars.top, safeBars.right,
                     imeVisible ? imeInsets.bottom : 0);
             bottomChromeContainer.setPadding(
                     padH + safeBars.left,
                     padTop,
                     padH + safeBars.right,
-                    padBottom + sysBars.bottom);
+                    padBottom + safeBars.bottom);
             syncFloatingBottomChrome();
             return windowInsets;
         });
@@ -233,6 +236,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
         bottomChromeContainer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             int h = (v.getVisibility() == View.VISIBLE) ? (b - t) : 0;
+            h = WindowPolicy.clearance(safeBottomPx, h, imeVisible);
             if (h != bottomChromeClearancePx) {
                 bottomChromeClearancePx = h;
                 pushBottomClearanceToActiveFragment();
@@ -363,6 +367,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     @Override
     protected void onResume() {
         super.onResume();
+        if (!wideNavigation) SeslGlassHelper.applyFloatingPillGlass(bottomNav);
+        if (pendingRestartBar != null) SeslGlassHelper.applyPendingBarSurface(pendingRestartBar);
         refreshAllState();
         FlavorUiBridge.resumeAlerts(this);
     }
@@ -728,6 +734,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         bottomChromeContainer.setVisibility((showPendingBar || showBottomNav) ? View.VISIBLE : View.GONE);
         bottomChromeContainer.post(() -> {
             int h = bottomChromeContainer.getVisibility() == View.VISIBLE ? bottomChromeContainer.getHeight() : 0;
+            h = WindowPolicy.clearance(safeBottomPx, h, imeVisible);
             if (h != bottomChromeClearancePx) {
                 bottomChromeClearancePx = h;
                 pushBottomClearanceToActiveFragment();
@@ -737,20 +744,21 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     private boolean isWideOrCompactHeaderMode() {
         Configuration cfg = getResources().getConfiguration();
-        return cfg.screenWidthDp >= 600 || cfg.orientation == Configuration.ORIENTATION_LANDSCAPE;
+        return WindowPolicy.compactHeader(cfg.screenWidthDp, cfg.screenHeightDp, cfg.fontScale);
     }
 
     private void applyResponsiveFoldLayout(boolean collapseIfCompact) {
 
         if (settingsContentHost == null || contentColumn == null) return;
-        int availWidth = settingsContentHost.getWidth();
+        int availWidth = settingsContentHost.getWidth() - settingsContentHost.getPaddingLeft() - settingsContentHost.getPaddingRight();
         Configuration cfg = getResources().getConfiguration();
         int screenWdp = cfg.screenWidthDp;
         int orient = cfg.orientation;
         boolean compact = isWideOrCompactHeaderMode();
 
-        if (appBarLayout != null && (screenWdp != lastFoldScreenWidthDp || orient != lastFoldOrientation)) {
+        if (appBarLayout != null && (screenWdp != lastFoldScreenWidthDp || cfg.screenHeightDp != lastFoldScreenHeightDp || orient != lastFoldOrientation)) {
             lastFoldScreenWidthDp = screenWdp;
+            lastFoldScreenHeightDp = cfg.screenHeightDp;
             lastFoldOrientation = orient;
             appBarLayout.seslSetCustomHeightProportion(false, compact ? 0.16f : 0.26f);
             if (collapseIfCompact && compact) {
@@ -761,6 +769,13 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         if (availWidth <= 0) return;
         if (availWidth != lastFoldAvailWidth) {
             lastFoldAvailWidth = availWidth;
+            if (!wideNavigation) {
+                float widthDp = availWidth / getResources().getDisplayMetrics().density - 32f;
+                bottomNav.setLabelVisibilityMode(WindowPolicy.showLabels(widthDp,
+                        bottomNav.getMenu().size(), cfg.fontScale)
+                        ? BottomNavigationView.LABEL_VISIBILITY_LABELED
+                        : BottomNavigationView.LABEL_VISIBILITY_UNLABELED);
+            }
             int maxContentPx = getResources().getDimensionPixelSize(R.dimen.oneui_content_max_width);
             int sidePad = (maxContentPx > 0 && availWidth > maxContentPx)
                     ? (availWidth - maxContentPx) / 2
@@ -778,7 +793,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         }
         if (avail <= 0) return;
         int horizMargin = getResources().getDimensionPixelSize(R.dimen.oneui_floating_margin_h) * 2;
-        int usable = Math.max(0, avail - horizMargin);
+        int usable = Math.max(0, avail - Math.max(horizMargin,
+                bottomChromeContainer.getPaddingLeft() + bottomChromeContainer.getPaddingRight()));
         int maxPendingPx = getResources().getDimensionPixelSize(R.dimen.oneui_pending_bar_max_width);
         int targetW = maxPendingPx > 0 ? Math.min(usable, maxPendingPx) : usable;
         ViewGroup.LayoutParams lp = pendingRestartBar.getLayoutParams();

@@ -76,7 +76,7 @@ public final class HomeFragment extends Fragment {
         int fallback = Math.round(120f * d);
         int extra = Math.round(16f * d);
         int bottomPad;
-        if (dynamicBottomInsetPx > 0) {
+        if (dynamicBottomInsetPx >= 0) {
             bottomPad = dynamicBottomInsetPx + extra;
         } else if (getActivity() instanceof SettingsHost) {
             int hostInset = ((SettingsHost) getActivity()).getBottomChromeClearancePx();

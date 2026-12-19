@@ -68,8 +68,8 @@ final class SeslGlassHelper {
     private static final int GLASS_DIALOG_DARK_LIVE = 0xEE1D1D22;
 
     // Opaque-safe frosted fallback when live blur is unavailable or Reduce Transparency is enabled
-    private static final int GLASS_FALLBACK_LIGHT = 0xE6FFFFFF;
-    private static final int GLASS_FALLBACK_DARK = 0xE61B1B20;
+    private static final int GLASS_FALLBACK_LIGHT = 0xFFFFFFFF;
+    private static final int GLASS_FALLBACK_DARK = 0xFF1B1B20;
 
     // Crisp 1dp specular glass rim + subtle outer definition hairline in Light and OLED Dark
     private static final int GLASS_RIM_LIGHT = 0xA6FFFFFF;
@@ -263,6 +263,7 @@ final class SeslGlassHelper {
         final Context ctx = pillView.getContext();
         final boolean dark = SeslDesignHelper.isDarkMode(ctx);
 
+        clearSemBlur(pillView);
         pillView.setBackgroundTintList(null);
         pillView.setOutlineProvider(new RoundRectOutlineProvider(0f, dark ? 0.50f : 0.38f));
         pillView.setClipToOutline(true);
@@ -653,6 +654,7 @@ final class SeslGlassHelper {
         final boolean dark = SeslDesignHelper.isDarkMode(ctx);
         final float radiusPx = SeslDesignHelper.dpF(ctx, 24f);
 
+        clearSemBlur(barView);
         barView.setBackgroundTintList(null);
         barView.setOutlineProvider(new RoundRectOutlineProvider(radiusPx, dark ? 0.45f : 0.34f));
         barView.setClipToOutline(true);
