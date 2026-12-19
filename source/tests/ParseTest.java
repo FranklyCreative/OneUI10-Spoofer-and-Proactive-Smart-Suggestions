@@ -1837,12 +1837,11 @@ public class ParseTest {
         && CollectionsAiClient.resolveConflictState(true, null) == CollectionsAiClient.ConflictState.UNABLE_TO_VERIFY);
 
     // AiEdgeGlowOverlay refined durations (Section 12)
-    check("v4.2 motion: AiEdgeGlowOverlay durations match One UI 9.5 choreography",
-        AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.OPEN) >= 900L
-        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.OPEN) <= 1100L
-        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.SETUP) == 900L
-        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.APPLY) >= 1200L
-        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.APPLY) <= 1400L);
+    check("v4.7.1 motion: sparkle pulses last 50 percent longer",
+        AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.OPEN) == 1500L
+        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.SETUP) == 1350L
+        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.SAVE) == 1350L
+        && AiEdgeGlowOverlay.durationMs(AiEdgeGlowOverlay.PulseKind.APPLY) == 1950L);
 
     // 19. v4.3.0: Gallery Remaster/Live Effect/Zoom Enhancer, Edge Panel, Smart View, Weather AI, ChatGPT Fallback
     check("v4.3 csv & edge helpers: mergeCsvTokens, mergeEdgePanelConfig, needsEdgePanelBoost",
