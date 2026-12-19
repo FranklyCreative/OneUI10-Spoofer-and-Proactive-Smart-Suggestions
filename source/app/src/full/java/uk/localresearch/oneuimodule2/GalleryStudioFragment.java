@@ -35,7 +35,7 @@ public final class GalleryStudioFragment extends BaseSeslPrefsFragment {
             });
 
     @Override public void onCreatePreferences(Bundle saved, String key) {
-        job = new ViewModelProvider(this).get(MediaJob.class);
+        job = new ViewModelProvider(requireActivity()).get(MediaJob.class);
         super.onCreatePreferences(saved,key);
     }
 
@@ -76,6 +76,39 @@ public final class GalleryStudioFragment extends BaseSeslPrefsFragment {
                         : "Choose Gemini on the provider page, then add your key. A paid project may be required.",
                 null, () -> h.navigateToSubPage(new MyCollectionsAiFragment(),"AI provider","Gemini settings"));
         if (!key) return;
+        VideoEngine.PendingJob pending = StudioMedia.loadPendingJob(requireContext());
+        if (pending != null && pending.hasWork()) {
+            addActionPref(cloud, R.drawable.ic_oui_sync, "Check pending video",
+                    "Fetch the in-progress video from Google without sending a new request.",
+                    null, () -> {
+                        if (!isResumed() || isHidden() || job.busy) return;
+                        MediaJob work = job;
+                        work.start("Checking pending video with Google\u2026",
+                                "Status check failed. No new request was sent.", app -> {
+                            File out = File.createTempFile("gen-", ".mp4", app.getCacheDir());
+                            try {
+                                VideoEngine.RunResult res = StudioMedia.resumePendingAndPublish(app, out);
+                                work.saved = res.ok && res.savedUri != null ? Uri.parse(res.savedUri) : null;
+                                return res.userMessage;
+                            } finally { out.delete(); }
+                        });
+                    });
+            addActionPref(cloud, "Dismiss pending job",
+                    "Remove the saved link from this phone. This won’t cancel a request at Google.",
+                    null, () -> {
+                        if (!isResumed() || isHidden() || job.busy) return;
+                        SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
+                                .setTitle("Stop tracking this video?")
+                                .setMessage("You won’t be able to retrieve this video here. Google may still finish the request and charge your API project.")
+                                .setNegativeButton("Keep tracking", null)
+                                .setPositiveButton("Dismiss", (dialog, which) -> {
+                                    if (!isResumed() || isHidden() || job.busy) return;
+                                    StudioMedia.clearPendingJob(requireContext());
+                                    job.messages.setValue(null);
+                                }));
+                    });
+            return;
+        }
         addActionPref(cloud,job.reference == null ? "Add a reference photo" : "Replace reference photo",
                 job.reference == null ? "Optional. You can also create a video from just a description."
                         : "One photo selected for this request. Nothing has been uploaded.",
@@ -146,7 +179,8 @@ public final class GalleryStudioFragment extends BaseSeslPrefsFragment {
         AlertDialog dialog = new AlertDialog.Builder(requireContext())
                 .setTitle("Generate a 5-second video?")
                 .setMessage("Google will receive your description" + (uri == null ? "" : " and the selected photo")
-                        + " for " + (portrait ? "vertical" : "landscape") + " video. Your Gemini API project may be charged. Closing the app does not cancel a submitted request.")
+                        + " for " + (portrait ? "vertical" : "landscape")
+                        + " video (5 s, Gemini Omni Flash, paid API tier required). Your project may be charged. Leaving this page keeps tracking the active request.")
                 .setView(input).setNegativeButton("Cancel",null).setPositiveButton("Send to Google",null).create();
         if (dialog.getWindow() != null) dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.show();
@@ -159,17 +193,16 @@ public final class GalleryStudioFragment extends BaseSeslPrefsFragment {
             dialog.dismiss();
             MediaJob work = job;
             work.reference = null;
-            work.start("Generating with Google… Keep this page open.",
-                    "Video unavailable. Check Google’s usage and device storage before trying again.",app -> {
+            work.start("Generating with Google\u2026 You can leave this page while it runs.",
+                    "Video generation failed. Check Google\u2019s usage and device storage before trying again.",app -> {
                 String image;
                 try { image = StudioMedia.jpeg(app,uri); }
                 catch (Exception unreadable) { return "Choose another photo. Nothing was sent."; }
                 File out = File.createTempFile("gen-", ".mp4", app.getCacheDir());
                 try {
-                    String error = StudioMedia.generate(app,prompt,image,portrait,out);
-                    if (error != null) return error;
-                    work.saved = StudioMedia.publish(app,out,"Gemini",true);
-                    return "Generated video saved in Gallery → OneUi Pro.";
+                    VideoEngine.RunResult res = StudioMedia.generateAndPublish(app,prompt,image,portrait,out);
+                    work.saved = res.ok && res.savedUri != null ? Uri.parse(res.savedUri) : null;
+                    return res.userMessage;
                 } finally { out.delete(); }
             });
         });

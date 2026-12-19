@@ -216,6 +216,13 @@ final class FlavorUiBridge {
     }
 
     static void prepareToolbarMenu(SettingsActivity act, Menu menu) {
+        MenuItem coffeeItem = menu.findItem(R.id.action_buy_me_coffee);
+        if (coffeeItem != null) {
+            coffeeItem.setVisible(true);
+            if (coffeeItem.getActionView() == null) {
+                coffeeItem.setActionView(CoffeePrompt.buildToolbarButton(act));
+            }
+        }
         MenuItem autoItem = menu.findItem(R.id.action_run_auto_setup);
         if (autoItem != null) {
             boolean showOnHome = act.getCurrentTabId() == R.id.nav_home && !act.isInSubPage();
@@ -224,6 +231,25 @@ final class FlavorUiBridge {
     }
 
     static boolean handleToolbarOptionsItem(SettingsActivity act, int itemId) {
+        if (itemId == R.id.action_install_tour) {
+            WelcomeTour.open(act.getSupportFragmentManager());
+            return true;
+        }
+        if (itemId == R.id.action_find_feature) {
+            androidx.fragment.app.FragmentManager fm=act.getSupportFragmentManager();
+            androidx.fragment.app.Fragment home=fm.findFragmentByTag(tagForTab(R.id.nav_home));
+            if (act.getCurrentTabId()==R.id.nav_home && !act.isInSubPage()
+                    && home instanceof AppsFragment && ((AppsFragment)home).closeSearch()) return true;
+            act.selectTab(R.id.nav_home);
+            act.getWindow().getDecorView().post(() -> {
+                if (!fm.isDestroyed() && !fm.isStateSaved()) fm.setFragmentResult("open_search",new android.os.Bundle());
+            });
+            return true;
+        }
+        if (itemId == R.id.action_buy_me_coffee) {
+            CoffeePrompt.showManual(act);
+            return true;
+        }
         if (itemId == R.id.action_run_auto_setup) {
             act.runOneTapAutoSetup();
             return true;
@@ -741,7 +767,7 @@ final class FlavorUiBridge {
         // Category 1: Setup & Verification
         PreferenceCategory verifyCat = frag.addCategory(screen, "Setup & verification");
         frag.addNavigationPref(verifyCat,R.drawable.ic_oui_help,"Getting started",
-                "Replay the interactive OneUi Pro walkthrough",null,
+                "Replay the six-step installation guide",null,
                 () -> WelcomeTour.open(frag.getParentFragmentManager()));
         frag.addNavigationPref(verifyCat, R.drawable.ic_oui_home_outline,
                 "Setup overview", "Compatibility, setup guide and managed apps", null,
@@ -760,6 +786,16 @@ final class FlavorUiBridge {
                 null,
                 () -> h.navigateToSubPage(new FullToolsSubFragments.WalkthroughFragment(),
                         "Setup guide", "3-step walkthrough"));
+
+        boolean hasGeminiKey = CollectionsKeyStore.hasApiKey(ctx, CollectionsKeyStore.PROVIDER_GEMINI);
+        frag.addNavigationPref(verifyCat,
+                R.drawable.ic_oui_star_outline,
+                "Gemini setup helper",
+                hasGeminiKey ? "Ask Gemini for tailored setup and troubleshooting steps"
+                        : "Add a Gemini key for tailored help (offline guide works without one)",
+                null,
+                () -> h.navigateToSubPage(new SetupHelpFragment(),
+                        "Gemini setup helper", "AI-guided setup & troubleshooting"));
 
         frag.addNavigationPref(verifyCat,
                 R.drawable.ic_oui_download_circle_outline,

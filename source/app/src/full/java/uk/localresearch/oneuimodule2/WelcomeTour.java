@@ -20,14 +20,19 @@ import androidx.fragment.app.FragmentManager;
 /** Read-only setup tour. No permission prompts, restarts, selected apps or settings changes. */
 public final class WelcomeTour extends DialogFragment {
     private static final String TAG="oneui_welcome";
-    private static final int[] DEMO={R.drawable.tour_setup,R.drawable.tour_scope,R.drawable.tour_switch,R.drawable.tour_search};
-    private static final int[] ICON={R.drawable.ic_oui_help,R.drawable.ic_oui_apps_outline,R.drawable.ic_oui_settings_outline,R.drawable.ic_oui_search};
-    private static final String[] TITLE={"Welcome to OneUi Pro","Choose the apps you use","Apply one change at a time","Find the exact switch"};
+    private static final int[] DEMO={R.drawable.tour_install,R.drawable.tour_module,
+            R.drawable.tour_scope,R.drawable.tour_setup,R.drawable.tour_switch,R.drawable.tour_search};
+    private static final int[] ICON={R.drawable.ic_oui_download_circle_outline,R.drawable.ic_oui_apps_outline,
+            R.drawable.ic_oui_image_outline,R.drawable.ic_oui_help,R.drawable.ic_oui_settings_outline,R.drawable.ic_oui_search};
+    private static final String[] TITLE={"Install OneUi Pro","Enable the module","Choose apps","Check your setup",
+            "Try one feature","Find a switch"};
     private static final String[] BODY={
-        "Start in Tools → Setup overview. Review compatibility and check whether the module is active. You can explore the menus before granting any permissions.",
-        "For features that need Vector or LSPosed, enable OneUi Pro there. Select only the apps the feature needs. For example, start with Gallery. Leave banking and authentication apps out.",
-        "Turn on a feature in Apps. Save your work before tapping Apply now. Check the listed apps, then choose a restart method. If Galaxy Labs is installed, compare the switches under Feature sources.",
-        "Try a search for Zoom. Tap Zoom Enhancer to see its location in Gallery settings. The highlight fades without changing the switch. Leave Zoom Enhancer off on this beta."
+        "You’ve installed the app. For updates, use the latest Full APK from GitHub and tap Update. Keep the existing app installed to keep your settings. You only need one copy.",
+        "For Samsung app features, open your existing Vector or LSPosed manager. Go to Modules, choose OneUi Pro and enable it. No manager? See Tools → Setup & verification → Setup & downloads.",
+        "In the manager, select only the apps a feature needs. For Photo Assist, start with Gallery and Photo Editor. Leave banking and sign-in apps out.",
+        "Return to Tools → Setup & verification → Setup overview. Check the module status. If inactive, review the manager’s instructions before restarting your phone.",
+        "Open Apps → Gallery and choose Photo Assist. Save any edits first. If a restart is needed, review the listed apps before you tap Apply now.",
+        "Tap the magnifying glass to search across Apps, System and Tools. Try Photo Assist, then tap the result to highlight the switch. This demo won’t change it."
     };
     private int step;
     private ImageView picture, icon;
@@ -62,7 +67,7 @@ public final class WelcomeTour extends DialogFragment {
     }
 
     @NonNull @Override public Dialog onCreateDialog(Bundle state) {
-        if (state!=null) step=state.getInt("step",0);
+        if (state!=null) step=Math.max(0,Math.min(DEMO.length-1,state.getInt("step",0)));
         Context c=requireContext();
         scroll=new ScrollView(c);
         LinearLayout column=new LinearLayout(c);
@@ -84,6 +89,15 @@ public final class WelcomeTour extends DialogFragment {
         picture=new ImageView(c);
         picture.setAdjustViewBounds(true);
         picture.setMaxHeight(dp(185));
+        picture.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override public void getOutline(View v, android.graphics.Outline out) {
+                int w=Math.min(v.getWidth(),Math.round(v.getHeight()*640f/316));
+                int h=Math.min(v.getHeight(),Math.round(v.getWidth()*316f/640));
+                int x=(v.getWidth()-w)/2, y=(v.getHeight()-h)/2;
+                out.setRoundRect(x,y,x+w,y+h,dp(20));
+            }
+        });
+        picture.setClipToOutline(true);
         picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
         picture.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         column.addView(picture,-1,-2);
@@ -113,12 +127,14 @@ public final class WelcomeTour extends DialogFragment {
     private void bind() {
         AlertDialog dialog=(AlertDialog)requireDialog();
         dialog.getButton(-3).setVisibility(step==0 ? View.GONE : View.VISIBLE);
-        dialog.getButton(-2).setText(step==3 ? "Done" : "Skip");
-        dialog.getButton(-1).setText(step==3 ? "Try search" : "Next");
+        dialog.getButton(-2).setText(step==DEMO.length-1 ? "Done" : "Skip");
+        dialog.getButton(-1).setText(step==DEMO.length-1 ? "Try search" : "Next");
         icon.setImageResource(ICON[step]);
         counter.setText("Getting started   ·   "+(step+1)+" of "+DEMO.length);
         heading.setText(TITLE[step]);
-        detail.setText(BODY[step]);
+        detail.setText(step==0 && Config.IS_PREVIEW
+                ? "You’re using Preview. Use Preview updates only. The Full app is a separate installation."
+                : BODY[step]);
         stopDemo();
         try {
             Drawable gif=ImageDecoder.decodeDrawable(ImageDecoder.createSource(getResources(),DEMO[step]));

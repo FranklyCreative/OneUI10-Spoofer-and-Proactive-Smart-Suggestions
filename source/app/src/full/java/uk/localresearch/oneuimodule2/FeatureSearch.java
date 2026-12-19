@@ -6,17 +6,55 @@ import static uk.localresearch.oneuimodule2.AppTopic.*;
 /** Only public setting names are indexed. Never index user-entered values, keys or diagnostics. */
 final class FeatureSearch {
     final AppTopic group;
-    final String title, key, extras, terms;
+    final String title, key, extras, terms, section;
+    static final String ALERT = "_ui_update_alerts";
+    private static void tool(String section, String title, String key, String terms) {
+        new FeatureSearch(TOOLS, title, key, terms, section);
+    }
     private static final List<FeatureSearch> INDEX = new ArrayList<>();
     private FeatureSearch(AppTopic group, String title, String key, String extras) {
+        this(group, title, key, extras, null);
+    }
+    private FeatureSearch(AppTopic group, String title, String key, String extras, String section) {
+        this.section=section;
         this.group=group;
         this.title=title;
         this.key=key;
         this.extras=extras;
-        this.terms=normalize(title+" "+extras+" "+group.title);
+        this.terms=normalize(title+" "+extras+" "+group.title+(section==null ? "" : " "+section));
         INDEX.add(this);
     }
     static {
+        String setup="Setup & verification", diagnostics="Diagnostics & maintenance";
+        tool(setup,"Getting started",null,"installation install how to steps tour guide animations walkthrough vector lsposed");
+        tool(setup,"Setup overview",null,"status");
+        tool(setup,"Setup guide",null,"instructions");
+        tool(setup,"Gemini setup helper",null,"troubleshoot ask help");
+        tool(setup,"Setup & downloads",null,"shizuku vector lsposed");
+        tool(setup,"Managed apps",null,"scope");
+        tool(setup,"Companion apps",null,"versions");
+        tool(setup,"Device compatibility",null,"support");
+        tool(setup,"Verify module",null,"status active");
+        tool(diagnostics,"Diagnostics & bug report",null,"report issue");
+        tool(diagnostics,"Module logs",null,"errors");
+        tool(diagnostics,"Detailed logging",Config.K_VERBOSE,"verbose");
+        tool(diagnostics,"Restart managed apps",null,"force stop");
+        tool("Crash reports & privacy","Automatic crash reports",Config.K_AUTO_CRASH_REPORTS,"");
+        tool("Settings backup & restore","Backup settings (JSON)",null,"export");
+        tool("Settings backup & restore","Restore settings (JSON)",null,"import");
+        tool("Haptics","HD linear-motor haptics",Config.K_HAPTICS,"vibration");
+        String about=Config.IS_PREVIEW ? "Preview" : "Updates & about";
+        tool(about,"Check for updates",null,"github version");
+        tool(about,"Automatic update alerts",ALERT,"notifications");
+        tool(about,"Buy Me a Coffee",null,"tip support donate");
+        tool(about,"About OneUi Pro",null,"credits cipher");
+        new FeatureSearch(SYSTEM,"Permanent unlocks",null,"saved");
+        new FeatureSearch(SYSTEM,"Smart Replies",null,"suggestions");
+        new FeatureSearch(SYSTEM,"Smart View & Cast",null,"mirror");
+        new FeatureSearch(SYSTEM,"Edge panel",null,"");
+        new FeatureSearch(SYSTEM,"Galaxy AI configuration",null,"xml patch");
+        new FeatureSearch(SYSTEM,"Torch fix",null,"flashlight");
+        new FeatureSearch(COLLECTION,"Provider",null,"ai provider gemini api key model my collection");
         preset(SELECT,"Enable AI Select & Ask Bixby","aiselect","smart capture screenshot");
         preset(SELECT,"Bixby AI & Voice Wakeup","bixby","wake up");
         new FeatureSearch(SELECT,"Check root access",null,"su bakasu onesu permission");
@@ -75,6 +113,7 @@ final class FeatureSearch {
         if (key == null) return false;
         if (Config.K_HEALTH_ASSIST.equals(key) && Boolean.TRUE.equals(values.get(Config.K_PRESET_PREFIX+"health_assist"))) return true;
         if (Config.K_NOW_SUITE.equals(key) && Boolean.TRUE.equals(values.get(Config.K_PRESET_PREFIX+"now_suite"))) return true;
+        if (Config.K_HAPTICS.equals(key) && !values.containsKey(key)) return Config.D_HAPTICS;
         if (values.get(key) instanceof Boolean) return Boolean.TRUE.equals(values.get(key));
         if (key.startsWith(Config.K_PRESET_PREFIX)) return Boolean.TRUE.equals(Config.PRESET_DEFAULTS.get(key.substring(Config.K_PRESET_PREFIX.length())));
         return key.equals(Config.K_EDGE_GLOW) || key.equals(Config.K_FEATURES) || key.equals(Config.K_GETPROP) || key.equals(Config.K_AI_VERSION_ON);

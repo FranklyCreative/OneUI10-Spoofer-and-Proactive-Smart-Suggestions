@@ -16,7 +16,7 @@ Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector m
 
 ### Find a feature (Full and Preview)
 
-**Unreleased change.** Search the Apps list by name or feature (word-prefix matching, saved across rotation). Try “Shorts”, “recompose” or “zoom” for Gallery, “call recording” or “other apps” for Calls, or “pill” for Gemini Live. **Selected** shows groups with saved options in Features Unlocker, including paused and unavailable selections (without `samsungapps` cross-highlighting Gallery). A saved choice does not confirm that a feature is working. Tap the empty result to clear both filters.
+**[Animated installation guide](INSTALL-GUIDE.md)** · See all six steps before installing, or use **⋮ → Installation guide** in OneUi Pro. Tap the magnifying glass to search Apps, System and Tools. Choose a result to highlight its setting without changing it. **Enabled only** filters saved switches and does not prove a feature is working.
 
 Start in **Apps**, the single home for app feature switches. Unavailable features appear below the available ones. **Apps → Galaxy AI settings** holds global version targets, edge glow and connected AI tools (without repeating the six app switches). **System** holds Permanent unlocks, Live patches, Edge panel, Headline hook, Smart View and Experimental presets (hard-blocked Galaxy Store and Settings switches are removed). **Tools → Setup & verification → Setup overview** opens the previous dashboard.
 
@@ -111,6 +111,14 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   3. **Samsung Keyboard (`Honeyboard`) Freeze Fix**: Avoids forcing `FF_GENAI_OFFLINE_LLM` and `FF_GENAI_FOUNDATION_MODEL=3B` inside Samsung Keyboard so devices without local Gauss/AICore keep smooth cloud Writing Assist.
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
+
+## 4.8.0 development
+
+- New users get six illustrated steps from installing the Full APK through finding Photo Assist. A static explanation accompanies each animation. The original setup checklist and download links are still available.
+- The yellow cup opens optional support. There is no support popup at launch. [Buy Me a Coffee](https://buymeacoffee.com/frankonedigital) opens in a browser.
+- Gallery’s own video tools can check a pending Gemini generation without making a second paid submission. Recovery depends on receiving a usable job ID or file reference. A timeout without an ID cannot be recovered automatically. Check usage before retrying.
+- Tools → Setup & verification → Gemini setup helper offers optional guidance. Review the question before sending. Google receives the question and a device and module status summary. API charges can apply. The illustrated guide works offline.
+- Samsung’s Gallery Create, Recompose and Generate actions use separate services. The changes above do not confirm that those services are available on a given phone.
 
 ## 4.7.9
 

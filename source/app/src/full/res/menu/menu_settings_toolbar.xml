@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:id="@+id/action_find_feature" android:icon="@drawable/ic_oui_search"
+        android:title="@string/apps_search_hint" app:showAsAction="always" />
+    <item android:id="@+id/action_install_tour" android:icon="@drawable/ic_oui_help"
+        android:title="Installation guide" app:showAsAction="never" />
+    <item
+        android:id="@+id/action_buy_me_coffee"
+        android:title="@string/coffee_title"
+        app:showAsAction="always" />
     <item
         android:id="@+id/action_run_auto_setup"
         android:icon="@drawable/ic_oui_star_outline"

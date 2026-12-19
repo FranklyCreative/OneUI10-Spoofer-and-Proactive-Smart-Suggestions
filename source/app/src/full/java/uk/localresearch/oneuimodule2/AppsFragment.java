@@ -24,6 +24,7 @@ import java.util.EnumMap;
 public final class AppsFragment extends BaseSeslPrefsFragment {
     private static final String STATE_QUERY = "apps_query";
     private static final String STATE_SELECTED = "apps_selected";
+    private PreferenceCategory setup;
     private PreferenceCategory available;
     private PreferenceCategory unavailable;
     private PreferenceCategory more;
@@ -33,6 +34,34 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
     private final EnumMap<AppTopic, Boolean> selections = new EnumMap<>(AppTopic.class);
     private String query = "";
     private boolean selectedOnly;
+    private boolean searching;
+    private View controls;
+    @Override boolean closeSearch() {
+        if (!searching || controls==null) return false;
+        closeKeyboard();
+        resetFilter();
+        searching=false;
+        controls.setVisibility(View.GONE);
+        return true;
+    }
+    private void openSearch(boolean practice) {
+        searching=true;
+        controls.setVisibility(View.VISIBLE);
+        ((SettingsActivity)requireActivity()).collapseForSearch();
+        if (practice) {
+            filter.setChecked(false);
+            search.setText("Photo Assist");
+            search.setSelection(search.length());
+            closeKeyboard();
+        } else {
+            search.post(() -> {
+                if (search==null || !searching || !isResumed() || isHidden()) return;
+                search.requestFocus();
+                requireContext().getSystemService(android.view.inputmethod.InputMethodManager.class)
+                        .showSoftInput(search,0);
+            });
+        }
+    }
     private AppCompatEditText search;
     private View clear;
     private PreferenceCategory matches;
@@ -43,6 +72,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
     @Override public void onCreate(@Nullable Bundle state) {
         super.onCreate(state);
         if (state != null) {
+            searching=state.getBoolean("searching",false);
             query = state.getString(STATE_QUERY, "");
             selectedOnly = state.getBoolean(STATE_SELECTED, false);
         }
@@ -50,6 +80,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
 
     @Override public void onSaveInstanceState(@NonNull Bundle out) {
         super.onSaveInstanceState(out);
+        out.putBoolean("searching",searching);
         out.putString(STATE_QUERY, query == null ? "" : query);
         out.putBoolean(STATE_SELECTED, selectedOnly);
     }
@@ -60,6 +91,8 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         View prefs = super.onCreateView(inflater, root, state);
         root.addView(prefs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         LinearLayout controls = root.findViewById(R.id.apps_controls);
+        this.controls = controls;
+        controls.setVisibility(searching ? View.VISIBLE : View.GONE);
         search = root.findViewById(R.id.apps_search);
         filter = root.findViewById(R.id.apps_selected_only);
         clear = root.findViewById(R.id.apps_clear);
@@ -108,15 +141,14 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
 
     @Override public void onViewCreated(@NonNull View view,@Nullable Bundle state) {
         super.onViewCreated(view,state);
-        getParentFragmentManager().setFragmentResultListener("practice_search",getViewLifecycleOwner(),(key,result)->{
-            filter.setChecked(false);
-            search.setText("Zoom");
-            search.setSelection(4);
-            ((SettingsActivity)requireActivity()).collapseForSearch();
-        });
+        getParentFragmentManager().setFragmentResultListener("practice_search",getViewLifecycleOwner(),
+                (key,result)->openSearch(true));
+        getParentFragmentManager().setFragmentResultListener("open_search",getViewLifecycleOwner(),
+                (key,result)->openSearch(false));
     }
 
     @Override public void onDestroyView() {
+        controls=null;
         clear = null;
         if (filter != null) filter.setOnCheckedChangeListener(null);
         search = null;
@@ -148,6 +180,14 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         closeKeyboard();
         BaseSeslPrefsFragment page;
         switch(hit.group) {
+            case SYSTEM: page=new SystemPrefsFragment(); break;
+            case COLLECTION: page=new MyCollectionsAiFragment(); break;
+            case TOOLS:
+                page=new ToolsPrefsFragment();
+                Bundle section=new Bundle();
+                section.putString("section",hit.section);
+                page.setArguments(section);
+                break;
             case SELECT: page=AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_AI_SELECT); break;
             case CALLS: page=AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_MORE_AI); break;
             case GALLERY: page=AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_PHOTO); break;
@@ -168,6 +208,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
 
     private void applyFilter() {
         if (empty == null) return;
+        if (setup!=null) setup.setVisible(query.isEmpty() && !selectedOnly);
         if (clear!=null) clear.setVisibility(query.isEmpty() ? View.GONE : View.VISIBLE);
         found=FeatureSearch.find(query,selectedOnly,saved);
         matches.removeAll();
@@ -212,11 +253,18 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         rows.clear();
         selections.clear();
         SharedPreferences p = h.getSpoofPrefs();
-        saved = p.getAll();
+        java.util.Map<String,Object> current=new java.util.HashMap<>(p.getAll());
+        current.put(FeatureSearch.ALERT,ReleaseAlertJob.enabled(requireContext()));
+        saved=current;
         matches=addCategory(screen,"Features and settings");
         running = h.isModuleHookActive() && p.getBoolean(Config.K_ENABLED, Config.D_ENABLED);
+        setup=null;
         if (!running) {
-            addNavigationPref(addCategory(screen, null), R.drawable.ic_oui_info_outline,
+            PreferenceCategory start=setup=addCategory(screen,null);
+            addNavigationPref(start,R.drawable.ic_oui_help,"Installation guide",
+                    "See how to set up OneUi Pro in six steps",null,
+                    () -> WelcomeTour.open(getParentFragmentManager()));
+            addNavigationPref(start, R.drawable.ic_oui_info_outline,
                     "Check setup", "Review module status and saved settings", null,
                     () -> h.navigateToSubPage(new HomeFragment(), "Setup overview", h.installedVersionName()));
         }

@@ -46,6 +46,11 @@ public final class GalaxyLabsOverlapHelper {
     public static final String KEY_CAMERA_OPEN_GATE = "camera.opengate";
     public static final String KEY_CAMERA_PRO_SCAN = "camera.proscan";
     public static final String KEY_BROWSER_DEV = "browser.developer";
+    public static final String KEY_PHOTO_GENVIDEO = "photo.genvideo";
+    public static final String KEY_GENVIDEO_ENTRY = "genvideo.entry";
+    public static final String KEY_HEALTH_ENTRY = "health.entry";
+    public static final String KEY_KEYBOARD_REFINE = "keyboard.refine";
+    public static final String KEY_WEATHER_DEMO = "weather.demo";
 
     static final String OVERLAY_S27_WALLPAPER_PATH =
             "/data/overlays/homewallpaper/downloads/com.eddie.galaxylabs.signature.s27";
@@ -64,6 +69,11 @@ public final class GalaxyLabsOverlapHelper {
             KEY_CAMERA_OPEN_GATE,
             KEY_CAMERA_PRO_SCAN,
             KEY_BROWSER_DEV,
+            KEY_PHOTO_GENVIDEO,
+            KEY_GENVIDEO_ENTRY,
+            KEY_HEALTH_ENTRY,
+            KEY_KEYBOARD_REFINE,
+            KEY_WEATHER_DEMO,
             KEY_AI,
             KEY_ONEUI
     ));
@@ -86,6 +96,11 @@ public final class GalaxyLabsOverlapHelper {
         m.put(KEY_CAMERA_OPEN_GATE, "Camera Open Gate XML mount (camera.opengate)");
         m.put(KEY_CAMERA_PRO_SCAN, "Document Scan Pro Scan (camera.proscan)");
         m.put(KEY_BROWSER_DEV, "Samsung Internet Developer menu (browser.developer)");
+        m.put(KEY_PHOTO_GENVIDEO, "Photo Editor Gen video (photo.genvideo)");
+        m.put(KEY_GENVIDEO_ENTRY, "Gen video entry (genvideo.entry)");
+        m.put(KEY_HEALTH_ENTRY, "Samsung Health entry (health.entry)");
+        m.put(KEY_KEYBOARD_REFINE, "Samsung Keyboard AI refine (keyboard.refine)");
+        m.put(KEY_WEATHER_DEMO, "Weather demo mode (weather.demo)");
         m.put(KEY_AI, "Galaxy AI global toggle (ai)");
         m.put(KEY_ONEUI, "One UI spoof toggle (oneui)");
         KEY_LABELS = Collections.unmodifiableMap(m);

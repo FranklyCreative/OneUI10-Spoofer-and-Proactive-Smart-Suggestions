@@ -150,14 +150,18 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         SharedPreferences checks = app.getSharedPreferences(BIXBY_CHECK, Context.MODE_PRIVATE);
         String installation = bixbyInstallation(app);
         long checkedAt = checks.getLong("checked", 0);
-        Boolean bixbyOnboardingVerified = AskBixbyDiagnostics.lastObservation(installation,
-                checks.getString("installation", null), checkedAt, System.currentTimeMillis(),
+        AskBixbyDiagnostics.OnboardingState bixbyOnboardingState = AskBixbyDiagnostics.lastObservationState(
+                installation,
+                checks.getString("installation", null),
+                checkedAt,
+                System.currentTimeMillis(),
+                checks.getString("status", null),
                 checks.contains("result") ? checks.getBoolean("result", false) : null);
-        if (checkedAt != 0 && bixbyOnboardingVerified == null) {
-            checks.edit().remove("installation").remove("result").remove("checked").apply();
+        if (checkedAt != 0 && bixbyOnboardingState == AskBixbyDiagnostics.OnboardingState.UNVERIFIED) {
+            checks.edit().remove("installation").remove("result").remove("status").remove("checked").apply();
         }
 
-        AskBixbyDiagnostics.Report report = AskBixbyDiagnostics.evaluate(
+        AskBixbyDiagnostics.Report report = AskBixbyDiagnostics.evaluateState(
                 device != null ? device.sdkInt : android.os.Build.VERSION.SDK_INT,
                 device != null ? device.realAiInt : 0,
                 ff.aiPatched || ff.bindMounted,
@@ -170,7 +174,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 settingsProv,
                 sigMatch,
                 device != null ? device.sepCategory : null,
-                bixbyOnboardingVerified);
+                bixbyOnboardingState);
 
         PreferenceCategory gates = addCategory(screen,
                 getString(R.string.diag_ask_bixby_header) + " \u00b7 " + report.headerSummary());
@@ -181,7 +185,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
             DiagState displayState = (isGate3 && bixbyProbeRunning) ? DiagState.CHECKING : gate.state;
             String displaySummary = (isGate3 && bixbyProbeRunning)
                     ? "Checking Bixby onboarding..." : gate.summary;
-            if (isGate3 && !bixbyProbeRunning && bixbyOnboardingVerified != null) {
+            if (isGate3 && !bixbyProbeRunning && bixbyOnboardingState != AskBixbyDiagnostics.OnboardingState.UNVERIFIED) {
                 displaySummary += " · Last checked " + java.text.DateFormat.getDateTimeInstance(
                         java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(new java.util.Date(checkedAt));
             }
@@ -233,9 +237,16 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                             String res = log;
                             Boolean parsed = AskBixbyDiagnostics.parseOnboardingFromProbe(res);
                             SharedPreferences.Editor edit = checks.edit().clear();
-                            if (parsed != null && before != null && before.equals(bixbyInstallation(app))) {
-                                edit.putString("installation", before).putBoolean("result", parsed)
+                            if (before != null && before.equals(bixbyInstallation(app))) {
+                                edit.putString("installation", before)
                                         .putLong("checked", System.currentTimeMillis());
+                                if (Boolean.TRUE.equals(parsed)) {
+                                    edit.putString("status", "verified").putBoolean("result", true);
+                                } else if (Boolean.FALSE.equals(parsed)) {
+                                    edit.putString("status", "incomplete").putBoolean("result", false);
+                                } else {
+                                    edit.putString("status", "failed");
+                                }
                             }
                             edit.apply();
                             ui.post(() -> {

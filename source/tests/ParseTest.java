@@ -119,6 +119,419 @@ public class ParseTest {
         && VideoRequest.video(response.put("error",org.json.JSONObject.NULL).put("steps",new org.json.JSONArray()))==null);
     check("Quota and access have separate explanations", VideoRequest.failure(429).contains("quota")
         && VideoRequest.failure(403).contains("billing"));
+    testVideoPipelineAndErrors();
+    testAskBixbyReopenStates();
+    check("Global search finds setup, system settings and support without changing preferences",
+        FeatureSearch.find("installation",false,java.util.Map.of()).stream().anyMatch(hit ->
+            "Getting started".equals(hit.title) && "Setup & verification".equals(hit.section))
+        && FeatureSearch.find("smart replies",false,java.util.Map.of()).get(0).group==AppTopic.SYSTEM
+        && FeatureSearch.find("coffee",false,java.util.Map.of()).get(0).group==AppTopic.TOOLS
+        && FeatureSearch.find("coffee",true,java.util.Map.of()).isEmpty()
+        && FeatureSearch.find("haptics",true,java.util.Map.of(Config.K_HAPTICS,false)).isEmpty());
+    check("Tour resources include six genuinely animated GIFs",
+        java.util.List.of("install","module","scope","setup","switch","search").stream().allMatch(name -> {
+            try (var stream=javax.imageio.ImageIO.createImageInputStream(new java.io.File(
+                    "app/src/full/res/drawable-nodpi/tour_"+name+".gif"))) {
+                var reader=javax.imageio.ImageIO.getImageReadersByFormatName("gif").next();
+                try {
+                    reader.setInput(stream);
+                    return reader.getNumImages(true)>2 && reader.getWidth(0)==640 && reader.getHeight(0)==316;
+                } finally { reader.dispose(); }
+            } catch (Exception e) { return false; }
+        }));
+    testCoffeePromptAndFlavorIsolation();
+    testSetupHelpAndGalaxyLabs0810();
+  }
+
+  static final class MockPendingStore implements VideoEngine.PendingStore {
+    VideoEngine.PendingJob saved;
+    int saves;
+    int clears;
+    @Override public void save(VideoEngine.PendingJob job) { saved = job; saves++; }
+    @Override public VideoEngine.PendingJob load() { return saved; }
+    @Override public void clear() { saved = null; clears++; }
+  }
+
+  static final class MockTransport implements VideoEngine.Transport {
+    int postCount;
+    int getCount;
+    int downloadCount;
+    String lastPostUrl;
+    String lastGetUrl;
+    String lastDownloadUrl;
+    java.util.function.Function<String, VideoEngine.HttpReply> onPost;
+    java.util.function.Function<String, VideoEngine.HttpReply> onGet;
+    java.util.function.BiFunction<String, java.io.File, Long> onDownload;
+    java.io.IOException postException;
+    java.io.IOException getException;
+    java.io.IOException downloadException;
+
+    @Override public VideoEngine.HttpReply postJson(String url, String apiKey, byte[] body, int maxBytes) throws java.io.IOException {
+      postCount++;
+      lastPostUrl = url;
+      if (postException != null) throw postException;
+      return onPost.apply(url);
+    }
+    @Override public VideoEngine.HttpReply getJson(String url, String apiKey, int maxBytes) throws java.io.IOException {
+      getCount++;
+      lastGetUrl = url;
+      if (getException != null) throw getException;
+      return onGet.apply(url);
+    }
+    @Override public long downloadToFile(String url, String apiKey, java.io.File out, long maxBytes) throws java.io.IOException {
+      downloadCount++;
+      lastDownloadUrl = url;
+      if (downloadException != null) throw downloadException;
+      return onDownload.apply(url, out);
+    }
+  }
+
+  static String inlineVideoJson(String mime, String base64, String id) {
+    var part = new org.json.JSONObject().put("type", "video").put("data", base64);
+    if (mime != null) part.put("mime_type", mime);
+    var step = new org.json.JSONObject().put("type", "model_output")
+        .put("content", new org.json.JSONArray().put(part));
+    var root = new org.json.JSONObject().put("status", "completed")
+        .put("steps", new org.json.JSONArray().put(step));
+    if (id != null) root.put("id", id);
+    return root.toString();
+  }
+
+  static String uriVideoJson(String uri, String id) {
+    var part = new org.json.JSONObject().put("type", "video").put("mime_type", "video/mp4").put("uri", uri);
+    var step = new org.json.JSONObject().put("type", "model_output")
+        .put("content", new org.json.JSONArray().put(part));
+    var root = new org.json.JSONObject().put("status", "completed")
+        .put("steps", new org.json.JSONArray().put(step));
+    if (id != null) root.put("id", id);
+    return root.toString();
+  }
+
+  static void testVideoPipelineAndErrors() throws Exception {
+    java.io.File work = java.nio.file.Files.createTempFile("vid-test-", ".mp4").toFile();
+    byte[] sampleMp4 = new byte[]{0, 0, 0, 24, 'f', 't', 'y', 'p', 'm', 'p', '4', '2', 1, 2, 3, 4};
+    String sampleB64 = java.util.Base64.getEncoder().encodeToString(sampleMp4);
+    String secret = "SECRET_PAYLOAD_DO_NOT_LEAK_991";
+    long[] now = {1_000_000L};
+    VideoEngine.Clock clock = () -> now[0];
+    VideoEngine.Sleeper noSleep = ms -> {};
+    try {
+      // 1. Invalid key (401 and 400 API_KEY_INVALID) without leaking raw error message
+      {
+        MockTransport tr = new MockTransport();
+        tr.onPost = u -> new VideoEngine.HttpReply(401, "{\"error\":{\"status\":\"UNAUTHENTICATED\",\"message\":\"" + secret + "\"}}");
+        MockPendingStore store = new MockPendingStore();
+        var engine = new VideoEngine(tr, f -> {}, f -> "content://saved/1", store, noSleep, clock, 4096, 4096, 2, 0, 2, 0);
+        var r401 = engine.generate("fake-key", "Sam walking by the river", null, true, work);
+        tr.onPost = u -> new VideoEngine.HttpReply(400, "{\"error\":{\"status\":\"INVALID_ARGUMENT\",\"details\":[{\"reason\":\"API_KEY_INVALID\"}],\"message\":\"" + secret + "\"}}");
+        var r400 = engine.generate("fake-key", "Sam walking by the river", null, true, work);
+        check("Video invalid key maps 401 and 400 API_KEY_INVALID without retry or payload leak",
+            !r401.ok && r401.outcome == VideoRequest.Outcome.INVALID_KEY && r401.stage == VideoRequest.Stage.REQUEST
+            && !r401.userMessage.contains(secret) && r401.userMessage.toLowerCase().contains("key")
+            && !r400.ok && r400.outcome == VideoRequest.Outcome.INVALID_KEY && r400.stage == VideoRequest.Stage.REQUEST
+            && !r400.userMessage.contains(secret) && tr.postCount == 2);
+      }
+
+      // 2. Unavailable model (404 NOT_FOUND and 403 PERMISSION_DENIED)
+      {
+        MockTransport tr = new MockTransport();
+        tr.onPost = u -> new VideoEngine.HttpReply(404, "{\"error\":{\"status\":\"NOT_FOUND\",\"message\":\"" + secret + "\"}}");
+        var engine = new VideoEngine(tr, f -> {}, f -> "content://saved/2", new MockPendingStore(), noSleep, clock, 4096, 4096, 2, 0, 2, 0);
+        var r404 = engine.generate("fake-key", "Sam waves", null, true, work);
+        tr.onPost = u -> new VideoEngine.HttpReply(403, "{\"error\":{\"status\":\"PERMISSION_DENIED\",\"message\":\"" + secret + "\"}}");
+        var r403 = engine.generate("fake-key", "Sam waves", null, true, work);
+        check("Video unavailable model handles 404 and 403 paid-tier billing error cleanly",
+            !r404.ok && r404.outcome == VideoRequest.Outcome.UNAVAILABLE_MODEL && r404.stage == VideoRequest.Stage.REQUEST
+            && !r404.userMessage.contains(secret)
+            && !r403.ok && r403.outcome == VideoRequest.Outcome.UNAVAILABLE_MODEL && r403.stage == VideoRequest.Stage.REQUEST
+            && r403.userMessage.toLowerCase().contains("billing") && !r403.userMessage.contains(secret));
+      }
+
+      // 3. Quota (429 RESOURCE_EXHAUSTED)
+      {
+        MockTransport tr = new MockTransport();
+        tr.onPost = u -> new VideoEngine.HttpReply(429, "{\"error\":{\"status\":\"RESOURCE_EXHAUSTED\",\"message\":\"" + secret + "\"}}");
+        var engine = new VideoEngine(tr, f -> {}, f -> "content://saved/3", new MockPendingStore(), noSleep, clock, 4096, 4096, 2, 0, 2, 0);
+        var r = engine.generate("fake-key", "Sam waves", null, true, work);
+        check("Video quota reports stage REQUEST and quota message without retry",
+            !r.ok && r.outcome == VideoRequest.Outcome.QUOTA && r.stage == VideoRequest.Stage.REQUEST
+            && r.userMessage.toLowerCase().contains("quota") && !r.userMessage.contains(secret) && tr.postCount == 1);
+      }
+
+      // 4. Invalid schema (HTTP 400 + local blank prompt / oversized JPEG before POST)
+      {
+        MockTransport tr = new MockTransport();
+        tr.onPost = u -> new VideoEngine.HttpReply(400, "{\"error\":{\"status\":\"INVALID_ARGUMENT\",\"message\":\"" + secret + "\"}}");
+        var engine = new VideoEngine(tr, f -> {}, f -> "content://saved/4", new MockPendingStore(), noSleep, clock, 4096, 4096, 2, 0, 2, 0);
+        var rBlank = engine.generate("fake-key", "   ", null, true, work);
+        var rSchema = engine.generate("fake-key", "Sam waves", null, true, work);
+        check("Video invalid schema rejects blank prompt locally and classifies HTTP 400",
+            !rBlank.ok && rBlank.outcome == VideoRequest.Outcome.INVALID_SCHEMA && rBlank.stage == VideoRequest.Stage.PREPARE
+            && tr.postCount == 1
+            && !rSchema.ok && rSchema.outcome == VideoRequest.Outcome.INVALID_SCHEMA && rSchema.stage == VideoRequest.Stage.REQUEST
+            && !rSchema.userMessage.contains(secret));
+      }
+
+      // 5. Pending interaction -> polls GET and completes with strictly 1 POST; also manual resume without POST
+      {
+        MockTransport tr = new MockTransport();
+        MockPendingStore store = new MockPendingStore();
+        int[] gets = {0};
+        tr.onPost = u -> new VideoEngine.HttpReply(200, "{\"id\":\"v1_job_42\",\"status\":\"in_progress\"}");
+        tr.onGet = u -> {
+          gets[0]++;
+          if (gets[0] == 1) return new VideoEngine.HttpReply(200, "{\"id\":\"v1_job_42\",\"status\":\"in_progress\"}");
+          return new VideoEngine.HttpReply(200, inlineVideoJson("video/mp4; codecs=avc1", sampleB64, "v1_job_42"));
+        };
+        var engine = new VideoEngine(tr, f -> {}, f -> "content://saved/pending", store, noSleep, clock, 4096, 4096, 3, 0, 2, 0);
+        var r = engine.generate("fake-key", "Sam waves", null, true, work);
+        check("Video pending polls GET until completed with exactly one POST and clears store",
+            r.ok && "content://saved/pending".equals(r.savedUri) && tr.postCount == 1 && tr.getCount == 2
+            && store.saved == null && store.saves >= 1 && store.clears >= 1
+            && java.util.Arrays.equals(sampleMp4, java.nio.file.Files.readAllBytes(work.toPath())));
+
+        // Exhausted poll budget keeps job saved, then resumePending issues zero POSTs
+        MockTransport tr2 = new MockTransport();
+        MockPendingStore store2 = new MockPendingStore();
+        tr2.onPost = u -> new VideoEngine.HttpReply(200, "{\"id\":\"v1_job_99\",\"status\":\"requires_action\"}");
+        tr2.onGet = u -> new VideoEngine.HttpReply(200, "{\"id\":\"v1_job_99\",\"status\":\"in_progress\"}");
+        var engine2 = new VideoEngine(tr2, f -> {}, f -> "content://saved/resumed", store2, noSleep, clock, 4096, 4096, 1, 0, 2, 0);
+        var pendingRes = engine2.generate("fake-key", "Sam waves", null, true, work);
+        var savedBeforeResume = store2.saved;
+        var blockedDuplicate = engine2.generate("fake-key", "Second clip", null, true, work);
+        check("Existing pending video cannot be replaced by a second paid request",
+            blockedDuplicate.outcome == VideoRequest.Outcome.PENDING
+            && blockedDuplicate.stage == VideoRequest.Stage.PREPARE
+            && tr2.postCount == 1 && store2.saved == savedBeforeResume);
+        tr2.postCount = 0;
+        tr2.onGet = u -> new VideoEngine.HttpReply(200, inlineVideoJson("video/mp4", sampleB64, "v1_job_99"));
+        var resumed = engine2.resumePending("fake-key", work);
+        check("Video resumePending recovers saved job with zero POST requests",
+            !pendingRes.ok && pendingRes.outcome == VideoRequest.Outcome.PENDING && pendingRes.stage == VideoRequest.Stage.POLLING
+            && savedBeforeResume != null && "v1_job_99".equals(savedBeforeResume.interactionId)
+            && resumed.ok && "content://saved/resumed".equals(resumed.savedUri) && tr2.postCount == 0 && store2.saved == null);
+      }
+
+      // 6. Blocked (HTTP 400 safety AND HTTP 200 status=failed with errors[].code=prohibited_content)
+      {
+        MockTransport tr = new MockTransport();
+        tr.onPost = u -> new VideoEngine.HttpReply(400, "{\"error\":{\"code\":\"safety\",\"message\":\"" + secret + "\"}}");
+        var engine = new VideoEngine(tr, f -> {}, f -> "content://saved/6", new MockPendingStore(), noSleep, clock, 4096, 4096, 2, 0, 2, 0);
+        var rHttp = engine.generate("fake-key", "Sam waves", null, true, work);
+        tr.onPost = u -> new VideoEngine.HttpReply(200, "{\"status\":\"failed\",\"errors\":[{\"code\":\"prohibited_content\",\"message\":\"" + secret + "\"}]}");
+        var rBody = engine.generate("fake-key", "Sam waves", null, true, work);
+        check("Video blocked handles HTTP 400 safety and status=failed errors[] without leaking text",
+            !rHttp.ok && rHttp.outcome == VideoRequest.Outcome.BLOCKED && !rHttp.userMessage.contains(secret)
+            && !rBody.ok && rBody.outcome == VideoRequest.Outcome.BLOCKED && !rBody.userMessage.contains(secret));
+      }
+
+      // 7. Malformed response (HTML, missing steps, unexpected status, bad base64, untrusted uri)
+      {
+        MockTransport tr = new MockTransport();
+        var engine = new VideoEngine(tr, f -> {}, f -> "content://saved/7", new MockPendingStore(), noSleep, clock, 4096, 4096, 2, 0, 2, 0);
+        tr.onPost = u -> new VideoEngine.HttpReply(200, "<html>oops</html>");
+        var rHtml = engine.generate("fake-key", "Sam waves", null, true, work);
+        tr.onPost = u -> new VideoEngine.HttpReply(200, "{\"status\":\"completed\"}");
+        var rNoSteps = engine.generate("fake-key", "Sam waves", null, true, work);
+        tr.onPost = u -> new VideoEngine.HttpReply(200, "{\"status\":\"weird_state\",\"steps\":[]}");
+        var rStatus = engine.generate("fake-key", "Sam waves", null, true, work);
+        tr.onPost = u -> new VideoEngine.HttpReply(200, inlineVideoJson("video/mp4", "!!!bad-b64!!!", null));
+        var rBadB64 = engine.generate("fake-key", "Sam waves", null, true, work);
+        tr.onPost = u -> new VideoEngine.HttpReply(200, uriVideoJson("https://evil.example/v.mp4", null));
+        var rBadUri = engine.generate("fake-key", "Sam waves", null, true, work);
+        check("Video malformed catches HTML, missing steps, unexpected status, bad base64 and untrusted URI",
+            rHtml.outcome == VideoRequest.Outcome.MALFORMED_RESPONSE && rHtml.stage == VideoRequest.Stage.RESPONSE
+            && rNoSteps.outcome == VideoRequest.Outcome.MALFORMED_RESPONSE && rNoSteps.stage == VideoRequest.Stage.RESPONSE
+            && rStatus.outcome == VideoRequest.Outcome.MALFORMED_RESPONSE && rStatus.stage == VideoRequest.Stage.RESPONSE
+            && rBadB64.outcome == VideoRequest.Outcome.MALFORMED_RESPONSE && rBadB64.stage == VideoRequest.Stage.DECODE
+            && rBadUri.outcome == VideoRequest.Outcome.MALFORMED_RESPONSE && rBadUri.stage == VideoRequest.Stage.RESPONSE);
+      }
+
+      // 8. Timeout (never auto-retries POST!)
+      {
+        MockTransport tr = new MockTransport();
+        tr.postException = new java.net.SocketTimeoutException("read timed out");
+        var engine = new VideoEngine(tr, f -> {}, f -> "content://saved/8", new MockPendingStore(), noSleep, clock, 4096, 4096, 2, 0, 2, 0);
+        var r = engine.generate("fake-key", "Sam waves", null, true, work);
+        check("Video timeout reports TIMEOUT stage REQUEST with zero auto-retry",
+            !r.ok && r.outcome == VideoRequest.Outcome.TIMEOUT && r.stage == VideoRequest.Stage.REQUEST
+            && tr.postCount == 1 && r.userMessage.toLowerCase().contains("timed out")
+            && r.userMessage.toLowerCase().contains("no automatic retry"));
+      }
+
+      // 9. Oversized response, decoded inline video, and downloaded file
+      {
+        MockTransport tr = new MockTransport();
+        tr.postException = new VideoEngine.OversizedException();
+        var engine = new VideoEngine(tr, f -> {}, f -> "content://saved/9", new MockPendingStore(), noSleep, clock, 4096, 8, 2, 0, 2, 0);
+        var rResp = engine.generate("fake-key", "Sam waves", null, true, work);
+        tr.postException = null;
+        tr.onPost = u -> new VideoEngine.HttpReply(200, inlineVideoJson("video/mp4", sampleB64, null));
+        var rDec = engine.generate("fake-key", "Sam waves", null, true, work);
+        tr.onPost = u -> new VideoEngine.HttpReply(200, uriVideoJson("https://generativelanguage.googleapis.com/v1beta/files/abc_123:download?alt=media", null));
+        tr.onGet = u -> new VideoEngine.HttpReply(200, "{\"state\":\"ACTIVE\"}");
+        tr.downloadException = new VideoEngine.OversizedException();
+        var rDl = engine.generate("fake-key", "Sam waves", null, true, work);
+        check("Video oversized catches response, inline decode and download limits",
+            rResp.outcome == VideoRequest.Outcome.OVERSIZED && rResp.stage == VideoRequest.Stage.RESPONSE
+            && rDec.outcome == VideoRequest.Outcome.OVERSIZED && rDec.stage == VideoRequest.Stage.DECODE
+            && rDl.outcome == VideoRequest.Outcome.OVERSIZED && rDl.stage == VideoRequest.Stage.DOWNLOAD);
+      }
+
+      // 10. Failed validation (unplayable MP4 skips publisher) and failed MediaStore publish
+      {
+        MockTransport tr = new MockTransport();
+        tr.onPost = u -> new VideoEngine.HttpReply(200, inlineVideoJson("video/mp4", sampleB64, null));
+        int[] publishCalls = {0};
+        var engBadMp4 = new VideoEngine(tr, f -> { throw new java.io.IOException("not mp4"); },
+            f -> { publishCalls[0]++; return "content://never"; }, new MockPendingStore(), noSleep, clock, 4096, 4096, 2, 0, 2, 0);
+        var rVal = engBadMp4.generate("fake-key", "Sam waves", null, true, work);
+        var engSaveFail = new VideoEngine(tr, f -> {},
+            f -> { throw new java.io.IOException("disk full"); }, new MockPendingStore(), noSleep, clock, 4096, 4096, 2, 0, 2, 0);
+        var rSave = engSaveFail.generate("fake-key", "Sam waves", null, true, work);
+        check("Video failed validation blocks publish and failed save reports stage SAVE",
+            !rVal.ok && rVal.outcome == VideoRequest.Outcome.FAILED_SAVE && rVal.stage == VideoRequest.Stage.VALIDATE
+            && publishCalls[0] == 0
+            && !rSave.ok && rSave.outcome == VideoRequest.Outcome.FAILED_SAVE && rSave.stage == VideoRequest.Stage.SAVE
+            && rSave.userMessage.toLowerCase().contains("save failed"));
+      }
+
+      // 11. URI delivery happy path (PROCESSING -> ACTIVE -> download -> validate -> publish) + redirect/key safety
+      {
+        MockTransport tr = new MockTransport();
+        MockPendingStore store = new MockPendingStore();
+        int[] metaCalls = {0};
+        tr.onPost = u -> new VideoEngine.HttpReply(200, uriVideoJson("https://generativelanguage.googleapis.com/v1beta/files/abc_123:download?alt=media", "v1_uri_1"));
+        tr.onGet = u -> {
+          metaCalls[0]++;
+          return new VideoEngine.HttpReply(200, metaCalls[0] == 1 ? "{\"state\":\"PROCESSING\"}" : "{\"state\":\"ACTIVE\"}");
+        };
+        tr.onDownload = (u, out) -> {
+          try {
+            java.nio.file.Files.write(out.toPath(), sampleMp4);
+            return (long) sampleMp4.length;
+          } catch (java.io.IOException e) { throw new RuntimeException(e); }
+        };
+        var engine = new VideoEngine(tr, f -> {}, f -> "content://saved/uri", store, noSleep, clock, 4096, 4096, 2, 0, 3, 0);
+        var r = engine.generate("fake-key", "Sam waves", null, false, work);
+        check("Video URI delivery polls PROCESSING to ACTIVE, downloads, validates and clears pending store",
+            r.ok && "content://saved/uri".equals(r.savedUri) && tr.postCount == 1 && tr.getCount == 2
+            && tr.downloadCount == 1 && store.saved == null
+            && java.util.Arrays.equals(sampleMp4, java.nio.file.Files.readAllBytes(work.toPath())));
+        check("Video redirect and API key guards restrict hosts strictly to Google HTTPS",
+            VideoRequest.shouldSendApiKey("https://generativelanguage.googleapis.com/v1beta/interactions")
+            && !VideoRequest.shouldSendApiKey("https://storage.googleapis.com/bucket/video.mp4")
+            && !VideoRequest.shouldSendApiKey("http://generativelanguage.googleapis.com/v1beta/interactions")
+            && !VideoRequest.shouldSendApiKey("https://user@generativelanguage.googleapis.com/v1beta/interactions")
+            && VideoRequest.isSafeDownloadRedirect("https://storage.googleapis.com/bucket/video.mp4")
+            && VideoRequest.isSafeDownloadRedirect("https://lh3.googleusercontent.com/video")
+            && !VideoRequest.isSafeDownloadRedirect("https://evilgoogleapis.com/video")
+            && !VideoRequest.isSafeDownloadRedirect("http://storage.googleapis.com/video")
+            && !VideoRequest.isSafeDownloadRedirect("https://evil.example/video")
+            && "abc_123".equals(VideoRequest.parseFileId("files/abc_123"))
+            && "abc_123".equals(VideoRequest.parseFileId("https://generativelanguage.googleapis.com/v1beta/files/abc_123"))
+            && VideoRequest.parseFileId("https://evil.example/v1beta/files/abc_123") == null
+            && VideoRequest.parseFileId("files/../secret") == null);
+      }
+    } finally {
+      work.delete();
+    }
+  }
+
+  static void testAskBixbyReopenStates() {
+    var stVerified = AskBixbyDiagnostics.lastObservationState("a", "a", 100, 101, "verified", true);
+    var stFailed = AskBixbyDiagnostics.lastObservationState("a", "a", 100, 101, "failed", null);
+    var stIncomplete = AskBixbyDiagnostics.lastObservationState("a", "a", 100, 101, "incomplete", false);
+    var stLegacyTrue = AskBixbyDiagnostics.lastObservationState("a", "a", 100, 101, null, true);
+    var stMismatch = AskBixbyDiagnostics.lastObservationState("b", "a", 100, 101, "verified", true);
+    var stExpired = AskBixbyDiagnostics.lastObservationState("a", "a", 100, 100 + AskBixbyDiagnostics.MAX_AGE_MS, "verified", true);
+    var gUnv = AskBixbyDiagnostics.evaluateState(36, 20271, false, "ok", "6.3.50", "5.0.10.86", "System", true, true, true, true, "sep_basic", AskBixbyDiagnostics.OnboardingState.UNVERIFIED).gates.get(2);
+    var gFail = AskBixbyDiagnostics.evaluateState(36, 20271, false, "ok", "6.3.50", "5.0.10.86", "System", true, true, true, true, "sep_basic", stFailed).gates.get(2);
+    var gInc = AskBixbyDiagnostics.evaluateState(36, 20271, false, "ok", "6.3.50", "5.0.10.86", "System", true, true, true, true, "sep_basic", stIncomplete).gates.get(2);
+    var gVer = AskBixbyDiagnostics.evaluateState(36, 20271, false, "ok", "6.3.50", "5.0.10.86", "System", true, true, true, true, "sep_basic", stVerified).gates.get(2);
+    check("Ask Bixby distinguishes unverified, check failed, incomplete and verified across reopen",
+        stVerified == AskBixbyDiagnostics.OnboardingState.VERIFIED
+        && stFailed == AskBixbyDiagnostics.OnboardingState.CHECK_FAILED
+        && stIncomplete == AskBixbyDiagnostics.OnboardingState.INCOMPLETE
+        && stLegacyTrue == AskBixbyDiagnostics.OnboardingState.VERIFIED
+        && stMismatch == AskBixbyDiagnostics.OnboardingState.UNVERIFIED
+        && stExpired == AskBixbyDiagnostics.OnboardingState.UNVERIFIED
+        && gUnv.state == DiagState.UNKNOWN && "Not verified".equals(gUnv.badge)
+        && gFail.state == DiagState.FAILED && "Check failed".equals(gFail.badge)
+        && gInc.state == DiagState.WARNING && "Needs setup".equals(gInc.badge)
+        && gVer.state == DiagState.PASSED && gVer.badge == null);
+  }
+
+  static void testCoffeePromptAndFlavorIsolation() throws Exception {
+    long now = 10_000_000_000L;
+    check("CoffeePrompt eligibility respects first run, session guard, 3-day cooldown, opt-out and clock rollback",
+        CoffeePromptPolicy.shouldShowOnStartup(false, false, 0L, now)
+        && !CoffeePromptPolicy.shouldShowOnStartup(false, true, 0L, now)
+        && !CoffeePromptPolicy.shouldShowOnStartup(true, false, 0L, now)
+        && !CoffeePromptPolicy.shouldShowOnStartup(false, false, now - CoffeePromptPolicy.COOLDOWN_MS + 1L, now)
+        && CoffeePromptPolicy.shouldShowOnStartup(false, false, now - CoffeePromptPolicy.COOLDOWN_MS, now)
+        && !CoffeePromptPolicy.shouldShowOnStartup(false, false, now + 1000L, now));
+    String fullMenu = java.nio.file.Files.readString(java.nio.file.Path.of("app/src/full/res/menu/menu_settings_toolbar.xml"));
+    String playMenu = java.nio.file.Files.readString(java.nio.file.Path.of("app/src/play/res/menu/menu_settings_toolbar.xml"));
+    int coffeeIdx = fullMenu.indexOf("action_buy_me_coffee");
+    int endItemIdx = fullMenu.indexOf("/>", coffeeIdx);
+    String coffeeBlock = (coffeeIdx >= 0 && endItemIdx > coffeeIdx) ? fullMenu.substring(coffeeIdx, endItemIdx) : "";
+    check("Full toolbar shows untinted Buy Me a Coffee corner action and Play menu excludes it",
+        coffeeBlock.contains("showAsAction=\"always\"")
+        && !coffeeBlock.contains("android:icon=")
+        && !playMenu.toLowerCase(java.util.Locale.US).contains("coffee"));
+  }
+
+  static void testSetupHelpAndGalaxyLabs0810() throws Exception {
+    String ctx = SetupHelpClient.buildContextSummary(
+        "SM-S948B", 37, "9.5", 20271, true, true, false, true, true, 1, 8);
+    String prompt = SetupHelpClient.buildPrompt(ctx, "Sam asks why Gallery Gen video does nothing.");
+    boolean rejectedBlank = false;
+    try { SetupHelpClient.buildPrompt(ctx, "   "); } catch (IllegalArgumentException ok) { rejectedBlank = true; }
+    boolean rejectedLong = false;
+    try { SetupHelpClient.buildPrompt(ctx, "a".repeat(SetupHelpClient.MAX_QUESTION + 1)); } catch (IllegalArgumentException ok) { rejectedLong = true; }
+    check("SetupHelpClient resolves model safely, enforces privacy/safety rules and validates questions",
+        SetupHelpClient.DEFAULT_MODEL.equals(SetupHelpClient.resolveModel(null))
+        && SetupHelpClient.DEFAULT_MODEL.equals(SetupHelpClient.resolveModel("bad model/../../x"))
+        && "gemini-3.6-flash".equals(SetupHelpClient.resolveModel(" gemini-3.6-flash "))
+        && SetupHelpClient.PRESETS.length == 5
+        && ctx.contains("Device model: SM-S948B")
+        && ctx.contains("Galaxy Labs installed: yes")
+        && prompt.contains("KernelSU soft reboot")
+        && prompt.contains("Zoom Enhancer OFF")
+        && prompt.contains("adb install --no-incremental -r")
+        && prompt.contains("banking")
+        && prompt.contains("Sam asks why Gallery Gen video does nothing.")
+        && rejectedBlank && rejectedLong
+        && SetupHelpClient.ask("", null, ctx, "Help").toLowerCase(java.util.Locale.US).contains("key"));
+
+    check("Setup questions catch common pasted secrets before transmission",
+        SetupHelpClient.mayContainCredential("please check AQ." + "a".repeat(24))
+        && SetupHelpClient.mayContainCredential("Bearer " + "b".repeat(24))
+        && !SetupHelpClient.mayContainCredential("Where can I set up my Gemini key?"));
+    boolean playHasSetupHelp = false;
+    try (var stream = java.nio.file.Files.walk(java.nio.file.Path.of("app/src/play"))) {
+      for (java.nio.file.Path p : stream.toArray(java.nio.file.Path[]::new)) {
+        if (java.nio.file.Files.isRegularFile(p)) {
+          String text = java.nio.file.Files.readString(p);
+          if (text.contains("SetupHelp")) { playHasSetupHelp = true; break; }
+        }
+      }
+    }
+    check("Play flavor contains zero references to SetupHelp", !playHasSetupHelp);
+
+    var gl0810 = GalaxyLabsOverlapHelper.inspect(true, java.util.Map.of(
+        GalaxyLabsOverlapHelper.KEY_PHOTO_GENVIDEO, true,
+        GalaxyLabsOverlapHelper.KEY_GENVIDEO_ENTRY, true,
+        GalaxyLabsOverlapHelper.KEY_HEALTH_ENTRY, true,
+        GalaxyLabsOverlapHelper.KEY_KEYBOARD_REFINE, true,
+        GalaxyLabsOverlapHelper.KEY_WEATHER_DEMO, true), false, "");
+    check("Galaxy Labs 0.8.10 new overlap keys are monitored and labeled",
+        gl0810.overlapsKey(GalaxyLabsOverlapHelper.KEY_PHOTO_GENVIDEO)
+        && gl0810.overlapsKey(GalaxyLabsOverlapHelper.KEY_GENVIDEO_ENTRY)
+        && gl0810.overlapsKey(GalaxyLabsOverlapHelper.KEY_HEALTH_ENTRY)
+        && gl0810.overlapsKey(GalaxyLabsOverlapHelper.KEY_KEYBOARD_REFINE)
+        && gl0810.overlapsKey(GalaxyLabsOverlapHelper.KEY_WEATHER_DEMO));
   }
 
   public static void main(String[] a) throws Exception {

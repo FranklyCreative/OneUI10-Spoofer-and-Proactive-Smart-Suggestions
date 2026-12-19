@@ -446,6 +446,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             }
             return;
         }
+        Fragment current=fm.findFragmentByTag(tagForTab(currentTabId));
+        if (current instanceof BaseSeslPrefsFragment && ((BaseSeslPrefsFragment)current).closeSearch()) return;
         if (currentTabId != R.id.nav_home) {
             selectTab(R.id.nav_home);
             return;

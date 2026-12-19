@@ -28,7 +28,9 @@ public final class MediaJob extends AndroidViewModel {
         worker.execute(() -> {
             String result;
             try { result = task.run(getApplication()); }
-            catch (Exception failed) { result = error; }
+            catch (java.net.SocketTimeoutException timeout) {
+                result = "Request timed out. Check your usage before retrying \u2014 no automatic retry was sent.";
+            } catch (Exception failed) { result = error; }
             String message = result;
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                 busy = false;
