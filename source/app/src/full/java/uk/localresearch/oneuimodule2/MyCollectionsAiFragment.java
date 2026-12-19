@@ -215,6 +215,19 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
                     }
                 });
 
+        if (!isCustom && !isOAuthProvider) {
+            Preference send = addActionPref(connCat, R.drawable.ic_oui_labs_outline, "Generate text",
+                    hasKey && !model.isEmpty() ? "Type a prompt for " + providerLabel + " · " + model
+                            : "Choose a model and add a key to generate text.", null,
+                    () -> promptForText(ctx, h, provider, model, providerLabel));
+            send.setEnabled(hasKey && !model.isEmpty() && !testingConnection);
+        }
+        PreferenceCategory accounts = addCategory(screen, "Provider accounts");
+        addNavigationPref(accounts, 0, "Open ChatGPT", "Sign in on chatgpt.com · API access is separate",
+                null, () -> h.openUrl("https://chatgpt.com/auth/login"));
+        addNavigationPref(accounts, 0, "Open Claude", "Sign in on claude.ai · API access is separate",
+                null, () -> h.openUrl("https://claude.ai/login"));
+
         // Connection test trigger & inline live state
         CollectionsAiClient.TestState testState = testingConnection
                 ? CollectionsAiClient.TestState.CONNECTING
@@ -549,6 +562,41 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
         SeslGlassHelper.showGlassDialog(builder);
     }
 
+    private void promptForText(Context ctx, SettingsHost h, String provider, String model, String label) {
+        EditText input = new EditText(ctx);
+        input.setHint("Type a prompt");
+        input.setMinLines(2);
+        input.setMaxLines(6);
+        input.setSaveEnabled(false);
+        input.setFilters(new android.text.InputFilter[]{ new android.text.InputFilter.LengthFilter(6000) });
+        SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
+                .setTitle("Generate with " + label)
+                .setMessage("Only the text you enter goes to " + label + " (" + model
+                        + "). API charges may apply. No collection items are read.")
+                .setView(input)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Send", (dialog, which) -> {
+                    String prompt = input.getText().toString().trim();
+                    if (prompt.isEmpty() || testingConnection) return;
+                    Context app = ctx.getApplicationContext();
+                    testingConnection = true;
+                    reloadScreen();
+                    h.runBackground(() -> {
+                        String reply = ManualPrompt.generate(provider, model,
+                                CollectionsKeyStore.readApiKey(app, provider), prompt);
+                        mainHandler.post(() -> {
+                            testingConnection = false;
+                            if (!isAdded() || getView() == null || !isResumed()) return;
+                            reloadScreen();
+                            SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
+                                    .setTitle(label).setMessage(reply)
+                                    .setPositiveButton("Close", null)
+                                    .setNeutralButton("Copy", (d, w) -> h.copyToClipboard("Response", reply, "Copied")));
+                        });
+                    });
+                }));
+    }
+
     private void runConnectionTest(Context ctx, SettingsHost h) {
         if (testingConnection) return;
         final String provider = CollectionsKeyStore.getActiveProvider(ctx);
@@ -604,7 +652,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
                 + providerLabel + " using your API key. " + providerLabel
                 + "'s privacy policy, terms and API charges apply.\n\n"
                 + "This is separate from local Gemma 4 Smart Replies, which never leaves your phone.\n\n"
-                + "Current integration note: this release stores your encrypted credentials and runs live provider connectivity tests. "
+                + "Generate text sends only the prompt you type when you choose Send. "
                 + "Live hook interception inside Samsung My Collection is not yet active in this build.";
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
                 .setTitle("Enable AI bridge preference?")
@@ -637,7 +685,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
                 + "Your API keys are encrypted with an Android Keystore AES-256-GCM key and stored in app-private storage, "
                 + "separate from shared module preferences. Keys are excluded from JSON backups, live logs, bug reports and crash reports.\n\n"
                 + "3. Current integration boundary\n"
-                + "Credential storage, provider isolation, conflict checks and minimal synthetic HTTPS connectivity tests work today. "
+                + "Generate text is a manual action. Only what you type is sent when you choose Send. "
                 + "Live RPC interception inside Samsung My Collection (" + PKG_MY_COLLECTION + ") is not yet hooked in SpoofHooks.";
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
                 .setTitle(R.string.collections_intro_privacy)

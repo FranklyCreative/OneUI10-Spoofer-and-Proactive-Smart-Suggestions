@@ -4,6 +4,14 @@ public class ParseTest {
   static int fails = 0;
   static void check(String name, boolean ok){ System.out.println((ok?"PASS ":"FAIL ")+name); if(!ok) fails++; }
   public static void main(String[] a) throws Exception {
+    check("manual prompts are restricted to the selected service",
+        ManualPrompt.endpoint("gemini", "gemini-flash-latest").endsWith(":generateContent")
+        && ManualPrompt.endpoint("claude", "claude-haiku-4-5").equals("https://api.anthropic.com/v1/messages")
+        && ManualPrompt.endpoint("custom", "x") == null && ManualPrompt.endpoint("gemini", "../escape") == null);
+    check("manual prompts read final output from each provider",
+        ManualPrompt.parse("gemini", "{'candidates':[{'content':{'parts':[{'thought':true,'text':'omit'},{'text':'OK'}]}}]}").equals("OK")
+        && ManualPrompt.parse("claude", "{'content':[{'text':'OK'}]}").equals("OK")
+        && ManualPrompt.parse("openai", "{'output':[{'type':'message','content':[{'text':'OK'}]}]}").equals("OK"));
     check("studio action contrast meets 4.5 to 1 in light and dark mode",
         SeslDesignHelper.contrastRatio(0xFFFFFFFF, 0xFF2E65D4) >= 4.5
         && SeslDesignHelper.contrastRatio(0xFF000000, 0xFF598FFF) >= 4.5);

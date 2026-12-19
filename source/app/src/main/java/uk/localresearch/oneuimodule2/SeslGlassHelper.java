@@ -60,8 +60,8 @@ final class SeslGlassHelper {
     // X-inspired subtle frosted glass overlays when live Samsung SemBlurInfo is active:
     // ~53–56% opacity on floating pills & popup menus so scrolled cards visibly frost through;
     // ~72% opacity on dialogs & bottom sheets so body text preserves >= 4.5:1 contrast.
-    private static final int GLASS_PILL_LIGHT_LIVE = 0x8EFFFFFF;
-    private static final int GLASS_PILL_DARK_LIVE = 0x8A16161C;
+    private static final int GLASS_PILL_LIGHT_LIVE = 0x99FFFFFF;
+    private static final int GLASS_PILL_DARK_LIVE = 0x9516161C;
     private static final int GLASS_POPUP_LIGHT_LIVE = 0x8CFCFCFF;
     private static final int GLASS_POPUP_DARK_LIVE = 0x8816161C;
     private static final int GLASS_DIALOG_LIGHT_LIVE = 0xF4FFFFFF;
@@ -77,9 +77,9 @@ final class SeslGlassHelper {
     private static final int GLASS_OUTER_HAIRLINE_LIGHT = 0x14000000;
     private static final int GLASS_OUTER_HAIRLINE_DARK = 0x1FFFFFFF;
 
-    private static final int PILL_BLUR_RADIUS_PX = 78;
-    private static final int POPUP_BLUR_RADIUS_PX = 74;
-    private static final int SURFACE_BLUR_RADIUS_PX = 96;
+    private static final int PILL_BLUR_RADIUS_PX = 98;
+    private static final int POPUP_BLUR_RADIUS_PX = 92;
+    private static final int SURFACE_BLUR_RADIUS_PX = 112;
     private static final int WINDOW_BG_BLUR_RADIUS_PX = 56;
     private static final int WINDOW_BEHIND_BLUR_RADIUS_PX = 24;
 

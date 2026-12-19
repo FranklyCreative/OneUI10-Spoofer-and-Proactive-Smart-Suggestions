@@ -74,6 +74,8 @@ final class CollectionsKeyStore {
     private static final Map<String, List<String>> PRESET_MODELS = new LinkedHashMap<>();
     static {
         PRESET_MODELS.put(PROVIDER_GEMINI, Collections.unmodifiableList(Arrays.asList(
+                "gemini-flash-latest",
+                "gemini-flash-lite-latest",
                 "gemini-2.5-flash",
                 "gemini-2.5-pro",
                 "gemini-2.0-flash"
@@ -91,6 +93,8 @@ final class CollectionsKeyStore {
                 "gpt-4o-mini"
         )));
         PRESET_MODELS.put(PROVIDER_CLAUDE, Collections.unmodifiableList(Arrays.asList(
+                "claude-haiku-4-5",
+                "claude-sonnet-4-6",
                 "claude-sonnet-4-20250514",
                 "claude-3-7-sonnet-20250219",
                 "claude-3-5-haiku-20241022"
