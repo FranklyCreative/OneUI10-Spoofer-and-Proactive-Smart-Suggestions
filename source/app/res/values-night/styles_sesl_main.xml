@@ -6,7 +6,8 @@
     </style>
 
     <style name="Widget.FeaturesUnlocker.BottomNav" parent="Widget.Design.BottomNavigationView.Floating.BlurBackground.IconText">
-        <item name="seslBottomBarApplyBlur">true</item>
+        <!-- One blur owner. SeslGlassHelper refreshes on resume. -->
+        <item name="seslBottomBarApplyBlur">false</item>
         <item name="android:background">@drawable/sesl_bottom_navigation_floating_background_dark</item>
         <item name="android:backgroundTint">@color/oneui_floating_nav_surface</item>
         <item name="android:elevation">6dp</item>

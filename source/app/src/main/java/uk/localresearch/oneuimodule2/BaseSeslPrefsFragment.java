@@ -78,7 +78,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         int minFallback = Math.round((isTopLevelTab() ? 120f : 32f) * d);
         int extra = Math.round(16f * d);
         int bottomPad;
-        if (dynamicBottomInsetPx > 0) {
+        if (dynamicBottomInsetPx >= 0) {
             bottomPad = dynamicBottomInsetPx + extra;
         } else {
             SettingsHost h = host();
