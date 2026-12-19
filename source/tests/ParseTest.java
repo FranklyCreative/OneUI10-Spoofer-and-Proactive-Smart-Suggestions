@@ -657,6 +657,17 @@ public class ParseTest {
     check("Gallery: check master state",
         AppReadiness.gallery(true,true,true,true,true,false).endsWith("paused")
         && AppReadiness.gallery(true,true,true,true,true,true).endsWith("on"));
+    check("Gallery summary names the two extra menus independently",
+        AppReadiness.galleryButtons("Photo Assist on",false,false).equals("Photo Assist on · Gen video off · Shorts off")
+        && AppReadiness.galleryButtons("Photo Assist on",true,false).endsWith("Gen video on · Shorts off")
+        && AppReadiness.galleryButtons("Photo Assist on",false,true).endsWith("Gen video off · Shorts on"));
+    check("Gallery summary prioritises missing apps",
+        AppReadiness.galleryButtons("Photo Editor unavailable",true,true).equals("Photo Editor unavailable"));
+    check("Gallery search routes to the correct nested page",
+        FeatureSearch.GALLERY_MORE.equals(zoomHits.get(0).section)
+        && FeatureSearch.GALLERY_HELP.equals(FeatureSearch.find("recompose",false,java.util.Collections.emptyMap()).get(0).section));
+    check("Gallery search keeps the original Shorts label working",
+        FeatureSearch.find("Gallery selection menu",false,java.util.Collections.emptyMap()).get(0).title.equals("Shorts button"));
     check("Shorts: check missing Studio and Galaxy Labs separately",
         AppReadiness.shorts(true,false,true).contains("Studio")
         && AppReadiness.shorts(true,true,false).contains("Galaxy Labs"));

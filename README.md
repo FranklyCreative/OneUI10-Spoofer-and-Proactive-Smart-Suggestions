@@ -114,6 +114,9 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
 
 ## 4.8.0 development
 
+- **Apps → Gallery** puts **Photo Assist**, **Shorts button** and **Gen video tab** together. These are independent choices. Save your edits and tap **Restart Gallery and Photo Editor** directly below the switches.
+- Use **Create video** for OneUi Pro’s own tools. **More Gallery features** has 3D Live effect, wallpaper and experimental controls. **Settings and help** contains Samsung shortcuts, app versions and troubleshooting. Search opens the right page directly.
+
 - New users get six illustrated steps from installing the Full APK through finding Photo Assist. A static explanation accompanies each animation. The original setup checklist and download links are still available.
 - The yellow cup opens optional support. There is no support popup at launch. [Buy Me a Coffee](https://buymeacoffee.com/frankonedigital) opens in a browser.
 - Gallery’s own video tools can check a pending Gemini generation without making a second paid submission. Recovery depends on receiving a usable job ID or file reference. A timeout without an ID cannot be recovered automatically. Check usage before retrying.
@@ -138,7 +141,7 @@ Features Unlocker is now **OneUi Pro**. Download **OneUi-Pro-v4.7.7.apk**. The s
 
 Apps → More → Feature sources compares all 17 tracked Galaxy Labs options with Unlocker. Private settings show as unknown. A selected option alone cannot establish which module supplied a feature at runtime.
 
-Apps → Gallery → Shorts and Gen video → Arrange with Gemini sends one JPEG preview per selected photo (maximum 256 px on the long edge) to Gemini Flash after confirmation. Charges may apply. Only a complete ordering of the 5–30 photos is accepted. Unlocker renders the silent slideshow locally. Create from photos stays offline. Gallery’s own Create action continues to use Samsung’s service.
+Apps → Gallery → Create video → Arrange with Gemini sends one JPEG preview per selected photo (maximum 256 px on the long edge) to Gemini Flash after confirmation. Charges may apply. Only a complete ordering of the 5–30 photos is accepted. Unlocker renders the silent slideshow locally. Create from photos stays offline. Gallery’s own Create action continues to use Samsung’s service.
 
 Start Shizuku uses root from the restart sheet or Permanent unlocks. Unlocker checks the installed manager’s signing certificate and ARM64 launcher path, then waits for a service connection. If unavailable, open Shizuku for wireless debugging. Starting the service leaves pending apps untouched. Root diagnostics now distinguish a missing command, timeout and failed identity check.
 
@@ -154,7 +157,7 @@ The compatibility work follows [Eddie’s Galaxy Labs 0.8.8 release notes](https
 
 ### Apps → Gallery
 
-- **Shorts and Gen video** offers independent ways to create a file when Samsung’s editor fails. Create a 720 × 1280 silent MP4 offline from 5–30 photos. Each photo lasts two seconds. Originals stay untouched.
+- **Create video** offers independent ways to create a file when Samsung’s editor fails. Create a 720 × 1280 silent MP4 offline from 5–30 photos. Each photo lasts two seconds. Originals stay untouched.
 - **Gen video with Gemini** uses [Gemini Omni Flash](https://aistudio.google.com/docs/omni). A five-second request sends your description and optional selected image directly to Google after confirmation. Your project needs video access and may be charged. No automatic retries. Check usage before resubmitting a timed-out request. Keep the page open until it finishes. Both tools save to Movies/Features Unlocker.
 - **Home screen video** previews a silent loop in Android’s live wallpaper picker. Choose a local video up to 150 MB or an imported Infinity video. Applying it keeps a private copy. The device controls available destinations.
 

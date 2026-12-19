@@ -190,7 +190,8 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 break;
             case SELECT: page=AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_AI_SELECT); break;
             case CALLS: page=AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_MORE_AI); break;
-            case GALLERY: page=AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_PHOTO); break;
+            case GALLERY: page=AiSuiteSubFragment.newInstance(
+                    hit.section == null ? AiSuiteSubFragment.SUITE_PHOTO : hit.section); break;
             case GEMINI: page=new HeadlineSubFragment(); break;
             case WRITING: page=AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_WRITING); break;
             case HEALTH: page=AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_HEALTH); break;
@@ -299,7 +300,9 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 || h.isPresetOn("photoeditor");
         String gallerySummary = !gallery || !editor ? photo : !supported
                 ? h.unavailableBadge(CompatChecker.CAT_OBJECT_ERASER, "Check Photo Assist compatibility")
-                : photo;
+                : AppReadiness.galleryButtons(photo,
+                        p.getBoolean(Config.K_VIDEO_TAB, Config.D_VIDEO_TAB),
+                        p.getBoolean(Config.K_GALLERY_AI_MENU, Config.D_GALLERY_AI_MENU));
         row(gallery && editor && supported, AppTopic.GALLERY, photoSelected, "com.sec.android.gallery3d",
                 R.drawable.ic_oui_image_outline, gallerySummary,
                 () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_PHOTO),
