@@ -390,7 +390,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
     private void showCustomModelDialog(Context ctx, SettingsHost h, String currentModel) {
         final String provider = CollectionsKeyStore.getActiveProvider(ctx);
         float d = ctx.getResources().getDisplayMetrics().density;
-        EditText input = new EditText(ctx);
+        EditText input = new androidx.appcompat.widget.AppCompatEditText(ctx);
         input.setHint("e.g. gpt-4.1-mini or gemini-2.5-flash");
         input.setSingleLine(true);
         input.setText(currentModel);
@@ -416,14 +416,14 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
 
     private void showCustomEndpointDialog(Context ctx, SettingsHost h, String currentUrl) {
         float d = ctx.getResources().getDisplayMetrics().density;
-        EditText input = new EditText(ctx);
+        EditText input = new androidx.appcompat.widget.AppCompatEditText(ctx);
         input.setHint("https://api.example.com/v1");
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         input.setSingleLine(true);
         input.setText(currentUrl);
         input.setSelection(input.getText().length());
 
-        TextView helper = new TextView(ctx);
+        TextView helper = new androidx.appcompat.widget.AppCompatTextView(ctx);
         helper.setText("Must use HTTPS. Credentials saved for Custom stay isolated from Gemini, OpenAI and Claude.");
         helper.setTextSize(13f);
         helper.setTextColor(ContextCompat.getColor(ctx, R.color.oneui_text_secondary));
@@ -461,7 +461,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
         wrap.setPadding(Math.round(24 * d), Math.round(12 * d), Math.round(24 * d), Math.round(4 * d));
 
         if (hasExistingKey) {
-            TextView existing = new TextView(ctx);
+            TextView existing = new androidx.appcompat.widget.AppCompatTextView(ctx);
             existing.setText("Current key: " + CollectionsKeyStore.getMaskedKeySummary(ctx, provider)
                     + "\nEnter a new key below to replace it, or choose Remove key.");
             existing.setTextSize(13.5f);
@@ -471,7 +471,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
         }
 
         // Masked by default; never automatically reads clipboard on dialog open.
-        final EditText input = new EditText(ctx);
+        final EditText input = new androidx.appcompat.widget.AppCompatEditText(ctx);
         input.setHint("Paste or type " + providerLabel + " API key");
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
@@ -481,7 +481,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
         controlsRow.setOrientation(LinearLayout.HORIZONTAL);
         controlsRow.setPadding(0, Math.round(8 * d), 0, 0);
 
-        CheckBox showToggle = new CheckBox(ctx);
+        CheckBox showToggle = new androidx.appcompat.widget.AppCompatCheckBox(ctx);
         showToggle.setText("Show key");
         showToggle.setTextColor(ContextCompat.getColor(ctx, R.color.oneui_text_secondary));
         showToggle.setOnCheckedChangeListener((btn, visible) -> {
@@ -519,7 +519,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
         controlsRow.addView(pasteBtn);
         wrap.addView(controlsRow);
 
-        TextView securityNote = new TextView(ctx);
+        TextView securityNote = new androidx.appcompat.widget.AppCompatTextView(ctx);
         securityNote.setText("Encrypted with Android Keystore (AES-256-GCM) in app-private storage. Excluded from JSON backups, logs and diagnostics.");
         securityNote.setTextSize(12.5f);
         securityNote.setTextColor(ContextCompat.getColor(ctx, R.color.oneui_text_secondary));
@@ -563,7 +563,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
     }
 
     private void promptForText(Context ctx, SettingsHost h, String provider, String model, String label) {
-        EditText input = new EditText(ctx);
+        EditText input = new androidx.appcompat.widget.AppCompatEditText(ctx);
         input.setHint("Type a prompt");
         input.setMinLines(2);
         input.setMaxLines(6);
@@ -757,13 +757,13 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setPadding(0, Math.round(5 * d), 0, Math.round(5 * d));
 
-            TextView k = new TextView(ctx);
+            TextView k = new androidx.appcompat.widget.AppCompatTextView(ctx);
             k.setText(pair[0]);
             k.setTextSize(14f);
             k.setTextColor(ContextCompat.getColor(ctx, R.color.oneui_text_secondary));
             row.addView(k, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.44f));
 
-            TextView v = new TextView(ctx);
+            TextView v = new androidx.appcompat.widget.AppCompatTextView(ctx);
             v.setText(pair[1]);
             v.setTextSize(14f);
             v.setTextColor(ContextCompat.getColor(ctx, R.color.oneui_text_primary));

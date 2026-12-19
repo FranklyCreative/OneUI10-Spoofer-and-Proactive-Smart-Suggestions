@@ -68,18 +68,14 @@ final class SubUiStyle {
 
     static void applyPrimaryPill(View view) {
         if (view == null) return;
-        Context ctx = view.getContext();
-        int accent = accentColor(ctx);
-        view.setBackground(stadiumPillDrawable(ctx, accent));
-        if (view instanceof TextView) {
-            ((TextView) view).setTextColor(SeslDesignHelper.accentOnPrimaryColor(ctx, accent));
-        }
+        SeslDesignHelper.applyPrimaryPill(view);
     }
 
     static void applyTonalPill(View view) {
         if (view == null) return;
         Context ctx = view.getContext();
         int fill = ContextCompat.getColor(ctx, R.color.oneui_pill);
+        view.setBackgroundTintList(null);
         view.setBackground(stadiumPillDrawable(ctx, fill));
         if (view instanceof TextView) {
             ((TextView) view).setTextColor(ContextCompat.getColor(ctx, R.color.oneui_text_primary));

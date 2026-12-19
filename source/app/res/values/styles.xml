@@ -4,7 +4,7 @@
     <style name="Theme.FeaturesUnlocker" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="colorPrimary">@color/sesl_primary_color_light</item>
         <item name="colorPrimaryDark">@color/sesl_primary_color_light</item>
-        <item name="colorAccent">@color/sesl_primary_color_light</item>
+        <item name="colorAccent">@color/studio_primary_action</item>
 
         <item name="android:windowBackground">@color/sesl_round_and_bgcolor_light</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
@@ -26,7 +26,7 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="colorPrimary">@color/sesl_primary_color_light</item>
-        <item name="colorAccent">@color/sesl_primary_color_light</item>
+        <item name="colorAccent">@color/studio_primary_action</item>
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">true</item>
@@ -85,6 +85,8 @@
     </style>
 
     <style name="FeaturesUnlocker.OneUiPillButton" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:textColor">@color/oneui_text_primary</item>
+        <item name="backgroundTint">@null</item>
         <item name="android:minHeight">@dimen/oneui_touch_min</item>
         <item name="android:minWidth">@dimen/oneui_touch_min</item>
         <item name="android:paddingStart">18dp</item>

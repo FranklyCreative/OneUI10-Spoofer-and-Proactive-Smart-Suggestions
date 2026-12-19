@@ -258,6 +258,7 @@ final class SeslDesignHelper {
     static void applySecondaryPill(View view) {
         Context ctx = view.getContext();
         int fill = ContextCompat.getColor(ctx, R.color.oneui_pill);
+        view.setBackgroundTintList(null);
         view.setBackground(pillDrawable(ctx, fill, null, 999f));
         if (view instanceof TextView) {
             ((TextView) view).setTextColor(ContextCompat.getColor(ctx, R.color.oneui_text_primary));
@@ -267,6 +268,7 @@ final class SeslDesignHelper {
     static void applyDangerPill(View view) {
         Context ctx = view.getContext();
         int fill = ContextCompat.getColor(ctx, R.color.oneui_error);
+        view.setBackgroundTintList(null);
         view.setBackground(pillDrawable(ctx, fill, null, 999f));
         if (view instanceof TextView) {
             ((TextView) view).setTextColor(accessibleOnColor(fill,

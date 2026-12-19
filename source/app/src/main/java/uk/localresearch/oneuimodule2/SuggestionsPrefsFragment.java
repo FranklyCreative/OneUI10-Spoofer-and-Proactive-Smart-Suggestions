@@ -536,7 +536,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setPadding(0, Math.round(5 * d), 0, Math.round(5 * d));
 
-                TextView k = new TextView(ctx);
+                TextView k = new androidx.appcompat.widget.AppCompatTextView(ctx);
                 k.setText(pair[0]);
                 k.setTextSize(14f);
                 k.setTextColor(ContextCompat.getColor(ctx, R.color.oneui_text_secondary));
@@ -544,7 +544,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                         0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.44f);
                 row.addView(k, klp);
 
-                TextView v = new TextView(ctx);
+                TextView v = new androidx.appcompat.widget.AppCompatTextView(ctx);
                 v.setText(pair[1]);
                 v.setTextSize(14f);
                 v.setTextColor(ContextCompat.getColor(ctx, R.color.oneui_text_primary));
@@ -1080,7 +1080,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
 
         private void promptNumber(Context ctx, String title, String key, int defVal, int minVal, int maxVal) {
             int cur = SuggestionsConfig.prefs(ctx).getInt(key, defVal);
-            EditText input = new EditText(ctx);
+            EditText input = new androidx.appcompat.widget.AppCompatEditText(ctx);
             input.setInputType(InputType.TYPE_CLASS_NUMBER);
             input.setText(String.valueOf(cur));
             input.setSelection(input.getText().length());
@@ -1497,13 +1497,13 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             wrap.setOrientation(LinearLayout.VERTICAL);
             wrap.setPadding(Math.round(24 * d), Math.round(12 * d), Math.round(24 * d), Math.round(4 * d));
 
-            final EditText input = new EditText(ctx);
+            final EditText input = new androidx.appcompat.widget.AppCompatEditText(ctx);
             input.setHint("Paste or type OpenAI API key (sk-...)");
             input.setSingleLine(true);
             input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
             wrap.addView(input);
 
-            CheckBox show = new CheckBox(ctx);
+            CheckBox show = new androidx.appcompat.widget.AppCompatCheckBox(ctx);
             show.setText("Show key");
             show.setOnCheckedChangeListener((b, visible) -> {
                 int pos = input.getSelectionEnd();
@@ -1547,7 +1547,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                             ChatGptAuthStore.setModel(ctx, ChatGptAuthStore.MODEL_PRESETS.get(which));
                             refresh();
                         } else {
-                            EditText et = new EditText(ctx);
+                            EditText et = new androidx.appcompat.widget.AppCompatEditText(ctx);
                             et.setSingleLine(true);
                             et.setText(cur);
                             SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
