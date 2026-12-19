@@ -89,7 +89,7 @@ public final class ScopeChecklistFragment extends Fragment {
         instCard.removeAllViews();
 
         if (installed.isEmpty()) {
-            TextView empty = new TextView(requireContext());
+            TextView empty = new androidx.appcompat.widget.AppCompatTextView(requireContext());
             empty.setText("No matching installed apps yet. Enable a feature or run Auto-set up first.");
             empty.setTextSize(13.5f);
             empty.setTextColor(ContextCompat.getColor(requireContext(), R.color.oneui_text_secondary));

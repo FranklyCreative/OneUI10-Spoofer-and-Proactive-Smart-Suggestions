@@ -200,14 +200,14 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
             row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
             row.setPadding(0, Math.round(6f * d), 0, Math.round(6f * d));
 
-            android.widget.TextView k = new android.widget.TextView(ctx);
+            android.widget.TextView k = new androidx.appcompat.widget.AppCompatTextView(ctx);
             k.setText(pair[0]);
             k.setTextSize(14f);
             k.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.oneui_text_secondary));
             row.addView(k, new android.widget.LinearLayout.LayoutParams(
                     0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-            android.widget.TextView v = new android.widget.TextView(ctx);
+            android.widget.TextView v = new androidx.appcompat.widget.AppCompatTextView(ctx);
             v.setText(pair[1]);
             v.setTextSize(14f);
             v.setGravity(android.view.Gravity.END);

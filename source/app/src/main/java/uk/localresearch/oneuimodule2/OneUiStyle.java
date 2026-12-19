@@ -27,7 +27,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.Switch;
+import androidx.appcompat.widget.SwitchCompat;
 import android.widget.TextView;
 
 /**
@@ -254,7 +254,7 @@ final class OneUiStyle {
     }
 
     static TextView sectionHeader(Context ctx, Tokens t, String label) {
-        TextView tv = new TextView(ctx);
+        TextView tv = new androidx.appcompat.widget.AppCompatTextView(ctx);
         tv.setText(label);
         tv.setTextSize(13f);
         tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -264,7 +264,7 @@ final class OneUiStyle {
     }
 
     static TextView statusPill(Context ctx, String text, int fgColor, int bgColor) {
-        TextView tv = new TextView(ctx);
+        TextView tv = new androidx.appcompat.widget.AppCompatTextView(ctx);
         tv.setText(text);
         tv.setTextSize(11.5f);
         tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -280,7 +280,7 @@ final class OneUiStyle {
     }
 
     static TextView filterChip(Context ctx, Tokens t, String label, boolean selected, View.OnClickListener onClick) {
-        TextView tv = new TextView(ctx);
+        TextView tv = new androidx.appcompat.widget.AppCompatTextView(ctx);
         tv.setText(label);
         tv.setTextSize(13f);
         tv.setTypeface(Typeface.create(selected ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
@@ -302,7 +302,7 @@ final class OneUiStyle {
     }
 
     static EditText searchBar(Context ctx, Tokens t, String hint, String initialText) {
-        EditText et = new EditText(ctx);
+        EditText et = new androidx.appcompat.widget.AppCompatEditText(ctx);
         et.setText(initialText == null ? "" : initialText);
         et.setHint(hint);
         et.setContentDescription(hint);
@@ -320,14 +320,14 @@ final class OneUiStyle {
         LinearLayout card = focusBlock(ctx, t);
         card.setBackground(roundedBg(ctx, bgColor, 24));
         card.setPadding(dp(ctx, 18), dp(ctx, 14), dp(ctx, 18), dp(ctx, 14));
-        TextView wt = new TextView(ctx);
+        TextView wt = new androidx.appcompat.widget.AppCompatTextView(ctx);
         wt.setText(title);
         wt.setTextSize(14.5f);
         wt.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         wt.setTextColor(titleColor);
         card.addView(wt);
         if (body != null && !body.isEmpty()) {
-            TextView ws = new TextView(ctx);
+            TextView ws = new androidx.appcompat.widget.AppCompatTextView(ctx);
             ws.setText(body);
             ws.setTextSize(12.5f);
             ws.setTextColor(t.textBody);
@@ -338,7 +338,7 @@ final class OneUiStyle {
     }
 
     static TextView stadiumButton(Context ctx, Tokens t, String label, boolean primary, View.OnClickListener onClick) {
-        TextView btn = new TextView(ctx);
+        TextView btn = new androidx.appcompat.widget.AppCompatTextView(ctx);
         btn.setText(label);
         btn.setTextSize(14.5f);
         btn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -358,7 +358,7 @@ final class OneUiStyle {
     }
 
     static TextView softAccentButton(Context ctx, Tokens t, String label, View.OnClickListener onClick) {
-        TextView btn = new TextView(ctx);
+        TextView btn = new androidx.appcompat.widget.AppCompatTextView(ctx);
         btn.setText(label);
         btn.setTextSize(14.5f);
         btn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -378,7 +378,7 @@ final class OneUiStyle {
     }
 
     static EditText styledEditText(Context ctx, Tokens t, String value, String hint, int inputType) {
-        EditText et = new EditText(ctx);
+        EditText et = new androidx.appcompat.widget.AppCompatEditText(ctx);
         et.setText(value == null ? "" : value);
         et.setHint(hint);
         et.setInputType(inputType);
@@ -459,7 +459,7 @@ final class OneUiStyle {
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         tlp.setMarginEnd(dp(ctx, 10));
 
-        TextView tvTitle = new TextView(ctx);
+        TextView tvTitle = new androidx.appcompat.widget.AppCompatTextView(ctx);
         tvTitle.setText(title);
         tvTitle.setTextSize(16.5f);
         tvTitle.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
@@ -468,7 +468,7 @@ final class OneUiStyle {
         tvTitle.setEllipsize(TextUtils.TruncateAt.END);
         textCol.addView(tvTitle);
 
-        TextView tvSub = new TextView(ctx);
+        TextView tvSub = new androidx.appcompat.widget.AppCompatTextView(ctx);
         tvSub.setText(subtitle);
         tvSub.setTextSize(13f);
         tvSub.setTextColor(dimmed ? t.textBody : subtitleColor);
@@ -518,14 +518,14 @@ final class OneUiStyle {
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         tlp.setMarginEnd(dp(ctx, 10));
 
-        TextView tvTitle = new TextView(ctx);
+        TextView tvTitle = new androidx.appcompat.widget.AppCompatTextView(ctx);
         tvTitle.setText(title);
         tvTitle.setTextSize(16f);
         tvTitle.setTextColor(t.textPrimary);
         textCol.addView(tvTitle);
 
         if (subtitle != null && !subtitle.isEmpty()) {
-            TextView tvSub = new TextView(ctx);
+            TextView tvSub = new androidx.appcompat.widget.AppCompatTextView(ctx);
             tvSub.setText(subtitle);
             tvSub.setTextSize(13f);
             tvSub.setTextColor(t.textSecondary);
@@ -549,15 +549,15 @@ final class OneUiStyle {
         return row;
     }
 
-    static Switch switchRow(LinearLayout parent, Context ctx, Tokens t,
+    static SwitchCompat switchRow(LinearLayout parent, Context ctx, Tokens t,
                             String title, String subtitle, boolean checked,
-                            Switch.OnCheckedChangeListener listener) {
+                            SwitchCompat.OnCheckedChangeListener listener) {
         return switchRow(parent, ctx, t, title, subtitle, checked, true, listener);
     }
 
-    static Switch switchRow(LinearLayout parent, Context ctx, Tokens t,
+    static SwitchCompat switchRow(LinearLayout parent, Context ctx, Tokens t,
                             String title, String subtitle, boolean checked,
-                            boolean enabled, Switch.OnCheckedChangeListener listener) {
+                            boolean enabled, SwitchCompat.OnCheckedChangeListener listener) {
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -570,14 +570,14 @@ final class OneUiStyle {
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         tlp.setMarginEnd(dp(ctx, 12));
 
-        TextView tvTitle = new TextView(ctx);
+        TextView tvTitle = new androidx.appcompat.widget.AppCompatTextView(ctx);
         tvTitle.setText(title);
         tvTitle.setTextSize(16f);
         tvTitle.setTextColor(t.textPrimary);
         textCol.addView(tvTitle);
 
         if (subtitle != null && !subtitle.isEmpty()) {
-            TextView tvSub = new TextView(ctx);
+            TextView tvSub = new androidx.appcompat.widget.AppCompatTextView(ctx);
             tvSub.setText(subtitle);
             tvSub.setTextSize(13f);
             tvSub.setTextColor(t.textSecondary);
@@ -588,7 +588,7 @@ final class OneUiStyle {
         }
         row.addView(textCol, tlp);
 
-        Switch sw = new Switch(ctx);
+        SwitchCompat sw = new SwitchCompat(ctx);
         sw.setChecked(checked);
         sw.setEnabled(enabled);
         styleSwitch(sw, t);
@@ -610,13 +610,13 @@ final class OneUiStyle {
         return sw;
     }
 
-    static void styleSwitch(Switch sw, Tokens t) {
+    static void styleSwitch(SwitchCompat sw, Tokens t) {
         int[][] states = new int[][]{
                 new int[]{android.R.attr.state_checked},
                 new int[]{}
         };
         int trackOff = t.dark ? 0xFF4A4A50 : 0xFFC7C7CE;
-        sw.setTrackTintList(new ColorStateList(states, new int[]{t.accent, trackOff}));
+        sw.setTrackTintList(new ColorStateList(states, new int[]{t.accentText, trackOff}));
         sw.setThumbTintList(new ColorStateList(states, new int[]{Color.WHITE, Color.WHITE}));
     }
 
@@ -629,7 +629,7 @@ final class OneUiStyle {
         track.setPadding(p, p, p, p);
         track.setForceDarkAllowed(false);
 
-        TextView left = new TextView(ctx);
+        TextView left = new androidx.appcompat.widget.AppCompatTextView(ctx);
         left.setText(leftLabel);
         left.setGravity(Gravity.CENTER);
         left.setTextSize(14.5f);
@@ -643,7 +643,7 @@ final class OneUiStyle {
         });
         applyPressFeedback(left, false);
 
-        TextView right = new TextView(ctx);
+        TextView right = new androidx.appcompat.widget.AppCompatTextView(ctx);
         right.setText(rightLabel);
         right.setGravity(Gravity.CENTER);
         right.setTextSize(14.5f);
@@ -670,7 +670,7 @@ final class OneUiStyle {
 
         bar.addView(iconButton(ctx, t, IconType.BACK, "Navigate back", v -> onBack.run()));
 
-        TextView tv = new TextView(ctx);
+        TextView tv = new androidx.appcompat.widget.AppCompatTextView(ctx);
         tv.setText(title);
         tv.setTextSize(20f);
         tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));

@@ -317,7 +317,7 @@ public final class SuggestionSheetActivity extends AppCompatActivity {
     }
 
     private TextView createChip(String text, int trailingIconRes) {
-        TextView t = new TextView(this);
+        TextView t = new androidx.appcompat.widget.AppCompatTextView(this);
         t.setText(text);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
         t.setTypeface(Typeface.create(getString(R.string.sesl_font_family_medium), Typeface.NORMAL));

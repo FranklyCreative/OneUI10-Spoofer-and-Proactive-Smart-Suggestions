@@ -1465,7 +1465,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                     wrap.addView(rootLogsBtn, blp);
 
                     ScrollView sv = new ScrollView(this);
-                    final TextView tv = new TextView(this);
+                    final TextView tv = new androidx.appcompat.widget.AppCompatTextView(this);
                     tv.setText(baseReport);
                     tv.setTextSize(11.5f);
                     tv.setTypeface(Typeface.MONOSPACE);
@@ -1492,7 +1492,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                     });
                 } else {
                     ScrollView sv = new ScrollView(this);
-                    final TextView tv = new TextView(this);
+                    final TextView tv = new androidx.appcompat.widget.AppCompatTextView(this);
                     tv.setText(baseReport);
                     tv.setTextSize(11.5f);
                     tv.setTypeface(Typeface.MONOSPACE);
@@ -1836,7 +1836,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     public void showMonospaceDialog(String title, String body, String copyLabel) {
         float d = getResources().getDisplayMetrics().density;
         ScrollView sv = new ScrollView(this);
-        TextView tv = new TextView(this);
+        TextView tv = new androidx.appcompat.widget.AppCompatTextView(this);
         tv.setText(body);
         tv.setTextSize(12f);
         tv.setTypeface(Typeface.MONOSPACE);

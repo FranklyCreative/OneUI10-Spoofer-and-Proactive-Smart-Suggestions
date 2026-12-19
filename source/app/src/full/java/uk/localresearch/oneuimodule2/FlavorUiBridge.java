@@ -686,7 +686,7 @@ final class FlavorUiBridge {
         }
 
         card.setPadding(pH, pV, pH, pV);
-        TextView title = new TextView(ctx);
+        TextView title = new androidx.appcompat.widget.AppCompatTextView(ctx);
         title.setText(tip.title);
         title.setTextSize(15f);
         title.setTextColor(ContextCompat.getColor(ctx,
@@ -694,7 +694,7 @@ final class FlavorUiBridge {
         title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         card.addView(title);
 
-        TextView body = new TextView(ctx);
+        TextView body = new androidx.appcompat.widget.AppCompatTextView(ctx);
         body.setText(tip.detail);
         body.setTextSize(14f);
         body.setTextColor(ContextCompat.getColor(ctx, R.color.oneui_text_primary));

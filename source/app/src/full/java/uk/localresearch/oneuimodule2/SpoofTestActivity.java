@@ -485,7 +485,7 @@ public final class SpoofTestActivity extends AppCompatActivity {
     }
 
     private LinearLayout addSectionCard(String sectionTitle) {
-        TextView header = new TextView(this);
+        TextView header = new androidx.appcompat.widget.AppCompatTextView(this);
         header.setText(sectionTitle);
         header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
         header.setTextColor(color(R.color.oneui_text_secondary));
@@ -515,14 +515,14 @@ public final class SpoofTestActivity extends AppCompatActivity {
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView lbl = new TextView(this);
+        TextView lbl = new androidx.appcompat.widget.AppCompatTextView(this);
         lbl.setText(label);
         lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
         lbl.setTypeface(Typeface.create(getString(R.string.sesl_font_family_medium), Typeface.NORMAL));
         lbl.setTextColor(color(R.color.oneui_text_primary));
         top.addView(lbl, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView badge = new TextView(this);
+        TextView badge = new androidx.appcompat.widget.AppCompatTextView(this);
         badge.setText(badgeText);
         badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         badge.setTypeface(Typeface.create(getString(R.string.sesl_font_family_medium), Typeface.NORMAL));
@@ -536,7 +536,7 @@ public final class SpoofTestActivity extends AppCompatActivity {
         top.addView(badge, blp);
         wrap.addView(top);
 
-        TextView sub = new TextView(this);
+        TextView sub = new androidx.appcompat.widget.AppCompatTextView(this);
         sub.setText(detail);
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         sub.setTextColor(color(R.color.oneui_text_secondary));
@@ -552,13 +552,13 @@ public final class SpoofTestActivity extends AppCompatActivity {
         wrap.setOrientation(LinearLayout.VERTICAL);
         wrap.setPadding(0, dp(10), 0, dp(10));
 
-        TextView k = new TextView(this);
+        TextView k = new androidx.appcompat.widget.AppCompatTextView(this);
         k.setText(key);
         k.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         k.setTextColor(color(R.color.oneui_text_secondary));
         wrap.addView(k);
 
-        TextView v = new TextView(this);
+        TextView v = new androidx.appcompat.widget.AppCompatTextView(this);
         v.setText(value);
         v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
         v.setTextColor(color(R.color.oneui_text_primary));

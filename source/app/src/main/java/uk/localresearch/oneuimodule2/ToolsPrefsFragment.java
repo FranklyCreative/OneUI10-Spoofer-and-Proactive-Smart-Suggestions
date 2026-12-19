@@ -58,7 +58,7 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
         addNavigationPref(links,R.drawable.ic_oui_search,getString(R.string.find_tool),null,null,()->{
             android.widget.LinearLayout box=new android.widget.LinearLayout(requireContext());
             box.setOrientation(android.widget.LinearLayout.VERTICAL);
-            android.widget.EditText query=new android.widget.EditText(requireContext());
+            android.widget.EditText query=new androidx.appcompat.widget.AppCompatEditText(requireContext());
             query.setHint(R.string.find_tool);
             query.setSingleLine();
             box.addView(query);
