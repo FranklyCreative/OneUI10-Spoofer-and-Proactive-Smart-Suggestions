@@ -463,13 +463,22 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         boolean running = h.isModuleHookActive() && prefs.getBoolean(Config.K_ENABLED, Config.D_ENABLED);
         PreferenceCategory create = addCategory(screen, "Create");
         addNavigationPref(create, R.drawable.ic_oui_image_outline, "Shorts and Gen video",
-                "Make a Short offline or generate a clip with Gemini. Separate from Samsung’s editor.", null,
+                "Unlocker · Offline Shorts, Gemini photo sequencing and Gen video.", null,
                 () -> h.navigateToSubPage(new GalleryStudioFragment(), "Create video", "Save to Gallery"));
         addNavigationPref(create, R.drawable.ic_oui_apps_outline, "Home screen video",
                 "Preview a looping video or choose an S27 wallpaper.", null,
                 () -> h.navigateToSubPage(new WallpaperToolsFragment(), "Wallpapers", "Home and Lock screens"));
         addGalleryAiLinks(screen, h, editor, editorReady, galleryReady);
         PreferenceCategory tools = addCategory(screen, "Gallery tools");
+        GalaxyLabsOverlapHelper.OverlapReport owners = GalaxyLabsOverlapHelper.detect(requireContext());
+        boolean selectedMenu = prefs.getBoolean(Config.K_GALLERY_AI_MENU, Config.D_GALLERY_AI_MENU);
+        String own = !selectedMenu ? "Off" : running ? "Selected" : "Selected, module inactive";
+        String labs = !labsReady ? "Unavailable" : !owners.prefsReadable ? "Unknown · check Galaxy Labs"
+                : owners.overlapsKey(GalaxyLabsOverlapHelper.KEY_PHOTO_SHORTS) ? "Selected" : "No active flag detected";
+        addActionPref(create, "Who handles Shorts?",
+                "Gallery menu settings\nUnlocker · " + own + "\nGalaxy Labs · " + labs
+                + "\nGallery’s Create uses Samsung’s service. A switch alone cannot confirm which module showed the menu. "
+                + "In Unlocker, Create from photos stays offline. Arrange with Gemini uses the key saved here.", null, null);
         Intent labsIntent = labsReady ? h.safeLaunchIntent(GalaxyLabsOverlapHelper.GALAXY_LABS_PKG) : null;
         String guide = AppReadiness.shorts(galleryReady, studioReady, labsReady);
         if (labsIntent != null) {

@@ -110,6 +110,8 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
 
 ## After 4.7.5
 
+Apps → Gallery → Shorts and Gen video → Arrange with Gemini sends one JPEG preview per selected photo (maximum 256 px on the long edge) to Gemini Flash after confirmation. Charges may apply. Only a complete ordering of the 5–30 photos is accepted. Unlocker renders the silent slideshow locally. Create from photos stays offline. Gallery’s own Create action continues to use Samsung’s service.
+
 Start Shizuku uses root from the restart sheet or Permanent unlocks. Unlocker checks the installed manager’s signing certificate and ARM64 launcher path, then waits for a service connection. If unavailable, open Shizuku for wireless debugging. Starting the service leaves pending apps untouched. Root diagnostics now distinguish a missing command, timeout and failed identity check.
 
 ## 4.7.5

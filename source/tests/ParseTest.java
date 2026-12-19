@@ -123,6 +123,13 @@ public class ParseTest {
 
   public static void main(String[] a) throws Exception {
     testCreationTools();
+    var frames = java.util.List.of("A","B","C","D","E");
+    check("Gemini can only reorder the selected photos",ShortPlanner.arrange(frames,"[5,2,1,3,4]").equals(java.util.List.of("E","B","A","C","D")));
+    for (String invalid : new String[]{"[1,2,3,4,4]","[1,2,3,4,6]","[1,2,3,4]","[1,2,3,4,0]","[1,2,3,4,4.5]"}) {
+      boolean denied=false;
+      try { ShortPlanner.arrange(frames,invalid); } catch (Exception expected) { denied=true; }
+      check("Reject unusable Gemini ordering "+invalid,denied);
+    }
     String starter="/data/app/~~sample==/moe.shizuku.privileged.api-example==/lib/arm64/libshizuku.so";
     check("Shizuku startup accepts only the installed ARM64 manager path",RestartHelper.validStarter(starter)
         && !RestartHelper.validStarter(starter+"; echo invalid") && !RestartHelper.validStarter(null)

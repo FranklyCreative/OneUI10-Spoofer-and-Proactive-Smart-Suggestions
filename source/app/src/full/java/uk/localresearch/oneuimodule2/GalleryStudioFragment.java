@@ -25,6 +25,8 @@ public final class GalleryStudioFragment extends BaseSeslPrefsFragment {
     private MediaJob job;
     private final ActivityResultLauncher<String[]> slides = registerForActivityResult(
             new ActivityResultContracts.OpenMultipleDocuments(), this::confirmShort);
+    private final ActivityResultLauncher<String[]> assisted = registerForActivityResult(
+            new ActivityResultContracts.OpenMultipleDocuments(), photos -> confirmShort(photos,true));
     private final ActivityResultLauncher<String[]> source = registerForActivityResult(
             new ActivityResultContracts.OpenDocument(), uri -> {
                 if (uri == null || !"content".equals(uri.getScheme())) return;
@@ -63,8 +65,12 @@ public final class GalleryStudioFragment extends BaseSeslPrefsFragment {
                 "Choose 5–30 photos for a silent vertical slideshow. Two seconds per photo with fades. Runs on this device.",
                 null, () -> slides.launch(new String[]{"image/*"}));
 
-        PreferenceCategory cloud = addCategory(screen,"Gen video with Gemini");
         boolean key = CollectionsKeyStore.hasApiKey(requireContext(),"gemini");
+        if (key) addActionPref(offline,R.drawable.ic_oui_star_outline,"Arrange with Gemini",
+                "Gemini Flash chooses the order. Unlocker makes the video on your phone. Review before sending previews.",
+                null, () -> assisted.launch(new String[]{"image/*"}));
+        else addActionPref(offline,"Arrange with Gemini","Save a Gemini key below to enable AI sequencing.",null,null);
+        PreferenceCategory cloud = addCategory(screen,"Gen video with Gemini");
         addNavigationPref(cloud,R.drawable.ic_oui_security_outline,"Gemini API key",
                 key ? "Saved on this device. Google’s video access and charges are separate."
                         : "Choose Gemini on the provider page, then add your key. A paid project may be required.",
@@ -83,29 +89,44 @@ public final class GalleryStudioFragment extends BaseSeslPrefsFragment {
                 "Five seconds with Gemini Omni Flash. Review the request before sending.",null,this::ask);
     }
 
-    private void confirmShort(List<Uri> selected) {
+    private void confirmShort(List<Uri> selected) { confirmShort(selected,false); }
+
+    private void confirmShort(List<Uri> selected, boolean gemini) {
         if (selected == null || selected.isEmpty()) return;
         if (!ShortFrames.validCount(selected.size()) || selected.stream().anyMatch(u -> !"content".equals(u.getScheme()))) {
             job.messages.setValue("Choose 5–30 photos. Nothing was saved.");
             return;
         }
         List<Uri> photos = new ArrayList<>(selected);
-        SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
+        AlertDialog confirm = new AlertDialog.Builder(requireContext())
                 .setTitle("Create a " + photos.size()*2 + "-second Short?")
-                .setMessage(photos.size() + " photos in the order returned by the picker. Saves a 720 × 1280 MP4 to Gallery.")
+                .setMessage(gemini ? "Send " + photos.size() + " JPEG previews (up to 256 px each) to Google Gemini Flash for sequencing? Your API project may be charged. Unlocker exports the MP4 locally using all selected photos." : photos.size() + " photos in the order returned by the picker. Saves a 720 × 1280 MP4 to Gallery.")
                 .setNegativeButton("Cancel",null)
-                .setPositiveButton("Create",(d,w) -> {
+                .setPositiveButton(gemini ? "Send and create" : "Create",(d,w) -> {
+                    if (!isResumed() || isHidden() || job.busy) return;
                     MediaJob work = job;
-                    work.start("Making your Short… Keep this page open.",
+                    work.start(gemini ? "Gemini is arranging your Short… Keep this page open." : "Making your Short… Keep this page open.",
                             "Could not export the Short. Check storage and try five local JPEGs.",app -> {
                         File out = File.createTempFile("slides-", ".mp4", app.getCacheDir());
                         try {
-                            OfflineShort.encode(app,photos,out);
+                            List<Uri> sequence = photos;
+                            if (gemini) {
+                                try { sequence = ShortPlanner.plan(app,photos); }
+                                catch (ShortPlanner.ProviderError error) {
+                                    return "Gemini returned HTTP " + error.status + ". Check key, model access and quota or use Create from photos offline.";
+                                } catch (Exception failed) {
+                                    return "No usable Gemini sequence. Check usage before retrying or use Create from photos offline.";
+                                }
+                            }
+                            OfflineShort.encode(app,sequence,out);
                             work.saved = StudioMedia.publish(app,out,"Short",true);
-                            return "Short saved in Gallery → Features Unlocker.";
+                            return (gemini ? "Gemini arranged the photos. " : "") + "Unlocker saved the Short in Gallery → Features Unlocker.";
                         } finally { out.delete(); }
                     });
-                }));
+                }).create();
+        confirm.show();
+        SeslGlassHelper.styleDialog(confirm);
+        confirm.getButton(AlertDialog.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);
     }
 
     private void ask() {
