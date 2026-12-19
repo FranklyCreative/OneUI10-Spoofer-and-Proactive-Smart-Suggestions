@@ -112,6 +112,10 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
 
+## Next update
+
+Gallery starts with three Galaxy AI switches. Samsung shortcuts and OneUi Pro creation tools are separate. Open Help and troubleshooting → Who handles Shorts? for provider details.
+
 ## 4.7.8
 
 Search the Apps directory, filter enabled features and jump to a highlighted setting. Replay the illustrated introduction under Tools → Setup & verification → Getting started. Optional Buy Me a Coffee support is under Updates & about.

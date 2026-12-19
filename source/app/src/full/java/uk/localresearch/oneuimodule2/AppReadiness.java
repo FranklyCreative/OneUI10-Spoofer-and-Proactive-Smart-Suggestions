@@ -27,16 +27,20 @@ final class AppReadiness {
                 + "enable Shorts and reopen Gallery. OneUi Pro cannot verify the Galaxy Labs switch.";
     }
 
+    static String shortsHelp() {
+        return "If creation fails, try five different local photos and check Samsung Studio.";
+    }
+
     static String shortsSettings(boolean storyService) {
         return storyService
-                ? "Open Galaxy AI for Shorts settings. If creation fails, try five different local photos in Gallery → Discover → Shorts and check Samsung Studio."
+                ? "Open Galaxy AI settings for Shorts."
                 : "Samsung Story Service is missing or disabled. Check Gallery → Discover for Shorts.";
     }
 
     static String genVideo(boolean editor, boolean pageAccessible) {
         if (!editor) return "Check that Samsung Photo Editor is enabled.";
         if (!pageAccessible) return "This editor has no accessible Gen video settings page. Check Galaxy Labs → Gen video.";
-        return "Open Samsung’s Gen video settings. Video creation depends on the editor and its service.";
+        return "Generation depends on Samsung’s video service.";
     }
 
     static String headline(boolean supported, boolean google, boolean enabled, boolean requested) {

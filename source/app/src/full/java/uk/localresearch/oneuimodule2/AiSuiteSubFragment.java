@@ -394,9 +394,8 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
 
     // The system's Shorts redirect requires a Samsung signature permission. Use
     // the public hub for it and check the editor's own Gen video page separately.
-    private void addGalleryAiLinks(PreferenceScreen screen, SettingsHost h, String editor,
+    private void addGalleryAiLinks(PreferenceScreen screen, PreferenceCategory group, SettingsHost h, String editor,
                                    boolean editorReady, boolean galleryReady) {
-        PreferenceCategory group = addCategory(screen, "Galaxy AI");
         SharedPreferences prefs = h.getSpoofPrefs();
         boolean menuOn = prefs.getBoolean(Config.K_GALLERY_AI_MENU, Config.D_GALLERY_AI_MENU);
         boolean supported = false;
@@ -406,16 +405,12 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
             supported = GalleryMenuPolicy.supported(GalleryMenuPolicy.PACKAGE, build);
         } catch (PackageManager.NameNotFoundException | SecurityException ignored) {}
         addSwitchPref(group, "Gallery selection menu",
-                supported ? "Restart Gallery, then select 5–30 items for Shorts. This Gallery version hides Gen video in the selection bar."
+                supported ? "Show Shorts when you select 5–30 items. Restart Gallery first."
                         : "Only supported on Samsung Gallery 16.0.00.47. Inactive on other versions.",
                 menuOn, supported || menuOn, checked -> {
                     prefs.edit().putBoolean(Config.K_GALLERY_AI_MENU, checked).commit();
                     h.onPrefChanged();
                 });
-        addNavigationPref(group, R.drawable.ic_oui_image_outline, "Shorts",
-                AppReadiness.shortsSettings(available(h, "com.samsung.storyservice")),
-                null, h::openSamsungGalaxyAiSettings);
-
         Intent video = new Intent("com.samsung.android.settings.action.INTELLIGENCE_SERVICE_SETTINGS")
                 .setClassName(editor, editor + ".GenVideoSettingsActivity");
         PackageManager pm = requireContext().getPackageManager();
@@ -429,12 +424,17 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
             } catch (PackageManager.NameNotFoundException | SecurityException ignored) {}
         }
         addSwitchPref(group, "Gen video tab",
-                tabSupported ? "Adds the tab beside Style. Restart Photo Editor. Generate needs a working video service with its own setup. Charges may apply."
+                tabSupported ? "Restart Photo Editor to show it beside Style. Generation may cost extra."
                         : "Requires Samsung Photo Editor 4.0.12.0 (401200100). Inactive on other builds.",
                 tabOn, tabSupported || tabOn, checked -> {
                     prefs.edit().putBoolean(Config.K_VIDEO_TAB, checked).commit();
                     h.onPrefChanged();
                 });
+        PreferenceCategory shortcuts = addCategory(screen, "Open in Samsung apps");
+        addNavigationPref(shortcuts, R.drawable.ic_oui_image_outline, "Shorts",
+                AppReadiness.shortsSettings(available(h, "com.samsung.storyservice")),
+                null, h::openSamsungGalaxyAiSettings);
+
         android.content.pm.ResolveInfo target = editorReady ? pm.resolveActivity(video, 0) : null;
         android.content.pm.ActivityInfo info = target == null ? null : target.activityInfo;
         boolean accessible = info != null && info.enabled && info.exported
@@ -442,18 +442,18 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 || requireContext().checkSelfPermission(info.permission) == PackageManager.PERMISSION_GRANTED);
         String guide = AppReadiness.genVideo(editorReady, accessible);
         if (accessible) {
-            addNavigationPref(group, R.drawable.ic_oui_image_outline, "Gen video settings", guide,
+            addNavigationPref(shortcuts, R.drawable.ic_oui_image_outline, "Gen video settings", guide,
                     null, () -> openPage(video, "Gen video settings are unavailable."));
         } else {
-            addActionPref(group, "Gen video settings", guide, null, null);
+            addActionPref(shortcuts, "Gen video settings", guide, null, null);
         }
         Intent gallery = galleryReady ? h.safeLaunchIntent("com.sec.android.gallery3d") : null;
-        String move = "Open a photo in Gallery, then try Photo assist → Adjust → Move or Recompose.";
+        String move = "Open Gallery, then choose a photo → Photo assist → Adjust.";
         if (gallery != null && editorReady) {
-            addNavigationPref(group, R.drawable.ic_oui_image_outline, "Recompose", move,
+            addNavigationPref(shortcuts, R.drawable.ic_oui_image_outline, "Recompose", move,
                     null, () -> openPage(gallery, "Gallery is unavailable."));
         } else {
-            addActionPref(group, "Recompose", "Check that Gallery and Photo Editor are enabled.", null, null);
+            addActionPref(shortcuts, "Recompose", "Check that Gallery and Photo Editor are enabled.", null, null);
         }
     }
 
@@ -481,50 +481,10 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         boolean studioReady = available(h, studio);
         boolean assist = prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER);
         boolean running = h.isModuleHookActive() && prefs.getBoolean(Config.K_ENABLED, Config.D_ENABLED);
-        PreferenceCategory create = addCategory(screen, "Create");
-        addNavigationPref(create, R.drawable.ic_oui_image_outline, "Shorts and Gen video",
-                "OneUi Pro · Offline Shorts, Gemini photo sequencing and Gen video.", null,
-                () -> h.navigateToSubPage(new GalleryStudioFragment(), "Create video", "Save to Gallery"));
-        addNavigationPref(create, R.drawable.ic_oui_apps_outline, "Home screen video",
-                "Preview a looping video or choose an S27 wallpaper.", null,
-                () -> h.navigateToSubPage(new WallpaperToolsFragment(), "Wallpapers", "Home and Lock screens"));
-        addGalleryAiLinks(screen, h, editor, editorReady, galleryReady);
-        PreferenceCategory tools = addCategory(screen, "Gallery tools");
-        GalaxyLabsOverlapHelper.OverlapReport owners = GalaxyLabsOverlapHelper.detect(requireContext());
-        boolean selectedMenu = prefs.getBoolean(Config.K_GALLERY_AI_MENU, Config.D_GALLERY_AI_MENU);
-        String own = !selectedMenu ? "Off" : running ? "Selected" : "Selected, module inactive";
-        String labs = !labsReady ? "Unavailable" : !owners.prefsReadable ? "Unknown · check Galaxy Labs"
-                : owners.overlapsKey(GalaxyLabsOverlapHelper.KEY_PHOTO_SHORTS) ? "Selected" : "No active flag detected";
-        addActionPref(create, "Who handles Shorts?",
-                "Gallery menu settings\nUnlocker · " + own + "\nGalaxy Labs · " + labs
-                + "\nGallery’s Create uses Samsung’s service. A switch alone cannot confirm which module showed the menu. "
-                + "In OneUi Pro, Create from photos stays offline. Arrange with Gemini uses the key saved here.", null, null);
-        Intent labsIntent = labsReady ? h.safeLaunchIntent(GalaxyLabsOverlapHelper.GALAXY_LABS_PKG) : null;
-        String guide = AppReadiness.shorts(galleryReady, studioReady, labsReady);
-        if (labsIntent != null) {
-            addNavigationPref(tools, R.drawable.ic_oui_labs_outline, "Galaxy Labs", guide,
-                    null, () -> {
-                        try { startActivity(labsIntent); }
-                        catch (android.content.ActivityNotFoundException | SecurityException e) {
-                            h.showToast("Open Photo Editor in Galaxy Labs.");
-                        }
-                    });
-        } else {
-            addActionPref(tools, "Galaxy Labs", guide, null, null);
-        }
-        String check = AppReadiness.gallery(galleryReady, editorReady, assist, h.isPresetOn("samsungapps"),
-                h.isPresetOn("photoeditor"), running);
-        addNavigationPref(tools, R.drawable.ic_oui_image_outline, check,
-                "Check Gallery and Photo Editor in Vector. Galaxy Labs handles Gemini for Photo Assist.",
-                null, h::openXposedManager);
-        addActionPref(tools, "Restart Gallery and Photo Editor",
-                "Save any edits first. Only these two apps will close.", null,
-                () -> h.promptRestartPackages(Arrays.asList(gallery, editor), false));
-
-        PreferenceCategory ctl = addCategory(screen, "Photo Assist");
+        PreferenceCategory ctl = addCategory(screen, "Galaxy AI");
         addSwitchPref(ctl,
                 "Photo Assist",
-                "Remaster, erasers, Live effect and Best Face. Also selects the Samsung apps and editor presets.",
+                "Enable editing tools and the required app presets.",
                 prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER),
                 unlocked,
                 checked -> {
@@ -539,7 +499,16 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        addSwitchPref(ctl,
+        addGalleryAiLinks(screen, ctl, h, editor, editorReady, galleryReady);
+        PreferenceCategory create = addCategory(screen, "Create in OneUi Pro");
+        addNavigationPref(create, R.drawable.ic_oui_image_outline, "Shorts and Gen video",
+                "Make a Short offline or use Gemini.", null,
+                () -> h.navigateToSubPage(new GalleryStudioFragment(), "Create video", "Save to Gallery"));
+        addNavigationPref(create, R.drawable.ic_oui_apps_outline, "Home screen video",
+                "Preview a looping video or choose an S27 wallpaper.", null,
+                () -> h.navigateToSubPage(new WallpaperToolsFragment(), "Wallpapers", "Home and Lock screens"));
+        PreferenceCategory extra = addCategory(screen, "More Gallery features");
+        addSwitchPref(extra,
                 "3D Live effect",
                 "Experimental. Leave off for standard Live effect.",
                 prefs.getBoolean(Config.K_LIVE_EFFECT_GS, Config.D_LIVE_EFFECT_GS),
@@ -551,7 +520,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        addSwitchPref(ctl,
+        addSwitchPref(extra,
                 "Shorts region override",
                 "Separate regional setting for Shorts. The Gallery selection menu is controlled above.",
                 prefs.getBoolean(Config.K_GALLERY_SHORTS_COUNTRY, Config.D_GALLERY_SHORTS_COUNTRY),
@@ -561,7 +530,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        addSwitchPref(ctl,
+        addSwitchPref(extra,
                 "Live wallpapers",
                 "Shows the wallpaper action in Gallery. Samsung’s picker decides whether a video can go on the Home screen, Lock screen or both.",
                 prefs.getBoolean(Config.K_GALLERY_LIVE_WALLPAPER, Config.D_GALLERY_LIVE_WALLPAPER),
@@ -573,7 +542,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        androidx.preference.SwitchPreferenceCompat zoomPref = addSwitchPref(ctl,
+        androidx.preference.SwitchPreferenceCompat zoomPref = addSwitchPref(extra,
                 "Zoom Enhancer",
                 "Off recommended. Can crash Samsung Gallery on timeline load (missing AI.zoom_enhancer column in Media Provider). Live XML ZOOM_2K does not confirm database compatibility.",
                 prefs.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER),
@@ -601,7 +570,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     }));
             return false;
         });
-        addSwitchPref(ctl,
+        addSwitchPref(extra,
                 "Smart Lasso & Eraser",
                 "Experimental Gallery flag (SUPPORT_SMART_LASSO_AND_ERASER) for object capture/removal.",
                 prefs.getBoolean(Config.K_GALLERY_SMART_LASSO, Config.D_GALLERY_SMART_LASSO),
@@ -611,7 +580,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        addSwitchPref(ctl,
+        addSwitchPref(extra,
                 "Search result summary",
                 "Experimental Gallery flag (SUPPORT_SEARCH_RESULT_SUMMARY); fails closed if on-device summary model is unavailable.",
                 prefs.getBoolean(Config.K_GALLERY_SEARCH_SUMMARY, Config.D_GALLERY_SEARCH_SUMMARY),
@@ -621,7 +590,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        addSwitchPref(ctl,
+        addSwitchPref(extra,
                 "Create Movie (experimental)",
                 "Sets GALLERY_SUPPORT_STORYEDITOR=3 in Gallery for SUPPORT_CREATE_MOVIE. Keep Zoom Enhancer off.",
                 prefs.getBoolean(Config.K_GALLERY_CREATE_MOVIE, Config.D_GALLERY_CREATE_MOVIE),
@@ -631,7 +600,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        addSwitchPref(ctl,
+        addSwitchPref(extra,
                 "Document Scan Pro Scan",
                 "Unlocks Pro Scan in Samsung Document Scan (com.samsung.android.app.vex.scanner). Scope Document Scan in Vector/LSPosed.",
                 prefs.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN),
@@ -641,7 +610,43 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        addNavigationPref(ctl,
+        PreferenceCategory tools = addCategory(screen, "Help and troubleshooting");
+        GalaxyLabsOverlapHelper.OverlapReport owners = GalaxyLabsOverlapHelper.detect(requireContext());
+        boolean selectedMenu = prefs.getBoolean(Config.K_GALLERY_AI_MENU, Config.D_GALLERY_AI_MENU);
+        String own = !selectedMenu ? "Off" : running ? "Selected" : "Selected, module inactive";
+        String labs = !labsReady ? "Unavailable" : !owners.prefsReadable ? "Unknown · check Galaxy Labs"
+                : owners.overlapsKey(GalaxyLabsOverlapHelper.KEY_PHOTO_SHORTS) ? "Selected" : "No active flag detected";
+        addNavigationPref(tools, R.drawable.ic_oui_info_outline, "Who handles Shorts?",
+                "Check OneUi Pro and Galaxy Labs settings.", null,
+                () -> SeslGlassHelper.showGlassDialog(new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                        .setTitle("Who handles Shorts?")
+                        .setMessage("OneUi Pro · " + own + "\nGalaxy Labs · " + labs
+                                + "\n\nGallery uses Samsung’s service. These settings cannot tell which module added the menu. " + AppReadiness.shortsHelp()
+                                + "\n\nIn OneUi Pro, Create from photos works offline. Arrange with Gemini uses your saved key.")
+                        .setPositiveButton(android.R.string.ok, null)));
+        Intent labsIntent = labsReady ? h.safeLaunchIntent(GalaxyLabsOverlapHelper.GALAXY_LABS_PKG) : null;
+        String guide = AppReadiness.shorts(galleryReady, studioReady, labsReady);
+        if (labsIntent != null) {
+            addNavigationPref(tools, R.drawable.ic_oui_labs_outline, "Galaxy Labs", guide,
+                    null, () -> {
+                        try { startActivity(labsIntent); }
+                        catch (android.content.ActivityNotFoundException | SecurityException e) {
+                            h.showToast("Open Photo Editor in Galaxy Labs.");
+                        }
+                    });
+        } else {
+            addActionPref(tools, "Galaxy Labs", guide, null, null);
+        }
+        String check = AppReadiness.gallery(galleryReady, editorReady, assist, h.isPresetOn("samsungapps"),
+                h.isPresetOn("photoeditor"), running);
+        addNavigationPref(tools, R.drawable.ic_oui_image_outline, check,
+                "Check Gallery and Photo Editor in Vector. Galaxy Labs handles Gemini for Photo Assist.",
+                null, h::openXposedManager);
+        addActionPref(tools, "Restart Gallery and Photo Editor",
+                "Save any edits first. Only these two apps will close.", null,
+                () -> h.promptRestartPackages(Arrays.asList(gallery, editor), false));
+
+        addNavigationPref(tools,
                 R.drawable.ic_oui_apps_outline,
                 "App presets managed automatically",
                 "Photo Editor (" + (h.isPresetOn("photoeditor") ? "on" : "off")

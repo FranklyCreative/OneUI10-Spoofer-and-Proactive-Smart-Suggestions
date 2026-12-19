@@ -2038,8 +2038,8 @@ public class ParseTest {
         && CollectionsKeyStore.manualSummary("Gemini",true).contains("separate")
         && CollectionsKeyStore.manualSummary("Gemini",false).contains("Manual AI tools"));
     check("Shorts troubleshooting distinguishes the creation flow from the menu",
-        AppReadiness.shortsSettings(true).contains("five different local photos")
-        && AppReadiness.shortsSettings(true).contains("Studio"));
+        AppReadiness.shortsHelp().contains("five different local photos")
+        && AppReadiness.shortsHelp().contains("Studio"));
 
     // Structured log parser
     LogEntryParser.Entry logE1 = LogEntryParser.parseLine(
