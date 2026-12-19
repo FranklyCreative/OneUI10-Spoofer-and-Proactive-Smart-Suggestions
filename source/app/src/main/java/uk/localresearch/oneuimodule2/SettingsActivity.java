@@ -1531,10 +1531,6 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     @Override
     public void runUpdateCheck() {
-        if (Config.IS_PREVIEW) {
-            showToast("Preview builds are updated separately.");
-            return;
-        }
         if (!BuildConfig.ENABLE_GITHUB_OTA) {
             showToast("Updates are delivered through Google Play.");
             return;
@@ -1553,7 +1549,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                     SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
                             .setTitle("Update check failed")
                             .setMessage(err + "\n\nYou can still open GitHub Releases in your browser.")
-                            .setPositiveButton("GitHub Releases", (d, w) -> openUrl(Config.URL_LATEST_RELEASE))
+                            .setPositiveButton("GitHub Releases", (d, w) -> openUrl(Config.IS_PREVIEW
+                                    ? Config.ALLOWED_RELEASE_PREFIX : Config.URL_LATEST_RELEASE))
                             .setNegativeButton("Close", null));
                     return;
                 }

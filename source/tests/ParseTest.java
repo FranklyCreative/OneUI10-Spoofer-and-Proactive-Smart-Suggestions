@@ -305,6 +305,30 @@ public class ParseTest {
     UpdateChecker.ReleaseInfo untrustedAsset = UpdateChecker.parseReleaseJson("{\"tag_name\":\"v2.17\",\"draft\":false,\"prerelease\":false,\"html_url\":\"https://evil.example/r\",\"assets\":[{\"name\":\"oneuimodule2-v2.17.apk\",\"browser_download_url\":\"https://evil.example/a.apk\"}]}");
     check("ota: parseReleaseJson rejects untrusted asset and html urls", untrustedAsset != null && untrustedAsset.apkDownloadUrl == null && Config.URL_LATEST_RELEASE.equals(untrustedAsset.htmlUrl));
     check("ota: parseReleaseJson rejects invalid json", UpdateChecker.parseReleaseJson("not json") == null && UpdateChecker.parseReleaseJson("") == null);
+    String previewAsset = "Features-Unlocker-4.7.3-Preview.apk";
+    String previewItem = "{\"tag_name\":\"v4.7.3-preview\",\"draft\":false,\"prerelease\":true,"
+        + "\"html_url\":\"" + Config.ALLOWED_RELEASE_PREFIX + "tag/v4.7.3-preview\","
+        + "\"assets\":[{\"name\":\"" + previewAsset + "\",\"browser_download_url\":\""
+        + Config.ALLOWED_RELEASE_PREFIX + "download/v4.7.3-preview/" + previewAsset + "\"}]}";
+    UpdateChecker.ReleaseInfo previewResult = UpdateChecker.parsePreviewFeed("[" + sampleRelJson + ","
+        + previewItem.replace("4.7.3","4.7.10") + "," + previewItem + "]");
+    check("ota: newest numeric preview in mixed list", previewResult != null
+        && previewResult.tagName.equals("v4.7.10-preview")
+        && previewResult.apkDownloadUrl.endsWith("Features-Unlocker-4.7.10-Preview.apk"));
+    check("ota: Full and Preview never cross channels", UpdateChecker.parseReleaseJson(previewItem) == null
+        && UpdateChecker.parsePreviewFeed("[" + sampleRelJson + "]") == null
+        && !UpdateChecker.shouldNotify("4.7.2", previewResult, "", false)
+        && !UpdateChecker.shouldNotify("4.4.1-preview", nextApk, "", true));
+    check("ota: Preview alert only once for later versions",
+        UpdateChecker.shouldNotify("4.7.3-preview", previewResult, "", true)
+        && !UpdateChecker.shouldNotify("4.7.3-preview", previewResult, "v4.7.10-preview", true)
+        && !UpdateChecker.shouldNotify("4.7.10-preview", previewResult, "", true));
+    check("ota: Preview rejects drafts, wrong package, wrong asset path and untrusted hosts",
+        UpdateChecker.parsePreviewFeed("[" + previewItem.replace("\"draft\":false","\"draft\":true") + "]") == null
+        && UpdateChecker.parsePreviewFeed("[" + previewItem.replace(previewAsset,"oneuimodule2-v4.7.3.apk") + "]") == null
+        && UpdateChecker.parsePreviewFeed("[" + previewItem.replace("download/v4.7.3","download/v4.7.1") + "]") == null
+        && UpdateChecker.parsePreviewFeed("[" + previewItem.replace("github.com","example.com") + "]") == null
+        && UpdateChecker.parsePreviewFeed("invalid") == null);
     check("ota: config latest release urls pinned to repo", Config.URL_LATEST_RELEASE_API.startsWith("https://api.github.com/repos/FranklyCreative/") && Config.URL_LATEST_RELEASE.startsWith(Config.ALLOWED_RELEASE_PREFIX));
     UpdateChecker.ReleaseInfo fuRel = UpdateChecker.parseReleaseJson("{\"tag_name\":\"v2.17\",\"draft\":false,\"prerelease\":false,\"assets\":[{\"name\":\"FeaturesUnlocker-v2.17.apk\",\"browser_download_url\":\"https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases/download/v2.17/FeaturesUnlocker-v2.17.apk\"}]}");
     check("ota: parseReleaseJson also accepts FeaturesUnlocker APK name", fuRel != null && fuRel.apkDownloadUrl != null && fuRel.apkDownloadUrl.endsWith("FeaturesUnlocker-v2.17.apk"));

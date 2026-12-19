@@ -36,7 +36,7 @@ import java.util.Set;
  */
 final class FlavorUiBridge {
     static void resumeAlerts(SettingsActivity activity) {
-        if (!Config.IS_PREVIEW) ReleaseAlertJob.resume(activity);
+        ReleaseAlertJob.resume(activity);
     }
     static void alertPermissionResult(SettingsActivity activity,int code,int[] results) {
         if(code == ReleaseAlertJob.REQUEST) ReleaseAlertJob.permissionResult(activity,results);
@@ -216,8 +216,6 @@ final class FlavorUiBridge {
     }
 
     static void prepareToolbarMenu(SettingsActivity act, Menu menu) {
-        MenuItem update = menu.findItem(R.id.action_check_updates);
-        if (Config.IS_PREVIEW && update != null) update.setVisible(false);
         MenuItem autoItem = menu.findItem(R.id.action_run_auto_setup);
         if (autoItem != null) {
             boolean showOnHome = act.getCurrentTabId() == R.id.nav_home && !act.isInSubPage();
@@ -849,7 +847,7 @@ final class FlavorUiBridge {
 
         // Category 6: Updates & About
         PreferenceCategory aboutCat = frag.addCategory(screen, Config.IS_PREVIEW ? "Preview" : "Updates & about");
-        if (!Config.IS_PREVIEW && ctx instanceof SettingsActivity) {
+        if (ctx instanceof SettingsActivity) {
             SettingsActivity activity = (SettingsActivity)ctx;
             frag.addSwitchPref(aboutCat, R.drawable.ic_oui_download_circle_outline,
                     ctx.getString(R.string.alert_title), ReleaseAlertJob.summary(ctx),
@@ -857,20 +855,19 @@ final class FlavorUiBridge {
         }
         if (Config.IS_PREVIEW) {
             frag.addValuePref(aboutCat, 0, "Separate test installation",
-                    "Use only one version for module hooks. Device settings are shared across versions.", "v" + ver, null);
-        } else {
-            String updSum = h.getUpdateStatusText() != null
-                    ? h.getUpdateStatusText()
-                    : ("Installed v" + ver);
-            Preference updPref = frag.addActionPref(aboutCat,
-                    R.drawable.ic_oui_sync,
-                    h.isUpdateChecking() ? "Checking GitHub Releases..." : "Check for updates",
-                    updSum,
-                    null,
-                    h::runUpdateCheck);
-            if (h.getUpdateStatusText() != null && h.getUpdateStatusText().startsWith("Update available")) {
-                updPref.setDotVisibility(true);
-            }
+                    "Checks only for Preview updates. Use just one version for module hooks.", "v" + ver, null);
+        }
+        String updSum = h.getUpdateStatusText() != null
+                ? h.getUpdateStatusText()
+                : ("Installed v" + ver);
+        Preference updPref = frag.addActionPref(aboutCat,
+                R.drawable.ic_oui_sync,
+                h.isUpdateChecking() ? "Checking GitHub Releases..." : "Check for updates",
+                updSum,
+                null,
+                h::runUpdateCheck);
+        if (h.getUpdateStatusText() != null && h.getUpdateStatusText().startsWith("Update available")) {
+            updPref.setDotVisibility(true);
         }
 
         frag.addNavigationPref(aboutCat,

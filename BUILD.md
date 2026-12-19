@@ -66,7 +66,9 @@ Outputs:
 
 ## Align and sign a release APK
 
-For an isolated test install, run `./gradlew :app:assembleFullPreview`. The unsigned APK is in `app/build/outputs/apk/full/preview/`. Align and sign it locally with a dedicated test key. Use that same test key for later preview updates. This build has the separate ID `uk.localresearch.oneuimodule2.preview`, its own bridge permission and Shizuku authorization, and no official update alerts. Avoid enabling two versions of the module together. Publish only the official Full release signed by the original signer.
+For an isolated test install, run `./gradlew :app:assembleFullPreview`. The unsigned APK is in `app/build/outputs/apk/full/preview/`. Align and sign it locally with the existing Preview key. The separate package `uk.localresearch.oneuimodule2.preview` has its own bridge permission and Shizuku authorization. Enable only one edition at a time.
+
+Publish Preview as a GitHub prerelease tagged `vX.Y.Z-preview` with the matching `Features-Unlocker-X.Y.Z-Preview.apk` and checksum. Check the signing certificate against the previously published Preview. Preview 4.7.3 and later check the 20 most recent releases for this pattern and offer optional daily alerts. Keep stable releases signed with the original Full key.
 
 No signing key is included in this repository, and you should never commit one (`.gitignore` excludes `*.jks`, `*.keystore`, and `source/local.properties`).
 
