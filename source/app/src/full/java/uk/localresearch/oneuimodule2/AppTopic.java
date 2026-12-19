@@ -15,6 +15,7 @@ enum AppTopic {
     COLLECTION("My Collection", "collections ai provider api key share memory"),
     BRIEF("Now Brief", "now nudge ambient audio brief weather pde personal data engine widget suggestions widgets"),
     HEALTH("Samsung Health", "health assist mood analysis summary check in"),
+    MODULES("Feature sources", "galaxy labs unlocker overlap module status compare who handles ownership conflicts"),
     BETA("One UI 9.5", "galaxy labs camera cinematic look portrait video 24 fps proactive assistance wallpaper s27 dex infinity"),
     SETTINGS("Galaxy AI settings", "targets effects version model edge glow"),
     OTHER("Other apps", "clock weather good lock quickstar home up multistar lockstar samsung apps "

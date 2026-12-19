@@ -91,6 +91,11 @@ public final class GalaxyLabsOverlapHelper {
         KEY_LABELS = Collections.unmodifiableMap(m);
     }
 
+    static String featureName(String key) {
+        String label = KEY_LABELS.get(key);
+        return label == null ? key : label.split(" \\(", 2)[0];
+    }
+
     private GalaxyLabsOverlapHelper() {}
 
     static final class OverlapReport {
@@ -108,6 +113,13 @@ public final class GalaxyLabsOverlapHelper {
             this.s27OverlayPresent = s27OverlayPresent;
             this.activeKeys = activeKeys == null ? Collections.emptyList()
                     : Collections.unmodifiableList(new ArrayList<>(activeKeys));
+        }
+
+        String setting(String key) {
+            if (KEY_DRESSROOM_S27_WALLPAPERS.equals(key) && s27OverlayPresent) return "Wallpaper overlay detected";
+            if (!prefsReadable) return galaxyLabsInstalled ? "Unknown · settings private" : "Not detected";
+            if (!masterEnabled) return "Module switched off";
+            return overlapsKey(key) ? "Selected" : "No active flag detected";
         }
 
         boolean hasAnyOverlap() {

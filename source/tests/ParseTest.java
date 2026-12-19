@@ -123,6 +123,16 @@ public class ParseTest {
 
   public static void main(String[] a) throws Exception {
     testCreationTools();
+    var hiddenLabs = GalaxyLabsOverlapHelper.inspect(true,null,false,"");
+    var offLabs = GalaxyLabsOverlapHelper.inspect(true,java.util.Map.of("enabled",false),false,"");
+    for (String key : GalaxyLabsOverlapHelper.MONITORED_KEYS) {
+      check("Module status distinguishes unknown, disabled and selected for "+key,
+          hiddenLabs.setting(key).startsWith("Unknown") && offLabs.setting(key).contains("off")
+          && !GalaxyLabsOverlapHelper.featureName(key).equals(key)
+          && GalaxyLabsOverlapHelper.inspect(true,java.util.Map.of(key,true),false,"").setting(key).equals("Selected"));
+    }
+    check("Wallpaper evidence is separate from private switches",
+        GalaxyLabsOverlapHelper.inspect(true,null,true,"").setting("dressroom.s27wallpapers").contains("overlay"));
     var frames = java.util.List.of("A","B","C","D","E");
     check("Gemini can only reorder the selected photos",ShortPlanner.arrange(frames,"[5,2,1,3,4]").equals(java.util.List.of("E","B","A","C","D")));
     for (String invalid : new String[]{"[1,2,3,4,4]","[1,2,3,4,6]","[1,2,3,4]","[1,2,3,4,0]","[1,2,3,4,4.5]"}) {

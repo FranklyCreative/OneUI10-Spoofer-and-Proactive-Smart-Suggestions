@@ -85,7 +85,7 @@
         <service android:name=".ReleaseAlertJob" android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
         <meta-data android:name="xposedmodule" android:value="true" />
-        <meta-data android:name="xposeddescription" android:value="Features Unlocker 4.7.5 • App settings, Gallery and Photo Assist checks, Samsung Headline and Gemini Live setup." />
+        <meta-data android:name="xposeddescription" android:value="Features Unlocker 4.7.6 • App settings, Gallery and Photo Assist checks, Samsung Headline and Gemini Live setup." />
         <meta-data android:name="xposedminversion" android:value="93" />
         <meta-data android:name="xposedsharedprefs" android:value="true" />
         <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />
