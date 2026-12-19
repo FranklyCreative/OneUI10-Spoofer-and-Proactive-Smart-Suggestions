@@ -927,8 +927,8 @@ final class FlavorUiBridge {
         frag.addNavigationPref(thanks, 0, "Josh Skinner", "@thatjoshguy on X", null,
                 () -> h.openUrl("https://x.com/thatjoshguy"));
 
-        frag.addNavigationPref(thanks, 0, "Project Cipher & DaManMikey", "t.me/thecipherproject", null,
-                () -> h.openUrl("https://t.me/thecipherproject"));
+        frag.addNavigationPref(thanks, 0, "Project Cipher & DaManMikey", "The Cipher Project · Telegram", null,
+                () -> h.openUrl("https://web.telegram.org/a/#-1003155530643"));
 
         PreferenceCategory creditsCat = frag.addCategory(screen, "Open-source credits");
         frag.addNavigationPref(creditsCat, 0,
