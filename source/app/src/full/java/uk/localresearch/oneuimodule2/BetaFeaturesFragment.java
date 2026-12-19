@@ -48,15 +48,15 @@ public final class BetaFeaturesFragment extends BaseSeslPrefsFragment {
             if (checked && report.galaxyLabsInstalled && !report.prefsReadable) {
                 reloadScreen();
                 SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                        .setTitle("Use Unlocker for Portrait video?")
-                        .setMessage("First turn off Portrait video 24 fps and Cinematic look in Galaxy Labs. This phone does not share their status with Unlocker. Leave this off if you already use Galaxy Labs for Camera.")
+                        .setTitle("Use OneUi Pro for Portrait video?")
+                        .setMessage("First turn off Portrait video 24 fps and Cinematic look in Galaxy Labs. This phone does not share their status with OneUi Pro. Leave this off if you already use Galaxy Labs for Camera.")
                         .setNegativeButton("Cancel", null)
                         .setPositiveButton("Both are off", (d,w) -> save(h, true)));
             } else save(h, checked);
         });
         Intent cameraLaunch = h.safeLaunchIntent(BetaSupport.CAMERA);
         if (cameraLaunch != null) addNavigationPref(camera, R.drawable.ic_oui_apps_outline, "Open Camera",
-                "Try rear FHD at 24 fps first. If 24 fps is missing, leave Unlocker off and use Galaxy Labs for both controls.",
+                "Try rear FHD at 24 fps first. If 24 fps is missing, leave OneUi Pro off and use Galaxy Labs for both controls.",
                 null, () -> open(cameraLaunch, "Camera is unavailable."));
         if (matched || selected) addActionPref(camera, "Restart Camera", "Save any recording first.", null,
                 () -> h.promptRestartPackages(Collections.singletonList(BetaSupport.CAMERA), false));
@@ -68,7 +68,7 @@ public final class BetaFeaturesFragment extends BaseSeslPrefsFragment {
         addNavigationPref(assistant, R.drawable.ic_oui_settings_outline,
                 personalReady ? "App access" : "Assistant settings", BetaSupport.assistantSummary(personalReady),
                 null, () -> open(personalReady ? personal : general, "Open Settings → Apps → Default apps → Digital assistant."));
-        addNavigationPref(assistant, R.drawable.ic_oui_message_bot, "Unlocker reply suggestions",
+        addNavigationPref(assistant, R.drawable.ic_oui_message_bot, "OneUi Pro reply suggestions",
                 "Manage allowed apps for notification replies separately from Samsung’s assistant.",
                 null, () -> open(new Intent(ctx, SuggestionsSettingsActivity.class).putExtra("show_allowed_apps",true), "Reply settings are unavailable."));
 

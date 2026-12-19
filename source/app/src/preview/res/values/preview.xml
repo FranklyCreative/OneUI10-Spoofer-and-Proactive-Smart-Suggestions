@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="module_package" translatable="false">uk.localresearch.oneuimodule2.preview</string>
-    <string name="app_label">Features Unlocker Preview</string>
+    <string name="app_label">OneUi Pro Preview</string>
     <string name="listener_label">Proactive suggestions (Preview)</string>
-    <string name="dest_home">Unlocker Preview</string>
-    <string name="drawer_heading">Unlocker Preview</string>
-    <string name="sesl_main_title">Unlocker Preview</string>
+    <string name="dest_home">OneUi Pro Preview</string>
+    <string name="drawer_heading">OneUi Pro Preview</string>
+    <string name="sesl_main_title">OneUi Pro Preview</string>
 </resources>

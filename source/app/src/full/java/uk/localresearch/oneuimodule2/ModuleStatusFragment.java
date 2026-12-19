@@ -15,7 +15,7 @@ public final class ModuleStatusFragment extends BaseSeslPrefsFragment {
         boolean ready = enabled && h.isModuleHookActive();
         OverlapReport labs = detect(requireContext());
         PreferenceCategory overview = addCategory(screen, "Module status");
-        addActionPref(overview, ready ? "Unlocker module active" : enabled ? "Unlocker module inactive" : "Unlocker switched off",
+        addActionPref(overview, ready ? "OneUi Pro module active" : enabled ? "OneUi Pro module inactive" : "OneUi Pro switched off",
                 "These are settings. An app can also support a feature on its own. To compare, turn off one module’s option and restart only the affected app.", null, null);
         android.content.Intent launch = h.safeLaunchIntent(GALAXY_LABS_PKG);
         if (launch != null) addActionPref(overview, "Open Galaxy Labs",
@@ -51,7 +51,7 @@ public final class ModuleStatusFragment extends BaseSeslPrefsFragment {
                 case KEY_ONEUI: own = "Target " + p.getInt(Config.K_ONEUI,Config.D_ONEUI) + " · depends on app scope"; break;
                 default: own = "Unknown";
             }
-            addActionPref(group, featureName(key), "Unlocker · " + own + "\nGalaxy Labs · " + labs.setting(key), null, null);
+            addActionPref(group, featureName(key), "OneUi Pro · " + own + "\nGalaxy Labs · " + labs.setting(key), null, null);
         }
     }
 

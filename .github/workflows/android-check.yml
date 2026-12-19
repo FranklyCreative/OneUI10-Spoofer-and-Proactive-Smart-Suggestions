@@ -57,11 +57,12 @@ jobs:
       - name: Check Full release before offline signing
         run: |
           tools="$ANDROID_HOME/build-tools/37.0.0"
-          apk=oneuimodule2-v4.7.6-unsigned.apk
+          apk=OneUi-Pro-v4.7.7-unsigned.apk
           "$tools/zipalign" -P 16 -f 4 app/build/outputs/apk/full/release/app-full-release-unsigned.apk "$apk"
           "$tools/zipalign" -c -P 16 4 "$apk"
           "$tools/aapt2" dump badging "$apk" > badging.txt
-          grep -F "package: name='uk.localresearch.oneuimodule2' versionCode='51' versionName='4.7.6'" badging.txt
+          grep -F "application-label:'OneUi Pro'" badging.txt
+          grep -F "package: name='uk.localresearch.oneuimodule2' versionCode='52' versionName='4.7.7'" badging.txt
           "$tools/aapt2" dump permissions "$apk" > permissions.txt
           python3 - "$apk" <<'PY'
           import re, sys, zipfile
@@ -81,12 +82,12 @@ jobs:
       - name: Check the separate preview package
         run: |
           tools="$ANDROID_HOME/build-tools/37.0.0"
-          apk=Features-Unlocker-Preview-unsigned.apk
+          apk=OneUi-Pro-Preview-unsigned.apk
           "$tools/zipalign" -P 16 -f 4 app/build/outputs/apk/full/preview/app-full-preview-unsigned.apk "$apk"
           "$tools/zipalign" -c -P 16 4 "$apk"
           "$tools/aapt2" dump badging "$apk" > preview-badging.txt
-          grep -F "package: name='uk.localresearch.oneuimodule2.preview' versionCode='51' versionName='4.7.6-preview'" preview-badging.txt
-          grep -F "application-label:'Features Unlocker Preview'" preview-badging.txt
+          grep -F "package: name='uk.localresearch.oneuimodule2.preview' versionCode='52' versionName='4.7.7-preview'" preview-badging.txt
+          grep -F "application-label:'OneUi Pro Preview'" preview-badging.txt
           if grep -F 'application-debuggable' preview-badging.txt; then exit 1; fi
           "$tools/aapt2" dump permissions "$apk" > preview-permissions.txt
           sed 's/uk\.localresearch\.oneuimodule2\.preview/uk.localresearch.oneuimodule2/g' preview-permissions.txt | sort > normalized.txt
@@ -98,14 +99,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Preview-unsigned-for-local-testing
-          path: source/Features-Unlocker-Preview-unsigned.apk
+          path: source/OneUi-Pro-Preview-unsigned.apk
           retention-days: 1
           if-no-files-found: error
           compression-level: 0
       - uses: actions/upload-artifact@v4
         with:
           name: Full-unsigned-for-offline-signing
-          path: source/oneuimodule2-v4.7.6-unsigned.apk
+          path: source/OneUi-Pro-v4.7.7-unsigned.apk
           retention-days: 1
           if-no-files-found: error
           compression-level: 0

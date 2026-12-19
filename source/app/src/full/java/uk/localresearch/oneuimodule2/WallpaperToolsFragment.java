@@ -163,7 +163,7 @@ public final class WallpaperToolsFragment extends BaseSeslPrefsFragment {
             try {
                 S27Pack.extract(pack(app),index,temp);
                 StudioMedia.publish(app,temp,"S27-"+S27Pack.title(index),false);
-                return "Saved to Gallery → Features Unlocker.";
+                return "Saved to Gallery → OneUi Pro.";
             } finally { temp.delete(); }
         });
     }

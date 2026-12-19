@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Destination titles -->
-    <string name="dest_home">Features Unlocker</string>
+    <string name="dest_home">OneUi Pro</string>
     <string name="dest_galaxy_ai">Galaxy AI</string>
     <string name="dest_system">System</string>
     <string name="dest_tools">Tools</string>
@@ -42,7 +42,7 @@
     <string name="home_restart_title">Restart required</string>
     <string name="home_overlap_title">Features shared with Galaxy Labs</string>
     <string name="home_overlap_compact">Galaxy Labs manages shared features \u00b7 Tap for details</string>
-    <string name="home_overlap_body">Features Unlocker lets Galaxy Labs manage shared features in Gallery, Calendar, Voice Recorder and Expert RAW to avoid conflicts.</string>
+    <string name="home_overlap_body">OneUi Pro lets Galaxy Labs manage shared features in Gallery, Calendar, Voice Recorder and Expert RAW to avoid conflicts.</string>
     <string name="home_overlap_action">Review scope</string>
     <string name="home_overlap_details">Details</string>
     <string name="home_quick_access">Quick access</string>

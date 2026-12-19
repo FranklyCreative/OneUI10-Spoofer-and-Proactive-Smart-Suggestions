@@ -43,7 +43,7 @@ final class CrashReporterUi {
         activity.runOnUiThread(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             final boolean hasEndpoint = CrashReporter.isValidHttpsEndpoint(endpoint);
-            String msg = "Features Unlocker closed unexpectedly last time. A privacy-sanitized crash report "
+            String msg = "OneUi Pro closed unexpectedly last time. A privacy-sanitized crash report "
                     + "was saved locally (app version, Android/One UI version, device model, stack hash, and "
                     + "redacted stack trace only — zero serials, IPs, file paths, accounts, or notification text)."
                     + (hasEndpoint

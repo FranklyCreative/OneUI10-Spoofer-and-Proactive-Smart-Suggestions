@@ -26,7 +26,7 @@ final class RestartAccess {
         STOPPED("Start Shizuku, then try again."),
         OLD("Update Shizuku to version 13 or later."),
         ASK("Grant access in Permanent unlocks or when reviewing app restarts."),
-        DENIED("Allow Features Unlocker under Authorized applications in Shizuku."),
+        DENIED("Allow OneUi Pro under Authorized applications in Shizuku."),
         READY("Ready for selected One UI settings and app stops. Persistent properties and System UI restarts require root.");
 
         final String message;

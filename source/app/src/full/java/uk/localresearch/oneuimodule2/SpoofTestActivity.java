@@ -48,7 +48,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Built-in SESL9 One UI 9 spoof verifier running in the isolated :spoofcheck process inside Features Unlocker.
+ * Built-in SESL9 One UI 9 spoof verifier running in the isolated :spoofcheck process inside OneUi Pro.
  * Eliminates the need for a separate test APK while keeping SettingsActivity reading real device values.
  */
 public final class SpoofTestActivity extends AppCompatActivity {
@@ -213,7 +213,7 @@ public final class SpoofTestActivity extends AppCompatActivity {
     private void copyReport(View anchor) {
         ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         if (cm != null) {
-            cm.setPrimaryClip(ClipData.newPlainText("Features Unlocker Check", lastReport));
+            cm.setPrimaryClip(ClipData.newPlainText("OneUi Pro Check", lastReport));
             if (anchor != null) OneUiHaptics.play(anchor, OneUiHaptics.Effect.CONFIRM);
             else OneUiHaptics.play(this, OneUiHaptics.Effect.CONFIRM);
             Toast.makeText(this, "Report copied to clipboard", Toast.LENGTH_SHORT).show();
@@ -308,7 +308,7 @@ public final class SpoofTestActivity extends AppCompatActivity {
                 || "Galaxy S27 Ultra".equalsIgnoreCase(globalDeviceName);
 
         StringBuilder rpt = new StringBuilder();
-        rpt.append("Features Unlocker Check (:spoofcheck)\n");
+        rpt.append("OneUi Pro Check (:spoofcheck)\n");
         rpt.append("Built-in Hook Active: ").append(selfHooked ? "YES" : "NO").append("\n");
         rpt.append("One UI 10 Spoof: ").append(oneUiPass ? "PASS" : "BELOW THRESHOLD").append("\n");
         rpt.append("Samsung AI 20271 Spoof: ")
@@ -361,7 +361,7 @@ public final class SpoofTestActivity extends AppCompatActivity {
         int bannerFg;
         if (!selfHooked) {
             bannerTitle = "Not active yet · 1 quick step needed";
-            bannerBody = "Open LSPosed or Vector, enable Features Unlocker, and tick Features Unlocker in its app list (enable Show modules if hidden). Then reopen this screen.";
+            bannerBody = "Open LSPosed or Vector, enable OneUi Pro, and tick OneUi Pro in its app list (enable Show modules if hidden). Then reopen this screen.";
             headerSub = ":spoofcheck · Not scoped yet";
             bannerBg = color(R.color.oneui_warning_container);
             bannerFg = color(R.color.oneui_warning);
@@ -409,8 +409,8 @@ public final class SpoofTestActivity extends AppCompatActivity {
                 selfHooked ? color(R.color.oneui_success_container) : color(R.color.oneui_warning_container),
                 selfHooked ? color(R.color.oneui_success) : color(R.color.oneui_warning),
                 selfHooked
-                        ? "LSPosed / Vector hooked Features Unlocker's built-in :spoofcheck process."
-                        : "Tick Features Unlocker in LSPosed or Vector scope (enable Show modules if hidden), then reopen.",
+                        ? "LSPosed / Vector hooked OneUi Pro's built-in :spoofcheck process."
+                        : "Tick OneUi Pro in LSPosed or Vector scope (enable Show modules if hidden), then reopen.",
                 true);
 
         addStatusRow(summary, "One UI 10 spoof",

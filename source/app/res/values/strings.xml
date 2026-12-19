@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_label">Features Unlocker</string>
+    <string name="app_description">Hidden Features unlocker</string>
+    <string name="app_label">OneUi Pro</string>
     <string name="listener_label">Proactive suggestions</string>
 </resources>

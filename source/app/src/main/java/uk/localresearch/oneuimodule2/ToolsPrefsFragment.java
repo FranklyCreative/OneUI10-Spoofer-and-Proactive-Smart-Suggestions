@@ -150,7 +150,7 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
         addActionPref(backupCat,
                 R.drawable.ic_oui_import,
                 "Restore settings (JSON)",
-                "Import a saved Features Unlocker JSON backup",
+                "Import a saved OneUi Pro JSON backup",
                 null,
                 h::startSettingsRestore);
 

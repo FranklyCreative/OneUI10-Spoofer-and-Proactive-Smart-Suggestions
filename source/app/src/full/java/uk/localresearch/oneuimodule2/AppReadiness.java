@@ -24,7 +24,7 @@ final class AppReadiness {
         if (!studio) return "Check that Samsung Studio is installed and enabled.";
         if (!labs) return "The Shorts switch belongs to Galaxy Labs. Install or enable it to manage Shorts.";
         return "Gallery → Discover → Shorts → Create. If missing, open Photo Editor in Galaxy Labs, "
-                + "enable Shorts and reopen Gallery. Unlocker cannot verify the Galaxy Labs switch.";
+                + "enable Shorts and reopen Gallery. OneUi Pro cannot verify the Galaxy Labs switch.";
     }
 
     static String shortsSettings(boolean storyService) {

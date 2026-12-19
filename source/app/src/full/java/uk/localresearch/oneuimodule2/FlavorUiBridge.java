@@ -360,9 +360,9 @@ final class FlavorUiBridge {
                         R.color.oneui_warning, R.color.oneui_warning_container);
                 if (sparkleHost != null) sparkleHost.setVisibility(View.GONE);
                 headline.setText(!host.isWorldReadable()
-                        ? "Enable Features Unlocker in Vector or LSPosed"
+                        ? "Enable OneUi Pro in Vector or LSPosed"
                         : "Module is not active yet");
-                detail.setText("Turn on Features Unlocker in your Xposed manager, tick target apps, then reopen this app.");
+                detail.setText("Turn on OneUi Pro in your Xposed manager, tick target apps, then reopen this app.");
                 String mgrLabel = (host.safeLaunchIntent("org.matrix.vector.manager") != null
                         || host.safeLaunchIntent("org.lsposed.vector") != null) ? "Open Vector"
                         : (host.safeLaunchIntent("org.lsposed.manager") != null
@@ -872,7 +872,7 @@ final class FlavorUiBridge {
 
         frag.addNavigationPref(aboutCat,
                 R.drawable.ic_oui_info_outline,
-                "About Features Unlocker",
+                "About OneUi Pro",
                 "Version " + ver + " \u00b7 Firmware details and open-source credits",
                 null,
                 () -> h.navigateToSubPage(new ToolsSubFragments.AboutFragment(),
@@ -886,7 +886,7 @@ final class FlavorUiBridge {
         CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
         String ver = h.installedVersionName();
 
-        PreferenceCategory verCat = frag.addCategory(screen, "Features Unlocker");
+        PreferenceCategory verCat = frag.addCategory(screen, "OneUi Pro");
         frag.addValuePref(verCat, 0, "Version", "SESL9 One UI 9.5 Full edition", "v" + ver, null);
         frag.addValuePref(verCat, 0, "Developer", null, "FrankOneDigital", null);
 

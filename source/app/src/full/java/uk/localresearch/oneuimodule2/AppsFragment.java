@@ -211,8 +211,8 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 p.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST) || h.isPresetOn("health_assist"));
         more = addCategory(screen, "More");
         rows.put(AppTopic.MODULES, addNavigationPref(more, R.drawable.ic_oui_info_outline,
-                AppTopic.MODULES.title, "Compare Unlocker and Galaxy Labs settings", null,
-                () -> h.navigateToSubPage(new ModuleStatusFragment(), "Feature sources", "Unlocker and Galaxy Labs")));
+                AppTopic.MODULES.title, "Compare OneUi Pro and Galaxy Labs settings", null,
+                () -> h.navigateToSubPage(new ModuleStatusFragment(), "Feature sources", "OneUi Pro and Galaxy Labs")));
         selections.put(AppTopic.MODULES, false);
         rows.put(AppTopic.BETA, addNavigationPref(more, R.drawable.ic_oui_labs_outline,
                 AppTopic.BETA.title, "Cinematic look, Proactive assistance and S27 wallpapers", null,

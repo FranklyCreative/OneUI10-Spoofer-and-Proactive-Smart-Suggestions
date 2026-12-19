@@ -42,7 +42,7 @@ import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
 
 /**
- * Genuine Samsung One UI 9.5 frosted-glass helper for Features Unlocker.
+ * Genuine Samsung One UI 9.5 frosted-glass helper for OneUi Pro.
  *
  * Applies real Samsung {@code android.view.SemBlurInfo} ({@link #BLUR_MODE_CANVAS} for in-window
  * floating controls like the bottom navigation pill and contextual pending-restart bar,

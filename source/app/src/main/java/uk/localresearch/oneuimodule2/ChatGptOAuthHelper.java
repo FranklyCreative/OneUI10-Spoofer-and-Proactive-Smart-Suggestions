@@ -206,7 +206,7 @@ final class ChatGptOAuthHelper {
                         }
                         String err = q.get("error");
                         if (err != null && !err.isEmpty()) {
-                            writeHttpResponse(sock, 200, "Sign-in cancelled. Return to Features Unlocker.");
+                            writeHttpResponse(sock, 200, "Sign-in cancelled. Return to OneUi Pro.");
                             String desc = q.get("error_description");
                             callback.onCompleted(false, "Sign-in cancelled: " + (desc != null && !desc.isEmpty() ? desc : err));
                             return;
@@ -219,7 +219,7 @@ final class ChatGptOAuthHelper {
                             return;
                         }
                         writeHttpResponse(sock, 200,
-                                "ChatGPT sign-in received. You can return to Features Unlocker now.");
+                                "ChatGPT sign-in received. You can return to OneUi Pro now.");
                         TokenResult tr = exchangeAuthorizationCode(code, verifier, redirectUri);
                         if (!tr.ok) {
                             callback.onCompleted(false, "Token exchange failed: " + tr.errorMessage);
@@ -329,7 +329,7 @@ final class ChatGptOAuthHelper {
     private static void writeHttpResponse(Socket sock, int status, String msg) {
         try {
             String html = "<!doctype html><html><body style=\"font-family:sans-serif;padding:24px\">"
-                    + "<h3>Features Unlocker</h3><p>" + msg + "</p></body></html>";
+                    + "<h3>OneUi Pro</h3><p>" + msg + "</p></body></html>";
             byte[] bytes = html.getBytes(StandardCharsets.UTF_8);
             String hdr = "HTTP/1.1 " + status + (status == 200 ? " OK" : " Error") + "\r\n"
                     + "Content-Type: text/html; charset=utf-8\r\n"

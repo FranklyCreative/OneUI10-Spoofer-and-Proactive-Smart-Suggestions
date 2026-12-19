@@ -151,7 +151,7 @@ final class FlavorUiBridge {
             if (openSystemSettings != null) openSystemSettings.run();
             return;
         }
-        String disclosure = "Features Unlocker requests Notification Access strictly to power "
+        String disclosure = "OneUi Pro requests Notification Access strictly to power "
                 + "on-device Proactive Smart Replies for messaging apps you explicitly allowlist.\n\n"
                 + "What is accessed:\n"
                 + "\u2022 Incoming notification sender names, message text, and direct-reply actions from your chosen apps.\n\n"
@@ -359,12 +359,12 @@ final class FlavorUiBridge {
         frag.addNavigationPref(aboutCat,
                 R.drawable.ic_oui_security_outline,
                 "Privacy Policy",
-                "How Features Unlocker keeps notifications and diagnostics private",
+                "How OneUi Pro keeps notifications and diagnostics private",
                 null,
                 () -> h.openUrl(Config.URL_PRIVACY_POLICY));
         frag.addNavigationPref(aboutCat,
                 R.drawable.ic_oui_info_outline,
-                "About Features Unlocker",
+                "About OneUi Pro",
                 "Version " + ver + " \u00b7 Firmware details and open-source credits",
                 null,
                 () -> h.navigateToSubPage(new ToolsSubFragments.AboutFragment(),
@@ -377,7 +377,7 @@ final class FlavorUiBridge {
         CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
         String ver = h.installedVersionName();
 
-        PreferenceCategory verCat = frag.addCategory(screen, "Features Unlocker");
+        PreferenceCategory verCat = frag.addCategory(screen, "OneUi Pro");
         frag.addValuePref(verCat, 0, "Version", "Google Play edition", "v" + ver, null);
         frag.addValuePref(verCat, 0, "Developer", null, "FrankOneDigital", null);
 

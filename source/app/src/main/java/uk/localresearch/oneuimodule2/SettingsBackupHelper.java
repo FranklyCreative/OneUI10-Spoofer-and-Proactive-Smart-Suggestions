@@ -15,7 +15,7 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * Pure-Java JSON settings backup and restore helper for Features Unlocker v3.0.
+ * Pure-Java JSON settings backup and restore helper for OneUi Pro v3.0.
  * Validates every key, type, and numeric/string bound and safely rejects unknown or invalid entries.
  */
 final class SettingsBackupHelper {

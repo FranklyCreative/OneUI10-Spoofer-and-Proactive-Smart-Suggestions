@@ -236,7 +236,7 @@ jobs:
           "$tools/apksigner" verify --print-certs signed.apk > cert.txt
           signer=$(awk '/Signer.*certificate SHA-256 digest:/ {print $NF}' cert.txt | sort -u)
           [[ "$signer" == 'e10deba638d15a20e197076723431dcf33124bbdded4f5b5b859000c3761a4af' ]] || { echo 'Full signing certificate mismatch'; exit 1; }
-          apk="oneuimodule2-v$VERSION.apk"
+          apk="OneUi-Pro-v$VERSION.apk"
           mv signed.apk "$apk"
           sha256sum "$apk" > "$apk.sha256"
           sha256sum --check "$apk.sha256"
@@ -247,9 +247,11 @@ jobs:
           SOURCE_SHA: ${{ needs.build.outputs.commit }}
         run: |
           set -euo pipefail
-          apk="oneuimodule2-v$VERSION.apk"
-          gh release create "v$VERSION" "$apk" "$apk.sha256" \
+          apk="OneUi-Pro-v$VERSION.apk"
+          legacy="oneuimodule2-v$VERSION.apk"
+          cp "$apk" "$legacy"
+          gh release create "v$VERSION" "$apk" "$apk.sha256" "$legacy#OneUi Pro - compatibility copy for older updaters" \
             --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" --draft \
-            --title "Features Unlocker $VERSION" \
-            --notes "Full release for existing Features Unlocker installations. The APK and SHA-256 checksum are attached."
+            --title "OneUi Pro $VERSION" \
+            --notes "Hidden Features unlocker. Download $apk. The compatibility copy is identical."
           echo "Draft prepared. Check the target commit, add release notes and publish from Releases when ready." >> "$GITHUB_STEP_SUMMARY"

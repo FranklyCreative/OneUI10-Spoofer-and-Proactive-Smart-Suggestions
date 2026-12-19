@@ -56,7 +56,7 @@ public final class GalleryStudioFragment extends BaseSeslPrefsFragment {
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(saved,"video/mp4")
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
-                } catch (RuntimeException missing) { h.showToast("Open Gallery → Features Unlocker."); }
+                } catch (RuntimeException missing) { h.showToast("Open Gallery → OneUi Pro."); }
             });
         }
         if (job.busy) return;
@@ -67,7 +67,7 @@ public final class GalleryStudioFragment extends BaseSeslPrefsFragment {
 
         boolean key = CollectionsKeyStore.hasApiKey(requireContext(),"gemini");
         if (key) addActionPref(offline,R.drawable.ic_oui_star_outline,"Arrange with Gemini",
-                "Gemini Flash chooses the order. Unlocker makes the video on your phone. Review before sending previews.",
+                "Gemini Flash chooses the order. OneUi Pro makes the video on your phone. Review before sending previews.",
                 null, () -> assisted.launch(new String[]{"image/*"}));
         else addActionPref(offline,"Arrange with Gemini","Save a Gemini key below to enable AI sequencing.",null,null);
         PreferenceCategory cloud = addCategory(screen,"Gen video with Gemini");
@@ -100,7 +100,7 @@ public final class GalleryStudioFragment extends BaseSeslPrefsFragment {
         List<Uri> photos = new ArrayList<>(selected);
         AlertDialog confirm = new AlertDialog.Builder(requireContext())
                 .setTitle("Create a " + photos.size()*2 + "-second Short?")
-                .setMessage(gemini ? "Send " + photos.size() + " JPEG previews (up to 256 px each) to Google Gemini Flash for sequencing? Your API project may be charged. Unlocker exports the MP4 locally using all selected photos." : photos.size() + " photos in the order returned by the picker. Saves a 720 × 1280 MP4 to Gallery.")
+                .setMessage(gemini ? "Send " + photos.size() + " JPEG previews (up to 256 px each) to Google Gemini Flash for sequencing? Your API project may be charged. OneUi Pro exports the MP4 locally using all selected photos." : photos.size() + " photos in the order returned by the picker. Saves a 720 × 1280 MP4 to Gallery.")
                 .setNegativeButton("Cancel",null)
                 .setPositiveButton(gemini ? "Send and create" : "Create",(d,w) -> {
                     if (!isResumed() || isHidden() || job.busy) return;
@@ -120,7 +120,7 @@ public final class GalleryStudioFragment extends BaseSeslPrefsFragment {
                             }
                             OfflineShort.encode(app,sequence,out);
                             work.saved = StudioMedia.publish(app,out,"Short",true);
-                            return (gemini ? "Gemini arranged the photos. " : "") + "Unlocker saved the Short in Gallery → Features Unlocker.";
+                            return (gemini ? "Gemini arranged the photos. " : "") + "OneUi Pro saved the Short in Gallery → OneUi Pro.";
                         } finally { out.delete(); }
                     });
                 }).create();
@@ -169,7 +169,7 @@ public final class GalleryStudioFragment extends BaseSeslPrefsFragment {
                     String error = StudioMedia.generate(app,prompt,image,portrait,out);
                     if (error != null) return error;
                     work.saved = StudioMedia.publish(app,out,"Gemini",true);
-                    return "Generated video saved in Gallery → Features Unlocker.";
+                    return "Generated video saved in Gallery → OneUi Pro.";
                 } finally { out.delete(); }
             });
         });

@@ -66,7 +66,7 @@ public final class SelectedTextActivity extends AppCompatActivity {
         String label = CollectionsKeyStore.providerDisplayName(provider);
         if (!CollectionsKeyStore.hasApiKey(this, provider)
                 || ManualPrompt.endpoint(provider, model) == null) {
-            notice("Set up a provider", "Open Features Unlocker → Apps → My Collection. Choose Gemini, OpenAI or Claude, then select a model and add your API key. Nothing was sent.");
+            notice("Set up a provider", "Open OneUi Pro → Apps → My Collection. Choose Gemini, OpenAI or Claude, then select a model and add your API key. Nothing was sent.");
             return;
         }
         EditText input = new androidx.appcompat.widget.AppCompatEditText(this);

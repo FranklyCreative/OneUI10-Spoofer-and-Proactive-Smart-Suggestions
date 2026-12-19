@@ -31,7 +31,7 @@ final class FullToolsSubFragments {
                 String manager = RootManager.installedName(requireContext());
                 String pkg = h.pkgVersion(RootManager.KSU) != null ? RootManager.KSU : RootManager.NEXT;
                 addActionPref(mgrCat, manager, "Installed · " + managerVersion
-                                + "\nOpen to manage root access for Features Unlocker.",
+                                + "\nOpen to manage root access for OneUi Pro.",
                         R.color.oneui_success, () -> openManager(h, pkg));
             }
             addDownloadRow(mgrCat, h, "Magisk", "Alternative permanent root manager",

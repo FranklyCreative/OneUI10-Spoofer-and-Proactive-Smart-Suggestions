@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Pure-Java device and One UI compatibility evaluator for Features Unlocker.
+ * Pure-Java device and One UI compatibility evaluator for OneUi Pro.
  * Separates features cleanly into Available and Unavailable while letting power users inspect or override.
  */
 final class CompatChecker {
@@ -505,7 +505,7 @@ final class CompatChecker {
                     "Works on Android 11+ with LSPosed or Vector."));
         } else {
             out.put(CAT_AI_CORE, new FeatureStatus(false, "Requires Android 11+",
-                    "Features Unlocker requires Android 11 (SDK 30) or newer."));
+                    "OneUi Pro requires Android 11 (SDK 30) or newer."));
         }
 
         // 2. AI Select & Ask Bixby
@@ -719,8 +719,8 @@ final class CompatChecker {
                     null));
         } else if (!d.moduleActive || !d.worldReadable) {
             String detail = !d.worldReadable
-                    ? "Settings sharing is unavailable. Enable Features Unlocker in LSPosed or Vector, then reopen this app so scoped apps can read your settings."
-                    : "The Xposed hook is not active in this process yet. Enable Features Unlocker in LSPosed or Vector and reopen the app.";
+                    ? "Settings sharing is unavailable. Enable OneUi Pro in LSPosed or Vector, then reopen this app so scoped apps can read your settings."
+                    : "The Xposed hook is not active in this process yet. Enable OneUi Pro in LSPosed or Vector and reopen the app.";
             tips.add(new DiagnosticTip("error", "LSPosed / Vector module inactive", detail, null));
         }
 
@@ -998,7 +998,7 @@ final class CompatChecker {
 
         return new DeviceSummary(
                 "Android version below minimum (SDK " + d.sdkInt + ")",
-                "Features Unlocker requires Android 11 (SDK 30) or newer.",
+                "OneUi Pro requires Android 11 (SDK 30) or newer.",
                 avail, unavail, false, androidLabel);
     }
 
@@ -1279,7 +1279,7 @@ final class CompatChecker {
             boolean zoomEnhancer, boolean smartView, boolean galleryLiveWallpaper, boolean edgePanel) {
         Map<String, String[]> collected = new LinkedHashMap<>();
 
-        addScope(collected, "Features Unlocker (self-check)", Config.PKG,
+        addScope(collected, "OneUi Pro (self-check)", Config.PKG,
                 "Shows Active status and powers Built-in Spoof Check");
 
         boolean wantNow = nowSuite || hasPreset(enabledPresets, "now_suite");
@@ -1481,7 +1481,7 @@ final class CompatChecker {
             else missing.add(e);
         }
         StringBuilder sb = new StringBuilder();
-        sb.append("Features Unlocker - LSPosed / Vector Scope Checklist\n");
+        sb.append("OneUi Pro - LSPosed / Vector Scope Checklist\n");
         if (!installed.isEmpty()) {
             sb.append("\nTick these installed apps (" + installed.size() + "):\n");
             for (ScopeEntry e : installed) {

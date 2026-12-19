@@ -6,7 +6,7 @@
     <string name="alert_no">Not now</string>
     <string name="alert_blocked">Notifications are blocked. Tap to manage them in Settings.</string>
     <string name="alert_failed">Could not schedule updates. Try again in Tools.</string>
-    <string name="alert_version">Features Unlocker %1$s is available</string>
+    <string name="alert_version">OneUi Pro %1$s is available</string>
     <string name="alert_body">View changes and download the update on GitHub.</string>
     <string name="alert_checked">Last checked %1$s</string>
     <string name="alert_daily">Checks GitHub about once a day</string>

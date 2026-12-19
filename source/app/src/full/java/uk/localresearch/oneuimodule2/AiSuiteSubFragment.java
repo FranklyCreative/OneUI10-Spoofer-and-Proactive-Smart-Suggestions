@@ -463,7 +463,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         boolean running = h.isModuleHookActive() && prefs.getBoolean(Config.K_ENABLED, Config.D_ENABLED);
         PreferenceCategory create = addCategory(screen, "Create");
         addNavigationPref(create, R.drawable.ic_oui_image_outline, "Shorts and Gen video",
-                "Unlocker · Offline Shorts, Gemini photo sequencing and Gen video.", null,
+                "OneUi Pro · Offline Shorts, Gemini photo sequencing and Gen video.", null,
                 () -> h.navigateToSubPage(new GalleryStudioFragment(), "Create video", "Save to Gallery"));
         addNavigationPref(create, R.drawable.ic_oui_apps_outline, "Home screen video",
                 "Preview a looping video or choose an S27 wallpaper.", null,
@@ -478,7 +478,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         addActionPref(create, "Who handles Shorts?",
                 "Gallery menu settings\nUnlocker · " + own + "\nGalaxy Labs · " + labs
                 + "\nGallery’s Create uses Samsung’s service. A switch alone cannot confirm which module showed the menu. "
-                + "In Unlocker, Create from photos stays offline. Arrange with Gemini uses the key saved here.", null, null);
+                + "In OneUi Pro, Create from photos stays offline. Arrange with Gemini uses the key saved here.", null, null);
         Intent labsIntent = labsReady ? h.safeLaunchIntent(GalaxyLabsOverlapHelper.GALAXY_LABS_PKG) : null;
         String guide = AppReadiness.shorts(galleryReady, studioReady, labsReady);
         if (labsIntent != null) {
@@ -710,7 +710,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         }
         if (BetaFeaturesFragment.canOpen(requireContext(), log)) {
             addNavigationPref(mood, R.drawable.ic_oui_list, "Check in",
-                    "Record your mood in Samsung Health. Unlocker cannot read your entries.",
+                    "Record your mood in Samsung Health. OneUi Pro cannot read your entries.",
                     null, () -> openPage(log, "Open Mood check-in in Samsung Health."));
         }
         mood = addCategory(screen, "Diary analysis");

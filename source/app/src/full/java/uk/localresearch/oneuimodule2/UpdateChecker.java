@@ -182,7 +182,9 @@ final class UpdateChecker {
                     String aname = a.optString("name", "").trim();
                     String dl = a.optString("browser_download_url", "").trim();
                     if (!isAllowedReleaseUrl(dl)) continue;
-                    if (apkUrl == null && (aname.startsWith("oneuimodule2-") || aname.startsWith("FeaturesUnlocker-")) && aname.endsWith(".apk")) {
+                    if (aname.equals("OneUi-Pro-" + tag + ".apk") && dl.endsWith("/download/" + tag + "/" + aname)) {
+                        apkUrl = dl;
+                    } else if (apkUrl == null && (aname.startsWith("oneuimodule2-") || aname.startsWith("FeaturesUnlocker-")) && aname.endsWith(".apk")) {
                         apkUrl = dl;
                     } else if (testApkUrl == null && aname.startsWith("One-UI-version-check") && aname.endsWith(".apk")) {
                         testApkUrl = dl;
@@ -217,13 +219,16 @@ final class UpdateChecker {
                 String prefix = Config.ALLOWED_RELEASE_PREFIX + "tag/" + tag;
                 String repo = page.equals(prefix) ? Config.ALLOWED_RELEASE_PREFIX : Config.ALLOWED_RELEASE_PREFIX_RENAMED;
                 if (!page.equals(repo + "tag/" + tag)) continue;
-                String expected = repo + "download/" + tag + "/" + file;
+                String base = repo + "download/" + tag + "/";
                 JSONArray assets = item.optJSONArray("assets");
                 if (assets == null) continue;
                 for (int j = 0; j < assets.length(); j++) {
                     JSONObject asset = assets.optJSONObject(j);
-                    if (asset == null || !file.equals(asset.optString("name"))
-                            || !expected.equals(asset.optString("browser_download_url"))) continue;
+                    if (asset == null) continue;
+                    String actual = asset.optString("name");
+                    if (!file.equals(actual) && !("OneUi-Pro-" + tag + ".apk").equals(actual)) continue;
+                    String expected = base + actual;
+                    if (!expected.equals(asset.optString("browser_download_url"))) continue;
                     String notes = item.optString("body", "").trim();
                     if (notes.length() > MAX_NOTES_CHARS) notes = notes.substring(0, MAX_NOTES_CHARS) + "…";
                     latest = new ReleaseInfo(tag, item.optString("name", tag), page, expected, null, notes);

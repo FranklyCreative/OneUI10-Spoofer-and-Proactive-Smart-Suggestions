@@ -123,6 +123,18 @@ public class ParseTest {
 
   public static void main(String[] a) throws Exception {
     testCreationTools();
+    String branded = "OneUi-Pro-v4.7.7.apk";
+    String download = Config.ALLOWED_RELEASE_PREFIX + "download/v4.7.7/";
+    var files = new org.json.JSONArray();
+    for (String file : List.of("oneuimodule2-v4.7.7.apk", branded)) {
+      files.put(new org.json.JSONObject().put("name",file).put("browser_download_url",download+file));
+    }
+    var brandedRelease = new org.json.JSONObject().put("tag_name","v4.7.7").put("assets",files);
+    check("Prefer OneUi Pro APK over legacy compatibility copy",
+        (download+branded).equals(UpdateChecker.parseReleaseJson(brandedRelease.toString()).apkDownloadUrl));
+    check("OneUi Pro is the launcher name with a separate description",
+        java.nio.file.Files.readString(java.nio.file.Path.of("app/res/values/strings.xml")).contains("app_label\">OneUi Pro<")
+        && java.nio.file.Files.readString(java.nio.file.Path.of("app/src/full/AndroidManifest.xml")).contains("android:value=\"Hidden Features unlocker\""));
     var hiddenLabs = GalaxyLabsOverlapHelper.inspect(true,null,false,"");
     var offLabs = GalaxyLabsOverlapHelper.inspect(true,java.util.Map.of("enabled",false),false,"");
     for (String key : GalaxyLabsOverlapHelper.MONITORED_KEYS) {

@@ -60,7 +60,7 @@ final class StudioMedia {
         ContentResolver resolver = ctx.getContentResolver();
         ContentValues fields = new ContentValues();
         fields.put(MediaStore.MediaColumns.IS_PENDING, 1);
-        fields.put(MediaStore.MediaColumns.RELATIVE_PATH, (video ? "Movies" : "Pictures") + "/Features Unlocker");
+        fields.put(MediaStore.MediaColumns.RELATIVE_PATH, (video ? "Movies" : "Pictures") + "/OneUi Pro");
         fields.put(MediaStore.MediaColumns.MIME_TYPE, video ? "video/mp4" : "image/webp");
         fields.put(MediaStore.MediaColumns.DISPLAY_NAME, name + "-" + System.currentTimeMillis()
                 + (video ? ".mp4" : ".webp"));

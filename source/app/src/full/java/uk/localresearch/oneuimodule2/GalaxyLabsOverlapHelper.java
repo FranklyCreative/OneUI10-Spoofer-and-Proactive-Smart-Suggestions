@@ -17,7 +17,7 @@ import de.robv.android.xposed.XSharedPreferences;
 
 /**
  * Pure-Java and safe runtime detection of Eddie's Galaxy Labs (com.eddie.galaxylabs)
- * module overlaps so Features Unlocker cleanly yields instead of clashing.
+ * module overlaps so OneUi Pro cleanly yields instead of clashing.
  * Zero root (`su`) calls: relies only on PackageManager, XSharedPreferences (when
  * readable), non-root filesystem markers, and runtime already-patched checks.
  */
