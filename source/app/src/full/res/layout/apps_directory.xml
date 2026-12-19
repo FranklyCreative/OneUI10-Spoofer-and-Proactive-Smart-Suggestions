@@ -1,40 +1,38 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:focusableInTouchMode="true"
-    android:orientation="vertical">
-
-    <LinearLayout
-        android:id="@+id/apps_controls"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginVertical="6dp"
-        android:background="@drawable/apps_search_surface"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="8dp">
-
-        <androidx.appcompat.widget.SearchView
-            android:id="@+id/apps_search"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:importantForAutofill="noExcludeDescendants"
-            android:minHeight="48dp"
-            app:iconifiedByDefault="false"
-            app:queryHint="@string/apps_search_hint" />
-
-        <androidx.appcompat.widget.AppCompatCheckBox
-            android:id="@+id/apps_selected_only"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/apps_selected_hint"
-            android:minHeight="48dp"
-            android:paddingEnd="8dp"
-            android:text="@string/apps_selected"
-            android:textColor="@color/oneui_text_primary"
-            android:textSize="14sp" />
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:focusableInTouchMode="true" android:orientation="vertical">
+    <LinearLayout android:id="@+id/apps_controls"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp" android:layout_marginTop="8dp"
+        android:gravity="center_vertical" android:orientation="vertical">
+        <LinearLayout android:id="@+id/apps_field" android:orientation="horizontal"
+            android:background="@drawable/apps_search_surface" android:gravity="center_vertical"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="52dp" android:paddingStart="16dp" android:paddingEnd="4dp">
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="24dp" android:layout_height="24dp"
+                app:srcCompat="@drawable/ic_oui_search" app:tint="@color/oneui_text_primary"
+                android:importantForAccessibility="no" />
+            <androidx.appcompat.widget.AppCompatEditText
+                android:id="@+id/apps_search" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:minHeight="50dp" android:paddingHorizontal="10dp"
+                android:background="@null" android:hint="@string/apps_search_hint"
+                android:inputType="text|textNoSuggestions" android:singleLine="true" android:maxLength="96"
+                android:textSize="16sp" android:textColor="@color/oneui_text_primary"
+                android:textColorHint="@color/oneui_text_secondary" android:importantForAutofill="no"
+                android:importantForContentCapture="no" android:saveEnabled="false" />
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/apps_clear" android:layout_width="48dp" android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="13dp" android:scaleType="fitCenter" android:visibility="gone"
+                app:srcCompat="@drawable/ic_oui_clear" app:tint="@color/oneui_text_secondary"
+                android:contentDescription="@string/apps_clear_query" />
+        </LinearLayout>
+        <androidx.appcompat.widget.AppCompatCheckBox android:id="@+id/apps_selected_only"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="end" android:minHeight="48dp" android:paddingEnd="8dp"
+            android:text="@string/apps_selected" android:contentDescription="@string/apps_selected_hint"
+            android:textColor="@color/oneui_text_primary" android:textSize="14sp"/>
     </LinearLayout>
 </LinearLayout>

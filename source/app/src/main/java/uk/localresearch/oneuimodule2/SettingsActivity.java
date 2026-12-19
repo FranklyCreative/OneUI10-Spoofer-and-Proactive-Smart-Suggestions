@@ -1185,6 +1185,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         }
     }
 
+    void collapseForSearch() { appBarLayout.seslSetExpanded(false); }
+
     @Override
     public void navigateToSubPage(Fragment fragment, String title, String subtitle) {
         FragmentManager fm = getSupportFragmentManager();
@@ -1206,7 +1208,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         tx.add(R.id.fragment_container, fragment, subTag);
         tx.addToBackStack(title);
         tx.commitAllowingStateLoss();
-        appBarLayout.seslSetExpanded(!isWideOrCompactHeaderMode());
+        boolean searchTarget = fragment.getArguments()!=null && fragment.getArguments().containsKey("search_row");
+        appBarLayout.seslSetExpanded(!searchTarget && !isWideOrCompactHeaderMode());
         refreshHeaderAndChrome();
         toolbar.post(this::refreshHeaderAndChrome);
     }

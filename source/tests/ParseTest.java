@@ -123,6 +123,19 @@ public class ParseTest {
 
   public static void main(String[] a) throws Exception {
     testCreationTools();
+    var zoomHits=FeatureSearch.find("ZooM",false,java.util.Map.of());
+    check("Search opens Zoom directly",zoomHits.size()==1 && zoomHits.get(0).title.equals("Zoom Enhancer"));
+    check("Shorts distinguishes menu, region and tools",FeatureSearch.find("shorts",false,java.util.Map.of()).size()==3);
+    check("Enabled only filters individual options", FeatureSearch.find("shorts",true,
+            java.util.Map.of(Config.K_GALLERY_AI_MENU,true)).size()==1
+            && FeatureSearch.find("shorts",true,java.util.Map.of()).isEmpty());
+    check("Search matches aliases and reversed words",FeatureSearch.find("pill",false,java.util.Map.of()).get(0).group==AppTopic.GEMINI
+            && FeatureSearch.find("enhancer zoom",false,java.util.Map.of()).get(0).key.equals(Config.K_GALLERY_ZOOM_ENHANCER));
+    check("Search excludes credentials",FeatureSearch.find("notasearchterm",false,java.util.Map.of("token","notasearchterm")).isEmpty());
+    check("Enabled only includes defaults and ignores actions", FeatureSearch.find("",true,java.util.Map.of()).stream().allMatch(it->it.key!=null)
+            && FeatureSearch.find("edge glow",true,java.util.Map.of()).size()==1);
+    check("Four tour demos are bundled",java.util.List.of("setup","scope","switch","search").stream().allMatch(
+            name -> java.nio.file.Files.isRegularFile(java.nio.file.Path.of("app/src/full/res/drawable-nodpi/tour_"+name+".gif"))));
     check("BakaSU and ReSukiSU share a package but keep separate names",
         RootManager.displayName(RootManager.BAKA,"BakaSU").equals("BakaSU")
         && RootManager.displayName(RootManager.BAKA,"ReSukiSU").equals("ReSukiSU")

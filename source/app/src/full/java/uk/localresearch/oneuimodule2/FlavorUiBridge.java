@@ -36,7 +36,7 @@ import java.util.Set;
  */
 final class FlavorUiBridge {
     static void resumeAlerts(SettingsActivity activity) {
-        ReleaseAlertJob.resume(activity);
+        if (!WelcomeTour.showIfNew(activity)) ReleaseAlertJob.resume(activity);
     }
     static void alertPermissionResult(SettingsActivity activity,int code,int[] results) {
         if(code == ReleaseAlertJob.REQUEST) ReleaseAlertJob.permissionResult(activity,results);
@@ -740,6 +740,9 @@ final class FlavorUiBridge {
 
         // Category 1: Setup & Verification
         PreferenceCategory verifyCat = frag.addCategory(screen, "Setup & verification");
+        frag.addNavigationPref(verifyCat,R.drawable.ic_oui_help,"Getting started",
+                "Replay the interactive OneUi Pro walkthrough",null,
+                () -> WelcomeTour.open(frag.getParentFragmentManager()));
         frag.addNavigationPref(verifyCat, R.drawable.ic_oui_home_outline,
                 "Setup overview", "Compatibility, setup guide and managed apps", null,
                 () -> h.navigateToSubPage(new HomeFragment(), "Setup overview", h.installedVersionName()));
@@ -869,6 +872,13 @@ final class FlavorUiBridge {
         if (h.getUpdateStatusText() != null && h.getUpdateStatusText().startsWith("Update available")) {
             updPref.setDotVisibility(true);
         }
+
+        Preference coffee = frag.addNavigationPref(aboutCat, 0,
+                "Buy Me a Coffee",
+                "Optional support for Chris at FrankOneDigital. Opens in your browser.",
+                null, () -> h.openUrl("https://buymeacoffee.com/frankonedigital"));
+        coffee.setIconSpaceReserved(true);
+        coffee.setIcon(R.drawable.ic_buy_me_coffee);
 
         frag.addNavigationPref(aboutCat,
                 R.drawable.ic_oui_info_outline,

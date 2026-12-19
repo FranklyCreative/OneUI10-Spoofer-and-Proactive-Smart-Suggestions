@@ -13,7 +13,7 @@ import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.AppCompatCheckBox;
-import androidx.appcompat.widget.SearchView;
+import androidx.appcompat.widget.AppCompatEditText;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceScreen;
@@ -33,7 +33,11 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
     private final EnumMap<AppTopic, Boolean> selections = new EnumMap<>(AppTopic.class);
     private String query = "";
     private boolean selectedOnly;
-    private SearchView search;
+    private AppCompatEditText search;
+    private View clear;
+    private PreferenceCategory matches;
+    private java.util.Map<String,?> saved = java.util.Collections.emptyMap();
+    private java.util.List<FeatureSearch> found = java.util.Collections.emptyList();
     private AppCompatCheckBox filter;
 
     @Override public void onCreate(@Nullable Bundle state) {
@@ -58,38 +62,62 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         LinearLayout controls = root.findViewById(R.id.apps_controls);
         search = root.findViewById(R.id.apps_search);
         filter = root.findViewById(R.id.apps_selected_only);
-        // Stack the controls on narrow split screens and at large font sizes.
-        android.content.res.Configuration config = getResources().getConfiguration();
-        if (config.screenWidthDp < 350 || config.fontScale > 1.18f) {
-            controls.setOrientation(LinearLayout.VERTICAL);
-            search.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        clear = root.findViewById(R.id.apps_clear);
+        LinearLayout field = root.findViewById(R.id.apps_field);
+        if (getResources().getConfiguration().screenWidthDp >= 630
+                && getResources().getConfiguration().fontScale <= 1.3f) {
+            controls.setOrientation(LinearLayout.HORIZONTAL);
+            field.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
         }
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI
                 | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
-        search.setQuery(query, false);
+        search.setOnFocusChangeListener((v,focused) -> {
+            if (focused && getActivity() instanceof SettingsActivity) ((SettingsActivity)getActivity()).collapseForSearch();
+        });
+        search.setText(query);
+        search.setSelection(query.length());
         filter.setChecked(selectedOnly);
-        search.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
-            @Override public boolean onQueryTextSubmit(String text) {
-                search.clearFocus();
-                return true;
-            }
-            @Override public boolean onQueryTextChange(String text) {
-                query = text == null ? "" : text;
+        clear.setOnClickListener(v -> search.setText(""));
+        field.setOnClickListener(v -> {
+            search.requestFocus();
+            requireContext().getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(search,0);
+        });
+        search.setOnEditorActionListener((v,action,event) -> {
+            if (action != EditorInfo.IME_ACTION_SEARCH) return false;
+            if (!query.isEmpty() && found.size()==1) openResult(found.get(0));
+            else closeKeyboard();
+            return true;
+        });
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
+            public void onTextChanged(CharSequence s,int start,int before,int count) {}
+            public void afterTextChanged(android.text.Editable s) {
+                query=s.toString();
                 applyFilter();
-                return true;
+                if (getListView()!=null) getListView().scrollToPosition(0);
             }
         });
         filter.setOnCheckedChangeListener((button, checked) -> {
             selectedOnly = checked;
             applyFilter();
+            if (getListView()!=null) getListView().scrollToPosition(0);
         });
         applyFilter();
         return root;
     }
 
+    @Override public void onViewCreated(@NonNull View view,@Nullable Bundle state) {
+        super.onViewCreated(view,state);
+        getParentFragmentManager().setFragmentResultListener("practice_search",getViewLifecycleOwner(),(key,result)->{
+            filter.setChecked(false);
+            search.setText("Zoom");
+            search.setSelection(4);
+            ((SettingsActivity)requireActivity()).collapseForSearch();
+        });
+    }
+
     @Override public void onDestroyView() {
-        if (search != null) search.setOnQueryTextListener(null);
+        clear = null;
         if (filter != null) filter.setOnCheckedChangeListener(null);
         search = null;
         filter = null;
@@ -100,24 +128,66 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         query = "";
         selectedOnly = false;
         if (search != null) {
-            search.setQuery("", false);
+            search.setText("");
             search.clearFocus();
         }
         if (filter != null) filter.setChecked(false);
         applyFilter();
     }
 
+    private void closeKeyboard() {
+        if (search==null) return;
+        requireContext().getSystemService(android.view.inputmethod.InputMethodManager.class)
+                .hideSoftInputFromWindow(search.getWindowToken(),0);
+        search.clearFocus();
+    }
+
+    private void openResult(FeatureSearch hit) {
+        SettingsHost h=host();
+        if (h==null || !isResumed() || isHidden()) return;
+        closeKeyboard();
+        BaseSeslPrefsFragment page;
+        switch(hit.group) {
+            case SELECT: page=AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_AI_SELECT); break;
+            case CALLS: page=AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_MORE_AI); break;
+            case GALLERY: page=AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_PHOTO); break;
+            case GEMINI: page=new HeadlineSubFragment(); break;
+            case WRITING: page=AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_WRITING); break;
+            case HEALTH: page=AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_HEALTH); break;
+            case BRIEF: page=AiSuiteSubFragment.newInstance(hit.key.startsWith("brief_") ? "brief_options" : AiSuiteSubFragment.SUITE_NOW); break;
+            case BETA: page=new BetaFeaturesFragment(); break;
+            case SETTINGS: page=Config.K_EDGE_GLOW.equals(hit.key) ? new GalaxyAiPrefsFragment() : new AiCoreSubFragment(); break;
+            case OTHER: page=Config.K_CAMERA_OPEN_GATE.equals(hit.key) ? new TorchFixSubFragment() : AppPresetsSubFragment.newInstance(false); break;
+            default: return;
+        }
+        Bundle args=page.getArguments()==null ? new Bundle() : new Bundle(page.getArguments());
+        args.putString("search_row",hit.title);
+        page.setArguments(args);
+        h.navigateToSubPage(page,hit.group.title,"Search result");
+    }
+
     private void applyFilter() {
         if (empty == null) return;
+        if (clear!=null) clear.setVisibility(query.isEmpty() ? View.GONE : View.VISIBLE);
+        found=FeatureSearch.find(query,selectedOnly,saved);
+        matches.removeAll();
+        java.util.EnumSet<AppTopic> covered=java.util.EnumSet.noneOf(AppTopic.class);
+        for (FeatureSearch hit:found) {
+            covered.add(hit.group);
+            String detail=hit.group.title+(hit.key==null ? "" : hit.on(saved) ? "  ·  On" : "  ·  Off");
+            addNavigationPref(matches,0,hit.title,detail,null,()->openResult(hit));
+        }
+        matches.setTitle(selectedOnly ? "Enabled switches" : "Features and settings");
+        matches.setVisible(!found.isEmpty());
         for (AppTopic topic : rows.keySet()) {
-            rows.get(topic).setVisible(topic.matches(query, selectedOnly, selections.get(topic)));
+            rows.get(topic).setVisible(!selectedOnly && !covered.contains(topic) && topic.matches(query,false,false));
         }
         available.setTitle(selectedOnly ? getString(R.string.apps_selected_group) : "Available");
         unavailable.setTitle(selectedOnly ? getString(R.string.apps_selected_unavailable) : "Unavailable");
         boolean hasApps = showGroup(available);
         boolean hasUnavailable = showGroup(unavailable);
         boolean hasMore = showGroup(more);
-        boolean noResults = !hasApps && !hasUnavailable && !hasMore;
+        boolean noResults = found.isEmpty() && !hasApps && !hasUnavailable && !hasMore;
         empty.setVisible(noResults);
         if (noResults) empty.getPreference(0).setTitle(selectedOnly
                 ? R.string.apps_no_selection : R.string.apps_no_match);
@@ -142,6 +212,8 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         rows.clear();
         selections.clear();
         SharedPreferences p = h.getSpoofPrefs();
+        saved = p.getAll();
+        matches=addCategory(screen,"Features and settings");
         running = h.isModuleHookActive() && p.getBoolean(Config.K_ENABLED, Config.D_ENABLED);
         if (!running) {
             addNavigationPref(addCategory(screen, null), R.drawable.ic_oui_info_outline,
