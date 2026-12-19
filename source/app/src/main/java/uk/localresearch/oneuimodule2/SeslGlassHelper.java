@@ -49,7 +49,7 @@ import java.util.function.BooleanSupplier;
  * {@link #BLUR_MODE_WINDOW} for floating dialogs, bottom sheets, suggestion sheets, and
  * popup menus) via SESL9's {@link SemBlurCompat} with safe reflection fallback to
  * {@code android.view.SemBlurInfo$Builder} -> {@code View.semSetBlurInfo}, paired with subtle
- * X-inspired frosted translucency, a crisp 1dp inner specular rim, and accessible Reduce
+ * frosted translucency, a crisp 1dp inner specular rim, and accessible Reduce
  * Transparency fallbacks.
  */
 final class SeslGlassHelper {
@@ -57,13 +57,13 @@ final class SeslGlassHelper {
     static final int BLUR_MODE_WINDOW = 0;
     static final int BLUR_MODE_CANVAS = 2;
 
-    // X-inspired subtle frosted glass overlays when live Samsung SemBlurInfo is active:
-    // ~53–56% opacity on floating pills & popup menus so scrolled cards visibly frost through;
-    // ~72% opacity on dialogs & bottom sheets so body text preserves >= 4.5:1 contrast.
-    private static final int GLASS_PILL_LIGHT_LIVE = 0x99FFFFFF;
-    private static final int GLASS_PILL_DARK_LIVE = 0x9516161C;
-    private static final int GLASS_POPUP_LIGHT_LIVE = 0x8CFCFCFF;
-    private static final int GLASS_POPUP_DARK_LIVE = 0x8816161C;
+    // Lightly tinted overlays when live Samsung SemBlurInfo is active:
+
+
+    private static final int GLASS_PILL_LIGHT_LIVE = 0xF5FCFCFE;
+    private static final int GLASS_PILL_DARK_LIVE = 0xF519191C;
+    private static final int GLASS_POPUP_LIGHT_LIVE = 0xF5FCFCFE;
+    private static final int GLASS_POPUP_DARK_LIVE = 0xF519191C;
     private static final int GLASS_DIALOG_LIGHT_LIVE = 0xF4FFFFFF;
     private static final int GLASS_DIALOG_DARK_LIVE = 0xEE1D1D22;
 
@@ -72,16 +72,16 @@ final class SeslGlassHelper {
     private static final int GLASS_FALLBACK_DARK = 0xFF1B1B20;
 
     // Crisp 1dp specular glass rim + subtle outer definition hairline in Light and OLED Dark
-    private static final int GLASS_RIM_LIGHT = 0xA6FFFFFF;
-    private static final int GLASS_RIM_DARK = 0x2EFFFFFF;
+    private static final int GLASS_RIM_LIGHT = 0x36FFFFFF;
+    private static final int GLASS_RIM_DARK = 0x12FFFFFF;
     private static final int GLASS_OUTER_HAIRLINE_LIGHT = 0x14000000;
     private static final int GLASS_OUTER_HAIRLINE_DARK = 0x1FFFFFFF;
 
-    private static final int PILL_BLUR_RADIUS_PX = 98;
-    private static final int POPUP_BLUR_RADIUS_PX = 92;
-    private static final int SURFACE_BLUR_RADIUS_PX = 112;
-    private static final int WINDOW_BG_BLUR_RADIUS_PX = 56;
-    private static final int WINDOW_BEHIND_BLUR_RADIUS_PX = 24;
+    private static final int PILL_BLUR_RADIUS_PX = 14;
+    private static final int POPUP_BLUR_RADIUS_PX = 16;
+    private static final int SURFACE_BLUR_RADIUS_PX = 18;
+    private static final int WINDOW_BG_BLUR_RADIUS_PX = 12;
+    private static final int WINDOW_BEHIND_BLUR_RADIUS_PX = 0;
 
     private static final WeakHashMap<View, View.OnLayoutChangeListener> sLayoutRetryListeners = new WeakHashMap<>();
     private static final WeakHashMap<Toolbar, ToolbarOverflowWatcher> sOverflowWatchers = new WeakHashMap<>();
@@ -254,7 +254,7 @@ final class SeslGlassHelper {
     }
 
     /**
-     * Applies subtle X-inspired frosted glass to the floating BottomNavigationView pill
+     * Applies subtle frosted glass to the floating BottomNavigationView pill
      * with an exact stadium (height/2) outline, live BLUR_MODE_CANVAS backdrop blur,
      * soft unclipped elevation, and zero square border.
      */
@@ -290,7 +290,7 @@ final class SeslGlassHelper {
     }
 
     /**
-     * Enhances a SESL9 Toolbar overflow popup window with X-inspired frosted glass (BLUR_MODE_WINDOW,
+     * Enhances a SESL9 Toolbar overflow popup window with frosted glass (BLUR_MODE_WINDOW,
      * 26dp clip, zero double-opaquing, zero square corner border). Retries briefly across
      * {@code post} and {@code postDelayed(40ms/100ms)} to handle asynchronous overflow creation.
      */
@@ -357,7 +357,7 @@ final class SeslGlassHelper {
     }
 
     /**
-     * Applies X-inspired translucent frosted glass ({@link #BLUR_MODE_WINDOW}, 26dp clip,
+     * Applies translucent frosted glass ({@link #BLUR_MODE_WINDOW}, 26dp clip,
      * specular 1dp rim, outer hairline, zero double-blur) to any showing {@link PopupWindow}.
      */
     static boolean stylePopupWindow(@Nullable PopupWindow popup) {
