@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Authentic SESL9 One UI 9 application theme (Light, 1:1 with ScreenRig 2.0.0) -->
     <style name="Theme.FeaturesUnlocker" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="actionOverflowMenuStyle">@style/Widget.FeaturesUnlocker.Overflow</item>
         <item name="colorPrimary">@color/sesl_primary_color_light</item>
         <item name="colorPrimaryDark">@color/sesl_primary_color_light</item>
         <item name="colorAccent">@color/studio_primary_action</item>
@@ -100,5 +101,11 @@
         <item name="android:gravity">center</item>
         <item name="android:maxLines">2</item>
         <item name="android:ellipsize">end</item>
+    </style>
+    <!-- A dedicated drawable prevents SESL from applying its stock menu blur preset. -->
+    <color name="overflow_panel_fill">#FAFCFCFE</color>
+    <style name="Widget.FeaturesUnlocker.Overflow" parent="Widget.AppCompat.Light.PopupMenu.Overflow">
+        <item name="android:popupBackground">@drawable/overflow_clear_panel</item>
+        <item name="android:popupElevation">4dp</item>
     </style>
 </resources>
