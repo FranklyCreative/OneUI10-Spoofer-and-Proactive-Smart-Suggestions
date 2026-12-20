@@ -915,7 +915,7 @@ final class FlavorUiBridge {
         Preference coffee = frag.addNavigationPref(aboutCat, 0,
                 "Buy Me a Coffee",
                 "Optional support for Chris at FrankOneDigital. Opens in your browser.",
-                null, () -> h.openUrl("https://buymeacoffee.com/frankonedigital"));
+                null, () -> h.openUrl(CoffeePrompt.URL));
         coffee.setIconSpaceReserved(true);
         coffee.setIcon(R.drawable.ic_buy_me_coffee);
 
@@ -986,10 +986,10 @@ final class FlavorUiBridge {
                 null,
                 () -> h.openUrl(Config.URL_PRIVACY_POLICY));
         frag.addNavigationPref(commCat, 0,
-                "GitHub Sponsors",
-                "Free and open-source forever",
+                "Buy Me a Coffee",
+                "Optional support for Chris at FrankOneDigital",
                 null,
-                () -> h.openUrl(Config.URL_SPONSORS));
+                () -> h.openUrl(CoffeePrompt.URL));
         frag.addNavigationPref(commCat, 0,
                 "Follow @frankonedigital on X",
                 "Release announcements and One UI tips",

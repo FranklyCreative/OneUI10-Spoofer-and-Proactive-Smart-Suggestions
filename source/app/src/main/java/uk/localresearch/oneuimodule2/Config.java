@@ -233,7 +233,6 @@ final class Config {
     static final String URL_ZYGISKNEXT = "https://github.com/Dr-TSNG/ZygiskNext/releases";
     static final String URL_VECTOR = "https://github.com/JingMatrix/Vector/releases";
     static final String URL_LSPOSED = "https://github.com/JingMatrix/LSPosed/releases";
-    static final String URL_SPONSORS = "https://github.com/sponsors/FranklyCreative";
     static final String URL_X_PROFILE = "https://x.com/frankonedigital";
     static final String URL_WEBSITE = "https://frankonedigital.com";
 
