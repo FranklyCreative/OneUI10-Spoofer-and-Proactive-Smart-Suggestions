@@ -26,6 +26,7 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
         final SettingsHost h = host();
         if (h == null) return;
         FlavorUiBridge.buildToolsPreferences(this, screen, h);
+        ContributorLinks.addTo(this, screen, h);
         // Reuse the same flavour-specific actions, listeners and warning states in detail pages.
         if (!isTopLevelTab()) {
             String section = requireArguments().getString("section");
@@ -51,7 +52,7 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
                 androidx.preference.Preference child=group.getPreference(k);
                 if(child.isVisible() && child.getTitle()!=null) {
                     items.add(child.getTitle()+"  ·  "+title);
-                    parents.add(title);
+                    parents.add(destination);
                 }
             }
         }
@@ -90,7 +91,7 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
     }
 
     private static String sectionTitle(String title) {
-        if ("Special thanks".equals(title) || "Open-source credits".equals(title)) return "Credits";
+        if ("Special thanks".equals(title) || "On X".equals(title) || "Open-source credits".equals(title)) return "Credits";
         if ("OneUi Pro".equals(title) || "Updates & about".equals(title)) return "Updates & about";
         return title;
     }

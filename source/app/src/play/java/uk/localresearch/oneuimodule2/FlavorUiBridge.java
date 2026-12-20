@@ -388,11 +388,7 @@ final class FlavorUiBridge {
                 : ("Android " + Build.VERSION.RELEASE + " \u00b7 SDK " + Build.VERSION.SDK_INT);
         frag.addValuePref(statCat, 0, "Device software", "SDK " + Build.VERSION.SDK_INT, osText, null);
 
-        PreferenceCategory thanks = frag.addCategory(screen, "Special thanks");
-        frag.addNavigationPref(thanks, 0, "Fahad Ali Javed", "@fahadalijaved on X", null,
-                () -> h.openUrl("https://x.com/fahadalijaved"));
-        frag.addNavigationPref(thanks, 0, "Josh Skinner", "@thatjoshguy on X", null,
-                () -> h.openUrl("https://x.com/thatjoshguy"));
+        ContributorLinks.addTo(frag, screen, h);
 
         PreferenceCategory creditsCat = frag.addCategory(screen, "Open-source credits");
         frag.addNavigationPref(creditsCat, 0,
