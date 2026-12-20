@@ -74,6 +74,8 @@ public final class DecemberSnow extends FrameLayout {
     private final ImageButton off;
     private final Ledge[] ledges;
     private final Flake[] flakes;
+    private final Flake[] settled;
+    private int nextDeposit;
     private long start = -1, previous, nextScan;
     private boolean initialized;
 
@@ -100,8 +102,11 @@ public final class DecemberSnow extends FrameLayout {
         ledges = new Ledge[ids.length];
         for (int i = 0; i < ids.length; i++) ledges[i] = new Ledge(ids[i]);
         int widthDp = getResources().getConfiguration().screenWidthDp;
-        flakes = new Flake[Math.min(116, Math.max(56, widthDp / 6))];
+        flakes = new Flake[Math.min(300, Math.max(156, widthDp / 2))];
         for (int i = 0; i < flakes.length; i++) flakes[i] = new Flake();
+        // Keep a separate, bounded layer so landing does not thin out the snowfall.
+        settled = new Flake[flakes.length];
+        for (int i = 0; i < settled.length; i++) settled[i] = new Flake();
         off = new ImageButton(activity, null, 0);
         off.setBackgroundResource(R.drawable.snow_off_surface);
         off.setImageResource(R.drawable.ic_snow_off);
@@ -169,7 +174,7 @@ public final class DecemberSnow extends FrameLayout {
         for (Ledge edge : ledges) {
             View target = root.findViewById(edge.id);
             if (target != edge.target) {
-                for (Flake f : flakes) if (f.landed == edge) f.landed = null;
+                for (Flake f : settled) if (f.landed == edge) f.landed = null;
                 edge.target = target;
             }
             Rect r = edge.bounds;
@@ -196,8 +201,10 @@ public final class DecemberSnow extends FrameLayout {
             for (int row = 0; row < 3; row++) {
                 int y = row == 0 ? bottom : top + (row - 1) * size;
                 if (y > bottom) continue;
-                for (int i = 0; i < 5; i++) {
-                    int x = right - (right - left) * i / 4;
+                // A narrow gap between the editor title and Undo can fall between grid points.
+                int steps = Math.max(1, (right - left) / Math.max(1, size / 4));
+                for (int i = 0; i <= steps; i++) {
+                    int x = right - (right - left) * i / steps;
                     slot.set(x, y, x + size, y + size);
                     if (!occupied(root)) {
                         off.setX(x);
@@ -228,23 +235,27 @@ public final class DecemberSnow extends FrameLayout {
     private void spawn(Flake f, boolean first) {
         f.landed = null;
         f.phase = rng.nextFloat() * 6.2832f;
-        f.radius = dp * (.85f + rng.nextFloat() * 1.65f);
+        f.radius = dp * (.92f + rng.nextFloat() * 1.74f);
         f.amplitude = dp * (5 + rng.nextFloat() * 10);
         f.speed = Math.max(60 * dp, safe.height() * .135f) * (.78f + rng.nextFloat() * .76f);
-        f.opacity = 145 + rng.nextInt(104);
+        f.opacity = 165 + rng.nextInt(90);
         f.x = safe.left + rng.nextFloat() * safe.width();
-        f.y = first ? safe.top + rng.nextFloat() * safe.height() * .8f : safe.top - 4 * dp;
+        f.y = first ? safe.top + rng.nextFloat() * safe.height() : safe.top - 4 * dp;
     }
 
     private void step(float seconds, float time) {
-        for (Flake f : flakes) {
-            if (!initialized || (f.landed != null && f.landed.bounds.isEmpty())) spawn(f, !initialized);
-            if (f.landed != null) {
-                Rect r = f.landed.bounds;
-                f.x = r.left + f.fraction * r.width();
-                f.y = r.top - f.radius * .55f;
+        for (Flake f : settled) {
+            if (f.landed == null) continue;
+            Rect r = f.landed.bounds;
+            if (r.isEmpty() || !initialized) {
+                f.landed = null;
                 continue;
             }
+            f.x = r.left + f.fraction * r.width();
+            f.y = r.top - f.radius * .55f;
+        }
+        for (Flake f : flakes) {
+            if (!initialized) spawn(f, true);
             float last = f.y;
             f.y += f.speed * seconds;
             f.x += seconds * f.amplitude * (float) Math.cos(time * 1.5f + f.phase);
@@ -255,9 +266,14 @@ public final class DecemberSnow extends FrameLayout {
             for (Ledge edge : ledges) {
                 Rect r = edge.bounds;
                 if (!r.isEmpty() && last < r.top && f.y >= r.top && f.x >= r.left && f.x < r.right) {
-                    f.landed = edge;
-                    f.fraction = (f.x - r.left) / r.width();
-                    f.y = r.top - f.radius * .55f;
+                    Flake cap = settled[nextDeposit];
+                    nextDeposit = (nextDeposit + 1) % settled.length;
+                    cap.landed = edge;
+                    cap.fraction = (f.x - r.left) / r.width();
+                    cap.radius = Math.max(f.radius, 1.6f * dp);
+                    cap.x = f.x;
+                    cap.y = r.top - cap.radius * .55f;
+                    spawn(f, false);
                     break;
                 }
             }
@@ -269,13 +285,20 @@ public final class DecemberSnow extends FrameLayout {
         if (!initialized) return;
         int save = canvas.save();
         canvas.clipRect(safe);
+        for (Flake f : settled) {
+            if (f.landed == null) continue;
+            paint.setColor(0x88477491);
+            canvas.drawCircle(f.x, f.y, f.radius + .42f * dp, paint);
+            paint.setColor(0xF8FFFFFF);
+            canvas.drawCircle(f.x, f.y, f.radius, paint);
+        }
         for (Flake f : flakes) {
             // A cool edge keeps the snow visible on light cards without dimming the screen.
-            paint.setColor(0x80477491);
+            paint.setColor(0x93477491);
             canvas.drawCircle(f.x, f.y + dp * .3f, f.radius + dp * .42f, paint);
             paint.setColor(Color.WHITE);
             paint.setAlpha(f.opacity);
-            if (f.landed == null && f.radius > 2.23f * dp) {
+            if (f.radius > 2.42f * dp) {
                 paint.setStrokeWidth(dp);
                 paint.setStrokeCap(Paint.Cap.ROUND);
                 float r = f.radius * 1.85f, dx = r * .866f, dy = .5f * r;
