@@ -4,6 +4,26 @@ public class ParseTest {
   static int fails = 0;
   static void check(String name, boolean ok){ System.out.println((ok?"PASS ":"FAIL ")+name); if(!ok) fails++; }
   static void testCreationTools() throws Exception {
+    check("Gallery photo requests go to the image model", VideoRequest.shouldSendApiKey(GalleryImage.URL)
+        && GalleryImage.URL.endsWith("/gemini-2.5-flash-image:generateContent"));
+    var imageBody=GalleryImage.request("Blue roof","dGVzdA==");
+    check("Gallery sends exactly one reference and asks for one image",
+        imageBody.getJSONArray("contents").getJSONObject(0).getJSONArray("parts").length()==2
+        && imageBody.getJSONObject("generationConfig").getInt("candidateCount")==1
+        && !imageBody.has("key"));
+    check("Gallery rejects blank prompts and pasted keys", !GalleryImage.validPrompt("   ")
+        && !GalleryImage.validPrompt("edit this AQ."+"x".repeat(38)));
+    var pic = new org.json.JSONObject().put("inlineData",new org.json.JSONObject().put("mimeType","image/png").put("data","dGVzdA=="));
+    var candidate = new org.json.JSONObject().put("content",new org.json.JSONObject().put("parts",
+        new org.json.JSONArray().put(new org.json.JSONObject().put("text","reply")).put(pic)));
+    var galleryReply = new org.json.JSONObject().put("candidates",new org.json.JSONArray().put(candidate));
+    check("Gallery selects image parts after text", "test".equals(new String(GalleryImage.result(galleryReply.toString()),java.nio.charset.StandardCharsets.UTF_8)));
+    pic.put("thought",true);
+    check("Gallery excludes non-output parts and empty replies",GalleryImage.result(galleryReply.toString())==null && GalleryImage.result("{}")==null);
+    pic.put("thought",false);
+    candidate.put("finishReason","SAFETY");
+    check("Gallery never publishes blocked output", GalleryImage.result(galleryReply.toString())==null);
+    check("Image quota and access errors are distinct",GalleryImage.problem(429).contains("usage") && GalleryImage.problem(403).contains("permission"));
     check("Cinematic is opt-in on one camera contract",
         BetaSupport.supportedCamera("SM-S948B","S948BXXU7ZZLF",1750201000L,"17.5.02.1")
         && !BetaSupport.supportedCamera("SM-S948U","S948BXXU7ZZLF",1750201000L,"17.5.02.1")

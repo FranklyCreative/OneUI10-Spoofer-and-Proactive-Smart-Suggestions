@@ -96,6 +96,17 @@
                 <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
             </intent-filter>
         </activity>
+        <activity android:name=".GalleryGeminiActivity"
+            android:label="OneUi Pro • Gemini" android:exported="true"
+            android:excludeFromRecents="true" android:taskAffinity="${applicationId}.gemini"
+            android:theme="@style/Theme.FeaturesUnlocker.Sheet"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
         <activity android:name=".SelectedTextActivity" android:exported="true"
             android:excludeFromRecents="true" android:label="Summarise with OneUi Pro">
             <intent-filter>

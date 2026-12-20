@@ -305,16 +305,60 @@ final class StudioMedia {
                 Thread::sleep);
     }
 
+    static final class EditFailure extends Exception {
+        EditFailure(String message) { super(message); }
+    }
+
+    static Uri editPhoto(Context ctx, String prompt, String jpeg) throws Exception {
+        String key = CollectionsKeyStore.readApiKey(ctx, "gemini");
+        if (key == null || key.isEmpty()) throw new EditFailure("Add a Gemini key in OneUi Pro.");
+        byte[] request = GalleryImage.request(prompt, jpeg).toString().getBytes(StandardCharsets.UTF_8);
+        VideoEngine.HttpReply reply = new HttpTransport().postJson(GalleryImage.URL, key, request, GalleryImage.MAX_REPLY);
+        if (reply.code != 200) throw new EditFailure(GalleryImage.problem(reply.code));
+        byte[] result = GalleryImage.result(reply.body);
+        if (result == null || result.length == 0) throw new EditFailure("No image came back. Check Google usage before trying again.");
+        android.graphics.BitmapFactory.Options info = new android.graphics.BitmapFactory.Options();
+        info.inJustDecodeBounds = true;
+        android.graphics.BitmapFactory.decodeByteArray(result,0,result.length,info);
+        if (info.outWidth <= 0 || info.outHeight <= 0 || (long)info.outWidth * info.outHeight > 12_000_000L)
+            throw new EditFailure("Google returned an unreadable or oversized image.");
+        File out = File.createTempFile("photo-", ".webp", ctx.getCacheDir());
+        try {
+            Bitmap image = android.graphics.BitmapFactory.decodeByteArray(result,0,result.length);
+            if (image == null) throw new EditFailure("Could not read the image from Google.");
+            try (FileOutputStream stream = new FileOutputStream(out)) {
+                if (!image.compress(Bitmap.CompressFormat.WEBP_LOSSLESS,100,stream)) throw new IOException();
+            } finally {
+                image.recycle();
+            }
+            return publish(ctx,out,"Gemini",false);
+        } finally { out.delete(); }
+    }
+
+    private static final java.util.concurrent.atomic.AtomicBoolean videoBusy =
+            new java.util.concurrent.atomic.AtomicBoolean();
+
+    private static VideoEngine.RunResult alreadyRunning() {
+        return VideoEngine.RunResult.failure(VideoRequest.Outcome.PENDING, VideoRequest.Stage.PREPARE,
+                "A video is already running. Check its progress before starting another.",null);
+    }
+
     /** Single POST (never auto-retried). Tracks pending interaction/file IDs for safe recovery. */
     static VideoEngine.RunResult generateAndPublish(Context ctx, String prompt, String image,
                                                     boolean portrait, File file) {
-        String key = CollectionsKeyStore.readApiKey(ctx, "gemini");
-        return buildEngine(ctx).generate(key, prompt, image, portrait, file);
+        if (!videoBusy.compareAndSet(false,true)) return alreadyRunning();
+        try {
+            String key = CollectionsKeyStore.readApiKey(ctx, "gemini");
+            return buildEngine(ctx).generate(key, prompt, image, portrait, file);
+        } finally { videoBusy.set(false); }
     }
 
     /** Read-only recovery of an existing pending interaction or file download (never sends POST). */
     static VideoEngine.RunResult resumePendingAndPublish(Context ctx, File file) {
-        String key = CollectionsKeyStore.readApiKey(ctx, "gemini");
-        return buildEngine(ctx).resumePending(key, file);
+        if (!videoBusy.compareAndSet(false,true)) return alreadyRunning();
+        try {
+            String key = CollectionsKeyStore.readApiKey(ctx, "gemini");
+            return buildEngine(ctx).resumePending(key, file);
+        } finally { videoBusy.set(false); }
     }
 }

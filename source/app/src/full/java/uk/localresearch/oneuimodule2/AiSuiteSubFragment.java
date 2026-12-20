@@ -518,7 +518,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
 
         PreferenceCategory links = addCategory(screen, null);
         addNavigationPref(links, R.drawable.ic_oui_image_outline, "Create video",
-                "Make a Short offline or use Gemini in OneUi Pro.", null,
+                "For a single photo, open Gallery → Share → OneUi Pro • Gemini.", null,
                 () -> h.navigateToSubPage(new GalleryStudioFragment(), "Create video", "Save to Gallery"));
         addNavigationPref(links, R.drawable.ic_oui_apps_outline, FeatureSearch.GALLERY_MORE,
                 "3D Live effect, wallpapers and other tools", null,

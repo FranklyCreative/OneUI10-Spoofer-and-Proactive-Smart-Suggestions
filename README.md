@@ -114,6 +114,9 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
 
 ## 4.8.0 development
 
+- **Gallery → Share → OneUi Pro • Gemini** opens a photo and video panel over Gallery. Choose **Edit photo** or **Make video**, describe the result, then tap the matching action. OneUi Pro sends a re-encoded JPEG (up to 1600 px) and the prompt to Google with your own saved Gemini key. Generation may cost credit. Copies go to **Gallery → OneUi Pro**. No Gallery-wide access, root, Vector or Galaxy Labs is required for sharing.
+- Save the key in **Apps → My Collection → Gemini → API key** first. Editing uses Gemini 2.5 Flash Image. Video uses Gemini Omni 1.2 Flash for five seconds and follows the orientation of your photo. Check pending videos under **Apps → Gallery → Create video**. Samsung’s built-in Generate, Shorts and Recompose retain their own behaviour.
+
 - **Apps → Gallery** puts **Photo Assist**, **Shorts button** and **Gen video tab** together. These are independent choices. Save your edits and tap **Restart Gallery and Photo Editor** directly below the switches.
 - Use **Create video** for OneUi Pro’s own tools. **More Gallery features** has 3D Live effect, wallpaper and experimental controls. **Settings and help** contains Samsung shortcuts, app versions and troubleshooting. Search opens the right page directly.
 
