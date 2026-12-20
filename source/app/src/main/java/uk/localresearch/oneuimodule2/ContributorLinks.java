@@ -8,6 +8,9 @@ import androidx.preference.PreferenceScreen;
 final class ContributorLinks {
     private static final String CIPHER = "https://web.telegram.org/a/#-1003155530643";
 
+    static final String LABS_PROJECT = "https://github.com/erikhoevik/Galaxy-Labs-Releases";
+    static final String LABS_RELEASE = LABS_PROJECT + "/releases/latest";
+
     private ContributorLinks() {}
 
     static void addTo(BaseSeslPrefsFragment page, PreferenceScreen screen, SettingsHost host) {
@@ -16,6 +19,11 @@ final class ContributorLinks {
                 "GitHub · @fahadalijaved", "https://github.com/fahadalijaved");
         add(page, thanks, host, R.drawable.ic_credit_josh, "Josh Skinner",
                 "GitHub · @thatjoshguy67", "https://github.com/thatjoshguy67");
+        add(page, thanks, host, R.drawable.ic_credit_eddie, "Eddie",
+                "Galaxy Labs · GitHub", "https://github.com/erikhoevik");
+        add(page, thanks, host, R.drawable.ic_credit_labs, "Galaxy Labs",
+                BuildConfig.IS_PLAY_FLAVOR ? "Project on GitHub" : "Latest release on GitHub",
+                BuildConfig.IS_PLAY_FLAVOR ? LABS_PROJECT : LABS_RELEASE);
         add(page, thanks, host, R.drawable.ic_credit_mikey, "DaManMikey",
                 "The Cipher Project · Telegram", CIPHER);
         add(page, thanks, host, R.drawable.ic_credit_cipher, "Project Cipher",

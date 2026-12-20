@@ -78,6 +78,8 @@ final class FullToolsSubFragments {
                             "Built-in Torch Fix", "Camera flashlight fix"));
 
             PreferenceCategory aiCat = addCategory(screen, "Companion APKs & Gemma 4");
+            addDownloadRow(aiCat, h, "Galaxy Labs", "Optional companion by Eddie. Use one module per feature.",
+                    h.pkgVersion(BetaSupport.LABS), ContributorLinks.LABS_RELEASE);
             addActionPref(aiCat,
                     "Companion APK Matrix",
                     "Recommended Samsung APK versions for Android SDK " + (device != null ? device.sdkInt : Build.VERSION.SDK_INT),
@@ -141,7 +143,7 @@ final class FullToolsSubFragments {
 
             PreferenceCategory step1 = addCategory(screen, "Step 1 of 3 \u00b7 Root & Xposed Manager");
             addActionPref(step1,
-                    "Set up OneSU, KernelSU or Magisk with Zygisk and Vector",
+                    "Check BakaSU, OneSU, KernelSU or Magisk and Vector",
                     "Open Setup & downloads to check your manager and optional Shizuku access.",
                     R.color.oneui_primary,
                     () -> h.navigateToSubPage(new SetupDownloadsFragment(),

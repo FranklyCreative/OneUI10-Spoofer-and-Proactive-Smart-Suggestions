@@ -148,6 +148,11 @@ public class ParseTest {
         && FeatureSearch.find("coffee",false,java.util.Map.of()).get(0).group==AppTopic.TOOLS
         && FeatureSearch.find("coffee",true,java.util.Map.of()).isEmpty()
         && FeatureSearch.find("haptics",true,java.util.Map.of(Config.K_HAPTICS,false)).isEmpty());
+    check("Superuser finds the illustrated guide and Galaxy Labs finds downloads",
+        FeatureSearch.find("superuser",false,java.util.Map.of()).stream().anyMatch(hit ->
+            "Getting started".equals(hit.title) && "Setup & verification".equals(hit.section))
+        && FeatureSearch.find("galaxy labs download",false,java.util.Map.of()).stream().anyMatch(hit ->
+            "Setup & downloads".equals(hit.title) && "Setup & verification".equals(hit.section)));
     check("Tour resources include six genuinely animated GIFs",
         java.util.List.of("install","module","scope","setup","switch","search").stream().allMatch(name -> {
             try (var stream=javax.imageio.ImageIO.createImageInputStream(new java.io.File(

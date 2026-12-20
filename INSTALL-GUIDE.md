@@ -10,7 +10,11 @@ For actions that need root, use the active root manager on an already rooted pho
 
 In BakaSU, tap **Superuser → Search Apps → OneUi Pro**. Check for `uk.localresearch.oneuimodule2`, without `.preview`. On **App Profile**, turn on **Superuser**. Confirm if prompted. You can revoke it on this same screen.
 
-If you only see **Home** and **Settings**, the Superuser tab is unavailable in that view. Check the active manager and its compatibility first. In OneUi Pro, go to **Apps → AI Select → Check root access**. Look for **Root access verified**. Vector setup is separate.
+Return to the first page of **⋮ → Installation guide** and tap **Check root access**. Your manager may ask you to approve the request. The check reads only the app’s current user ID. It collects no logs. On older versions use **Apps → AI Select → Check root access**.
+
+- **Root access verified** means OneUi Pro has root in this session. Continue to Vector separately.
+- **Root check incomplete** means you should check the active manager for a pending request, the Full app grant and a running root session. If BakaSU shows only **Home** and **Settings**, check manager compatibility first. Return here and tap **Check again**.
+- **Skip** the check with **Next** if you only need the module. Opening the guide never requests access or roots your phone.
 
 <img width="420" alt="Superuser, app selection and permission switch in BakaSU" src="source/app/src/full/res/drawable-nodpi/tour_install.gif">
 
@@ -35,6 +39,8 @@ Reopen OneUi Pro and tap **Tools → Setup & verification → Verify module**. L
 ## 5. Try one feature
 
 Open **Apps → Gallery → Photo Assist**. Use one module per feature. Save your edits before restarting Gallery and Photo Editor.
+
+[Download Galaxy Labs from Eddie’s GitHub releases](https://github.com/erikhoevik/Galaxy-Labs-Releases/releases/latest). This companion is optional. Expand **Assets** and select **app-release.apk**. If you use both apps, check **Apps → Feature sources** before enabling the same feature twice.
 
 <img width="420" alt="Choose Photo Assist in Gallery settings" src="source/app/src/full/res/drawable-nodpi/tour_switch.gif">
 
