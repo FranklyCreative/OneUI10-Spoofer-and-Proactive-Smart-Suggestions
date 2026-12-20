@@ -28,11 +28,11 @@ final class FeatureSearch {
     }
     static {
         String setup="Setup & verification", diagnostics="Diagnostics & maintenance";
-        tool(setup,"Getting started",null,"installation install how to steps tour guide animations walkthrough vector lsposed");
+        tool(setup,"Getting started",null,"installation install how to steps tour guide animations walkthrough vector lsposed root grant superuser bakasu");
         tool(setup,"Setup overview",null,"status");
         tool(setup,"Setup guide",null,"instructions");
         tool(setup,"Gemini setup helper",null,"troubleshoot ask help");
-        tool(setup,"Setup & downloads",null,"shizuku vector lsposed");
+        tool(setup,"Setup & downloads",null,"shizuku vector lsposed galaxy labs download eddie");
         tool(setup,"Managed apps",null,"scope");
         tool(setup,"Companion apps",null,"versions");
         tool(setup,"Device compatibility",null,"support");

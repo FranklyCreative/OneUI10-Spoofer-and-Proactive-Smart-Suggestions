@@ -59,8 +59,8 @@ public final class BetaFeaturesFragment extends BaseSeslPrefsFragment {
                 : " · Verify active features in Galaxy Labs.");
         if (launch != null) addNavigationPref(labs, R.drawable.ic_oui_labs_outline, "Open Galaxy Labs",
                 detail, null, () -> open(launch, "Could not open Galaxy Labs."));
-        addNavigationPref(labs, R.drawable.ic_oui_info_outline, "0.8.8 release notes",
-                launch == null ? detail : "Camera, Proactive assistance and wallpaper compatibility",
-                null, () -> h.openUrl("https://github.com/erikhoevik/Galaxy-Labs-Releases/releases/tag/v0.8.8"));
+        addNavigationPref(labs, R.drawable.ic_oui_info_outline, "Download Galaxy Labs",
+                launch == null ? detail : "Eddie’s latest release and notes on GitHub",
+                null, () -> h.openUrl(ContributorLinks.LABS_RELEASE));
     }
 }

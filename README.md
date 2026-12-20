@@ -135,6 +135,12 @@ Only SM-S948B, firmware S948BXXU7ZZLF and Samsung Camera 17.5.02.1 (1750201000) 
 
 On the supported S26 Ultra, two short rear-camera recordings with Galaxy Labs outside Camera’s Vector scope measured 1920 × 1440 at 30.03 fps in Pro video and 1920 × 1080 at 24.002 fps in Portrait video. These measurements verify the saved video dimensions and frame timing. They do not verify Cinematic look filters or compatibility with other firmware.
 
+## Unreleased
+
+- **⋮ → Installation guide** shows how to grant OneUi Pro access on an already rooted phone. On the first page, tap **Check root access** to check the current session without collecting logs. You can skip it. Vector activation is separate.
+- The Photo Assist step and **Tools → Setup & verification → Setup & downloads** link to [Galaxy Labs](https://github.com/erikhoevik/Galaxy-Labs-Releases/releases/latest). It is optional. Use one module per feature.
+- **Special thanks** includes Eddie and the Galaxy Labs project.
+
 ## 4.8.0 development
 
 - **Gallery → Share → OneUi Pro • Gemini** opens a photo and video panel over Gallery. Choose **Edit photo** or **Make video**, describe the result, then tap the matching action. OneUi Pro sends a re-encoded JPEG (up to 1600 px) and the prompt to Google with your own saved Gemini key. Generation may cost credit. Copies go to **Gallery → OneUi Pro**. No Gallery-wide access, root, Vector or Galaxy Labs is required for sharing.

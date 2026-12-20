@@ -17,27 +17,34 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.FragmentManager;
 
-/** Read-only setup tour. No permission prompts, restarts, selected apps or settings changes. */
+/** Opening or paging through the tour is read-only. Only an explicit tap can run the root check. */
 public final class WelcomeTour extends DialogFragment {
     private static final String TAG="oneui_welcome";
     private static final int[] DEMO={R.drawable.tour_install,R.drawable.tour_module,
             R.drawable.tour_scope,R.drawable.tour_setup,R.drawable.tour_switch,R.drawable.tour_search};
     private static final int[] ICON={R.drawable.ic_oui_security_outline,R.drawable.ic_oui_apps_outline,
             R.drawable.ic_oui_image_outline,R.drawable.ic_oui_help,R.drawable.ic_oui_settings_outline,R.drawable.ic_oui_search};
+    private static final int ROOT=0, PHOTO_ASSIST=4;
     private static final String[] TITLE={"Check root access","Enable OneUi Pro","Choose apps","Verify the module",
             "Try Photo Assist","Find a switch"};
     private static final String[] BODY={
-        "On a rooted phone, only grant access to a build you trust. In BakaSU, tap Superuser → Search Apps → OneUi Pro (uk.localresearch.oneuimodule2). In App Profile, turn on Superuser. Check it in OneUi Pro → Apps → AI Select → Check root access. Only see Home and Settings? Check your active root manager first.",
+        "If your phone is already rooted, use your active root manager. In BakaSU, tap Superuser → Search Apps → OneUi Pro. Check the app ID is " + Config.PKG + ".\n\n"
+        + "Under App Profile, turn on Superuser only for a build you trust. This gives broad access until you turn it off.\n\n"
+        + "Return here and tap Check root access. Your manager may ask for permission. No logs are collected. Skip this check if you only need Vector.",
         "Open Vector → Modules and tap OneUi Pro. Turn on the switch at the top right. If you don’t have a working manager yet, see Tools → Setup & verification → Setup & downloads.",
         "In Vector, select OneUi Pro for its own check. For Photo Assist, also select Gallery and Photo Editor. Missing an app? Tap the filter beside Search apps. Show System apps and Other modules. Clear What the module asks for if needed. Leave banking and sign-in apps out.",
         "Reopen OneUi Pro. Go to Tools → Setup & verification → Verify module. Look for “Built-in Hook Active: YES”. If it says NO, check that Vector has OneUi Pro enabled and selected in its own app list.",
-        "Go to Apps → Gallery. Use one module for Photo Assist. Once it’s on, save your edits before you restart Gallery and Photo Editor. Camera features have their own page in Apps → Camera.",
+        "Open Apps → Gallery → Photo Assist. Save your edits before restarting Gallery and Photo Editor.\n\nGalaxy Labs is optional. If you use it, turn on each feature in only one of the two apps.",
         "Tap the magnifying glass to search across Apps, System and Tools. Try Photo Assist, then tap the result to highlight the switch. This demo won’t change it."
     };
     private int step;
     private ImageView picture, icon;
     private TextView counter, heading, detail;
     private ScrollView scroll;
+    private androidx.appcompat.widget.AppCompatButton action;
+    private TextView status;
+    private boolean checking;
+    private String lastCheck;
 
     static boolean showIfNew(SettingsActivity a) {
         FragmentManager fm=a.getSupportFragmentManager();
@@ -104,6 +111,22 @@ public final class WelcomeTour extends DialogFragment {
         detail=text(16,R.color.oneui_text_primary,false);
         detail.setPadding(0,dp(14),0,dp(6));
         column.addView(detail);
+        action=(androidx.appcompat.widget.AppCompatButton)android.view.LayoutInflater.from(c)
+                .inflate(R.layout.view_sesl_btn_secondary,column,false);
+        SeslDesignHelper.applySecondaryPill(action);
+        action.setMinHeight(dp(48));
+        action.setSingleLine(false);
+        action.setMaxLines(3);
+        action.setOnClickListener(v -> {
+            if (step==ROOT && !Config.IS_PREVIEW) checkRoot();
+            else if (step==PHOTO_ASSIST)
+                ((SettingsActivity)requireActivity()).openUrl(ContributorLinks.LABS_RELEASE);
+        });
+        column.addView(action);
+        status=text(15,R.color.oneui_text_primary,false);
+        status.setPadding(0,dp(10),0,dp(6));
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        column.addView(status);
         return new AlertDialog.Builder(c).setView(scroll)
                 .setNegativeButton("Skip",null).setNeutralButton("Back",null)
                 .setPositiveButton("Next",null).create();
@@ -124,6 +147,47 @@ public final class WelcomeTour extends DialogFragment {
         bind();
     }
 
+    private void checkRoot() {
+        if (checking) return;
+        SettingsActivity host=(SettingsActivity)requireActivity();
+        checking=true;
+        lastCheck=null;
+        bindAction();
+        boolean started=host.runExclusiveAsync(() -> {
+            String issue;
+            try { issue=RootLogBridge.rootIssue(); }
+            catch (RuntimeException unavailable) { issue="Couldn’t check this session. Try again in a moment."; }
+            String message=issue==null
+                    ? "Root access verified. Tap Next to set up Vector separately."
+                    : "Root check incomplete. " + issue + "\n\nCheck the grant for " + Config.PKG
+                      + " in your active manager. If Superuser is missing, check the manager is running and compatible.";
+            host.runOnUiThread(() -> {
+                if (!isAdded() || getActivity()!=host || getDialog()==null) return;
+                checking=false;
+                lastCheck=message;
+                if (step==ROOT) {
+                    bindAction();
+                    scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+                }
+            });
+        });
+        if (!started) {
+            checking=false;
+            lastCheck="Another action may still be running. Try again in a moment.";
+            bindAction();
+        }
+    }
+
+    private void bindAction() {
+        boolean root=step==ROOT && !Config.IS_PREVIEW;
+        action.setVisibility(root || step==PHOTO_ASSIST ? View.VISIBLE : View.GONE);
+        action.setEnabled(!root || !checking);
+        action.setText(step==PHOTO_ASSIST ? "Download Galaxy Labs"
+                : checking ? "Checking…" : lastCheck==null ? "Check root access" : "Check again");
+        status.setVisibility(root && lastCheck!=null ? View.VISIBLE : View.GONE);
+        status.setText(root ? lastCheck : null);
+    }
+
     private void bind() {
         AlertDialog dialog=(AlertDialog)requireDialog();
         dialog.getButton(-3).setVisibility(step==0 ? View.GONE : View.VISIBLE);
@@ -131,7 +195,8 @@ public final class WelcomeTour extends DialogFragment {
         dialog.getButton(-1).setText(step==DEMO.length-1 ? "Try search" : "Next");
         icon.setImageResource(ICON[step]);
         counter.setText("Getting started   ·   "+(step+1)+" of "+DEMO.length);
-        boolean previewIntro = step == 0 && Config.IS_PREVIEW;
+        bindAction();
+        boolean previewIntro = step == ROOT && Config.IS_PREVIEW;
         heading.setText(previewIntro ? "OneUi Pro Preview" : TITLE[step]);
         detail.setText(previewIntro
                 ? "You’re using Preview. Use Preview updates only. The Full app is a separate installation."
