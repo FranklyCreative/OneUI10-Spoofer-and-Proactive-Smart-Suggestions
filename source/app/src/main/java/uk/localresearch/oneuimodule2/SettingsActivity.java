@@ -331,6 +331,11 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         syncBottomNavSelection(currentTabId);
 
         refreshHeaderAndChrome();
+        DecemberSnow.onLaunch(this, savedInstanceState != null,
+                R.id.home_status_badge, R.id.btn_auto_setup, R.id.btn_apply_restart,
+                R.id.home_blocker_primary, R.id.home_blocker_secondary, R.id.btn_home_review_apply,
+                R.id.btn_home_review_apps, R.id.master_switch_bar, R.id.pending_restart_bar,
+                R.id.bottom_navigation);
         final boolean isColdLaunch = (savedInstanceState == null);
         settingsRoot.post(() -> {
             if (isColdLaunch) {
@@ -387,6 +392,12 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     }
 
     @Override
+    protected void onStop() {
+        DecemberSnow.stop(this);
+        super.onStop();
+    }
+
+    @Override
     protected void onDestroy() {
         bgExec.shutdownNow();
         super.onDestroy();
@@ -402,6 +413,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     public boolean onPrepareOptionsMenu(Menu menu) {
         int iconTint = ContextCompat.getColor(this, R.color.oneui_text_primary);
         FlavorUiBridge.prepareToolbarMenu(this, menu);
+        MenuItem snow = menu.findItem(R.id.action_december_snow);
+        if (snow != null) snow.setChecked(DecemberSnow.enabled(this));
         for (int i = 0; i < menu.size(); i++) {
             Drawable icon = menu.getItem(i).getIcon();
             if (icon != null) {
@@ -424,6 +437,13 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         int id = item.getItemId();
         if (id == android.R.id.home) {
             handleBackNavigation();
+            return true;
+        }
+        if (id == R.id.action_december_snow) {
+            boolean enabled = !DecemberSnow.enabled(this);
+            DecemberSnow.setEnabled(this, enabled);
+            item.setChecked(enabled);
+            showToast(enabled ? getString(R.string.snow_summary) : "December snow is off.");
             return true;
         }
         if (FlavorUiBridge.handleToolbarOptionsItem(this, id)) {

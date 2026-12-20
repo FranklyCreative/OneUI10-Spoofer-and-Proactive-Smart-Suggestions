@@ -123,6 +123,8 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
 
 Open **Tools → Credits** or **About OneUi Pro** to find everyone who helped. Thanks to [Fahad Ali Javed](https://github.com/fahadalijaved), [Josh Skinner](https://github.com/thatjoshguy67), [DaManMikey](https://web.telegram.org/a/#-1003155530643) and [Project Cipher](https://web.telegram.org/a/#-1003155530643). Telegram may ask you to sign in or join the group.
 
+On X, find [Fahad Ali Javed](https://x.com/fahadalijaved), [Josh Skinner](https://x.com/thatjoshguy) and [DaManMikey](https://x.com/DaRealManMikey). [Eddie](https://github.com/erikhoevik) publishes [Galaxy Labs](https://github.com/erikhoevik/Galaxy-Labs-Releases/releases/latest) on GitHub.
+
 ## 4.8.1
 
 - **Apps → Camera** groups ProScan, Open Gate, Portrait video at 24 fps and Cinematic look. See the [Camera setup steps](INSTALL-GUIDE.md#camera).

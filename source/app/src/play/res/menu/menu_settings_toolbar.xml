@@ -11,4 +11,6 @@
         android:icon="@drawable/ic_oui_security_outline"
         android:title="@string/sesl_menu_privacy_policy"
         app:showAsAction="never" />
+    <item android:id="@+id/action_december_snow" android:checkable="true"
+        android:title="@string/snow_title" app:showAsAction="never" />
 </menu>

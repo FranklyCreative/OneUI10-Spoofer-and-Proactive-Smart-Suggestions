@@ -1,0 +1,5 @@
+<resources>
+    <string name="snow_title">December snow</string>
+    <string name="snow_summary">Let snow fall for 10 seconds when the app starts in December.</string>
+    <string name="snow_off">Turn off December snow</string>
+</resources>

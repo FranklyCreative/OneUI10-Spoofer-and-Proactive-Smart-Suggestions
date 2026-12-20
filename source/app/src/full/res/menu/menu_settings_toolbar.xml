@@ -24,4 +24,6 @@
         android:icon="@drawable/ic_oui_download_circle_outline"
         android:title="@string/sesl_menu_check_updates"
         app:showAsAction="never" />
+    <item android:id="@+id/action_december_snow" android:checkable="true"
+        android:title="@string/snow_title" app:showAsAction="never" />
 </menu>
