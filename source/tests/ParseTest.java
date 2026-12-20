@@ -1238,7 +1238,7 @@ public class ParseTest {
         && "https://github.com/Dr-TSNG/ZygiskNext/releases".equals(Config.URL_ZYGISKNEXT)
         && "https://github.com/JingMatrix/Vector/releases".equals(Config.URL_VECTOR)
         && "https://github.com/JingMatrix/LSPosed/releases".equals(Config.URL_LSPOSED)
-        && "https://github.com/sponsors/FranklyCreative".equals(Config.URL_SPONSORS)
+        && "https://buymeacoffee.com/frankonedigital".equals(CoffeePrompt.URL)
         && "https://x.com/frankonedigital".equals(Config.URL_X_PROFILE)
         && "https://frankonedigital.com".equals(Config.URL_WEBSITE));
     check("v3.0 config: expanded presets exist, OFF by default, and Camera never leaks into AI presets",
