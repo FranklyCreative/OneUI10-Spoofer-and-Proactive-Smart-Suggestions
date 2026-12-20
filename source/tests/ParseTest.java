@@ -556,6 +556,17 @@ public class ParseTest {
 
   public static void main(String[] a) throws Exception {
     testCreationTools();
+    for (HealthShortcut shortcut : HealthShortcut.values()) {
+        check("Health search opens " + shortcut.title, FeatureSearch.find(shortcut.title,false,java.util.Map.of())
+            .stream().anyMatch(hit -> hit.group == AppTopic.HEALTH && hit.title.equals(shortcut.title)));
+    }
+    check("Health routes distinguish settings, mood and check-in",
+        HealthShortcut.SETTINGS.action.endsWith(".intent.action.SETTINGS")
+        && HealthShortcut.MOOD.action.endsWith(".action.MOOD_LAUNCH_MAIN_SCREEN")
+        && HealthShortcut.CHECK_IN.action.endsWith(".action.MOOD_CHECK_IN")
+        && HealthShortcut.SETTINGS.directions().contains("Health assist")
+        && HealthShortcut.CHECK_IN.directions().contains("Check in")
+        && HealthShortcut.MOOD.directions().contains("Mindfulness"));
     var zoomHits=FeatureSearch.find("ZooM",false,java.util.Map.of());
     check("Search opens Zoom directly",zoomHits.size()==1 && zoomHits.get(0).title.equals("Zoom Enhancer"));
     check("Shorts distinguishes menu, region and tools",FeatureSearch.find("shorts",false,java.util.Map.of()).size()==3);

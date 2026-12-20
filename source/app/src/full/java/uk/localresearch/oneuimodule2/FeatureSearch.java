@@ -92,7 +92,8 @@ final class FeatureSearch {
         new FeatureSearch(BRIEF,"Weather in the 4×2 widget",Config.AppGate.WEATHER.key,"4x2");
         new FeatureSearch(BRIEF,"Scroll to the selected card",Config.AppGate.SCROLL.key,"widget");
         new FeatureSearch(HEALTH,"Enable Health Assist AI",Config.K_HEALTH_ASSIST,"energy score");
-        new FeatureSearch(HEALTH,"Find Mood analysis in Samsung Health",null,"summary diary");
+        for (HealthShortcut page : HealthShortcut.values())
+            new FeatureSearch(HEALTH, page.title, null, page.searchTerms);
         new FeatureSearch(BETA,"Cinematic look",BetaSupport.CINEMA,"portrait video camera 24 fps");
         new FeatureSearch(BETA,"Galaxy S27 wallpapers",null,"infinity dex");
         new FeatureSearch(SETTINGS,"Galaxy AI edge glow",Config.K_EDGE_GLOW,"sparkles effects");

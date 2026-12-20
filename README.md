@@ -69,7 +69,7 @@ Home now offers automatic setup with a confirmation step and direct access to th
 
 ### Features Unlocker 4.1.1
 
-Now Suite → More Now brief options adds separate experiments for Audio brief, weather in the 4×2 widget and scrolling to a selected card. All three default to off. Samsung Health → More options → Settings → Health assist → Mood analysis opens Samsung’s information page on supported builds. The page can appear even when the on-device service is unavailable.
+Now Suite → More Now brief options adds separate experiments for Audio brief, weather in the 4×2 widget and scrolling to a selected card. All three default to off. Under **Apps → Samsung Health**, choose **Open Mood summary**, **Check in** or **Samsung Health settings**. If Samsung keeps the destination private or immediately returns, OneUi Pro shows the manual steps. In Samsung Health, choose More options → Settings → Health assist → Mood analysis on supported builds. The page can appear even when the on-device service is unavailable.
 
 ### Features Unlocker 4.1
 

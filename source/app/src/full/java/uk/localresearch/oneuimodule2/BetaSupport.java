@@ -11,8 +11,6 @@ final class BetaSupport {
     static final String LOOK = "SUPPORT_PORTRAIT_VIDEO_CINEMA_LOOK";
     static final String LABS = "com.eddie.galaxylabs";
     static final String PERSONAL = "android.settings.PERSONAL_CONTEXT_SETTINGS";
-    static final String MOOD = "com.samsung.android.app.shealth.action.MOOD_LAUNCH_MAIN_SCREEN";
-    static final String CHECK_IN = "com.samsung.android.app.shealth.action.MOOD_CHECK_IN";
 
     private BetaSupport() {}
 

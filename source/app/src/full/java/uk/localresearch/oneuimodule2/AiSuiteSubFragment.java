@@ -756,6 +756,65 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
     }
 
     // ==================== 4. HEALTH ASSIST ====================
+    private HealthShortcut leavingForHealth;
+    private long healthLaunchTime;
+
+    @Override public void onResume() {
+        super.onResume();
+        HealthShortcut page = leavingForHealth;
+        leavingForHealth = null;
+        // Some releases accept the public action but immediately finish the activity.
+        if (page != null && android.os.SystemClock.elapsedRealtime() - healthLaunchTime < 1500L
+                && !isHidden() && !requireActivity().isChangingConfigurations()) {
+            healthDirections(page);
+        }
+    }
+
+    private Intent healthRoute(HealthShortcut page) {
+        Intent route = new Intent(page.action).setPackage(HealthShortcut.PACKAGE);
+        return BetaFeaturesFragment.canOpen(requireContext(), route) ? route : null;
+    }
+
+    private void healthLink(PreferenceCategory group, HealthShortcut page, int icon) {
+        addNavigationPref(group, icon, page.title,
+                healthRoute(page) != null ? page.summary : page.directions(), null, () -> {
+            Intent target = healthRoute(page);
+            if (target != null) {
+                try {
+                    leavingForHealth = page;
+                    healthLaunchTime = android.os.SystemClock.elapsedRealtime();
+                    startActivity(target);
+                    return;
+                } catch (RuntimeException unavailable) {
+                    leavingForHealth = null;
+                }
+            }
+            healthDirections(page);
+        });
+    }
+
+    private void healthDirections(HealthShortcut page) {
+        SettingsHost h = host();
+        if (h == null) return;
+        Intent home = h.safeLaunchIntent(HealthShortcut.PACKAGE);
+        androidx.appcompat.app.AlertDialog.Builder dialog =
+                new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle(page.title);
+        if (home == null || !BetaFeaturesFragment.canOpen(requireContext(), home)) {
+            dialog.setMessage("Install or enable Samsung Health, then open it to finish setup.")
+                    .setPositiveButton(android.R.string.ok, null);
+        } else {
+            dialog.setMessage(page.directions() + "\n\nIf the option is missing, check for a Samsung Health update and complete setup.")
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton("Open Samsung Health", (d, w) -> {
+                        try { startActivity(home); }
+                        catch (RuntimeException unavailable) {
+                            h.showToast("Open Samsung Health from the Apps screen.");
+                        }
+                    });
+        }
+        SeslGlassHelper.showGlassDialog(dialog);
+    }
+
     private void buildHealthSuite(PreferenceScreen screen, SettingsHost h) {
         final SharedPreferences prefs = h.getSpoofPrefs();
         final CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
@@ -778,26 +837,10 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 });
 
         PreferenceCategory mood = addCategory(screen, "Mood summary");
-        Intent chart = new Intent(BetaSupport.MOOD).setPackage("com.sec.android.app.shealth");
-        Intent log = new Intent(BetaSupport.CHECK_IN).setPackage("com.sec.android.app.shealth");
-        if (BetaFeaturesFragment.canOpen(requireContext(), chart)) {
-            addNavigationPref(mood, R.drawable.ic_oui_apps_outline, "Open Mood summary",
-                    "See your check-ins on Samsung Health’s Mood screen. Availability depends on recorded entries.",
-                    null, () -> openPage(chart, "Open Mindfulness in Samsung Health."));
-        }
-        if (BetaFeaturesFragment.canOpen(requireContext(), log)) {
-            addNavigationPref(mood, R.drawable.ic_oui_list, "Check in",
-                    "Record your mood in Samsung Health. OneUi Pro cannot read your entries.",
-                    null, () -> openPage(log, "Open Mood check-in in Samsung Health."));
-        }
+        healthLink(mood, HealthShortcut.MOOD, R.drawable.ic_oui_apps_outline);
+        healthLink(mood, HealthShortcut.CHECK_IN, R.drawable.ic_oui_list);
         mood = addCategory(screen, "Diary analysis");
-        Intent health = h.safeLaunchIntent("com.sec.android.app.shealth");
-        addActionPref(mood, "Find Mood analysis in Samsung Health",
-                "Open Samsung Health → More options → Settings → Health assist → Mood analysis. The page can appear even if analysis is unavailable.",
-                null, health == null ? null : () -> {
-                    try { startActivity(health); }
-                    catch (RuntimeException e) { h.showToast("Could not open Samsung Health."); }
-                });
+        healthLink(mood, HealthShortcut.SETTINGS, R.drawable.ic_oui_settings_outline);
         addActionPref(mood, "Samsung Health requirements",
                 "Samsung Core Services must provide DiaryMoodAnalysis. Health Assist leaves Samsung’s availability check in place.",
                 null, null);
