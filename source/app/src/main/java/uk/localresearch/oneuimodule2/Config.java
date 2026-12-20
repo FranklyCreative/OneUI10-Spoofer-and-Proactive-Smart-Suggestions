@@ -55,6 +55,8 @@ final class Config {
     public static final String K_CALL_RECORDING_OTHER_APPS = "call_recording_other_apps";
     public static final String K_GALLERY_SHORTS_COUNTRY = "gallery_shorts_country";
     public static final String K_CAMERA_OPEN_GATE = "camera_open_gate";
+    public static final String K_PORTRAIT_24 = "camera_portrait_24fps";
+    public static final String K_CINEMATIC_LOOK = "portrait_cinematic_native";
     public static final String K_PRO_SCAN = "camera_pro_scan";
     public static final String K_GALLERY_SMART_LASSO = "gallery_smart_lasso";
     public static final String K_GALLERY_SEARCH_SUMMARY = "gallery_search_summary";
@@ -100,7 +102,7 @@ final class Config {
     static final boolean D_EDGE_PANEL = false; // opt-in Edge panel & add-ons unlock (AI-safe mode)
     public static final boolean D_CALL_RECORDING_OTHER_APPS = false; // opt-in CSC call recording unlock (preserves consent/Knox)
     public static final boolean D_GALLERY_SHORTS_COUNTRY = false; // opt-in Gallery Shorts regional gate override
-    public static final boolean D_CAMERA_OPEN_GATE = false; // opt-in Camera Open Gate 1920x1440 (merged XML + Camera hook)
+    public static final boolean D_CAMERA_OPEN_GATE = false; // opt-in Camera Open Gate 1920x1440
     public static final boolean D_PRO_SCAN = false; // opt-in Document Scan Pro Scan
     public static final boolean D_GALLERY_SMART_LASSO = false; // opt-in Gallery SUPPORT_SMART_LASSO_AND_ERASER
     public static final boolean D_GALLERY_SEARCH_SUMMARY = false; // opt-in Gallery SUPPORT_SEARCH_RESULT_SUMMARY

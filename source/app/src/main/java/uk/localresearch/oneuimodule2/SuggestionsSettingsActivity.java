@@ -171,6 +171,10 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
                     .beginTransaction()
                     .replace(R.id.suggestions_fragment_container, new SuggestionsPrefsFragment(), "root")
                     .commitAllowingStateLoss();
+            if (getIntent().getBooleanExtra("show_allowed_apps", false)) {
+                pushSubPage(new SuggestionsPrefsFragment.AllowedAppsSubFragment(),
+                        "Allowed apps", "Notifications eligible for replies");
+            }
         }
         syncHeaderForCurrentPage();
 

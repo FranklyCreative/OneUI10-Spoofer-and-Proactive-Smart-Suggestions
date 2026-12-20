@@ -32,13 +32,9 @@ import java.util.Locale;
  * Dedicated Full-edition SESL9 configuration screen for My Collections AI.
  *
  * Navigation: Galaxy AI -> AI connections -> My Collections AI.
- * Hosts a dedicated "AI bridge" SeslSwitchBar via SettingsHost.SubPageSwitchController,
- * Android Keystore-backed per-provider credentials, genuine minimal synthetic HTTPS connectivity
- * checks, standalone Memory AI module conflict detection, and honest disclosure of external
- * provider data handling and the current SpoofHooks live-interception boundary.
+ * Manual provider requests only. Samsung My Collection uses its own integration.
  */
-public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
-        implements SettingsHost.SubPageSwitchController {
+public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
 
     static final String PKG_MY_COLLECTION = "com.samsung.android.app.memory";
     static final String PKG_MEMORY_AI_MODULE = "com.tjg.memorygemini";
@@ -47,7 +43,6 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
     private volatile boolean testingConnection = false;
     private volatile String lastHttpDetail = "";
     private AutoCloseable activeOAuthHandle;
-    private CollectionsAiClient.ConflictState conflictState = CollectionsAiClient.ConflictState.NONE;
 
     @Override
     public void onDestroyView() {
@@ -59,55 +54,10 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
     }
 
     @Override
-    public int getSwitchOnTextRes() {
-        return R.string.switchbar_ai_bridge_on;
-    }
-
-    @Override
-    public int getSwitchOffTextRes() {
-        return R.string.switchbar_ai_bridge_off;
-    }
-
-    @Override
-    public boolean isSubPageSwitchChecked() {
-        Context ctx = getContext();
-        return ctx != null && CollectionsKeyStore.isBridgeEnabled(ctx);
-    }
-
-    @Override
-    public void onSubPageSwitchChanged(boolean checked) {
-        Context ctx = getContext();
-        SettingsHost h = host();
-        if (ctx == null || h == null) return;
-
-        if (!checked) {
-            CollectionsKeyStore.setBridgeEnabled(ctx, false);
-            reloadScreen();
-            h.refreshHeaderAndChrome();
-            return;
-        }
-
-        // Prevent conflicting activation when another module is confirmed active with overlapping hooks.
-        refreshConflictState(h);
-        if (conflictState == CollectionsAiClient.ConflictState.CONFIRMED_ACTIVE) {
-            CollectionsKeyStore.setBridgeEnabled(ctx, false);
-            h.refreshHeaderAndChrome();
-            showConfirmedConflictDialog(ctx, h);
-            return;
-        }
-
-        // Require explicit privacy & integration boundary acknowledgement before enabling.
-        CollectionsKeyStore.setBridgeEnabled(ctx, false);
-        h.refreshHeaderAndChrome();
-        showEnableDisclosureDialog(ctx, h);
-    }
-
-    @Override
     protected void buildPreferences(@NonNull PreferenceScreen screen) {
         final SettingsHost h = host();
         if (h == null) return;
         final Context ctx = requireContext();
-        refreshConflictState(h);
 
         final String provider = CollectionsKeyStore.getActiveProvider(ctx);
         final String providerLabel = CollectionsKeyStore.providerDisplayName(provider);
@@ -115,43 +65,6 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
         final String model = CollectionsKeyStore.getModel(ctx, provider);
         final String customEndpoint = CollectionsKeyStore.getCustomEndpoint(ctx);
         final boolean hasKey = CollectionsKeyStore.hasApiKey(ctx, provider);
-        final boolean bridgeOn = CollectionsKeyStore.isBridgeEnabled(ctx);
-
-        // Conflict detection warning banner when standalone Memory AI module is detected
-        if (conflictState != CollectionsAiClient.ConflictState.NONE) {
-            PreferenceCategory conflictCat = addCategory(screen, null);
-            String title;
-            String body;
-            if (conflictState == CollectionsAiClient.ConflictState.CONFIRMED_ACTIVE) {
-                title = "Conflicting module active";
-                body = "Another standalone My Collections AI module (" + PKG_MEMORY_AI_MODULE
-                        + ") is active with overlapping hooks. Disable it in Vector before enabling AI bridge here.";
-            } else if (conflictState == CollectionsAiClient.ConflictState.INSTALLED_ONLY) {
-                title = "Standalone module installed";
-                body = "Another My Collections AI module (" + PKG_MEMORY_AI_MODULE
-                        + ") is installed on this phone. Make sure both modules are not enabled for My Collection at the same time.";
-            } else {
-                title = "Possible module conflict";
-                body = "A standalone My Collections AI module (" + PKG_MEMORY_AI_MODULE
-                        + ") is installed. Features Unlocker cannot automatically verify whether it is active in Vector, so check Vector before enabling both.";
-            }
-            addNoticeCardPref(conflictCat,
-                    R.drawable.ic_oui_error,
-                    R.color.oneui_warning_container,
-                    R.color.oneui_warning,
-                    title,
-                    body,
-                    "Open Vector",
-                    h::openXposedManager,
-                    "Check again",
-                    () -> {
-                        refreshConflictState(h);
-                        reloadScreen();
-                        h.showToast(conflictState == CollectionsAiClient.ConflictState.NONE
-                                ? "No conflicting module detected."
-                                : "Standalone module still installed. Verify status in Vector.");
-                    });
-        }
 
         // CARD 1 — INTRODUCTION
         PreferenceCategory introCat = addCategory(screen, null);
@@ -165,7 +78,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
         addNavigationPref(introCat,
                 R.drawable.ic_oui_security_outline,
                 getString(R.string.collections_intro_privacy),
-                "External provider processing, billing and current hook status",
+                "What you send, key storage and possible charges",
                 null,
                 () -> showPrivacyAndBoundaryDialog(ctx));
 
@@ -250,50 +163,23 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
                 stateBadge(testState),
                 () -> showConnectionDetailsDialog(ctx, h));
 
-        // CARD 3 — FEATURES
-        PreferenceCategory featCat = addCategory(screen, getString(R.string.collections_cat_features));
-
-        addSwitchPref(featCat,
-                R.drawable.ic_oui_list,
-                getString(R.string.collections_feat_extract),
-                "Pull structured items, links and dates from saved entries",
-                CollectionsKeyStore.getFeatureExtract(ctx),
-                true,
-                checked -> CollectionsKeyStore.setFeatureExtract(ctx, checked));
-
-        addSwitchPref(featCat,
-                R.drawable.ic_oui_star_outline,
-                getString(R.string.collections_feat_insights),
-                "Summarise and group themes across your saved items",
-                CollectionsKeyStore.getFeatureInsights(ctx),
-                true,
-                checked -> CollectionsKeyStore.setFeatureInsights(ctx, checked));
-
-        addSwitchPref(featCat,
-                R.drawable.ic_oui_search,
-                getString(R.string.collections_feat_ask),
-                "Answer questions grounded in saved collection entries",
-                CollectionsKeyStore.getFeatureAsk(ctx),
-                true,
-                checked -> CollectionsKeyStore.setFeatureAsk(ctx, checked));
-
-        addSwitchPref(featCat,
-                R.drawable.ic_oui_apps_outline,
-                getString(R.string.collections_feat_auto),
-                "Off by default. Automatically categorises new saves using your chosen provider",
-                CollectionsKeyStore.getFeatureAutoCollections(ctx),
-                true,
-                checked -> CollectionsKeyStore.setFeatureAutoCollections(ctx, checked));
-
-        // Honest disclosure & integration boundary footer
-        Preference boundaryNote = new Preference(ctx);
-        boundaryNote.setLayoutResource(R.layout.sesl_preference_caption);
-        boundaryNote.setSelectable(false);
-        boundaryNote.setTitle(bridgeOn
-                ? "External processing notice: selected content is governed by " + providerLabel
-                  + "'s privacy policy and billing, separate from local Gemma 4. Integration note: encrypted credentials and connectivity tests are active now; live hook routing inside Samsung My Collection is not yet wired in this build."
-                : "Unlike local Gemma 4 Smart Replies, My Collections AI uses an external API provider you choose. Integration note: credentials are encrypted in Android Keystore and connectivity checks are live, while live hook interception inside Samsung My Collection is staged for a future module hook update.");
-        screen.addPreference(boundaryNote);
+        PreferenceCategory samsung = addCategory(screen, "Samsung My Collection");
+        addActionPref(samsung, "Summarise a shared item",
+                "Select text in My Collection or another app and use Share → Summarise with OneUi Pro. Review the text before sending. Uses the provider and key above.",
+                null, null);
+        android.content.Intent memory = h.safeLaunchIntent(PKG_MEMORY_AI_MODULE);
+        if (memory != null) {
+            addNavigationPref(samsung, R.drawable.ic_oui_apps_outline, "Open Memory AI",
+                    "Set up one provider there. Memory AI has its own settings and may send captures to that provider.",
+                    null, () -> {
+                        try { startActivity(memory); }
+                        catch (RuntimeException e) { h.showToast("Could not open Memory AI."); }
+                    });
+        } else {
+            addActionPref(samsung, "Separate setup required",
+                    "Samsung My Collection cannot use the key saved here. Memory AI is a separate module for saved items.",
+                    null, null);
+        }
 
         // CARD 4 — ADVANCED
         PreferenceCategory advCat = addCategory(screen, getString(R.string.collections_cat_advanced));
@@ -308,7 +194,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
         addNavigationPref(advCat,
                 R.drawable.ic_oui_checkbox_checked_outline,
                 getString(R.string.collections_adv_compat),
-                "My Collection app, module overlap and Keystore check",
+                "My Collection, Memory AI and key storage",
                 null,
                 () -> showCompatibilityDialog(ctx, h));
 
@@ -321,13 +207,6 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
                         : "No saved API keys stored on this device",
                 () -> confirmRemoveAllKeys(ctx, h));
         removeKeys.setEnabled(savedCount > 0);
-    }
-
-    private void refreshConflictState(SettingsHost h) {
-        String modVer = h.pkgVersion(PKG_MEMORY_AI_MODULE);
-        boolean installed = modVer != null && !modVer.isEmpty();
-        // Unprivileged app cannot inspect whether another module is enabled inside Vector/LSPosed.
-        conflictState = CollectionsAiClient.resolveConflictState(installed, null);
     }
 
     private void showProviderPicker(Context ctx, SettingsHost h, String current) {
@@ -646,36 +525,6 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
         });
     }
 
-    private void showEnableDisclosureDialog(Context ctx, SettingsHost h) {
-        String providerLabel = CollectionsKeyStore.providerDisplayName(CollectionsKeyStore.getActiveProvider(ctx));
-        String msg = "When My Collections AI processes an item, selected collection text will be sent to "
-                + providerLabel + " using your API key. " + providerLabel
-                + "'s privacy policy, terms and API charges apply.\n\n"
-                + "This is separate from local Gemma 4 Smart Replies, which never leaves your phone.\n\n"
-                + "Generate text sends only the prompt you type when you choose Send. "
-                + "Live hook interception inside Samsung My Collection is not yet active in this build.";
-        SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                .setTitle("Enable AI bridge preference?")
-                .setMessage(msg)
-                .setPositiveButton("I understand", (dlg, w) -> {
-                    CollectionsKeyStore.setPrivacyAcknowledged(ctx, true);
-                    CollectionsKeyStore.setBridgeEnabled(ctx, true);
-                    OneUiHaptics.play(requireActivity(), OneUiHaptics.Effect.TOGGLE_ON);
-                    reloadScreen();
-                    h.refreshHeaderAndChrome();
-                })
-                .setNegativeButton("Cancel", null));
-    }
-
-    private void showConfirmedConflictDialog(Context ctx, SettingsHost h) {
-        SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                .setTitle("Conflicting module active")
-                .setMessage("Another standalone My Collections module (" + PKG_MEMORY_AI_MODULE
-                        + ") is active with overlapping hooks. Disable it in Vector before enabling AI bridge here.")
-                .setPositiveButton("Open Vector", (dlg, w) -> h.openXposedManager())
-                .setNegativeButton("Close", null));
-    }
-
     private void showPrivacyAndBoundaryDialog(Context ctx) {
         String msg = "How your data is used\n\n"
                 + "1. External provider processing\n"
@@ -684,9 +533,9 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
                 + "2. Credential storage\n"
                 + "Your API keys are encrypted with an Android Keystore AES-256-GCM key and stored in app-private storage, "
                 + "separate from shared module preferences. Keys are excluded from JSON backups, live logs, bug reports and crash reports.\n\n"
-                + "3. Current integration boundary\n"
-                + "Generate text is a manual action. Only what you type is sent when you choose Send. "
-                + "Live RPC interception inside Samsung My Collection (" + PKG_MY_COLLECTION + ") is not yet hooked in SpoofHooks.";
+                + "3. Manual requests\n"
+                + "Test connection sends a test request. Generate text sends the prompt you enter. "
+                + "Neither action reads Samsung My Collection or configures Memory AI.";
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
                 .setTitle(R.string.collections_intro_privacy)
                 .setMessage(msg)
@@ -714,7 +563,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
                 ? "Android Keystore (AES-256-GCM)" : "Unavailable"});
         rows.add(new String[]{"Status", stateTitle(ctx, state)});
         rows.add(new String[]{"Last verified", verifiedStr});
-        rows.add(new String[]{"Live app hook", "Not yet active in SpoofHooks"});
+        rows.add(new String[]{"Samsung My Collection", "Separate setup"});
         showAlignedDetailDialog(ctx, getString(R.string.collections_adv_details), rows);
     }
 
@@ -724,18 +573,16 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment
         List<String[]> rows = new ArrayList<>();
         rows.add(new String[]{"My Collection", memVer != null ? ("Installed (" + memVer + ")") : "Not installed"});
         rows.add(new String[]{"Standalone Memory AI", modVer != null ? ("Installed (" + modVer + ")") : "Not detected"});
-        rows.add(new String[]{"Overlap check", conflictState == CollectionsAiClient.ConflictState.NONE ? "Clear"
-                : (conflictState == CollectionsAiClient.ConflictState.CONFIRMED_ACTIVE ? "Active overlap" : "Check in Vector")});
         rows.add(new String[]{"Android Keystore", CollectionsKeyStore.isKeystoreAvailable() ? "Available" : "Unavailable"});
         rows.add(new String[]{"Backup exclusion", "Excluded from JSON exports"});
-        rows.add(new String[]{"Hook integration", "Staged (not hooking My Collection RPCs yet)"});
+        rows.add(new String[]{"Samsung integration", "Separate setup"});
         showAlignedDetailDialog(ctx, getString(R.string.collections_adv_compat), rows);
     }
 
     private void confirmRemoveAllKeys(Context ctx, SettingsHost h) {
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
                 .setTitle("Remove all saved credentials?")
-                .setMessage("Deletes all encrypted API keys for Gemini, OpenAI, Claude and Custom endpoints from Android Keystore storage and turns AI bridge off.")
+                .setMessage("Deletes all encrypted API keys for Gemini, OpenAI, Claude and Custom endpoints from Android Keystore storage.")
                 .setPositiveButton("Remove", (dlg, w) -> {
                     CollectionsKeyStore.removeAllCredentials(ctx);
                     lastHttpDetail = "";

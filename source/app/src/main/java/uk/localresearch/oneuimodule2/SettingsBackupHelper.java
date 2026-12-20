@@ -15,7 +15,7 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * Pure-Java JSON settings backup and restore helper for Features Unlocker v3.0.
+ * Pure-Java JSON settings backup and restore helper for OneUi Pro v3.0.
  * Validates every key, type, and numeric/string bound and safely rejects unknown or invalid entries.
  */
 final class SettingsBackupHelper {
@@ -58,6 +58,8 @@ final class SettingsBackupHelper {
             Config.K_CALL_RECORDING_OTHER_APPS,
             Config.K_GALLERY_SHORTS_COUNTRY,
             Config.K_CAMERA_OPEN_GATE,
+            Config.K_PORTRAIT_24,
+            Config.K_CINEMATIC_LOOK,
             Config.K_PRO_SCAN,
             Config.K_GALLERY_SMART_LASSO,
             Config.K_GALLERY_SEARCH_SUMMARY,

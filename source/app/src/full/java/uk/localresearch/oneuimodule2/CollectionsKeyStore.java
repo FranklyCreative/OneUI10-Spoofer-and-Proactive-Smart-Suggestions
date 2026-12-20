@@ -419,20 +419,14 @@ final class CollectionsKeyStore {
 
     /** Calm compact entry summary shown on the Galaxy AI tab. */
     static String buildEntrySummary(Context ctx) {
-        if (ctx == null) return "Connect an AI provider";
+        if (ctx == null) return "Manual AI tools · Samsung setup is separate";
         String provider = getActiveProvider(ctx);
-        String label = providerDisplayName(provider);
-        if (!hasApiKey(ctx, provider)) {
-            return "Connect your own AI provider (optional)";
-        }
-        CollectionsAiClient.TestState st = resolveStoredState(ctx, provider);
-        if (st == CollectionsAiClient.TestState.VERIFIED) {
-            return label + " \u00b7 Connection verified";
-        }
-        if (st == CollectionsAiClient.TestState.CONFIG_CHANGED) {
-            return label + " \u00b7 Test connection again";
-        }
-        return label + " \u00b7 " + getMaskedKeySummary(ctx, provider);
+        return manualSummary(providerDisplayName(provider), hasApiKey(ctx, provider)
+                && resolveStoredState(ctx, provider) == CollectionsAiClient.TestState.VERIFIED);
+    }
+
+    static String manualSummary(String provider, boolean verified) {
+        return (verified ? provider + " test passed" : "Manual AI tools") + " · Samsung setup is separate";
     }
 
     // ---- Pure-Java testable helpers ----

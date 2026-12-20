@@ -23,17 +23,21 @@ final class FullToolsSubFragments {
             CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
 
             PreferenceCategory mgrCat = addCategory(screen, "Root & Xposed Managers");
-            String managerVersion = firstVer(h, RootManager.KSU, RootManager.NEXT);
-            if (managerVersion == null) {
-                addDownloadRow(mgrCat, h, "KernelSU", "OneSU on Samsung also uses the KernelSU package",
-                        null, Config.URL_KERNELSU);
-            } else {
-                String manager = RootManager.installedName(requireContext());
-                String pkg = h.pkgVersion(RootManager.KSU) != null ? RootManager.KSU : RootManager.NEXT;
-                addActionPref(mgrCat, manager, "Installed · " + managerVersion
-                                + "\nOpen to manage root access for Features Unlocker.",
+            boolean found = false;
+            for (String pkg : new String[]{RootManager.BAKA, RootManager.KSU, RootManager.NEXT}) {
+                String version = h.pkgVersion(pkg);
+                if (version == null) continue;
+                android.content.pm.PackageManager pm = requireContext().getPackageManager();
+                CharSequence label = null;
+                try { label = pm.getApplicationLabel(pm.getApplicationInfo(pkg,0)); }
+                catch (android.content.pm.PackageManager.NameNotFoundException ignored) {}
+                found = true;
+                addActionPref(mgrCat, RootManager.displayName(pkg,label), "Installed · " + version
+                                + "\nOpen to manage root access for OneUi Pro.",
                         R.color.oneui_success, () -> openManager(h, pkg));
             }
+            if (!found) addDownloadRow(mgrCat, h, "KernelSU", "OneSU on Samsung also uses the KernelSU package",
+                    null, Config.URL_KERNELSU);
             addDownloadRow(mgrCat, h, "Magisk", "Alternative permanent root manager",
                     h.pkgVersion("com.topjohnwu.magisk"), Config.URL_MAGISK);
             addDownloadRow(mgrCat, h, "ZygiskNext", "Zygisk provider for OneSU, KernelSU or Magisk",

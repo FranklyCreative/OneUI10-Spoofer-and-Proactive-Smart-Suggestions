@@ -36,7 +36,7 @@ import java.util.Set;
  */
 final class FlavorUiBridge {
     static void resumeAlerts(SettingsActivity activity) {
-        ReleaseAlertJob.resume(activity);
+        if (!WelcomeTour.showIfNew(activity)) ReleaseAlertJob.resume(activity);
     }
     static void alertPermissionResult(SettingsActivity activity,int code,int[] results) {
         if(code == ReleaseAlertJob.REQUEST) ReleaseAlertJob.permissionResult(activity,results);
@@ -152,8 +152,11 @@ final class FlavorUiBridge {
                 || prefs.getBoolean(Config.K_GALLERY_CREATE_MOVIE, Config.D_GALLERY_CREATE_MOVIE)
                 || prefs.getBoolean(Config.K_GALLERY_AI_MENU, Config.D_GALLERY_AI_MENU)
                 || prefs.getBoolean(Config.K_VIDEO_TAB, Config.D_VIDEO_TAB)
-                || prefs.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN)
                 || isPreset(prefs, "photoeditor")) n++;
+        if (prefs.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN)
+                || prefs.getBoolean(Config.K_CAMERA_OPEN_GATE, Config.D_CAMERA_OPEN_GATE)
+                || prefs.getBoolean(Config.K_PORTRAIT_24, false)
+                || prefs.getBoolean(BetaSupport.CINEMA, false)) n++;
         if (prefs.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST)
                 || isPreset(prefs, "health_assist")) n++;
         if (prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE)
@@ -216,6 +219,13 @@ final class FlavorUiBridge {
     }
 
     static void prepareToolbarMenu(SettingsActivity act, Menu menu) {
+        MenuItem coffeeItem = menu.findItem(R.id.action_buy_me_coffee);
+        if (coffeeItem != null) {
+            coffeeItem.setVisible(true);
+            if (coffeeItem.getActionView() == null) {
+                coffeeItem.setActionView(CoffeePrompt.buildToolbarButton(act));
+            }
+        }
         MenuItem autoItem = menu.findItem(R.id.action_run_auto_setup);
         if (autoItem != null) {
             boolean showOnHome = act.getCurrentTabId() == R.id.nav_home && !act.isInSubPage();
@@ -224,6 +234,25 @@ final class FlavorUiBridge {
     }
 
     static boolean handleToolbarOptionsItem(SettingsActivity act, int itemId) {
+        if (itemId == R.id.action_install_tour) {
+            WelcomeTour.open(act.getSupportFragmentManager());
+            return true;
+        }
+        if (itemId == R.id.action_find_feature) {
+            androidx.fragment.app.FragmentManager fm=act.getSupportFragmentManager();
+            androidx.fragment.app.Fragment home=fm.findFragmentByTag(tagForTab(R.id.nav_home));
+            if (act.getCurrentTabId()==R.id.nav_home && !act.isInSubPage()
+                    && home instanceof AppsFragment && ((AppsFragment)home).closeSearch()) return true;
+            act.selectTab(R.id.nav_home);
+            act.getWindow().getDecorView().post(() -> {
+                if (!fm.isDestroyed() && !fm.isStateSaved()) fm.setFragmentResult("open_search",new android.os.Bundle());
+            });
+            return true;
+        }
+        if (itemId == R.id.action_buy_me_coffee) {
+            CoffeePrompt.showManual(act);
+            return true;
+        }
         if (itemId == R.id.action_run_auto_setup) {
             act.runOneTapAutoSetup();
             return true;
@@ -360,9 +389,9 @@ final class FlavorUiBridge {
                         R.color.oneui_warning, R.color.oneui_warning_container);
                 if (sparkleHost != null) sparkleHost.setVisibility(View.GONE);
                 headline.setText(!host.isWorldReadable()
-                        ? "Enable Features Unlocker in Vector or LSPosed"
+                        ? "Enable OneUi Pro in Vector or LSPosed"
                         : "Module is not active yet");
-                detail.setText("Turn on Features Unlocker in your Xposed manager, tick target apps, then reopen this app.");
+                detail.setText("Turn on OneUi Pro in your Xposed manager, tick target apps, then reopen this app.");
                 String mgrLabel = (host.safeLaunchIntent("org.matrix.vector.manager") != null
                         || host.safeLaunchIntent("org.lsposed.vector") != null) ? "Open Vector"
                         : (host.safeLaunchIntent("org.lsposed.manager") != null
@@ -740,6 +769,9 @@ final class FlavorUiBridge {
 
         // Category 1: Setup & Verification
         PreferenceCategory verifyCat = frag.addCategory(screen, "Setup & verification");
+        frag.addNavigationPref(verifyCat,R.drawable.ic_oui_help,"Getting started",
+                "Replay the six-step installation guide",null,
+                () -> WelcomeTour.open(frag.getParentFragmentManager()));
         frag.addNavigationPref(verifyCat, R.drawable.ic_oui_home_outline,
                 "Setup overview", "Compatibility, setup guide and managed apps", null,
                 () -> h.navigateToSubPage(new HomeFragment(), "Setup overview", h.installedVersionName()));
@@ -757,6 +789,16 @@ final class FlavorUiBridge {
                 null,
                 () -> h.navigateToSubPage(new FullToolsSubFragments.WalkthroughFragment(),
                         "Setup guide", "3-step walkthrough"));
+
+        boolean hasGeminiKey = CollectionsKeyStore.hasApiKey(ctx, CollectionsKeyStore.PROVIDER_GEMINI);
+        frag.addNavigationPref(verifyCat,
+                R.drawable.ic_oui_star_outline,
+                "Gemini setup helper",
+                hasGeminiKey ? "Ask Gemini for tailored setup and troubleshooting steps"
+                        : "Add a Gemini key for tailored help (offline guide works without one)",
+                null,
+                () -> h.navigateToSubPage(new SetupHelpFragment(),
+                        "Gemini setup helper", "AI-guided setup & troubleshooting"));
 
         frag.addNavigationPref(verifyCat,
                 R.drawable.ic_oui_download_circle_outline,
@@ -870,9 +912,16 @@ final class FlavorUiBridge {
             updPref.setDotVisibility(true);
         }
 
+        Preference coffee = frag.addNavigationPref(aboutCat, 0,
+                "Buy Me a Coffee",
+                "Optional support for Chris at FrankOneDigital. Opens in your browser.",
+                null, () -> h.openUrl("https://buymeacoffee.com/frankonedigital"));
+        coffee.setIconSpaceReserved(true);
+        coffee.setIcon(R.drawable.ic_buy_me_coffee);
+
         frag.addNavigationPref(aboutCat,
                 R.drawable.ic_oui_info_outline,
-                "About Features Unlocker",
+                "About OneUi Pro",
                 "Version " + ver + " \u00b7 Firmware details and open-source credits",
                 null,
                 () -> h.navigateToSubPage(new ToolsSubFragments.AboutFragment(),
@@ -886,7 +935,7 @@ final class FlavorUiBridge {
         CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
         String ver = h.installedVersionName();
 
-        PreferenceCategory verCat = frag.addCategory(screen, "Features Unlocker");
+        PreferenceCategory verCat = frag.addCategory(screen, "OneUi Pro");
         frag.addValuePref(verCat, 0, "Version", "SESL9 One UI 9.5 Full edition", "v" + ver, null);
         frag.addValuePref(verCat, 0, "Developer", null, "FrankOneDigital", null);
 
@@ -916,6 +965,9 @@ final class FlavorUiBridge {
                 () -> h.openUrl("https://x.com/fahadalijaved"));
         frag.addNavigationPref(thanks, 0, "Josh Skinner", "@thatjoshguy on X", null,
                 () -> h.openUrl("https://x.com/thatjoshguy"));
+
+        frag.addNavigationPref(thanks, 0, "Project Cipher & DaManMikey", "The Cipher Project · Telegram", null,
+                () -> h.openUrl("https://web.telegram.org/a/#-1003155530643"));
 
         PreferenceCategory creditsCat = frag.addCategory(screen, "Open-source credits");
         frag.addNavigationPref(creditsCat, 0,

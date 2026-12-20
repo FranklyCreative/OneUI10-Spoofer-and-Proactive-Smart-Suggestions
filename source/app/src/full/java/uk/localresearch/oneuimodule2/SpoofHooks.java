@@ -370,26 +370,30 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                     && p.getBoolean(Config.K_PRESET_PREFIX + preset, Config.PRESET_DEFAULTS.get(preset)));
             boolean optInCallRecording = callRecordingOn && Config.isCallRecordingTarget(lp.packageName);
             boolean optInShortsCountry = shortsCountryOn && "com.sec.android.gallery3d".equals(lp.packageName);
-            boolean optInCameraOpenGate = cameraOpenGateOn && Config.isCameraOpenGateTarget(lp.packageName);
+            if (BetaSupport.CAMERA.equals(lp.packageName)) {
+                if (!CameraVideoOptions.mainProcess(lp.packageName, lp.processName)) return;
+                boolean portrait24 = p.getBoolean(Config.K_PORTRAIT_24, false);
+                if (cameraOpenGateOn || portrait24) {
+                    log("Camera video: " + CameraVideoModes.install(lp.classLoader, cameraOpenGateOn, portrait24));
+                }
+                if (p.getBoolean(BetaSupport.CINEMA, false)) {
+                    log("Portrait video: " + PortraitCinema.install(lp.classLoader));
+                }
+                // A video switch must not activate any unrelated app, identity or AI overrides.
+                if (!presetOn && !anyScoped) return;
+            }
             boolean optInProScan = proScanOn && Config.isProScanTarget(lp.packageName);
             boolean optInGalleryExp = (smartLassoOn || searchSummaryOn || galleryCreateMovieOn || galleryMenuOn) && "com.sec.android.gallery3d".equals(lp.packageName);
             boolean optInBrowserDev = browserDevMenuOn && Config.isBrowserDevMenuTarget(lp.packageName);
             boolean optInWeatherPde = weatherPdeOn && Config.isWeatherPdeTarget(lp.packageName);
             if (!presetOn && !anyScoped && !optInCallRecording && !optInShortsCountry
-                    && !optInCameraOpenGate && !optInProScan && !optInGalleryExp
+                    && !optInProScan && !optInGalleryExp
                     && !optInBrowserDev && !optInWeatherPde && !videoTabOn) {
                 log("scoped in Vector but not ticked in the module's app list"
                         + (preset == null ? " (not in any preset)" : " (preset '" + preset + "' is off)")
                         + ", nothing hooked.");
                 return;
             }
-            if (!presetOn && !anyScoped && optInCameraOpenGate) {
-                // Keep Camera version/model completely untouched when samsung_camera preset is off.
-                String ogStatus = hookCameraOpenGate(lp.classLoader);
-                log("ACTIVE (open-gate only) in process " + lp.processName + ": open_gate " + ogStatus);
-                return;
-            }
-
             ClassLoader cl = lp.classLoader;
             Class<?> sysProps = XposedHelpers.findClassIfExists("android.os.SystemProperties", cl);
             String realOneui = realProp(sysProps, "ro.build.version.oneui");
@@ -504,9 +508,6 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             }
             if (!isSelfTest && optInProScan) {
                 status.append("; pro_scan ").append(hookProScan(cl));
-            }
-            if (!isSelfTest && optInCameraOpenGate) {
-                status.append("; open_gate ").append(hookCameraOpenGate(cl));
             }
             if (!isSelfTest && optInBrowserDev) {
                 status.append("; browser_dev ").append(hookBrowserDevMenu(cl));
@@ -813,77 +814,6 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             return "OK";
         } catch (Throwable t) {
             log("pro_scan hook skipped (" + t.getClass().getSimpleName() + ")");
-            return "skipped (" + t.getClass().getSimpleName() + ")";
-        }
-    }
-
-    private static boolean hasEnumConstant(Class<?> cls, String name) {
-        if (cls == null || !cls.isEnum()) return false;
-        Object[] constants = cls.getEnumConstants();
-        if (constants == null) return false;
-        for (Object c : constants) {
-            if (c instanceof Enum<?> && name.equals(((Enum<?>) c).name())) return true;
-        }
-        return false;
-    }
-
-    /**
-     * Opt-in Samsung Camera 17.5.02.1 Open Gate hook (fail-closed if R8 renamed z7.*).
-     * Never overrides Config.shouldSkipModelSpoof("com.sec.android.app.camera").
-     */
-    private String hookCameraOpenGate(ClassLoader cl) {
-        try {
-            if (GalaxyLabsOverlapHelper.shouldYieldInHook(
-                    GalaxyLabsOverlapHelper.KEY_CAMERA_OPEN_GATE, pkg)) {
-                log("camera open_gate yielded to Galaxy Labs (camera.opengate)");
-                return "yielded (Galaxy Labs)";
-            }
-            Class<?> holder = XposedHelpers.findClassIfExists("z7.h", cl);
-            Class<?> boolTag = XposedHelpers.findClassIfExists("z7.d", cl);
-            Class<?> strTag = XposedHelpers.findClassIfExists("z7.o", cl);
-            if (!hasEnumConstant(boolTag, "SUPPORT_OPEN_GATE")
-                    || !hasEnumConstant(strTag, "BACK_CAMERA_OPEN_GATE_RESOLUTION_NORMAL_LENS")
-                    || holder == null) {
-                log("camera open_gate hook skipped: z7.* signature mismatch (fail-closed)");
-                return "skipped (version mismatch)";
-            }
-            java.lang.reflect.Method mBool = holder.getDeclaredMethod("L", boolTag);
-            java.lang.reflect.Method mStr = holder.getDeclaredMethod("I", strTag);
-            if (mBool.getReturnType() != boolean.class || mStr.getReturnType() != String.class) {
-                log("camera open_gate hook skipped: unexpected return types (fail-closed)");
-                return "skipped (return mismatch)";
-            }
-            XposedBridge.hookMethod(mBool, new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
-                    try {
-                        if (param == null || param.hasThrowable() || param.args == null || param.args.length != 1) return;
-                        if (!(param.args[0] instanceof Enum<?>)) return;
-                        if (!"SUPPORT_OPEN_GATE".equals(((Enum<?>) param.args[0]).name())) return;
-                        if (Boolean.TRUE.equals(param.getResult())) return;
-                        hit("z7.h.L(SUPPORT_OPEN_GATE)", param.getResult(), Boolean.TRUE);
-                        param.setResult(Boolean.TRUE);
-                    } catch (Throwable ignored) {}
-                }
-            });
-            XposedBridge.hookMethod(mStr, new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
-                    try {
-                        if (param == null || param.hasThrowable() || param.args == null || param.args.length != 1) return;
-                        if (!(param.args[0] instanceof Enum<?>)) return;
-                        if (!"BACK_CAMERA_OPEN_GATE_RESOLUTION_NORMAL_LENS".equals(((Enum<?>) param.args[0]).name())) return;
-                        Object res = param.getResult();
-                        if (res instanceof String && !((String) res).trim().isEmpty()) return;
-                        hit("z7.h.I(BACK_CAMERA_OPEN_GATE_RESOLUTION_NORMAL_LENS)", res, TorchFixHelper.OPEN_GATE_NORMAL_RES);
-                        param.setResult(TorchFixHelper.OPEN_GATE_NORMAL_RES);
-                    } catch (Throwable ignored) {}
-                }
-            });
-            log("camera open_gate hook installed: z7.h.L + z7.h.I (1920x1440)");
-            return "OK";
-        } catch (Throwable t) {
-            log("camera open_gate hook skipped (" + t.getClass().getSimpleName() + ")");
             return "skipped (" + t.getClass().getSimpleName() + ")";
         }
     }

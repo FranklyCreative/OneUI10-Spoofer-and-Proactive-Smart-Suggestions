@@ -95,9 +95,13 @@ public final class PermanentUnlocksFragment extends BaseSeslPrefsFragment {
         String help = "Use Shizuku to change a switch. Android saves the value across restarts.";
         if (state == RestartAccess.State.ASK) help = "Tap to grant Shizuku access. No switches will change.";
         else if (state != RestartAccess.State.READY) help = state.message + " Tap for setup.";
-        addActionPref(settings, busy ? "Checking settings…" : "Shizuku", help, null,
+        boolean start = state == RestartAccess.State.STOPPED && h.pkgVersion(RestartAccess.MANAGER) != null;
+        if (start) help = "Start the service with root. Wireless debugging is available as a fallback.";
+        addActionPref(settings, busy ? "Checking settings…" : start ? "Start Shizuku" : "Shizuku", help, null,
                 busy ? null : () -> {
-                    if (state == RestartAccess.State.ASK) {
+                    if (start) {
+                        RestartAccess.start(h, requireContext());
+                    } else if (state == RestartAccess.State.ASK) {
                         try { Shizuku.requestPermission(REQUEST_ACCESS); }
                         catch (RuntimeException e) { h.showToast(RestartAccess.State.STOPPED.message); }
                     } else if (state == RestartAccess.State.READY) {

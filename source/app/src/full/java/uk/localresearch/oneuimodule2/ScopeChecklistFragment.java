@@ -66,7 +66,7 @@ public final class ScopeChecklistFragment extends Fragment {
         SeslDesignHelper.applyPrimaryPill(copyBtn);
         copyBtn.setOnClickListener(v -> {
             OneUiHaptics.play(v, OneUiHaptics.Effect.CONFIRM);
-            h.copyToClipboard("Features Unlocker Scope Checklist",
+            h.copyToClipboard("OneUi Pro Scope Checklist",
                     CompatChecker.formatScopeChecklistText(entries),
                     "Scope checklist copied to clipboard.");
         });

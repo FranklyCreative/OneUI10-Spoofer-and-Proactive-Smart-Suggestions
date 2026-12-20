@@ -321,7 +321,7 @@ final class RestartHelper {
     static boolean isSafePackageToStop(String pkg) {
         if (pkg == null || !pkg.matches("[a-zA-Z0-9._]{3,128}")) return false;
         if (Config.PKG.equals(pkg) || RestartAccess.MANAGER.equals(pkg)
-                || RootManager.KSU.equals(pkg) || RootManager.NEXT.equals(pkg)
+                || RootManager.BAKA.equals(pkg) || RootManager.KSU.equals(pkg) || RootManager.NEXT.equals(pkg)
                 || "com.topjohnwu.magisk".equals(pkg)) return false;
         if ("android".equals(pkg) || "system".equals(pkg)
                 || "com.android.systemui".equals(pkg)
@@ -546,10 +546,10 @@ final class RestartHelper {
             return new ExecResult(true, 0, false, "Nothing needed restarting.",
                     Collections.emptyList(), Collections.emptyList(), false, false);
         }
-        String idOut = runSu("id");
-        if (idOut == null || !idOut.contains("uid=0")) {
+        String idOut = runSu("id -u");
+        if (!verifiedRoot(idOut)) {
             return new ExecResult(false, 0, false,
-                    "Grant Features Unlocker root access in OneSU, KernelSU or Magisk, or force-stop the affected apps manually.",
+                    rootFailure(idOut),
                     Collections.emptyList(), plan.packagesToForceStop, plan.needsSystemUiRestart, false);
         }
 
@@ -610,6 +610,18 @@ final class RestartHelper {
 
     static final long SU_TIMEOUT_SECONDS = 15L;
 
+    static boolean verifiedRoot(String out) {
+        return out != null && out.trim().matches("(?s)(?:.*\\n)?0");
+    }
+
+    static String rootFailure(String result) {
+        String reason = "timeout".equals(result) ? "Root check timed out."
+                : "unavailable".equals(result) ? "Android could not start su."
+                : "failed".equals(result) ? "The root command failed."
+                : "Root session could not be verified.";
+        return reason + " A saved grant can outlast a root session. Check your root manager or use Shizuku for apps. System UI requires root.";
+    }
+
     private static String runSu(String cmd) {
         Process p = null;
         try {
@@ -631,15 +643,39 @@ final class RestartHelper {
             if (!finished) {
                 p.destroyForcibly();
                 try { reader.join(500L); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
-                return null;
+                return "timeout";
             }
             try { reader.join(1000L); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
-            return p.exitValue() == 0 ? sb.toString() : null;
+            return p.exitValue() == 0 ? sb.toString() : "failed";
+        } catch (java.io.IOException unavailable) {
+            return "unavailable";
         } catch (Throwable t) {
             return null;
         } finally {
             closeProcessQuietly(p);
         }
+    }
+
+    static boolean validStarter(String path) {
+        return path != null && path.matches("/data/app/(?:~~[A-Za-z0-9_+=-]+/)?moe\\.shizuku\\.privileged\\.api-[A-Za-z0-9_+=-]+/lib/arm64/libshizuku\\.so");
+    }
+
+    static boolean startShizuku(android.content.Context context) {
+        try {
+            android.content.pm.PackageManager pm = context.getPackageManager();
+            String pkg = "moe.shizuku.privileged.api";
+            String fingerprint = "268b5590e868fb08bae7e0ac413564cd1ff88f5ccff74af9dbd0dc918e30db30";
+            byte[] digest = new byte[32];
+            for (int i=0; i<32; i++) digest[i] = (byte)Integer.parseInt(fingerprint.substring(2*i,2*i+2),16);
+            android.content.pm.ApplicationInfo app = pm.getApplicationInfo(pkg,0);
+            if (!app.enabled || !pm.hasSigningCertificate(pkg,digest,
+                    android.content.pm.PackageManager.CERT_INPUT_SHA256)) return false;
+            java.io.File file = new java.io.File(app.nativeLibraryDir,"libshizuku.so");
+            String path = file.getAbsolutePath();
+            if (!validStarter(path) || !path.equals(file.getCanonicalPath()) || !file.isFile()
+                    || !path.equals(new java.io.File(app.sourceDir).getParent()+"/lib/arm64/libshizuku.so")) return false;
+            return runSuCode("'" + path + "'") == 0;
+        } catch (Exception unavailable) { return false; }
     }
 
     private static int runSuCode(String cmd) {

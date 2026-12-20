@@ -53,17 +53,18 @@ public final class ReleaseAlertJob extends JobService {
                         DateFormat.SHORT,DateFormat.SHORT).format(new Date(time)));
     }
 
-    static void resume(SettingsActivity a) {
+    static boolean resume(SettingsActivity a) {
         if (enabled(a)) {
             if (a.getSystemService(JobScheduler.class).getPendingJob(JOB)==null) schedule(a);
-            return;
+            return false;
         }
-        if (prefs(a).getBoolean("asked",false) || a.isFinishing() || a.isDestroyed()) return;
+        if (prefs(a).getBoolean("asked",false) || a.isFinishing() || a.isDestroyed()) return false;
         prefs(a).edit().putBoolean("asked",true).apply();
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(a)
                 .setTitle(R.string.alert_prompt).setMessage(R.string.alert_detail)
                 .setNegativeButton(R.string.alert_no,null)
                 .setPositiveButton(R.string.alert_yes,(d,w)->change(a,true)));
+        return true;
     }
 
     private static void schedule(SettingsActivity a) {

@@ -1,5 +1,6 @@
 package uk.localresearch.oneuimodule2;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
@@ -12,6 +13,13 @@ import java.util.List;
  * and recoverable issues (WARNING) so unverified states are never displayed as confirmed green.
  */
 final class AskBixbyDiagnostics {
+    enum OnboardingState {
+        UNVERIFIED,
+        VERIFIED,
+        INCOMPLETE,
+        CHECK_FAILED
+    }
+
     private AskBixbyDiagnostics() {}
 
     static final class GateResult {
@@ -70,6 +78,28 @@ final class AskBixbyDiagnostics {
                            boolean signatureMatch,
                            @Nullable String sepCategory,
                            @Nullable Boolean onboardingVerified) {
+        OnboardingState state = onboardingVerified == null
+                ? OnboardingState.UNVERIFIED
+                : (onboardingVerified ? OnboardingState.VERIFIED : OnboardingState.INCOMPLETE);
+        return evaluateState(sdkInt, realAiInt, xmlPatchedOrMounted, xmlStatusLabel, captureVer, bixbyVer,
+                bixbyInstallTier, bixbyPrivileged, launchProviderPresent, settingsProviderPresent,
+                signatureMatch, sepCategory, state);
+    }
+
+    static Report evaluateState(int sdkInt,
+                           int realAiInt,
+                           boolean xmlPatchedOrMounted,
+                           String xmlStatusLabel,
+                           @Nullable String captureVer,
+                           @Nullable String bixbyVer,
+                           String bixbyInstallTier,
+                           boolean bixbyPrivileged,
+                           boolean launchProviderPresent,
+                           boolean settingsProviderPresent,
+                           boolean signatureMatch,
+                           @Nullable String sepCategory,
+                           @NonNull OnboardingState onboardingState) {
+        OnboardingState state = onboardingState != null ? onboardingState : OnboardingState.UNVERIFIED;
         List<GateResult> gates = new ArrayList<>(3);
 
         // Gate 1: Galaxy AI configuration
@@ -132,18 +162,25 @@ final class AskBixbyDiagnostics {
             g3State = DiagState.WARNING;
             g3Summary = "Enable sep_basic boost in Live XML Patcher";
             g3Badge = "Needs setup";
-            onboardingText = onboardingVerified == null ? "Not checked"
-                    : (onboardingVerified ? "Completed" : "Not completed");
-        } else if (Boolean.TRUE.equals(onboardingVerified)) {
+            if (state == OnboardingState.VERIFIED) onboardingText = "Completed";
+            else if (state == OnboardingState.INCOMPLETE) onboardingText = "Not completed";
+            else if (state == OnboardingState.CHECK_FAILED) onboardingText = "Check failed";
+            else onboardingText = "Not checked";
+        } else if (state == OnboardingState.VERIFIED) {
             g3State = DiagState.PASSED;
             g3Summary = "Onboarding verified";
             g3Badge = null;
             onboardingText = "Completed (verified)";
-        } else if (Boolean.FALSE.equals(onboardingVerified)) {
+        } else if (state == OnboardingState.INCOMPLETE) {
             g3State = DiagState.WARNING;
             g3Summary = "Complete Bixby onboarding once";
             g3Badge = "Needs setup";
             onboardingText = "Not completed";
+        } else if (state == OnboardingState.CHECK_FAILED) {
+            g3State = DiagState.FAILED;
+            g3Summary = "Advanced check could not read Bixby setup";
+            g3Badge = "Check failed";
+            onboardingText = "Check failed (run advanced check again)";
         } else {
             g3State = DiagState.UNKNOWN;
             g3Summary = "Onboarding not verified";
@@ -163,23 +200,56 @@ final class AskBixbyDiagnostics {
         return new Report(gates, passed);
     }
 
-    /** Extracts bixby_provision_completed from opt-in root probe output if present. */
+    // This is a dated observation, never a permanent claim about Bixby setup.
+    static final long MAX_AGE_MS = 24L * 60 * 60 * 1000;
+
+    static Boolean lastObservation(String installation, String recordedInstallation,
+                                   long checkedAt, long now, Boolean result) {
+        if (installation == null || installation.isEmpty() || !installation.equals(recordedInstallation)
+                || checkedAt <= 0 || checkedAt > now || now - checkedAt >= MAX_AGE_MS) return null;
+        return result;
+    }
+
+    @NonNull
+    static OnboardingState lastObservationState(String installation, String recordedInstallation,
+                                                long checkedAt, long now,
+                                                @Nullable String status, @Nullable Boolean legacyResult) {
+        if (installation == null || installation.isEmpty() || !installation.equals(recordedInstallation)
+                || checkedAt <= 0 || checkedAt > now || now - checkedAt >= MAX_AGE_MS) {
+            return OnboardingState.UNVERIFIED;
+        }
+        if ("verified".equals(status)) return OnboardingState.VERIFIED;
+        if ("incomplete".equals(status)) return OnboardingState.INCOMPLETE;
+        if ("failed".equals(status)) return OnboardingState.CHECK_FAILED;
+        if (status == null && legacyResult != null) {
+            return legacyResult ? OnboardingState.VERIFIED : OnboardingState.INCOMPLETE;
+        }
+        return OnboardingState.UNVERIFIED;
+    }
+
+    private static final String PROBE_LABEL = "Live bixby_provision_completed (su): ";
+    private static final java.util.regex.Pattern VALUE = java.util.regex.Pattern.compile(
+            "(?:^|[\\s,])bixby_provision_completed\\s*[:=]\\s*(true|false|1|0)(?=$|[\\s,])",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** Only the provider response counts. Crash logs can contain historical results. */
     @Nullable
-    static Boolean parseOnboardingFromProbe(@Nullable String rootProbeOutput) {
-        if (rootProbeOutput == null || rootProbeOutput.isEmpty()) return null;
-        String lo = rootProbeOutput.toLowerCase(java.util.Locale.ROOT);
-        if (lo.contains("bixby_provision_completed=true")
-                || lo.contains("bixby_provision_completed = true")
-                || lo.contains("bixby_provision_completed: true")
-                || lo.contains("bixby_provision_completed=1")) {
-            return Boolean.TRUE;
+    static Boolean parseOnboardingFromProbe(@Nullable String output) {
+        if (output == null) return null;
+        if (output.startsWith("[Ask Bixby Live Root Probes (su)]")) {
+            int start = output.indexOf("\n" + PROBE_LABEL);
+            int logs = output.indexOf("\n[Opt-in Root");
+            if (start < 0 || (logs >= 0 && start >= logs)) return null;
+            start += PROBE_LABEL.length() + 1;
+            int end = output.indexOf('\n', start);
+            output = output.substring(start, end < 0 ? output.length() : end);
+        } else if (!output.trim().startsWith("bixby_provision_completed")) {
+            return null;
         }
-        if (lo.contains("bixby_provision_completed=false")
-                || lo.contains("bixby_provision_completed = false")
-                || lo.contains("bixby_provision_completed: false")
-                || lo.contains("bixby_provision_completed=0")) {
-            return Boolean.FALSE;
-        }
-        return null;
+        java.util.regex.Matcher match = VALUE.matcher(output);
+        if (!match.find()) return null;
+        String value = match.group(1);
+        if (match.find()) return null;
+        return "1".equals(value) || "true".equalsIgnoreCase(value);
     }
 }

@@ -26,7 +26,7 @@ final class RestartAccess {
         STOPPED("Start Shizuku, then try again."),
         OLD("Update Shizuku to version 13 or later."),
         ASK("Grant access in Permanent unlocks or when reviewing app restarts."),
-        DENIED("Allow Features Unlocker under Authorized applications in Shizuku."),
+        DENIED("Allow OneUi Pro under Authorized applications in Shizuku."),
         READY("Ready for selected One UI settings and app stops. Persistent properties and System UI restarts require root.");
 
         final String message;
@@ -48,10 +48,59 @@ final class RestartAccess {
         return host.pkgVersion(MANAGER) != null || state() != State.STOPPED;
     }
 
+    private static final java.util.concurrent.atomic.AtomicBoolean starting = new java.util.concurrent.atomic.AtomicBoolean();
+
+    static void start(SettingsHost host, android.content.Context ctx) {
+        if (!starting.compareAndSet(false,true)) {
+            host.showToast("Already starting Shizuku…");
+            return;
+        }
+        android.content.Context app = ctx.getApplicationContext();
+        host.showToast("Starting Shizuku with root…");
+        new Thread(() -> {
+            try {
+                if (state() == State.STOPPED && RestartHelper.startShizuku(app)) {
+                    for (int i=0; i<30 && state()==State.STOPPED; i++) android.os.SystemClock.sleep(200);
+                }
+            } finally {
+                starting.set(false);
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    if (!(host instanceof SettingsActivity)) return;
+                    SettingsActivity activity = (SettingsActivity) host;
+                    if (activity.isFinishing() || activity.isDestroyed() || !activity.hasWindowFocus()) return;
+                    State current = state();
+                    if (current == State.STOPPED) {
+                        SeslGlassHelper.showGlassDialog(new androidx.appcompat.app.AlertDialog.Builder(activity)
+                                .setTitle("Shizuku didn’t connect")
+                                .setMessage("Check that root is active or start Shizuku with wireless debugging. Your pending apps are unchanged.")
+                                .setNegativeButton("Close",null)
+                                .setPositiveButton("Open Shizuku",(d,w) -> openManager(host,activity)));
+                    } else {
+                        host.showToast(current == State.READY ? "Shizuku is running. Review pending apps." : current.message);
+                        activity.recreate();
+                    }
+                });
+            }
+        },"shizuku-start").start();
+    }
+
+    private static void openManager(SettingsHost host, android.content.Context ctx) {
+        try {
+            android.content.Intent launch = host.safeLaunchIntent(MANAGER);
+            if (launch != null) {
+                ctx.startActivity(launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                host.showToast("Tap Start in Shizuku, then return and choose Apply now.");
+                return;
+            }
+        } catch (RuntimeException unavailable) { }
+        host.showToast("Open Shizuku from your apps and tap Start.");
+    }
+
     static void configure(SettingsHost host, Dialog sheet, Button apps, Button root,
                           boolean mixed, Runnable confirmed) {
         root.setText(mixed ? "Apply all with root" : "Stop apps with root");
-        apps.setText(mixed ? "Stop apps only with Shizuku" : "Stop apps with Shizuku");
+        boolean setup = state() == State.STOPPED;
+        apps.setText(setup ? "Start Shizuku with root" : mixed ? "Stop apps only with Shizuku" : "Stop apps with Shizuku");
         apps.setVisibility(View.VISIBLE);
         int request = REQUEST.incrementAndGet();
         Shizuku.OnRequestPermissionResultListener listener = (code, result) -> {
@@ -80,7 +129,13 @@ final class RestartAccess {
         });
         apps.setOnClickListener(v -> {
             State current = state();
-            if (current == State.READY) {
+            if (current == State.STOPPED) {
+                sheet.dismiss();
+                start(host, apps.getContext());
+            } else if (setup) {
+                sheet.dismiss();
+                host.showToast("Shizuku is running. Review pending apps again.");
+            } else if (current == State.READY) {
                 confirmed.run();
             } else if (current == State.ASK) {
                 apps.setEnabled(false);

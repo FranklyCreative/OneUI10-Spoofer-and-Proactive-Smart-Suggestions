@@ -96,7 +96,7 @@ final class BugReportCollector {
     static String collect(Context ctx, String installedVer, long installedCode,
                           boolean worldReadable, boolean moduleActive, SharedPreferences prefs) {
         StringBuilder sb = new StringBuilder();
-        sb.append("=== Features Unlocker Diagnostic Report ===\n");
+        sb.append("=== OneUi Pro Diagnostic Report ===\n");
         sb.append("App: ").append(BuildConfig.APPLICATION_ID).append(" v").append(installedVer)
                 .append(" (code ").append(installedCode).append(", flavor ")
                 .append(BuildConfig.IS_PLAY_FLAVOR ? "play" : "full").append(")\n");

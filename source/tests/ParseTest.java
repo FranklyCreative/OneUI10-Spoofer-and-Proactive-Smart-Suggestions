@@ -3,7 +3,632 @@ import java.util.List;
 public class ParseTest {
   static int fails = 0;
   static void check(String name, boolean ok){ System.out.println((ok?"PASS ":"FAIL ")+name); if(!ok) fails++; }
+  static void testCreationTools() throws Exception {
+    check("Gallery photo requests go to the image model", VideoRequest.shouldSendApiKey(GalleryImage.URL)
+        && GalleryImage.URL.endsWith("/gemini-2.5-flash-image:generateContent"));
+    var imageBody=GalleryImage.request("Blue roof","dGVzdA==");
+    check("Gallery sends exactly one reference and asks for one image",
+        imageBody.getJSONArray("contents").getJSONObject(0).getJSONArray("parts").length()==2
+        && imageBody.getJSONObject("generationConfig").getInt("candidateCount")==1
+        && !imageBody.has("key"));
+    check("Gallery rejects blank prompts and pasted keys", !GalleryImage.validPrompt("   ")
+        && !GalleryImage.validPrompt("edit this AQ."+"x".repeat(38)));
+    var pic = new org.json.JSONObject().put("inlineData",new org.json.JSONObject().put("mimeType","image/png").put("data","dGVzdA=="));
+    var candidate = new org.json.JSONObject().put("content",new org.json.JSONObject().put("parts",
+        new org.json.JSONArray().put(new org.json.JSONObject().put("text","reply")).put(pic)));
+    var galleryReply = new org.json.JSONObject().put("candidates",new org.json.JSONArray().put(candidate));
+    check("Gallery selects image parts after text", "test".equals(new String(GalleryImage.result(galleryReply.toString()),java.nio.charset.StandardCharsets.UTF_8)));
+    pic.put("thought",true);
+    check("Gallery excludes non-output parts and empty replies",GalleryImage.result(galleryReply.toString())==null && GalleryImage.result("{}")==null);
+    pic.put("thought",false);
+    candidate.put("finishReason","SAFETY");
+    check("Gallery never publishes blocked output", GalleryImage.result(galleryReply.toString())==null);
+    check("Image quota and access errors are distinct",GalleryImage.problem(429).contains("usage") && GalleryImage.problem(403).contains("permission"));
+    check("Cinematic is opt-in on one camera contract",
+        BetaSupport.supportedCamera("SM-S948B","S948BXXU7ZZLF",1750201000L,"17.5.02.1")
+        && !BetaSupport.supportedCamera("SM-S948U","S948BXXU7ZZLF",1750201000L,"17.5.02.1")
+        && !BetaSupport.supportedCamera("SM-S948B","other",1750201000L,"17.5.02.1")
+        && !BetaSupport.supportedCamera("SM-S948B","S948BXXU7ZZLF",1750201001L,"17.5.02.1")
+        && !BetaSupport.supportedCamera("SM-S948B","S948BXXU7ZZLF",1750201000L,null));
+    check("Camera keeps all unrelated options and yields to another module",
+        BetaSupport.allowCinema(true,false,BetaSupport.LOOK)
+        && !BetaSupport.allowCinema(true,false,"unrelated")
+        && !BetaSupport.allowCinema(false,false,BetaSupport.LOOK)
+        && !BetaSupport.allowCinema(true,true,BetaSupport.LOOK));
+    var labs = GalaxyLabsOverlapHelper.inspect(true, java.util.Map.of(
+        "camera.portraitcinemalook",true,"settings.proactive",true,
+        "memory.google",true,"photo.genvideo.google",true),false,"");
+    check("Recognise 0.8.8 options separately", !labs.cameraFree()
+        && labs.overlapsKey(GalaxyLabsOverlapHelper.KEY_PROACTIVE)
+        && labs.overlapsKey(GalaxyLabsOverlapHelper.KEY_VIDEO_GOOGLE)
+        && labs.overlapsKey(GalaxyLabsOverlapHelper.KEY_MEMORY_GOOGLE));
+    check("One owner for both Portrait video switches",
+        !GalaxyLabsOverlapHelper.inspect(true,java.util.Map.of("camera.portrait24fps",true),false,"").cameraFree()
+        && GalaxyLabsOverlapHelper.inspect(true,java.util.Map.of("camera.portrait24fps",true,"enabled",false),false,"").cameraFree());
+    check("Assistant fallback explains what is available",
+        BetaSupport.assistantSummary(false).contains("unavailable") && BetaSupport.assistantSummary(true).contains("apps"));
+    check("Search by tool or Samsung feature",
+        AppTopic.BETA.matches("Cinematic look",false,false) && AppTopic.BETA.matches("Proactive",false,false)
+        && AppTopic.BETA.matches("S27 wallpaper",false,false) && AppTopic.HEALTH.matches("mood",false,false)
+        && AppTopic.GALLERY.matches("offline",false,false) && AppTopic.GALLERY.matches("Gemini video",false,false));
+    check("Silent picker confirms only a changed Home screen with our own service",
+        BetaSupport.changedToHomeVideo(2,3,true) && !BetaSupport.changedToHomeVideo(2,2,true)
+        && !BetaSupport.changedToHomeVideo(-1,3,true) && !BetaSupport.changedToHomeVideo(2,3,false));
+    check("Verified wallpaper names", S27Pack.entry(0).equals("image1/image_001.webp")
+        && S27Pack.entry(9).equals("dex_image5/dex_image_005.webp")
+        && S27Pack.entry(14).equals("infinity5/infinity_005.mp4"));
+    boolean rejected=false;
+    try { S27Pack.entry(15); } catch (IllegalArgumentException ok) { rejected=true; }
+    check("Only the approved pack and known indices", rejected && S27Pack.matches(451833002L,S27Pack.DIGEST)
+        && !S27Pack.matches(S27Pack.SIZE,"broken") && !S27Pack.matches(S27Pack.SIZE-1,S27Pack.DIGEST));
+    var temp=java.nio.file.Files.createTempDirectory("wallpaper-");
+    var zip=temp.resolve("pack.zip");
+    var out=temp.resolve("still.webp");
+    try {
+      try(var stream=new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(zip))) {
+        stream.putNextEntry(new java.util.zip.ZipEntry(S27Pack.entry(0)));
+        stream.write(new byte[]{7,6,5});
+        stream.closeEntry();
+      }
+      S27Pack.extract(zip.toFile(),0,out.toFile());
+      check("Direct lookup only inside the selected archive",
+          java.util.Arrays.equals(java.nio.file.Files.readAllBytes(out),new byte[]{7,6,5}));
+      rejected=false;
+      try { S27Pack.importPack(new java.io.ByteArrayInputStream(new byte[]{0}),zip.toFile()); }
+      catch (java.io.IOException ok) { rejected=true; }
+      check("Invalid import cannot replace an existing wallpaper pack",rejected && java.nio.file.Files.size(zip)>1);
+    } finally {
+      java.nio.file.Files.deleteIfExists(out);
+      java.nio.file.Files.deleteIfExists(zip);
+      java.nio.file.Files.deleteIfExists(temp);
+    }
+    rejected=false;
+    try { StudioMedia.transfer(new java.io.ByteArrayInputStream(new byte[5]),new java.io.ByteArrayOutputStream(),4); }
+    catch (java.io.IOException ok) { rejected=true; }
+    check("Media copy is capped",rejected);
+    check("Five to thirty slides, ten to sixty seconds", ShortFrames.validCount(5) && ShortFrames.validCount(30)
+        && !ShortFrames.validCount(4) && !ShortFrames.validCount(31)
+        && ShortFrames.timeUs(ShortFrames.PER_SLIDE*5)==10_000_000L
+        && ShortFrames.timeUs(ShortFrames.PER_SLIDE*30)==60_000_000L);
+    ShortFrames dark=new ShortFrames(2,2), light=new ShortFrames(2,2), blend=new ShortFrames(2,2);
+    dark.convert(new int[4]);
+    light.convert(new int[]{-1,-1,-1,-1});
+    blend.blend(dark,light,2);
+    check("BT601 black, white and neutral fade",
+        (dark.data[0][0]&255)==16 && (light.data[0][0]&255)==235 && (blend.data[0][0]&255)==126
+        && (blend.data[1][0]&255)==128 && (blend.data[2][0]&255)==128);
+    var frame=java.nio.ByteBuffer.allocate(12);
+    frame.position(1);
+    blend.copyPlane(0,frame,4,1);
+    check("Skip row padding and preserve offsets",frame.get(0)==0 && frame.get(2)==126
+        && frame.get(3)==0 && frame.get(5)==126 && frame.get(6)==126 && frame.get(7)==0);
+    ShortFrames red=new ShortFrames(4,2);
+    int[] pixels=new int[8];
+    java.util.Arrays.fill(pixels,0xffff0000);
+    red.convert(pixels);
+    var uv=java.nio.ByteBuffer.allocate(4);
+    red.copyPlane(1,uv,4,2);
+    uv.position(1);
+    red.copyPlane(2,uv,4,2);
+    check("Correct UV channels for interleaved encoder", (uv.get(0)&255)==90 && (uv.get(1)&255)==240
+        && uv.get(0)==uv.get(2) && uv.get(1)==uv.get(3));
+    var request=VideoRequest.body("  clouds  ",null,true);
+    var format=request.getJSONObject("response_format");
+    check("Five-second text-only request has no photo, credential or stored interaction",
+        !request.getBoolean("store") && request.getJSONArray("input").length()==1 && !request.has("key")
+        && "clouds".equals(request.getJSONArray("input").getJSONObject(0).getString("text"))
+        && "video".equals(format.getString("type")) && "5s".equals(format.getString("duration"))
+        && "9:16".equals(format.getString("aspect_ratio")) && !VideoRequest.ENDPOINT.contains("?"));
+    var landscape=VideoRequest.body("Clouds","AA==",false);
+    check("Optional photo and landscape request",landscape.getJSONArray("input").length()==2
+        && landscape.getJSONArray("input").getJSONObject(0).getString("mime_type").equals("image/jpeg")
+        && landscape.getJSONObject("response_format").getString("aspect_ratio").equals("16:9"));
+    rejected=false;
+    try { VideoRequest.body(" ",null,true); } catch(IllegalArgumentException ok) { rejected=true; }
+    check("No blank prompts",rejected);
+    var clip=new org.json.JSONObject().put("type","video").put("mime_type","video/mp4").put("data","AA==");
+    var step=new org.json.JSONObject().put("type","model_output").put("content",new org.json.JSONArray().put(clip));
+    var response=new org.json.JSONObject().put("status","completed").put("steps",new org.json.JSONArray().put(step));
+    check("Decode a completed model video", "AA==".equals(VideoRequest.video(response)));
+    step.put("type","user_input");
+    check("Ignore input media", VideoRequest.video(response)==null);
+    step.put("type","model_output");
+    check("Ignore failures, incomplete output and non-video content",
+        VideoRequest.video(response.put("status","in_progress"))==null
+        && VideoRequest.video(response.put("status","completed").put("error","blocked"))==null
+        && VideoRequest.video(response.put("error",org.json.JSONObject.NULL).put("steps",new org.json.JSONArray()))==null);
+    check("Quota and access have separate explanations", VideoRequest.failure(429).contains("quota")
+        && VideoRequest.failure(403).contains("billing"));
+    testVideoPipelineAndErrors();
+    testAskBixbyReopenStates();
+    check("Global search finds setup, system settings and support without changing preferences",
+        FeatureSearch.find("installation",false,java.util.Map.of()).stream().anyMatch(hit ->
+            "Getting started".equals(hit.title) && "Setup & verification".equals(hit.section))
+        && FeatureSearch.find("smart replies",false,java.util.Map.of()).get(0).group==AppTopic.SYSTEM
+        && FeatureSearch.find("coffee",false,java.util.Map.of()).get(0).group==AppTopic.TOOLS
+        && FeatureSearch.find("coffee",true,java.util.Map.of()).isEmpty()
+        && FeatureSearch.find("haptics",true,java.util.Map.of(Config.K_HAPTICS,false)).isEmpty());
+    check("Tour resources include six genuinely animated GIFs",
+        java.util.List.of("install","module","scope","setup","switch","search").stream().allMatch(name -> {
+            try (var stream=javax.imageio.ImageIO.createImageInputStream(new java.io.File(
+                    "app/src/full/res/drawable-nodpi/tour_"+name+".gif"))) {
+                var reader=javax.imageio.ImageIO.getImageReadersByFormatName("gif").next();
+                try {
+                    reader.setInput(stream);
+                    return reader.getNumImages(true)>2 && reader.getWidth(0)==640 && reader.getHeight(0)==316;
+                } finally { reader.dispose(); }
+            } catch (Exception e) { return false; }
+        }));
+    testCoffeePromptAndFlavorIsolation();
+    testSetupHelpAndGalaxyLabs0810();
+  }
+
+  static final class MockPendingStore implements VideoEngine.PendingStore {
+    VideoEngine.PendingJob saved;
+    int saves;
+    int clears;
+    @Override public void save(VideoEngine.PendingJob job) { saved = job; saves++; }
+    @Override public VideoEngine.PendingJob load() { return saved; }
+    @Override public void clear() { saved = null; clears++; }
+  }
+
+  static final class MockTransport implements VideoEngine.Transport {
+    int postCount;
+    int getCount;
+    int downloadCount;
+    String lastPostUrl;
+    String lastGetUrl;
+    String lastDownloadUrl;
+    java.util.function.Function<String, VideoEngine.HttpReply> onPost;
+    java.util.function.Function<String, VideoEngine.HttpReply> onGet;
+    java.util.function.BiFunction<String, java.io.File, Long> onDownload;
+    java.io.IOException postException;
+    java.io.IOException getException;
+    java.io.IOException downloadException;
+
+    @Override public VideoEngine.HttpReply postJson(String url, String apiKey, byte[] body, int maxBytes) throws java.io.IOException {
+      postCount++;
+      lastPostUrl = url;
+      if (postException != null) throw postException;
+      return onPost.apply(url);
+    }
+    @Override public VideoEngine.HttpReply getJson(String url, String apiKey, int maxBytes) throws java.io.IOException {
+      getCount++;
+      lastGetUrl = url;
+      if (getException != null) throw getException;
+      return onGet.apply(url);
+    }
+    @Override public long downloadToFile(String url, String apiKey, java.io.File out, long maxBytes) throws java.io.IOException {
+      downloadCount++;
+      lastDownloadUrl = url;
+      if (downloadException != null) throw downloadException;
+      return onDownload.apply(url, out);
+    }
+  }
+
+  static String inlineVideoJson(String mime, String base64, String id) {
+    var part = new org.json.JSONObject().put("type", "video").put("data", base64);
+    if (mime != null) part.put("mime_type", mime);
+    var step = new org.json.JSONObject().put("type", "model_output")
+        .put("content", new org.json.JSONArray().put(part));
+    var root = new org.json.JSONObject().put("status", "completed")
+        .put("steps", new org.json.JSONArray().put(step));
+    if (id != null) root.put("id", id);
+    return root.toString();
+  }
+
+  static String uriVideoJson(String uri, String id) {
+    var part = new org.json.JSONObject().put("type", "video").put("mime_type", "video/mp4").put("uri", uri);
+    var step = new org.json.JSONObject().put("type", "model_output")
+        .put("content", new org.json.JSONArray().put(part));
+    var root = new org.json.JSONObject().put("status", "completed")
+        .put("steps", new org.json.JSONArray().put(step));
+    if (id != null) root.put("id", id);
+    return root.toString();
+  }
+
+  static void testVideoPipelineAndErrors() throws Exception {
+    java.io.File work = java.nio.file.Files.createTempFile("vid-test-", ".mp4").toFile();
+    byte[] sampleMp4 = new byte[]{0, 0, 0, 24, 'f', 't', 'y', 'p', 'm', 'p', '4', '2', 1, 2, 3, 4};
+    String sampleB64 = java.util.Base64.getEncoder().encodeToString(sampleMp4);
+    String secret = "SECRET_PAYLOAD_DO_NOT_LEAK_991";
+    long[] now = {1_000_000L};
+    VideoEngine.Clock clock = () -> now[0];
+    VideoEngine.Sleeper noSleep = ms -> {};
+    try {
+      // 1. Invalid key (401 and 400 API_KEY_INVALID) without leaking raw error message
+      {
+        MockTransport tr = new MockTransport();
+        tr.onPost = u -> new VideoEngine.HttpReply(401, "{\"error\":{\"status\":\"UNAUTHENTICATED\",\"message\":\"" + secret + "\"}}");
+        MockPendingStore store = new MockPendingStore();
+        var engine = new VideoEngine(tr, f -> {}, f -> "content://saved/1", store, noSleep, clock, 4096, 4096, 2, 0, 2, 0);
+        var r401 = engine.generate("fake-key", "Sam walking by the river", null, true, work);
+        tr.onPost = u -> new VideoEngine.HttpReply(400, "{\"error\":{\"status\":\"INVALID_ARGUMENT\",\"details\":[{\"reason\":\"API_KEY_INVALID\"}],\"message\":\"" + secret + "\"}}");
+        var r400 = engine.generate("fake-key", "Sam walking by the river", null, true, work);
+        check("Video invalid key maps 401 and 400 API_KEY_INVALID without retry or payload leak",
+            !r401.ok && r401.outcome == VideoRequest.Outcome.INVALID_KEY && r401.stage == VideoRequest.Stage.REQUEST
+            && !r401.userMessage.contains(secret) && r401.userMessage.toLowerCase().contains("key")
+            && !r400.ok && r400.outcome == VideoRequest.Outcome.INVALID_KEY && r400.stage == VideoRequest.Stage.REQUEST
+            && !r400.userMessage.contains(secret) && tr.postCount == 2);
+      }
+
+      // 2. Unavailable model (404 NOT_FOUND and 403 PERMISSION_DENIED)
+      {
+        MockTransport tr = new MockTransport();
+        tr.onPost = u -> new VideoEngine.HttpReply(404, "{\"error\":{\"status\":\"NOT_FOUND\",\"message\":\"" + secret + "\"}}");
+        var engine = new VideoEngine(tr, f -> {}, f -> "content://saved/2", new MockPendingStore(), noSleep, clock, 4096, 4096, 2, 0, 2, 0);
+        var r404 = engine.generate("fake-key", "Sam waves", null, true, work);
+        tr.onPost = u -> new VideoEngine.HttpReply(403, "{\"error\":{\"status\":\"PERMISSION_DENIED\",\"message\":\"" + secret + "\"}}");
+        var r403 = engine.generate("fake-key", "Sam waves", null, true, work);
+        check("Video unavailable model handles 404 and 403 paid-tier billing error cleanly",
+            !r404.ok && r404.outcome == VideoRequest.Outcome.UNAVAILABLE_MODEL && r404.stage == VideoRequest.Stage.REQUEST
+            && !r404.userMessage.contains(secret)
+            && !r403.ok && r403.outcome == VideoRequest.Outcome.UNAVAILABLE_MODEL && r403.stage == VideoRequest.Stage.REQUEST
+            && r403.userMessage.toLowerCase().contains("billing") && !r403.userMessage.contains(secret));
+      }
+
+      // 3. Quota (429 RESOURCE_EXHAUSTED)
+      {
+        MockTransport tr = new MockTransport();
+        tr.onPost = u -> new VideoEngine.HttpReply(429, "{\"error\":{\"status\":\"RESOURCE_EXHAUSTED\",\"message\":\"" + secret + "\"}}");
+        var engine = new VideoEngine(tr, f -> {}, f -> "content://saved/3", new MockPendingStore(), noSleep, clock, 4096, 4096, 2, 0, 2, 0);
+        var r = engine.generate("fake-key", "Sam waves", null, true, work);
+        check("Video quota reports stage REQUEST and quota message without retry",
+            !r.ok && r.outcome == VideoRequest.Outcome.QUOTA && r.stage == VideoRequest.Stage.REQUEST
+            && r.userMessage.toLowerCase().contains("quota") && !r.userMessage.contains(secret) && tr.postCount == 1);
+      }
+
+      // 4. Invalid schema (HTTP 400 + local blank prompt / oversized JPEG before POST)
+      {
+        MockTransport tr = new MockTransport();
+        tr.onPost = u -> new VideoEngine.HttpReply(400, "{\"error\":{\"status\":\"INVALID_ARGUMENT\",\"message\":\"" + secret + "\"}}");
+        var engine = new VideoEngine(tr, f -> {}, f -> "content://saved/4", new MockPendingStore(), noSleep, clock, 4096, 4096, 2, 0, 2, 0);
+        var rBlank = engine.generate("fake-key", "   ", null, true, work);
+        var rSchema = engine.generate("fake-key", "Sam waves", null, true, work);
+        check("Video invalid schema rejects blank prompt locally and classifies HTTP 400",
+            !rBlank.ok && rBlank.outcome == VideoRequest.Outcome.INVALID_SCHEMA && rBlank.stage == VideoRequest.Stage.PREPARE
+            && tr.postCount == 1
+            && !rSchema.ok && rSchema.outcome == VideoRequest.Outcome.INVALID_SCHEMA && rSchema.stage == VideoRequest.Stage.REQUEST
+            && !rSchema.userMessage.contains(secret));
+      }
+
+      // 5. Pending interaction -> polls GET and completes with strictly 1 POST; also manual resume without POST
+      {
+        MockTransport tr = new MockTransport();
+        MockPendingStore store = new MockPendingStore();
+        int[] gets = {0};
+        tr.onPost = u -> new VideoEngine.HttpReply(200, "{\"id\":\"v1_job_42\",\"status\":\"in_progress\"}");
+        tr.onGet = u -> {
+          gets[0]++;
+          if (gets[0] == 1) return new VideoEngine.HttpReply(200, "{\"id\":\"v1_job_42\",\"status\":\"in_progress\"}");
+          return new VideoEngine.HttpReply(200, inlineVideoJson("video/mp4; codecs=avc1", sampleB64, "v1_job_42"));
+        };
+        var engine = new VideoEngine(tr, f -> {}, f -> "content://saved/pending", store, noSleep, clock, 4096, 4096, 3, 0, 2, 0);
+        var r = engine.generate("fake-key", "Sam waves", null, true, work);
+        check("Video pending polls GET until completed with exactly one POST and clears store",
+            r.ok && "content://saved/pending".equals(r.savedUri) && tr.postCount == 1 && tr.getCount == 2
+            && store.saved == null && store.saves >= 1 && store.clears >= 1
+            && java.util.Arrays.equals(sampleMp4, java.nio.file.Files.readAllBytes(work.toPath())));
+
+        // Exhausted poll budget keeps job saved, then resumePending issues zero POSTs
+        MockTransport tr2 = new MockTransport();
+        MockPendingStore store2 = new MockPendingStore();
+        tr2.onPost = u -> new VideoEngine.HttpReply(200, "{\"id\":\"v1_job_99\",\"status\":\"requires_action\"}");
+        tr2.onGet = u -> new VideoEngine.HttpReply(200, "{\"id\":\"v1_job_99\",\"status\":\"in_progress\"}");
+        var engine2 = new VideoEngine(tr2, f -> {}, f -> "content://saved/resumed", store2, noSleep, clock, 4096, 4096, 1, 0, 2, 0);
+        var pendingRes = engine2.generate("fake-key", "Sam waves", null, true, work);
+        var savedBeforeResume = store2.saved;
+        var blockedDuplicate = engine2.generate("fake-key", "Second clip", null, true, work);
+        check("Existing pending video cannot be replaced by a second paid request",
+            blockedDuplicate.outcome == VideoRequest.Outcome.PENDING
+            && blockedDuplicate.stage == VideoRequest.Stage.PREPARE
+            && tr2.postCount == 1 && store2.saved == savedBeforeResume);
+        tr2.postCount = 0;
+        tr2.onGet = u -> new VideoEngine.HttpReply(200, inlineVideoJson("video/mp4", sampleB64, "v1_job_99"));
+        var resumed = engine2.resumePending("fake-key", work);
+        check("Video resumePending recovers saved job with zero POST requests",
+            !pendingRes.ok && pendingRes.outcome == VideoRequest.Outcome.PENDING && pendingRes.stage == VideoRequest.Stage.POLLING
+            && savedBeforeResume != null && "v1_job_99".equals(savedBeforeResume.interactionId)
+            && resumed.ok && "content://saved/resumed".equals(resumed.savedUri) && tr2.postCount == 0 && store2.saved == null);
+      }
+
+      // 6. Blocked (HTTP 400 safety AND HTTP 200 status=failed with errors[].code=prohibited_content)
+      {
+        MockTransport tr = new MockTransport();
+        tr.onPost = u -> new VideoEngine.HttpReply(400, "{\"error\":{\"code\":\"safety\",\"message\":\"" + secret + "\"}}");
+        var engine = new VideoEngine(tr, f -> {}, f -> "content://saved/6", new MockPendingStore(), noSleep, clock, 4096, 4096, 2, 0, 2, 0);
+        var rHttp = engine.generate("fake-key", "Sam waves", null, true, work);
+        tr.onPost = u -> new VideoEngine.HttpReply(200, "{\"status\":\"failed\",\"errors\":[{\"code\":\"prohibited_content\",\"message\":\"" + secret + "\"}]}");
+        var rBody = engine.generate("fake-key", "Sam waves", null, true, work);
+        check("Video blocked handles HTTP 400 safety and status=failed errors[] without leaking text",
+            !rHttp.ok && rHttp.outcome == VideoRequest.Outcome.BLOCKED && !rHttp.userMessage.contains(secret)
+            && !rBody.ok && rBody.outcome == VideoRequest.Outcome.BLOCKED && !rBody.userMessage.contains(secret));
+      }
+
+      // 7. Malformed response (HTML, missing steps, unexpected status, bad base64, untrusted uri)
+      {
+        MockTransport tr = new MockTransport();
+        var engine = new VideoEngine(tr, f -> {}, f -> "content://saved/7", new MockPendingStore(), noSleep, clock, 4096, 4096, 2, 0, 2, 0);
+        tr.onPost = u -> new VideoEngine.HttpReply(200, "<html>oops</html>");
+        var rHtml = engine.generate("fake-key", "Sam waves", null, true, work);
+        tr.onPost = u -> new VideoEngine.HttpReply(200, "{\"status\":\"completed\"}");
+        var rNoSteps = engine.generate("fake-key", "Sam waves", null, true, work);
+        tr.onPost = u -> new VideoEngine.HttpReply(200, "{\"status\":\"weird_state\",\"steps\":[]}");
+        var rStatus = engine.generate("fake-key", "Sam waves", null, true, work);
+        tr.onPost = u -> new VideoEngine.HttpReply(200, inlineVideoJson("video/mp4", "!!!bad-b64!!!", null));
+        var rBadB64 = engine.generate("fake-key", "Sam waves", null, true, work);
+        tr.onPost = u -> new VideoEngine.HttpReply(200, uriVideoJson("https://evil.example/v.mp4", null));
+        var rBadUri = engine.generate("fake-key", "Sam waves", null, true, work);
+        check("Video malformed catches HTML, missing steps, unexpected status, bad base64 and untrusted URI",
+            rHtml.outcome == VideoRequest.Outcome.MALFORMED_RESPONSE && rHtml.stage == VideoRequest.Stage.RESPONSE
+            && rNoSteps.outcome == VideoRequest.Outcome.MALFORMED_RESPONSE && rNoSteps.stage == VideoRequest.Stage.RESPONSE
+            && rStatus.outcome == VideoRequest.Outcome.MALFORMED_RESPONSE && rStatus.stage == VideoRequest.Stage.RESPONSE
+            && rBadB64.outcome == VideoRequest.Outcome.MALFORMED_RESPONSE && rBadB64.stage == VideoRequest.Stage.DECODE
+            && rBadUri.outcome == VideoRequest.Outcome.MALFORMED_RESPONSE && rBadUri.stage == VideoRequest.Stage.RESPONSE);
+      }
+
+      // 8. Timeout (never auto-retries POST!)
+      {
+        MockTransport tr = new MockTransport();
+        tr.postException = new java.net.SocketTimeoutException("read timed out");
+        var engine = new VideoEngine(tr, f -> {}, f -> "content://saved/8", new MockPendingStore(), noSleep, clock, 4096, 4096, 2, 0, 2, 0);
+        var r = engine.generate("fake-key", "Sam waves", null, true, work);
+        check("Video timeout reports TIMEOUT stage REQUEST with zero auto-retry",
+            !r.ok && r.outcome == VideoRequest.Outcome.TIMEOUT && r.stage == VideoRequest.Stage.REQUEST
+            && tr.postCount == 1 && r.userMessage.toLowerCase().contains("timed out")
+            && r.userMessage.toLowerCase().contains("no automatic retry"));
+      }
+
+      // 9. Oversized response, decoded inline video, and downloaded file
+      {
+        MockTransport tr = new MockTransport();
+        tr.postException = new VideoEngine.OversizedException();
+        var engine = new VideoEngine(tr, f -> {}, f -> "content://saved/9", new MockPendingStore(), noSleep, clock, 4096, 8, 2, 0, 2, 0);
+        var rResp = engine.generate("fake-key", "Sam waves", null, true, work);
+        tr.postException = null;
+        tr.onPost = u -> new VideoEngine.HttpReply(200, inlineVideoJson("video/mp4", sampleB64, null));
+        var rDec = engine.generate("fake-key", "Sam waves", null, true, work);
+        tr.onPost = u -> new VideoEngine.HttpReply(200, uriVideoJson("https://generativelanguage.googleapis.com/v1beta/files/abc_123:download?alt=media", null));
+        tr.onGet = u -> new VideoEngine.HttpReply(200, "{\"state\":\"ACTIVE\"}");
+        tr.downloadException = new VideoEngine.OversizedException();
+        var rDl = engine.generate("fake-key", "Sam waves", null, true, work);
+        check("Video oversized catches response, inline decode and download limits",
+            rResp.outcome == VideoRequest.Outcome.OVERSIZED && rResp.stage == VideoRequest.Stage.RESPONSE
+            && rDec.outcome == VideoRequest.Outcome.OVERSIZED && rDec.stage == VideoRequest.Stage.DECODE
+            && rDl.outcome == VideoRequest.Outcome.OVERSIZED && rDl.stage == VideoRequest.Stage.DOWNLOAD);
+      }
+
+      // 10. Failed validation (unplayable MP4 skips publisher) and failed MediaStore publish
+      {
+        MockTransport tr = new MockTransport();
+        tr.onPost = u -> new VideoEngine.HttpReply(200, inlineVideoJson("video/mp4", sampleB64, null));
+        int[] publishCalls = {0};
+        var engBadMp4 = new VideoEngine(tr, f -> { throw new java.io.IOException("not mp4"); },
+            f -> { publishCalls[0]++; return "content://never"; }, new MockPendingStore(), noSleep, clock, 4096, 4096, 2, 0, 2, 0);
+        var rVal = engBadMp4.generate("fake-key", "Sam waves", null, true, work);
+        var engSaveFail = new VideoEngine(tr, f -> {},
+            f -> { throw new java.io.IOException("disk full"); }, new MockPendingStore(), noSleep, clock, 4096, 4096, 2, 0, 2, 0);
+        var rSave = engSaveFail.generate("fake-key", "Sam waves", null, true, work);
+        check("Video failed validation blocks publish and failed save reports stage SAVE",
+            !rVal.ok && rVal.outcome == VideoRequest.Outcome.FAILED_SAVE && rVal.stage == VideoRequest.Stage.VALIDATE
+            && publishCalls[0] == 0
+            && !rSave.ok && rSave.outcome == VideoRequest.Outcome.FAILED_SAVE && rSave.stage == VideoRequest.Stage.SAVE
+            && rSave.userMessage.toLowerCase().contains("save failed"));
+      }
+
+      // 11. URI delivery happy path (PROCESSING -> ACTIVE -> download -> validate -> publish) + redirect/key safety
+      {
+        MockTransport tr = new MockTransport();
+        MockPendingStore store = new MockPendingStore();
+        int[] metaCalls = {0};
+        tr.onPost = u -> new VideoEngine.HttpReply(200, uriVideoJson("https://generativelanguage.googleapis.com/v1beta/files/abc_123:download?alt=media", "v1_uri_1"));
+        tr.onGet = u -> {
+          metaCalls[0]++;
+          return new VideoEngine.HttpReply(200, metaCalls[0] == 1 ? "{\"state\":\"PROCESSING\"}" : "{\"state\":\"ACTIVE\"}");
+        };
+        tr.onDownload = (u, out) -> {
+          try {
+            java.nio.file.Files.write(out.toPath(), sampleMp4);
+            return (long) sampleMp4.length;
+          } catch (java.io.IOException e) { throw new RuntimeException(e); }
+        };
+        var engine = new VideoEngine(tr, f -> {}, f -> "content://saved/uri", store, noSleep, clock, 4096, 4096, 2, 0, 3, 0);
+        var r = engine.generate("fake-key", "Sam waves", null, false, work);
+        check("Video URI delivery polls PROCESSING to ACTIVE, downloads, validates and clears pending store",
+            r.ok && "content://saved/uri".equals(r.savedUri) && tr.postCount == 1 && tr.getCount == 2
+            && tr.downloadCount == 1 && store.saved == null
+            && java.util.Arrays.equals(sampleMp4, java.nio.file.Files.readAllBytes(work.toPath())));
+        check("Video redirect and API key guards restrict hosts strictly to Google HTTPS",
+            VideoRequest.shouldSendApiKey("https://generativelanguage.googleapis.com/v1beta/interactions")
+            && !VideoRequest.shouldSendApiKey("https://storage.googleapis.com/bucket/video.mp4")
+            && !VideoRequest.shouldSendApiKey("http://generativelanguage.googleapis.com/v1beta/interactions")
+            && !VideoRequest.shouldSendApiKey("https://user@generativelanguage.googleapis.com/v1beta/interactions")
+            && VideoRequest.isSafeDownloadRedirect("https://storage.googleapis.com/bucket/video.mp4")
+            && VideoRequest.isSafeDownloadRedirect("https://lh3.googleusercontent.com/video")
+            && !VideoRequest.isSafeDownloadRedirect("https://evilgoogleapis.com/video")
+            && !VideoRequest.isSafeDownloadRedirect("http://storage.googleapis.com/video")
+            && !VideoRequest.isSafeDownloadRedirect("https://evil.example/video")
+            && "abc_123".equals(VideoRequest.parseFileId("files/abc_123"))
+            && "abc_123".equals(VideoRequest.parseFileId("https://generativelanguage.googleapis.com/v1beta/files/abc_123"))
+            && VideoRequest.parseFileId("https://evil.example/v1beta/files/abc_123") == null
+            && VideoRequest.parseFileId("files/../secret") == null);
+      }
+    } finally {
+      work.delete();
+    }
+  }
+
+  static void testAskBixbyReopenStates() {
+    var stVerified = AskBixbyDiagnostics.lastObservationState("a", "a", 100, 101, "verified", true);
+    var stFailed = AskBixbyDiagnostics.lastObservationState("a", "a", 100, 101, "failed", null);
+    var stIncomplete = AskBixbyDiagnostics.lastObservationState("a", "a", 100, 101, "incomplete", false);
+    var stLegacyTrue = AskBixbyDiagnostics.lastObservationState("a", "a", 100, 101, null, true);
+    var stMismatch = AskBixbyDiagnostics.lastObservationState("b", "a", 100, 101, "verified", true);
+    var stExpired = AskBixbyDiagnostics.lastObservationState("a", "a", 100, 100 + AskBixbyDiagnostics.MAX_AGE_MS, "verified", true);
+    var gUnv = AskBixbyDiagnostics.evaluateState(36, 20271, false, "ok", "6.3.50", "5.0.10.86", "System", true, true, true, true, "sep_basic", AskBixbyDiagnostics.OnboardingState.UNVERIFIED).gates.get(2);
+    var gFail = AskBixbyDiagnostics.evaluateState(36, 20271, false, "ok", "6.3.50", "5.0.10.86", "System", true, true, true, true, "sep_basic", stFailed).gates.get(2);
+    var gInc = AskBixbyDiagnostics.evaluateState(36, 20271, false, "ok", "6.3.50", "5.0.10.86", "System", true, true, true, true, "sep_basic", stIncomplete).gates.get(2);
+    var gVer = AskBixbyDiagnostics.evaluateState(36, 20271, false, "ok", "6.3.50", "5.0.10.86", "System", true, true, true, true, "sep_basic", stVerified).gates.get(2);
+    check("Ask Bixby distinguishes unverified, check failed, incomplete and verified across reopen",
+        stVerified == AskBixbyDiagnostics.OnboardingState.VERIFIED
+        && stFailed == AskBixbyDiagnostics.OnboardingState.CHECK_FAILED
+        && stIncomplete == AskBixbyDiagnostics.OnboardingState.INCOMPLETE
+        && stLegacyTrue == AskBixbyDiagnostics.OnboardingState.VERIFIED
+        && stMismatch == AskBixbyDiagnostics.OnboardingState.UNVERIFIED
+        && stExpired == AskBixbyDiagnostics.OnboardingState.UNVERIFIED
+        && gUnv.state == DiagState.UNKNOWN && "Not verified".equals(gUnv.badge)
+        && gFail.state == DiagState.FAILED && "Check failed".equals(gFail.badge)
+        && gInc.state == DiagState.WARNING && "Needs setup".equals(gInc.badge)
+        && gVer.state == DiagState.PASSED && gVer.badge == null);
+  }
+
+  static void testCoffeePromptAndFlavorIsolation() throws Exception {
+    long now = 10_000_000_000L;
+    check("CoffeePrompt eligibility respects first run, session guard, 3-day cooldown, opt-out and clock rollback",
+        CoffeePromptPolicy.shouldShowOnStartup(false, false, 0L, now)
+        && !CoffeePromptPolicy.shouldShowOnStartup(false, true, 0L, now)
+        && !CoffeePromptPolicy.shouldShowOnStartup(true, false, 0L, now)
+        && !CoffeePromptPolicy.shouldShowOnStartup(false, false, now - CoffeePromptPolicy.COOLDOWN_MS + 1L, now)
+        && CoffeePromptPolicy.shouldShowOnStartup(false, false, now - CoffeePromptPolicy.COOLDOWN_MS, now)
+        && !CoffeePromptPolicy.shouldShowOnStartup(false, false, now + 1000L, now));
+    String fullMenu = java.nio.file.Files.readString(java.nio.file.Path.of("app/src/full/res/menu/menu_settings_toolbar.xml"));
+    String playMenu = java.nio.file.Files.readString(java.nio.file.Path.of("app/src/play/res/menu/menu_settings_toolbar.xml"));
+    int coffeeIdx = fullMenu.indexOf("action_buy_me_coffee");
+    int endItemIdx = fullMenu.indexOf("/>", coffeeIdx);
+    String coffeeBlock = (coffeeIdx >= 0 && endItemIdx > coffeeIdx) ? fullMenu.substring(coffeeIdx, endItemIdx) : "";
+    check("Full toolbar shows untinted Buy Me a Coffee corner action and Play menu excludes it",
+        coffeeBlock.contains("showAsAction=\"always\"")
+        && !coffeeBlock.contains("android:icon=")
+        && !playMenu.toLowerCase(java.util.Locale.US).contains("coffee"));
+  }
+
+  static void testSetupHelpAndGalaxyLabs0810() throws Exception {
+    String ctx = SetupHelpClient.buildContextSummary(
+        "SM-S948B", 37, "9.5", 20271, true, true, false, true, true, 1, 8);
+    String prompt = SetupHelpClient.buildPrompt(ctx, "Sam asks why Gallery Gen video does nothing.");
+    boolean rejectedBlank = false;
+    try { SetupHelpClient.buildPrompt(ctx, "   "); } catch (IllegalArgumentException ok) { rejectedBlank = true; }
+    boolean rejectedLong = false;
+    try { SetupHelpClient.buildPrompt(ctx, "a".repeat(SetupHelpClient.MAX_QUESTION + 1)); } catch (IllegalArgumentException ok) { rejectedLong = true; }
+    check("SetupHelpClient resolves model safely, enforces privacy/safety rules and validates questions",
+        SetupHelpClient.DEFAULT_MODEL.equals(SetupHelpClient.resolveModel(null))
+        && SetupHelpClient.DEFAULT_MODEL.equals(SetupHelpClient.resolveModel("bad model/../../x"))
+        && "gemini-3.6-flash".equals(SetupHelpClient.resolveModel(" gemini-3.6-flash "))
+        && SetupHelpClient.PRESETS.length == 5
+        && ctx.contains("Device model: SM-S948B")
+        && ctx.contains("Galaxy Labs installed: yes")
+        && prompt.contains("KernelSU soft reboot")
+        && prompt.contains("Zoom Enhancer OFF")
+        && prompt.contains("adb install --no-incremental -r")
+        && prompt.contains("banking")
+        && prompt.contains("Sam asks why Gallery Gen video does nothing.")
+        && rejectedBlank && rejectedLong
+        && SetupHelpClient.ask("", null, ctx, "Help").toLowerCase(java.util.Locale.US).contains("key"));
+
+    check("Setup questions catch common pasted secrets before transmission",
+        SetupHelpClient.mayContainCredential("please check AQ." + "a".repeat(24))
+        && SetupHelpClient.mayContainCredential("Bearer " + "b".repeat(24))
+        && !SetupHelpClient.mayContainCredential("Where can I set up my Gemini key?"));
+    boolean playHasSetupHelp = false;
+    try (var stream = java.nio.file.Files.walk(java.nio.file.Path.of("app/src/play"))) {
+      for (java.nio.file.Path p : stream.toArray(java.nio.file.Path[]::new)) {
+        if (java.nio.file.Files.isRegularFile(p)) {
+          String text = java.nio.file.Files.readString(p);
+          if (text.contains("SetupHelp")) { playHasSetupHelp = true; break; }
+        }
+      }
+    }
+    check("Play flavor contains zero references to SetupHelp", !playHasSetupHelp);
+
+    var gl0810 = GalaxyLabsOverlapHelper.inspect(true, java.util.Map.of(
+        GalaxyLabsOverlapHelper.KEY_PHOTO_GENVIDEO, true,
+        GalaxyLabsOverlapHelper.KEY_GENVIDEO_ENTRY, true,
+        GalaxyLabsOverlapHelper.KEY_HEALTH_ENTRY, true,
+        GalaxyLabsOverlapHelper.KEY_KEYBOARD_REFINE, true,
+        GalaxyLabsOverlapHelper.KEY_WEATHER_DEMO, true), false, "");
+    check("Galaxy Labs 0.8.10 new overlap keys are monitored and labeled",
+        gl0810.overlapsKey(GalaxyLabsOverlapHelper.KEY_PHOTO_GENVIDEO)
+        && gl0810.overlapsKey(GalaxyLabsOverlapHelper.KEY_GENVIDEO_ENTRY)
+        && gl0810.overlapsKey(GalaxyLabsOverlapHelper.KEY_HEALTH_ENTRY)
+        && gl0810.overlapsKey(GalaxyLabsOverlapHelper.KEY_KEYBOARD_REFINE)
+        && gl0810.overlapsKey(GalaxyLabsOverlapHelper.KEY_WEATHER_DEMO));
+  }
+
   public static void main(String[] a) throws Exception {
+    testCreationTools();
+    for (HealthShortcut shortcut : HealthShortcut.values()) {
+        check("Health search opens " + shortcut.title, FeatureSearch.find(shortcut.title,false,java.util.Map.of())
+            .stream().anyMatch(hit -> hit.group == AppTopic.HEALTH && hit.title.equals(shortcut.title)));
+    }
+    check("Health routes distinguish settings, mood and check-in",
+        HealthShortcut.SETTINGS.action.endsWith(".intent.action.SETTINGS")
+        && HealthShortcut.MOOD.action.endsWith(".action.MOOD_LAUNCH_MAIN_SCREEN")
+        && HealthShortcut.CHECK_IN.action.endsWith(".action.MOOD_CHECK_IN")
+        && HealthShortcut.SETTINGS.directions().contains("Health assist")
+        && HealthShortcut.CHECK_IN.directions().contains("Check in")
+        && HealthShortcut.MOOD.directions().contains("Mindfulness"));
+    var zoomHits=FeatureSearch.find("ZooM",false,java.util.Map.of());
+    check("Search opens Zoom directly",zoomHits.size()==1 && zoomHits.get(0).title.equals("Zoom Enhancer"));
+    check("Shorts distinguishes menu, region and tools",FeatureSearch.find("shorts",false,java.util.Map.of()).size()==3);
+    check("Enabled only filters individual options", FeatureSearch.find("shorts",true,
+            java.util.Map.of(Config.K_GALLERY_AI_MENU,true)).size()==1
+            && FeatureSearch.find("shorts",true,java.util.Map.of()).isEmpty());
+    check("Search matches aliases and reversed words",FeatureSearch.find("pill",false,java.util.Map.of()).get(0).group==AppTopic.GEMINI
+            && FeatureSearch.find("enhancer zoom",false,java.util.Map.of()).get(0).key.equals(Config.K_GALLERY_ZOOM_ENHANCER));
+    check("Search excludes credentials",FeatureSearch.find("notasearchterm",false,java.util.Map.of("token","notasearchterm")).isEmpty());
+    check("Enabled only includes defaults and ignores actions", FeatureSearch.find("",true,java.util.Map.of()).stream().allMatch(it->it.key!=null)
+            && FeatureSearch.find("edge glow",true,java.util.Map.of()).size()==1);
+    check("Four tour demos are bundled",java.util.List.of("setup","scope","switch","search").stream().allMatch(
+            name -> java.nio.file.Files.isRegularFile(java.nio.file.Path.of("app/src/full/res/drawable-nodpi/tour_"+name+".gif"))));
+    check("BakaSU and ReSukiSU share a package but keep separate names",
+        RootManager.displayName(RootManager.BAKA,"BakaSU").equals("BakaSU")
+        && RootManager.displayName(RootManager.BAKA,"ReSukiSU").equals("ReSukiSU")
+        && !RestartHelper.isSafePackageToStop(RootManager.BAKA));
+    check("Bixby separates timeout, launch failure, exit and verified root",
+        RootLogBridge.probeIssue(-2,List.of()).contains("timed out")
+        && RootLogBridge.probeIssue(-1,List.of()).contains("start su")
+        && RootLogBridge.probeIssue(1,List.of("0")).contains("code 1")
+        && RootLogBridge.probeIssue(0,List.of("10001"))!=null
+        && RootLogBridge.probeIssue(0,List.of("0"))==null);
+    String branded = "OneUi-Pro-v4.7.7.apk";
+    String download = Config.ALLOWED_RELEASE_PREFIX + "download/v4.7.7/";
+    var files = new org.json.JSONArray();
+    for (String file : List.of("oneuimodule2-v4.7.7.apk", branded)) {
+      files.put(new org.json.JSONObject().put("name",file).put("browser_download_url",download+file));
+    }
+    var brandedRelease = new org.json.JSONObject().put("tag_name","v4.7.7").put("assets",files);
+    check("Prefer OneUi Pro APK over legacy compatibility copy",
+        (download+branded).equals(UpdateChecker.parseReleaseJson(brandedRelease.toString()).apkDownloadUrl));
+    check("OneUi Pro is the launcher name with a separate description",
+        java.nio.file.Files.readString(java.nio.file.Path.of("app/res/values/strings.xml")).contains("app_label\">OneUi Pro<")
+        && java.nio.file.Files.readString(java.nio.file.Path.of("app/src/full/AndroidManifest.xml")).contains("android:value=\"Hidden Features unlocker\""));
+    var hiddenLabs = GalaxyLabsOverlapHelper.inspect(true,null,false,"");
+    var offLabs = GalaxyLabsOverlapHelper.inspect(true,java.util.Map.of("enabled",false),false,"");
+    for (String key : GalaxyLabsOverlapHelper.MONITORED_KEYS) {
+      check("Module status distinguishes unknown, disabled and selected for "+key,
+          hiddenLabs.setting(key).startsWith("Unknown") && offLabs.setting(key).contains("off")
+          && !GalaxyLabsOverlapHelper.featureName(key).equals(key)
+          && GalaxyLabsOverlapHelper.inspect(true,java.util.Map.of(key,true),false,"").setting(key).equals("Selected"));
+    }
+    check("Wallpaper evidence is separate from private switches",
+        GalaxyLabsOverlapHelper.inspect(true,null,true,"").setting("dressroom.s27wallpapers").contains("overlay"));
+    var frames = java.util.List.of("A","B","C","D","E");
+    check("Gemini can only reorder the selected photos",ShortPlanner.arrange(frames,"[5,2,1,3,4]").equals(java.util.List.of("E","B","A","C","D")));
+    for (String invalid : new String[]{"[1,2,3,4,4]","[1,2,3,4,6]","[1,2,3,4]","[1,2,3,4,0]","[1,2,3,4,4.5]"}) {
+      boolean denied=false;
+      try { ShortPlanner.arrange(frames,invalid); } catch (Exception expected) { denied=true; }
+      check("Reject unusable Gemini ordering "+invalid,denied);
+    }
+    String starter="/data/app/~~sample==/moe.shizuku.privileged.api-example==/lib/arm64/libshizuku.so";
+    check("Shizuku startup accepts only the installed ARM64 manager path",RestartHelper.validStarter(starter)
+        && !RestartHelper.validStarter(starter+"; echo invalid") && !RestartHelper.validStarter(null)
+        && !RestartHelper.validStarter(starter.replace("moe.shizuku","other"))
+        && !RestartHelper.validStarter(starter.replace("~~sample==","..")));
+    check("Only a successful numeric root identity qualifies", RestartHelper.verifiedRoot("0\n")
+        && RestartHelper.verifiedRoot("notice\n0\n") && !RestartHelper.verifiedRoot("10000")
+        && !RestartHelper.verifiedRoot(null) && !RestartHelper.verifiedRoot("failed"));
+    check("Differentiate missing su and a timeout", RestartHelper.rootFailure("unavailable").contains("start su")
+        && RestartHelper.rootFailure("timeout").contains("timed out"));
     check("manual prompts are restricted to the selected service",
         ManualPrompt.endpoint("gemini", "gemini-flash-latest").endsWith(":generateContent")
         && ManualPrompt.endpoint("claude", "claude-haiku-4-5").equals("https://api.anthropic.com/v1/messages")
@@ -63,6 +688,68 @@ public class ParseTest {
     check("Gallery: check master state",
         AppReadiness.gallery(true,true,true,true,true,false).endsWith("paused")
         && AppReadiness.gallery(true,true,true,true,true,true).endsWith("on"));
+    check("Gallery summary names the two extra menus independently",
+        AppReadiness.galleryButtons("Photo Assist on",false,false).equals("Photo Assist on · Gen video off · Shorts off")
+        && AppReadiness.galleryButtons("Photo Assist on",true,false).endsWith("Gen video on · Shorts off")
+        && AppReadiness.galleryButtons("Photo Assist on",false,true).endsWith("Gen video off · Shorts on"));
+    check("Gallery summary prioritises missing apps",
+        AppReadiness.galleryButtons("Photo Editor unavailable",true,true).equals("Photo Editor unavailable"));
+    java.util.Map<String,String> gateProfile = java.util.Map.of("value","false","supported-mode","video,pro_video",
+            "super-vdis","true","hdr","true");
+    java.util.Map<String,String> pro24 = java.util.Map.of("value","true","supported-mode","pro_video","hdr","true");
+    java.util.Map<?,?> enabledGate = CameraVideoOptions.profile(CameraVideoOptions.GATE,gateProfile,true,false);
+    check("Camera modes apply to the main Samsung Camera process only",
+        CameraVideoOptions.mainProcess(BetaSupport.CAMERA,BetaSupport.CAMERA)
+        && !CameraVideoOptions.mainProcess(BetaSupport.CAMERA,BetaSupport.CAMERA + ":service")
+        && !CameraVideoOptions.mainProcess("other","other") && !CameraVideoOptions.mainProcess(null,null));
+    check("Open Gate only enables rear 4:3 video without changing the original profile",
+        "true".equals(enabledGate.get("value")) && "video,pro_video".equals(enabledGate.get("supported-mode"))
+        && "false".equals(enabledGate.get("super-vdis")) && "true".equals(enabledGate.get("hdr"))
+        && "false".equals(gateProfile.get("value")) && "true".equals(gateProfile.get("super-vdis")));
+    check("Open Gate leaves existing or missing profiles alone",
+        CameraVideoOptions.profile(CameraVideoOptions.GATE, enabledGate, true, false) == enabledGate
+        && CameraVideoOptions.profile(CameraVideoOptions.GATE,null,true,false) == null
+        && CameraVideoOptions.profile(CameraVideoOptions.GATE,pro24,true,true) == pro24
+        && CameraVideoOptions.profile(CameraVideoOptions.GATE,gateProfile,false,true)==gateProfile);
+    check("Rear portrait opt-in preserves Pro video and never changes front or 60 fps modes",
+        CameraVideoOptions.profile(CameraVideoOptions.FHD,pro24,true,false) == pro24
+        && CameraVideoOptions.profile(CameraVideoOptions.FHD.replace("BACK","FRONT"),pro24,true,true) == pro24
+        && CameraVideoOptions.profile(CameraVideoOptions.FHD.replace("24FPS","60FPS"),pro24,true,true) == pro24
+        && CameraVideoOptions.profile(CameraVideoOptions.UHD,gateProfile,true,true) == gateProfile);
+    java.util.Map<String,String> standardVideo = java.util.Map.of("value","true","supported-mode","video,pro_video,dual_recording");
+    for (String key : new String[]{CameraVideoOptions.FHD30, CameraVideoOptions.UHD30}) {
+        java.util.Map<?,?> result = CameraVideoOptions.profile(key, standardVideo, false, true);
+        check("Portrait picker keeps 30 fps and all existing modes " + key,
+            "video,pro_video,dual_recording,portrait_video".equals(result.get("supported-mode"))
+            && "video,pro_video,dual_recording".equals(standardVideo.get("supported-mode"))
+            && CameraVideoOptions.profile(key,result,true,true) == result
+            && CameraVideoOptions.profile(key,standardVideo,true,false) == standardVideo
+            && CameraVideoOptions.profile(key,pro24,true,true) == pro24
+            && CameraVideoOptions.profile(key,gateProfile,true,true) == gateProfile);
+    }
+    for (String key : new String[]{CameraVideoOptions.FHD, CameraVideoOptions.UHD}) {
+        java.util.Map<?,?> result = CameraVideoOptions.profile(key, pro24, false, true);
+        check("Portrait 24 fps is independent and idempotent " + key,
+                "pro_video,portrait_video".equals(result.get("supported-mode"))
+                && "pro_video".equals(pro24.get("supported-mode")) && "true".equals(result.get("hdr"))
+                && CameraVideoOptions.profile(key,result,true,true)==result);
+    }
+    for (String cameraLabel : new String[]{"Enable ProScan", "Open Gate", "24 fps in Portrait video",
+            "Cinematic look in Portrait video"}) {
+        java.util.List<FeatureSearch> cameraHits = FeatureSearch.find(cameraLabel, false, java.util.Collections.emptyMap());
+        check("Camera search opens exact switch " + cameraLabel, !cameraHits.isEmpty()
+                && cameraHits.get(0).group == AppTopic.CAMERA && cameraLabel.equals(cameraHits.get(0).title));
+    }
+    check("Camera search keeps previous terms and finds independent frame rate",
+        FeatureSearch.find("pro scan", false, java.util.Collections.emptyMap()).get(0).group == AppTopic.CAMERA
+        && Config.K_PORTRAIT_24.equals(FeatureSearch.find("24fps", false, java.util.Collections.emptyMap()).get(0).key)
+        && FeatureSearch.find("open gate", true, java.util.Collections.singletonMap(Config.K_CAMERA_OPEN_GATE, true))
+                .get(0).group == AppTopic.CAMERA);
+    check("Gallery search routes to the correct nested page",
+        FeatureSearch.GALLERY_MORE.equals(zoomHits.get(0).section)
+        && FeatureSearch.GALLERY_HELP.equals(FeatureSearch.find("recompose",false,java.util.Collections.emptyMap()).get(0).section));
+    check("Gallery search keeps the original Shorts label working",
+        FeatureSearch.find("Gallery selection menu",false,java.util.Collections.emptyMap()).get(0).title.equals("Shorts button"));
     check("Shorts: check missing Studio and Galaxy Labs separately",
         AppReadiness.shorts(true,false,true).contains("Studio")
         && AppReadiness.shorts(true,true,false).contains("Galaxy Labs"));
@@ -1831,6 +2518,34 @@ public class ParseTest {
         && Boolean.TRUE.equals(AskBixbyDiagnostics.parseOnboardingFromProbe("bixby_provision_completed=1"))
         && Boolean.FALSE.equals(AskBixbyDiagnostics.parseOnboardingFromProbe("bixby_provision_completed=0"))
         && AskBixbyDiagnostics.parseOnboardingFromProbe("bixby_provision_completed=null") == null);
+
+    String liveBixby = "[Ask Bixby Live Root Probes (su)]\nLive bixby_provision_completed (su): ";
+    String staleBixby = "\n\n[Opt-in Root Crash & Hook Logs (Sanitized)]\nbixby_provision_completed=true";
+    check("Bixby retains only the current provider result, ignoring historical log lines",
+        Boolean.FALSE.equals(AskBixbyDiagnostics.parseOnboardingFromProbe(
+            liveBixby + "Row: 0 bixby_provision_completed=0" + staleBixby))
+        && Boolean.TRUE.equals(AskBixbyDiagnostics.parseOnboardingFromProbe(
+            liveBixby + "Row: 0 bixby_provision_completed = true" + staleBixby))
+        && AskBixbyDiagnostics.parseOnboardingFromProbe(liveBixby + "(timed out)" + staleBixby) == null
+        && AskBixbyDiagnostics.parseOnboardingFromProbe("bixby_provision_completed=10") == null
+        && AskBixbyDiagnostics.parseOnboardingFromProbe(liveBixby +
+            "bixby_provision_completed=1 | bixby_provision_completed=0") == null);
+    check("Bixby reopens with either verified outcome on the same installation",
+        Boolean.TRUE.equals(AskBixbyDiagnostics.lastObservation("a","a",100,101,true))
+        && Boolean.FALSE.equals(AskBixbyDiagnostics.lastObservation("a","a",100,101,false)));
+    check("Bixby rejects missing, changed, expired, future and failed observations",
+        AskBixbyDiagnostics.lastObservation(null,"a",100,101,true) == null
+        && AskBixbyDiagnostics.lastObservation("b","a",100,101,true) == null
+        && AskBixbyDiagnostics.lastObservation("a","a",100,100+86400000L,true) == null
+        && AskBixbyDiagnostics.lastObservation("a","a",102,101,true) == null
+        && AskBixbyDiagnostics.lastObservation("a","a",100,101,null) == null);
+    check("Verifying a manual provider does not claim Samsung integration",
+        CollectionsKeyStore.manualSummary("Gemini",true).contains("Gemini test passed")
+        && CollectionsKeyStore.manualSummary("Gemini",true).contains("separate")
+        && CollectionsKeyStore.manualSummary("Gemini",false).contains("Manual AI tools"));
+    check("Shorts troubleshooting distinguishes the creation flow from the menu",
+        AppReadiness.shortsHelp().contains("five different local photos")
+        && AppReadiness.shortsHelp().contains("Studio"));
 
     // Structured log parser
     LogEntryParser.Entry logE1 = LogEntryParser.parseLine(

@@ -1,9 +1,13 @@
-# Features Unlocker
+# OneUi Pro
+
+Hidden Features unlocker
+
+**Optional support** · In the Full app, open **Tools → Updates & about → [Buy Me a Coffee](https://buymeacoffee.com/frankonedigital)**. It opens in your browser. All features remain available without a tip.
 
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones with a native **Samsung One UI 9 (SESL9)** interface that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, optional automatic GitHub release notifications and manual update checks, and optional on-device Gemma 4 reply suggestions.
 
-- Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "Features Unlocker"; package ID is unchanged so v2.x/v3.x installs upgrade cleanly in place)
-- Source version 4.7.4 (versionCode 49)
+- Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "OneUi Pro"; package ID is unchanged so v2.x/v3.x installs upgrade cleanly in place)
+- Source version 4.8.1 (versionCode 56)
 - Full follows stable GitHub releases. Preview 4.7.3 and later check for Preview prereleases separately. Older Preview versions need one manual Preview update. Each edition offers a manual check and optional daily alerts.
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
@@ -12,9 +16,9 @@ Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector m
 
 ### Find a feature (Full and Preview)
 
-**Unreleased change.** Search the Apps list by name or feature (word-prefix matching, saved across rotation). Try “Shorts”, “recompose” or “zoom” for Gallery, “call recording” or “other apps” for Calls, or “pill” for Gemini Live. **Selected** shows groups with saved options in Features Unlocker, including paused and unavailable selections (without `samsungapps` cross-highlighting Gallery). A saved choice does not confirm that a feature is working. Tap the empty result to clear both filters.
+**[Animated installation guide](INSTALL-GUIDE.md)** · See all six steps after installation, or use **⋮ → Installation guide** in OneUi Pro. Tap the magnifying glass to search Apps, System and Tools. Choose a result to highlight its setting without changing it. **Enabled only** filters saved switches and does not prove a feature is working.
 
-Start in **Apps**, the single home for app feature switches. Unavailable features appear below the available ones. **Apps → Galaxy AI settings** holds global version targets, edge glow and connected AI tools (without repeating the six app switches). **System** holds Permanent unlocks, Live patches, Edge panel, Headline hook, Smart View and Experimental presets (hard-blocked Galaxy Store and Settings switches are removed). **Tools → Setup & verification → Setup overview** opens the previous dashboard.
+Start in **Apps**, the single home for app feature switches. Expand the unavailable apps row to see which packages are missing. **Apps → Galaxy AI settings** holds global version targets, edge glow and connected AI tools (without repeating the six app switches). **System** holds Permanent unlocks, Live patches, Edge panel, Headline hook, Smart View and Experimental presets (hard-blocked Galaxy Store and Settings switches are removed). **Tools → Setup & verification → Setup overview** opens the previous dashboard.
 
 - **Apps → Gallery** checks Gallery, Photo Editor, Studio and the relevant presets. **Zoom Enhancer** is off by default with a crash-risk confirmation warning because Samsung disabled it in Gallery 16.0.00.46 (forcing it crashes on timeline load with `SQLiteException: no such column: AI.zoom_enhancer`; live XML `ZOOM_2K` does not verify database compatibility). Turn it off here and tap **Restart Gallery and Photo Editor** without opening Gallery. **Recompose** (`Photo assist → Adjust → Move/Recompose`) uses AI `20271` and `3DPHOTO_GS` (no model spoof needed; restart Photo Editor after applying live XML). **Shorts region override** is opt-in and off by default. The restart action targets only Gallery and Photo Editor. Save your edits first.
 - **Shorts** belongs to **Galaxy Labs → Photo Editor → Enable Shorts** (or the opt-in **Shorts region override** above). On One UI 9.5, Shorts appears in **Discover → Shorts → Create** and the 5–30 item selection bar, not the bottom Menu. The independent Gemini provider in Galaxy Labs can send images to Google when you use it. Check its costs and settings before generating anything.
@@ -65,7 +69,7 @@ Home now offers automatic setup with a confirmation step and direct access to th
 
 ### Features Unlocker 4.1.1
 
-Now Suite → More Now brief options adds separate experiments for Audio brief, weather in the 4×2 widget and scrolling to a selected card. All three default to off. Samsung Health → More options → Settings → Health assist → Mood analysis opens Samsung’s information page on supported builds. The page can appear even when the on-device service is unavailable.
+Now Suite → More Now brief options adds separate experiments for Audio brief, weather in the 4×2 widget and scrolling to a selected card. All three default to off. Under **Apps → Samsung Health**, choose **Open Mood summary**, **Check in** or **Samsung Health settings**. If Samsung keeps the destination private or immediately returns, OneUi Pro shows the manual steps. In Samsung Health, choose More options → Settings → Health assist → Mood analysis on supported builds. The page can appear even when the on-device service is unavailable.
 
 ### Features Unlocker 4.1
 
@@ -107,6 +111,86 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   3. **Samsung Keyboard (`Honeyboard`) Freeze Fix**: Avoids forcing `FF_GENAI_OFFLINE_LLM` and `FF_GENAI_FOUNDATION_MODEL=3B` inside Samsung Keyboard so devices without local Gauss/AICore keep smooth cloud Writing Assist.
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
+
+## 4.8.1
+
+- **Apps → Camera** groups ProScan, Open Gate, Portrait video at 24 fps and Cinematic look. See the [Camera setup steps](INSTALL-GUIDE.md#camera).
+- The Apps directory groups unavailable apps behind one row. Search still includes them and takes you to the matching control. Tools groups credits and update information by topic.
+- Menu shortcuts use installed app artwork when available and rounded colour icons for the other destinations.
+
+### Apps → Camera
+
+The four rows are **Enable ProScan**, **Open Gate**, **24 fps in Portrait video** and **Cinematic look in Portrait video**. Use Samsung Document Scan for ProScan and Samsung Camera for the video options in Vector. Avoid selecting unrelated apps.
+
+On the supported S26 Ultra build, turn off overlapping Galaxy Labs options, select **Camera** in Vector for OneUi Pro and restart Camera. The two video switches use Samsung Camera’s existing rear profiles inside the app. They leave Camera Assistant, the system XML and the separate flashlight module alone.
+
+- **Open Gate** targets rear 1× Pro video at 1920 × 1440 and 30 fps. Check the saved clip for a 4:3 frame.
+- **24 fps in Portrait video** adds the 24 fps choices alongside the standard 30 fps sizes. Use the rear camera and check **Video size**. The extra **Cinematic look** option requires FHD 24 and HDR video off.
+
+Only SM-S948B, firmware S948BXXU7ZZLF and Samsung Camera 17.5.02.1 (1750201000) qualify for these video switches. The older live camera XML tool is separate. Leave it alone when using the in-app controls.
+
+On the supported S26 Ultra, two short rear-camera recordings with Galaxy Labs outside Camera’s Vector scope measured 1920 × 1440 at 30.03 fps in Pro video and 1920 × 1080 at 24.002 fps in Portrait video. These measurements verify the saved video dimensions and frame timing. They do not verify Cinematic look filters or compatibility with other firmware.
+
+## 4.8.0 development
+
+- **Gallery → Share → OneUi Pro • Gemini** opens a photo and video panel over Gallery. Choose **Edit photo** or **Make video**, describe the result, then tap the matching action. OneUi Pro sends a re-encoded JPEG (up to 1600 px) and the prompt to Google with your own saved Gemini key. Generation may cost credit. Copies go to **Gallery → OneUi Pro**. No Gallery-wide access, root, Vector or Galaxy Labs is required for sharing.
+- Save the key in **Apps → My Collection → Gemini → API key** first. Editing uses Gemini 2.5 Flash Image. Video uses Gemini Omni 1.2 Flash for five seconds and follows the orientation of your photo. Check pending videos under **Apps → Gallery → Create video**. Samsung’s built-in Generate, Shorts and Recompose retain their own behaviour.
+
+- **Apps → Gallery** puts **Photo Assist**, **Shorts button** and **Gen video tab** together. These are independent choices. Save your edits and tap **Restart Gallery and Photo Editor** directly below the switches.
+- Use **Create video** for OneUi Pro’s own tools. **More Gallery features** has 3D Live effect, wallpaper and experimental controls. **Settings and help** contains Samsung shortcuts, app versions and troubleshooting. Search opens the right page directly.
+
+- New users get six illustrated steps from installing the Full APK through finding Photo Assist. A static explanation accompanies each animation. The original setup checklist and download links are still available.
+- The yellow cup opens optional support. There is no support popup at launch. [Buy Me a Coffee](https://buymeacoffee.com/frankonedigital) opens in a browser.
+- Gallery’s own video tools can check a pending Gemini generation without making a second paid submission. Recovery depends on receiving a usable job ID or file reference. A timeout without an ID cannot be recovered automatically. Check usage before retrying.
+- Tools → Setup & verification → Gemini setup helper offers optional guidance. Review the question before sending. Google receives the question and a device and module status summary. API charges can apply. The illustrated guide works offline.
+- Samsung’s Gallery Create, Recompose and Generate actions use separate services. The changes above do not confirm that those services are available on a given phone.
+
+## 4.7.9
+
+Gallery starts with three Galaxy AI switches. Samsung shortcuts and OneUi Pro creation tools are separate. Open Help and troubleshooting → Who handles Shorts? for provider details.
+
+## 4.7.8
+
+Search the Apps directory, filter enabled features and jump to a highlighted setting. Replay the illustrated introduction under Tools → Setup & verification → Getting started. Optional Buy Me a Coffee support is under Updates & about.
+
+## 4.7.7
+
+AI Select → Check root access tests the current session without reading logs. Setup lists BakaSU and OneSU separately when both are installed. A failed root probe leaves Bixby onboarding unverified.
+
+Features Unlocker is now **OneUi Pro**. Download **OneUi-Pro-v4.7.7.apk**. The second APK is the identical file under the earlier name for older update checkers. Install just one. The package ID, signature and settings stay the same.
+
+## 4.7.6
+
+Apps → More → Feature sources compares all 17 tracked Galaxy Labs options with Unlocker. Private settings show as unknown. A selected option alone cannot establish which module supplied a feature at runtime.
+
+Apps → Gallery → Create video → Arrange with Gemini sends one JPEG preview per selected photo (maximum 256 px on the long edge) to Gemini Flash after confirmation. Charges may apply. Only a complete ordering of the 5–30 photos is accepted. Unlocker renders the silent slideshow locally. Create from photos stays offline. Gallery’s own Create action continues to use Samsung’s service.
+
+Start Shizuku uses root from the restart sheet or Permanent unlocks. Unlocker checks the installed manager’s signing certificate and ARM64 launcher path, then waits for a service connection. If unavailable, open Shizuku for wireless debugging. Starting the service leaves pending apps untouched. Root diagnostics now distinguish a missing command, timeout and failed identity check.
+
+## 4.7.5
+
+### Apps → One UI 9.5
+
+The compatibility work follows [Eddie’s Galaxy Labs 0.8.8 release notes](https://github.com/erikhoevik/Galaxy-Labs-Releases/releases/tag/v0.8.8). The reference APK is build 200133. No Galaxy Labs APK or wallpaper is bundled.
+
+- **Cinematic look** is experimental and off by default. Only SM-S948B, firmware S948BXXU7ZZLF and Camera 17.5.02.1 (1750201000) qualify. Keep one owner for both Portrait video options. If Galaxy Labs provides 24 fps or Cinematic look, leave the Unlocker switch off. Private settings may prevent automatic conflict detection. With Camera in the module scope, restart Camera, try Portrait video at rear FHD 24 fps and check Quick controls. Samsung still chooses compatible modes, filters and frame rates. If 24 fps or filters are absent, turn the switch off.
+- **Proactive assistance** opens Android’s personal context page when available. The checked beta disables it. In that case the app offers the assistant settings and Galaxy Labs. The separate Allowed apps page affects Unlocker notification replies only. App labels now fall back to package names and a failed save shows a warning.
+- **Galaxy S27 wallpapers** uses the [publisher’s optional v1 ZIP](https://github.com/erikhoevik/Galaxy-Labs-Releases/releases/tag/wallpapers-s27-v1). Import the 452 MB ZIP once. The app checks its exact size and SHA-256 before accepting it. Choose one of five phone images, five DeX images or five Infinity videos. You can remove the private pack copy later.
+
+### Apps → Gallery
+
+- **Create video** offers independent ways to create a file when Samsung’s editor fails. Create a 720 × 1280 silent MP4 offline from 5–30 photos. Each photo lasts two seconds. Originals stay untouched.
+- **Gen video with Gemini** uses [Gemini Omni Flash](https://aistudio.google.com/docs/omni). A five-second request sends your description and optional selected image directly to Google after confirmation. Your project needs video access and may be charged. No automatic retries. Check usage before resubmitting a timed-out request. Keep the page open until it finishes. Both tools save to Movies/Features Unlocker.
+- **Home screen video** previews a silent loop in Android’s live wallpaper picker. Choose a local video up to 150 MB or an imported Infinity video. Applying it keeps a private copy. The device controls available destinations.
+
+### Setup fixes
+
+- **Samsung Health** can open Mood and Check in directly when the installed app exposes these screens. Diary analysis remains a separate Samsung feature. Unlocker does not read health records.
+- **My Collection** supports Android text sharing to Unlocker where the source offers Share or text selection. Review the text and provider before sending. Charges may apply. Samsung’s own background analysis needs its own provider setup.
+
+- Ask Bixby keeps the last explicit onboarding result for up to 24 hours on the same Bixby installation. The timestamp distinguishes a saved check from a live query. Recheck after changing setup. A failed check clears the result. Only the outcome, time and install identifiers are saved privately.
+- My Collection shows manual AI tools and a separate Memory AI setup path. Testing a provider in Unlocker cannot configure Samsung’s app. Inactive collection switches are hidden and existing credentials are unchanged.
+- Gallery guidance separates menu visibility from video generation, Shorts creation and the wallpaper destinations offered by Samsung. Health lists the Samsung Core Services version alongside the Health version.
 
 ## What it does
 
@@ -254,3 +338,5 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 ## Contributing
 
 Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and [BUILD.md](BUILD.md). If you are an AI coding agent, start with [AGENTS.md](AGENTS.md). Third-party licences (including `tribalfs/sesl-androidx`, `tribalfs/sesl-material-components-android`, and LiteRT-LM) are noted in [licences/](licences/).
+
+Special thanks to [Project Cipher and DaManMikey](https://web.telegram.org/a/#-1003155530643).

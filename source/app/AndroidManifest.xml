@@ -42,6 +42,7 @@
         </intent>
     </queries>
     <application
+        android:description="@string/app_description"
         android:label="@string/app_label"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/Theme.FeaturesUnlocker"

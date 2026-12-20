@@ -32,6 +32,10 @@ public final class TorchFixSubFragment extends BaseSeslPrefsFragment {
                 GalaxyLabsOverlapHelper.detect(requireContext());
         final boolean glOpenGate = glReport.overlapsKey(GalaxyLabsOverlapHelper.KEY_CAMERA_OPEN_GATE);
 
+        // Keep the neutral state nullable. A nested int/null conditional unboxes null when both flags are off.
+        Integer gateColor = null;
+        if (openGateXml) gateColor = R.color.oneui_success;
+        else if (openGateOn) gateColor = R.color.oneui_warning;
         PreferenceCategory statusCat = addCategory(screen, "Camera XML Status");
         addActionPref(statusCat,
                 "Flashlight toggle status",
@@ -43,7 +47,7 @@ public final class TorchFixSubFragment extends BaseSeslPrefsFragment {
                 openGateXml
                         ? "Active in camera-feature.xml (normal lens)"
                         : (openGateOn ? "Enabled \u2014 tap Apply live to merge into XML" : "Off in camera-feature.xml"),
-                openGateXml ? R.color.oneui_success : (openGateOn ? R.color.oneui_warning : null),
+                gateColor,
                 null);
         addActionPref(statusCat,
                 "System camera feature XML",
@@ -61,9 +65,9 @@ public final class TorchFixSubFragment extends BaseSeslPrefsFragment {
         }
         addSwitchPref(optCat,
                 "Open Gate video (1920\u00d71440)",
-                "Off by default. Merges 1920\u00d71440 normal-lens Open Gate into the single camera-feature.xml bind-mount alongside Torch Fix (zero mount collision) and enables the opt-in SUPPORT_OPEN_GATE hook. Scope Samsung Camera in Vector/LSPosed; model spoof stays off.",
+                "Shared with Apps → Camera. On the supported build, select Samsung Camera in Vector and restart Camera first. Applying a live XML patch below is separate and also changes flashlight settings.",
                 openGateOn,
-                unlocked,
+                openGateOn || (unlocked && !glOpenGate),
                 checked -> {
                     prefs.edit().putBoolean(Config.K_CAMERA_OPEN_GATE, checked).commit();
                     h.onPrefChanged();
@@ -76,8 +80,8 @@ public final class TorchFixSubFragment extends BaseSeslPrefsFragment {
                 openGateOn
                         ? "Re-patches stock camera-feature.xml with flashlight + 1920\u00d71440 Open Gate in one bind-mount (DirtyFrag-safe)"
                         : "Bind-mounts patched camera-feature.xml live in the global mount namespace (DirtyFrag-safe)",
-                unlocked ? R.color.oneui_primary : null,
-                unlocked ? () -> runLive(h, openGateOn) : null);
+                unlocked && !glOpenGate ? R.color.oneui_primary : null,
+                unlocked && !glOpenGate ? () -> runLive(h, openGateOn) : null);
         addActionPref(actCat,
                 "Install persistent boot module",
                 "Installs the Torch Fix root module v2.1 for permanent root setups",

@@ -1,5 +1,6 @@
 package uk.localresearch.oneuimodule2;
 
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
@@ -29,8 +30,39 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
     static final String SUITE_NOW = "now";
     static final String SUITE_MORE_AI = "more_ai";
 
-    private Boolean bixbyOnboardingVerified = null;
-    private boolean bixbyProbeRunning = false;
+    private boolean bixbyProbeRunning;
+    private static final String BIXBY_CHECK = "private_bixby_check";
+
+    private static String bixbyInstallation(Context app) {
+        try {
+            android.content.pm.PackageInfo info = app.getPackageManager()
+                    .getPackageInfo("com.samsung.android.bixby.agent", 0);
+            if (info.applicationInfo == null || !info.applicationInfo.enabled) return null;
+            return info.firstInstallTime + "/" + info.lastUpdateTime + "/" + info.getLongVersionCode();
+        } catch (PackageManager.NameNotFoundException | SecurityException missing) {
+            return null;
+        }
+    }
+
+    private final SharedPreferences.OnSharedPreferenceChangeListener checkListener = (prefs, key) -> {
+        if (!bixbyProbeRunning && isResumed() && (key == null || "checked".equals(key))
+                && getArguments() != null && SUITE_AI_SELECT.equals(getArguments().getString(ARG_SUITE))) {
+            if (getView() != null) getView().post(() -> { if (isResumed()) reloadScreen(); });
+        }
+    };
+
+    @Override public void onStart() {
+        super.onStart();
+        requireContext().getSharedPreferences(BIXBY_CHECK, Context.MODE_PRIVATE)
+                .registerOnSharedPreferenceChangeListener(checkListener);
+    }
+
+    @Override public void onStop() {
+        requireContext().getSharedPreferences(BIXBY_CHECK, Context.MODE_PRIVATE)
+                .unregisterOnSharedPreferenceChangeListener(checkListener);
+        super.onStop();
+    }
+
 
     static AiSuiteSubFragment newInstance(String suiteId) {
         AiSuiteSubFragment f = new AiSuiteSubFragment();
@@ -48,6 +80,12 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         switch (suite) {
             case SUITE_WRITING:
                 buildWritingSuite(screen, h);
+                break;
+            case FeatureSearch.GALLERY_MORE:
+                buildPhotoMore(screen, h);
+                break;
+            case FeatureSearch.GALLERY_HELP:
+                buildPhotoHelp(screen, h);
                 break;
             case SUITE_PHOTO:
                 buildPhotoSuite(screen, h);
@@ -114,7 +152,22 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     == PackageManager.SIGNATURE_MATCH;
         } catch (Throwable ignored) {}
 
-        AskBixbyDiagnostics.Report report = AskBixbyDiagnostics.evaluate(
+        Context app = requireContext().getApplicationContext();
+        SharedPreferences checks = app.getSharedPreferences(BIXBY_CHECK, Context.MODE_PRIVATE);
+        String installation = bixbyInstallation(app);
+        long checkedAt = checks.getLong("checked", 0);
+        AskBixbyDiagnostics.OnboardingState bixbyOnboardingState = AskBixbyDiagnostics.lastObservationState(
+                installation,
+                checks.getString("installation", null),
+                checkedAt,
+                System.currentTimeMillis(),
+                checks.getString("status", null),
+                checks.contains("result") ? checks.getBoolean("result", false) : null);
+        if (checkedAt != 0 && bixbyOnboardingState == AskBixbyDiagnostics.OnboardingState.UNVERIFIED) {
+            checks.edit().remove("installation").remove("result").remove("status").remove("checked").apply();
+        }
+
+        AskBixbyDiagnostics.Report report = AskBixbyDiagnostics.evaluateState(
                 device != null ? device.sdkInt : android.os.Build.VERSION.SDK_INT,
                 device != null ? device.realAiInt : 0,
                 ff.aiPatched || ff.bindMounted,
@@ -127,7 +180,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 settingsProv,
                 sigMatch,
                 device != null ? device.sepCategory : null,
-                bixbyOnboardingVerified);
+                bixbyOnboardingState);
 
         PreferenceCategory gates = addCategory(screen,
                 getString(R.string.diag_ask_bixby_header) + " \u00b7 " + report.headerSummary());
@@ -138,6 +191,10 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
             DiagState displayState = (isGate3 && bixbyProbeRunning) ? DiagState.CHECKING : gate.state;
             String displaySummary = (isGate3 && bixbyProbeRunning)
                     ? "Checking Bixby onboarding..." : gate.summary;
+            if (isGate3 && !bixbyProbeRunning && bixbyOnboardingState != AskBixbyDiagnostics.OnboardingState.UNVERIFIED) {
+                displaySummary += " · Last checked " + java.text.DateFormat.getDateTimeInstance(
+                        java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(new java.util.Date(checkedAt));
+            }
             addDiagnosticPref(gates,
                     displayState,
                     gate.title,
@@ -145,6 +202,26 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     bixbyProbeRunning && isGate3 ? "Checking" : gate.badge,
                     () -> showDiagnosticDetailDialog(h, gate, isGate1, isGate3));
         }
+
+        addActionPref(gates, "Check root access", "Check this app’s root session without collecting logs or restarting apps.", null, () -> {
+            android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
+            h.runExclusiveAsync(() -> {
+                String problem = RootLogBridge.rootIssue();
+                ui.post(() -> {
+                    if (!isResumed() || getView() == null) return;
+                    androidx.appcompat.app.AlertDialog.Builder dialog = new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                            .setTitle(problem == null ? "Root access verified" : "Root check incomplete")
+                            .setMessage(problem == null ? "Run advanced check to verify Bixby setup."
+                                    : problem + "\n\nCheck " + Config.PKG + " in the active manager. No logs were collected.")
+                            .setNegativeButton("Close",null);
+                    if (problem != null) {
+                        Intent manager = h.safeLaunchIntent(RootManager.BAKA);
+                        if (manager != null) dialog.setPositiveButton("Open root manager", (d,w) -> openPage(manager,"Open your root manager manually."));
+                    }
+                    SeslGlassHelper.showGlassDialog(dialog);
+                });
+            });
+        });
 
         // Put the opt-in advanced check ahead of general quick actions
         addNavigationPref(gates,
@@ -156,18 +233,33 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 null,
                 () -> {
                     if (bixbyProbeRunning) return;
+                    String before = bixbyInstallation(app);
+                    android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
                     if (!h.runExclusiveAsync(() -> {
-                        final String res = BugReportCollector.collectRootLogs();
-                        final Boolean parsed = AskBixbyDiagnostics.parseOnboardingFromProbe(res);
-                        if (getActivity() != null) {
-                            getActivity().runOnUiThread(() -> {
-                                bixbyProbeRunning = false;
-                                if (parsed != null) {
-                                    bixbyOnboardingVerified = parsed;
+                        String log = null;
+                        try {
+                            log = BugReportCollector.collectRootLogs();
+                        } finally {
+                            String res = log;
+                            Boolean parsed = AskBixbyDiagnostics.parseOnboardingFromProbe(res);
+                            SharedPreferences.Editor edit = checks.edit().clear();
+                            if (before != null && before.equals(bixbyInstallation(app))) {
+                                edit.putString("installation", before)
+                                        .putLong("checked", System.currentTimeMillis());
+                                if (Boolean.TRUE.equals(parsed)) {
+                                    edit.putString("status", "verified").putBoolean("result", true);
+                                } else if (Boolean.FALSE.equals(parsed)) {
+                                    edit.putString("status", "incomplete").putBoolean("result", false);
+                                } else {
+                                    edit.putString("status", "failed");
                                 }
-                                if (!isAdded()) return;
+                            }
+                            edit.apply();
+                            ui.post(() -> {
+                                bixbyProbeRunning = false;
+                                if (!isResumed() || getView() == null) return;
                                 reloadScreen();
-                                h.showMonospaceDialog("Ask Bixby advanced check", res, "Ask Bixby Probe");
+                                if (res != null) h.showMonospaceDialog("Ask Bixby advanced check", res, "Ask Bixby Probe");
                             });
                         }
                     })) return;
@@ -319,9 +411,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
 
     // The system's Shorts redirect requires a Samsung signature permission. Use
     // the public hub for it and check the editor's own Gen video page separately.
-    private void addGalleryAiLinks(PreferenceScreen screen, SettingsHost h, String editor,
-                                   boolean editorReady, boolean galleryReady) {
-        PreferenceCategory group = addCategory(screen, "Galaxy AI");
+    private void addGalleryButtons(PreferenceCategory group, SettingsHost h, String editor, boolean editorReady) {
         SharedPreferences prefs = h.getSpoofPrefs();
         boolean menuOn = prefs.getBoolean(Config.K_GALLERY_AI_MENU, Config.D_GALLERY_AI_MENU);
         boolean supported = false;
@@ -330,19 +420,13 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     .getPackageInfo(GalleryMenuPolicy.PACKAGE, 0).getLongVersionCode();
             supported = GalleryMenuPolicy.supported(GalleryMenuPolicy.PACKAGE, build);
         } catch (PackageManager.NameNotFoundException | SecurityException ignored) {}
-        addSwitchPref(group, "Gallery selection menu",
-                supported ? "Restart Gallery, then select 5–30 items for Shorts. This Gallery version hides Gen video in the selection bar."
+        addSwitchPref(group, "Shorts button",
+                supported ? "Show Shorts when you select 5–30 items in Gallery."
                         : "Only supported on Samsung Gallery 16.0.00.47. Inactive on other versions.",
                 menuOn, supported || menuOn, checked -> {
                     prefs.edit().putBoolean(Config.K_GALLERY_AI_MENU, checked).commit();
                     h.onPrefChanged();
                 });
-        addNavigationPref(group, R.drawable.ic_oui_image_outline, "Shorts",
-                AppReadiness.shortsSettings(available(h, "com.samsung.storyservice")),
-                null, h::openSamsungGalaxyAiSettings);
-
-        Intent video = new Intent("com.samsung.android.settings.action.INTELLIGENCE_SERVICE_SETTINGS")
-                .setClassName(editor, editor + ".GenVideoSettingsActivity");
         PackageManager pm = requireContext().getPackageManager();
         boolean tabOn = prefs.getBoolean(Config.K_VIDEO_TAB, Config.D_VIDEO_TAB);
         boolean tabSupported = false;
@@ -354,12 +438,24 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
             } catch (PackageManager.NameNotFoundException | SecurityException ignored) {}
         }
         addSwitchPref(group, "Gen video tab",
-                tabSupported ? "Show Gen video beside Style in Photo assist. Restart Photo Editor. Generation requires a compatible service and may cost money."
+                tabSupported ? "Show Gen video beside Style in Photo assist. Creating a video may cost extra."
                         : "Requires Samsung Photo Editor 4.0.12.0 (401200100). Inactive on other builds.",
                 tabOn, tabSupported || tabOn, checked -> {
                     prefs.edit().putBoolean(Config.K_VIDEO_TAB, checked).commit();
                     h.onPrefChanged();
                 });
+    }
+
+    private void addGalleryLinks(PreferenceScreen screen, SettingsHost h, String editor,
+                                 boolean editorReady, boolean galleryReady) {
+        Intent video = new Intent("com.samsung.android.settings.action.INTELLIGENCE_SERVICE_SETTINGS")
+                .setClassName(editor, editor + ".GenVideoSettingsActivity");
+        PackageManager pm = requireContext().getPackageManager();
+        PreferenceCategory shortcuts = addCategory(screen, "Open in Samsung apps");
+        addNavigationPref(shortcuts, R.drawable.ic_oui_image_outline, "Shorts",
+                AppReadiness.shortsSettings(available(h, "com.samsung.storyservice")),
+                null, h::openSamsungGalaxyAiSettings);
+
         android.content.pm.ResolveInfo target = editorReady ? pm.resolveActivity(video, 0) : null;
         android.content.pm.ActivityInfo info = target == null ? null : target.activityInfo;
         boolean accessible = info != null && info.enabled && info.exported
@@ -367,22 +463,22 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 || requireContext().checkSelfPermission(info.permission) == PackageManager.PERMISSION_GRANTED);
         String guide = AppReadiness.genVideo(editorReady, accessible);
         if (accessible) {
-            addNavigationPref(group, R.drawable.ic_oui_image_outline, "Gen video settings", guide,
-                    null, () -> openGalleryPage(video, "Gen video settings are unavailable."));
+            addNavigationPref(shortcuts, R.drawable.ic_oui_image_outline, "Gen video settings", guide,
+                    null, () -> openPage(video, "Gen video settings are unavailable."));
         } else {
-            addActionPref(group, "Gen video settings", guide, null, null);
+            addActionPref(shortcuts, "Gen video settings", guide, null, null);
         }
         Intent gallery = galleryReady ? h.safeLaunchIntent("com.sec.android.gallery3d") : null;
-        String move = "Open a photo in Gallery, then try Photo assist → Adjust → Move or Recompose.";
+        String move = "Open Gallery, then choose a photo → Photo assist → Adjust.";
         if (gallery != null && editorReady) {
-            addNavigationPref(group, R.drawable.ic_oui_image_outline, "Recompose", move,
-                    null, () -> openGalleryPage(gallery, "Gallery is unavailable."));
+            addNavigationPref(shortcuts, R.drawable.ic_oui_image_outline, "Recompose", move,
+                    null, () -> openPage(gallery, "Gallery is unavailable."));
         } else {
-            addActionPref(group, "Recompose", "Check that Gallery and Photo Editor are enabled.", null, null);
+            addActionPref(shortcuts, "Recompose", "Check that Gallery and Photo Editor are enabled.", null, null);
         }
     }
 
-    private void openGalleryPage(Intent intent, String message) {
+    private void openPage(Intent intent, String message) {
         try {
             startActivity(intent);
         } catch (android.content.ActivityNotFoundException | SecurityException e) {
@@ -393,47 +489,14 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
 
     // ==================== 3. PHOTO ASSIST & CREATIVE STUDIO ====================
     private void buildPhotoSuite(PreferenceScreen screen, SettingsHost h) {
-        final SharedPreferences prefs = h.getSpoofPrefs();
-        final CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
+        SharedPreferences prefs = h.getSpoofPrefs();
         boolean unlocked = addAvailabilityGateIfNeeded(screen, CompatChecker.CAT_OBJECT_ERASER);
-
-        String gallery = "com.sec.android.gallery3d";
-        String editor = "com.sec.android.mimage.photoretouching";
-        String studio = "com.sec.android.app.vepreload";
-        boolean labsReady = available(h, GalaxyLabsOverlapHelper.GALAXY_LABS_PKG);
-        boolean galleryReady = available(h, gallery);
-        boolean editorReady = available(h, editor);
-        boolean studioReady = available(h, studio);
-        boolean assist = prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER);
-        boolean running = h.isModuleHookActive() && prefs.getBoolean(Config.K_ENABLED, Config.D_ENABLED);
-        addGalleryAiLinks(screen, h, editor, editorReady, galleryReady);
-        PreferenceCategory tools = addCategory(screen, "Gallery tools");
-        Intent labsIntent = labsReady ? h.safeLaunchIntent(GalaxyLabsOverlapHelper.GALAXY_LABS_PKG) : null;
-        String guide = AppReadiness.shorts(galleryReady, studioReady, labsReady);
-        if (labsIntent != null) {
-            addNavigationPref(tools, R.drawable.ic_oui_labs_outline, "Galaxy Labs", guide,
-                    null, () -> {
-                        try { startActivity(labsIntent); }
-                        catch (android.content.ActivityNotFoundException | SecurityException e) {
-                            h.showToast("Open Photo Editor in Galaxy Labs.");
-                        }
-                    });
-        } else {
-            addActionPref(tools, "Galaxy Labs", guide, null, null);
-        }
-        String check = AppReadiness.gallery(galleryReady, editorReady, assist, h.isPresetOn("samsungapps"),
-                h.isPresetOn("photoeditor"), running);
-        addNavigationPref(tools, R.drawable.ic_oui_image_outline, check,
-                "Check Gallery and Photo Editor in Vector. Galaxy Labs handles Gemini for Photo Assist.",
-                null, h::openXposedManager);
-        addActionPref(tools, "Restart Gallery and Photo Editor",
-                "Save any edits first. Only these two apps will close.", null,
-                () -> h.promptRestartPackages(Arrays.asList(gallery, editor), false));
-
-        PreferenceCategory ctl = addCategory(screen, "Photo Assist");
+        String gallery = GalleryMenuPolicy.PACKAGE;
+        String editor = GalleryMenuPolicy.EDITOR;
+        PreferenceCategory ctl = addCategory(screen, "Galaxy AI");
         addSwitchPref(ctl,
                 "Photo Assist",
-                "Remaster, erasers, Live effect and Best Face. Also selects the Samsung apps and editor presets.",
+                "Enable the editing tools in Samsung Gallery.",
                 prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER),
                 unlocked,
                 checked -> {
@@ -448,7 +511,30 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        addSwitchPref(ctl,
+        addGalleryButtons(ctl, h, editor, available(h, editor));
+        addActionPref(ctl, "Restart Gallery and Photo Editor",
+                "Save your edits, then restart both apps to apply changes.", null,
+                () -> h.promptRestartPackages(Arrays.asList(gallery, editor), false));
+
+        PreferenceCategory links = addCategory(screen, null);
+        addNavigationPref(links, R.drawable.ic_oui_image_outline, "Create video",
+                "For a single photo, open Gallery → Share → OneUi Pro • Gemini.", null,
+                () -> h.navigateToSubPage(new GalleryStudioFragment(), "Create video", "Save to Gallery"));
+        addNavigationPref(links, R.drawable.ic_oui_apps_outline, FeatureSearch.GALLERY_MORE,
+                "3D Live effect, wallpapers and other tools", null,
+                () -> h.navigateToSubPage(newInstance(FeatureSearch.GALLERY_MORE),
+                        FeatureSearch.GALLERY_MORE, "Gallery"));
+        addNavigationPref(links, R.drawable.ic_oui_help, FeatureSearch.GALLERY_HELP,
+                "Samsung settings, Recompose and troubleshooting", null,
+                () -> h.navigateToSubPage(newInstance(FeatureSearch.GALLERY_HELP),
+                        FeatureSearch.GALLERY_HELP, "Gallery"));
+    }
+
+    private void buildPhotoMore(PreferenceScreen screen, SettingsHost h) {
+        SharedPreferences prefs = h.getSpoofPrefs();
+        boolean unlocked = addAvailabilityGateIfNeeded(screen, CompatChecker.CAT_OBJECT_ERASER);
+        PreferenceCategory extra = addCategory(screen, "More Gallery features");
+        addSwitchPref(extra,
                 "3D Live effect",
                 "Experimental. Leave off for standard Live effect.",
                 prefs.getBoolean(Config.K_LIVE_EFFECT_GS, Config.D_LIVE_EFFECT_GS),
@@ -460,9 +546,9 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        addSwitchPref(ctl,
+        addSwitchPref(extra,
                 "Shorts region override",
-                "Separate regional setting for Shorts. The Gallery selection menu is controlled above.",
+                "Separate from the Shorts button on the Gallery page.",
                 prefs.getBoolean(Config.K_GALLERY_SHORTS_COUNTRY, Config.D_GALLERY_SHORTS_COUNTRY),
                 unlocked,
                 checked -> {
@@ -470,9 +556,9 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        addSwitchPref(ctl,
+        addSwitchPref(extra,
                 "Live wallpapers",
-                "Use a video or Live effect photo as wallpaper.",
+                "Shows the wallpaper action in Gallery. Samsung’s picker decides whether a video can go on the Home screen, Lock screen or both.",
                 prefs.getBoolean(Config.K_GALLERY_LIVE_WALLPAPER, Config.D_GALLERY_LIVE_WALLPAPER),
                 unlocked,
                 checked -> {
@@ -482,7 +568,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        androidx.preference.SwitchPreferenceCompat zoomPref = addSwitchPref(ctl,
+        androidx.preference.SwitchPreferenceCompat zoomPref = addSwitchPref(extra,
                 "Zoom Enhancer",
                 "Off recommended. Can crash Samsung Gallery on timeline load (missing AI.zoom_enhancer column in Media Provider). Live XML ZOOM_2K does not confirm database compatibility.",
                 prefs.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER, Config.D_GALLERY_ZOOM_ENHANCER),
@@ -500,7 +586,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     .setTitle("Enable Zoom Enhancer?")
                     .setMessage("Warning: Samsung disabled Zoom Enhancer in Gallery 16.0.00.46. Turning it on can crash Gallery on timeline load with:\n\n"
                             + "SQLiteException: no such column: AI.zoom_enhancer\n\n"
-                            + "Live XML ZOOM_2K does not verify Media Provider compatibility. If Gallery crashes, return here (Apps \u2192 Gallery \u2192 Zoom Enhancer) to switch it off and tap Restart Gallery and Photo Editor \u2014 you do not need to open Gallery to recover.")
+                            + "Live XML ZOOM_2K does not verify Media Provider compatibility. If Gallery crashes, return here (Apps \u2192 Gallery \u2192 More Gallery features \u2192 Zoom Enhancer) to switch it off, then go back and tap Restart Gallery and Photo Editor \u2014 you do not need to open Gallery to recover.")
                     .setNegativeButton("Keep off", null)
                     .setPositiveButton("Enable anyway", (d, w) -> {
                         if (!isAdded()) return;
@@ -510,7 +596,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     }));
             return false;
         });
-        addSwitchPref(ctl,
+        addSwitchPref(extra,
                 "Smart Lasso & Eraser",
                 "Experimental Gallery flag (SUPPORT_SMART_LASSO_AND_ERASER) for object capture/removal.",
                 prefs.getBoolean(Config.K_GALLERY_SMART_LASSO, Config.D_GALLERY_SMART_LASSO),
@@ -520,7 +606,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        addSwitchPref(ctl,
+        addSwitchPref(extra,
                 "Search result summary",
                 "Experimental Gallery flag (SUPPORT_SEARCH_RESULT_SUMMARY); fails closed if on-device summary model is unavailable.",
                 prefs.getBoolean(Config.K_GALLERY_SEARCH_SUMMARY, Config.D_GALLERY_SEARCH_SUMMARY),
@@ -530,7 +616,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        addSwitchPref(ctl,
+        addSwitchPref(extra,
                 "Create Movie (experimental)",
                 "Sets GALLERY_SUPPORT_STORYEDITOR=3 in Gallery for SUPPORT_CREATE_MOVIE. Keep Zoom Enhancer off.",
                 prefs.getBoolean(Config.K_GALLERY_CREATE_MOVIE, Config.D_GALLERY_CREATE_MOVIE),
@@ -540,17 +626,69 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        addSwitchPref(ctl,
-                "Document Scan Pro Scan",
-                "Unlocks Pro Scan in Samsung Document Scan (com.samsung.android.app.vex.scanner). Scope Document Scan in Vector/LSPosed.",
-                prefs.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN),
-                unlocked,
-                checked -> {
-                    prefs.edit().putBoolean(Config.K_PRO_SCAN, checked).commit();
-                    h.onPrefChanged();
-                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
-        addNavigationPref(ctl,
+        addNavigationPref(extra, R.drawable.ic_oui_apps_outline, "Home screen video",
+                "Preview a loop or choose a wallpaper.", null,
+                () -> h.navigateToSubPage(new WallpaperToolsFragment(), "Wallpapers", "Home and Lock screens"));
+    }
+
+    private void buildPhotoHelp(PreferenceScreen screen, SettingsHost h) {
+        final SharedPreferences prefs = h.getSpoofPrefs();
+        final CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
+
+        String gallery = "com.sec.android.gallery3d";
+        String editor = "com.sec.android.mimage.photoretouching";
+        String studio = "com.sec.android.app.vepreload";
+        boolean labsReady = available(h, GalaxyLabsOverlapHelper.GALAXY_LABS_PKG);
+        boolean galleryReady = available(h, gallery);
+        boolean editorReady = available(h, editor);
+        boolean studioReady = available(h, studio);
+        boolean assist = prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER);
+        boolean running = h.isModuleHookActive() && prefs.getBoolean(Config.K_ENABLED, Config.D_ENABLED);
+        addGalleryLinks(screen, h, editor, editorReady, galleryReady);
+        PreferenceCategory tools = addCategory(screen, "Help and troubleshooting");
+        GalaxyLabsOverlapHelper.OverlapReport owners = GalaxyLabsOverlapHelper.detect(requireContext());
+        boolean selectedMenu = prefs.getBoolean(Config.K_GALLERY_AI_MENU, Config.D_GALLERY_AI_MENU);
+        String own = !selectedMenu ? "Off" : running ? "Selected" : "Selected, module inactive";
+        String labs = !labsReady ? "Unavailable" : !owners.prefsReadable ? "Unknown · check Galaxy Labs"
+                : owners.overlapsKey(GalaxyLabsOverlapHelper.KEY_PHOTO_SHORTS) ? "Selected" : "No active flag detected";
+        addNavigationPref(tools, R.drawable.ic_oui_info_outline, "Who handles Shorts?",
+                "Check OneUi Pro and Galaxy Labs settings.", null,
+                () -> SeslGlassHelper.showGlassDialog(new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                        .setTitle("Who handles Shorts?")
+                        .setMessage("OneUi Pro · " + own + "\nGalaxy Labs · " + labs
+                                + "\n\nGallery uses Samsung’s service. These settings cannot tell which module added the menu. " + AppReadiness.shortsHelp()
+                                + "\n\nIn OneUi Pro, Create from photos works offline. Arrange with Gemini uses your saved key.")
+                        .setPositiveButton(android.R.string.ok, null)));
+        Intent labsIntent = labsReady ? h.safeLaunchIntent(GalaxyLabsOverlapHelper.GALAXY_LABS_PKG) : null;
+        String guide = AppReadiness.shorts(galleryReady, studioReady, labsReady);
+        if (labsIntent != null) {
+            addNavigationPref(tools, R.drawable.ic_oui_labs_outline, "Galaxy Labs", guide,
+                    null, () -> {
+                        try { startActivity(labsIntent); }
+                        catch (android.content.ActivityNotFoundException | SecurityException e) {
+                            h.showToast("Open Photo Editor in Galaxy Labs.");
+                        }
+                    });
+        } else {
+            addActionPref(tools, "Galaxy Labs", guide, null, null);
+        }
+        String check = AppReadiness.gallery(galleryReady, editorReady, assist, h.isPresetOn("samsungapps"),
+                h.isPresetOn("photoeditor"), running);
+        addNavigationPref(tools, R.drawable.ic_oui_image_outline, check,
+                "Check Gallery and Photo Editor in Vector. Review Gemini for Photo Assist in Galaxy Labs.",
+                null, h::openXposedManager);
+        addActionPref(tools, "Generation failed?",
+                "Check where the request was sent.", null,
+                () -> SeslGlassHelper.showGlassDialog(new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                        .setTitle("Generation failed?")
+                        .setMessage("Seeing a button only confirms the menu is available.\n\n"
+                                + "Samsung Photo assist can still use Samsung’s service when Gemini is selected in Galaxy Labs. "
+                                + "A successful key test in OneUi Pro only tests this app.\n\n"
+                                + "If Samsung reports an error, check the service settings before trying again. "
+                                + "For a separate video, go back and choose Create video. Gemini requests may cost extra.")
+                        .setPositiveButton(android.R.string.ok, null)));
+
+        addNavigationPref(tools,
                 R.drawable.ic_oui_apps_outline,
                 "App presets managed automatically",
                 "Photo Editor (" + (h.isPresetOn("photoeditor") ? "on" : "off")
@@ -563,6 +701,8 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         PreferenceCategory det = addCategory(screen, "Detected components");
         addVersionRow(det, "Gallery", h.pkgVersion(gallery));
         addVersionRow(det, "Studio", h.pkgVersion(studio));
+        addVersionRow(det, "Story Service", h.pkgVersion("com.samsung.storyservice"));
+        addVersionRow(det, "Samsung Core Services", h.pkgVersion("com.samsung.android.scs"));
         addVersionRow(det, "Samsung Photo Editor", device != null ? device.photoEditorVer : null);
         addVersionRow(det, "Live Effect Service", device != null ? device.liveEffectVer : h.pkgVersion("com.samsung.android.liveeffectservice"));
         addVersionRow(det, "Creative Studio (Sketchbook)", device != null ? device.sketchbookVer : null);
@@ -606,6 +746,65 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
     }
 
     // ==================== 4. HEALTH ASSIST ====================
+    private HealthShortcut leavingForHealth;
+    private long healthLaunchTime;
+
+    @Override public void onResume() {
+        super.onResume();
+        HealthShortcut page = leavingForHealth;
+        leavingForHealth = null;
+        // Some releases accept the public action but immediately finish the activity.
+        if (page != null && android.os.SystemClock.elapsedRealtime() - healthLaunchTime < 1500L
+                && !isHidden() && !requireActivity().isChangingConfigurations()) {
+            healthDirections(page);
+        }
+    }
+
+    private Intent healthRoute(HealthShortcut page) {
+        Intent route = new Intent(page.action).setPackage(HealthShortcut.PACKAGE);
+        return BetaFeaturesFragment.canOpen(requireContext(), route) ? route : null;
+    }
+
+    private void healthLink(PreferenceCategory group, HealthShortcut page, int icon) {
+        addNavigationPref(group, icon, page.title,
+                healthRoute(page) != null ? page.summary : page.directions(), null, () -> {
+            Intent target = healthRoute(page);
+            if (target != null) {
+                try {
+                    leavingForHealth = page;
+                    healthLaunchTime = android.os.SystemClock.elapsedRealtime();
+                    startActivity(target);
+                    return;
+                } catch (RuntimeException unavailable) {
+                    leavingForHealth = null;
+                }
+            }
+            healthDirections(page);
+        });
+    }
+
+    private void healthDirections(HealthShortcut page) {
+        SettingsHost h = host();
+        if (h == null) return;
+        Intent home = h.safeLaunchIntent(HealthShortcut.PACKAGE);
+        androidx.appcompat.app.AlertDialog.Builder dialog =
+                new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle(page.title);
+        if (home == null || !BetaFeaturesFragment.canOpen(requireContext(), home)) {
+            dialog.setMessage("Install or enable Samsung Health, then open it to finish setup.")
+                    .setPositiveButton(android.R.string.ok, null);
+        } else {
+            dialog.setMessage(page.directions() + "\n\nIf the option is missing, check for a Samsung Health update and complete setup.")
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton("Open Samsung Health", (d, w) -> {
+                        try { startActivity(home); }
+                        catch (RuntimeException unavailable) {
+                            h.showToast("Open Samsung Health from the Apps screen.");
+                        }
+                    });
+        }
+        SeslGlassHelper.showGlassDialog(dialog);
+    }
+
     private void buildHealthSuite(PreferenceScreen screen, SettingsHost h) {
         final SharedPreferences prefs = h.getSpoofPrefs();
         final CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
@@ -627,21 +826,19 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
 
-        PreferenceCategory mood = addCategory(screen, "Mood analysis");
-        Intent health = h.safeLaunchIntent("com.sec.android.app.shealth");
-        addActionPref(mood, "Find Mood analysis in Samsung Health",
-                "Open Samsung Health → More options → Settings → Health assist → Mood analysis. The page can appear even if analysis is unavailable.",
-                null, health == null ? null : () -> {
-                    try { startActivity(health); }
-                    catch (RuntimeException e) { h.showToast("Could not open Samsung Health."); }
-                });
+        PreferenceCategory mood = addCategory(screen, "Mood summary");
+        healthLink(mood, HealthShortcut.MOOD, R.drawable.ic_oui_apps_outline);
+        healthLink(mood, HealthShortcut.CHECK_IN, R.drawable.ic_oui_list);
+        mood = addCategory(screen, "Diary analysis");
+        healthLink(mood, HealthShortcut.SETTINGS, R.drawable.ic_oui_settings_outline);
         addActionPref(mood, "Samsung Health requirements",
                 "Samsung Core Services must provide DiaryMoodAnalysis. Health Assist leaves Samsung’s availability check in place.",
                 null, null);
         addOfflineTool(mood, h, true);
 
         PreferenceCategory det = addCategory(screen, "Detected app");
-        addVersionRow(det, "Samsung Health", device != null ? device.shealthVer : null);
+        addVersionRow(det, "Samsung Health", device != null ? device.shealthVer : h.pkgVersion("com.sec.android.app.shealth"));
+        addVersionRow(det, "Samsung Core Services", h.pkgVersion("com.samsung.android.scs"));
 
         addQuickActionsAndFlags(screen, h, "Samsung Health", "com.sec.android.app.shealth",
                 Collections.singletonList("com.sec.android.app.shealth"),
@@ -712,7 +909,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         Intent memory = h.safeLaunchIntent("com.tjg.memorygemini");
         addActionPref(ai, "Open Memory AI settings", memory == null
                         ? "Memory AI is unavailable. Check its installation in Vector."
-                        : "Choose ChatGPT in Memory AI. Captures can go to OpenAI and plan limits apply. Keep Galaxy Labs’ Gemini option for My Collection off.",
+                        : "Choose one provider in Memory AI. Configure it there separately. Your provider may receive captures and charge for requests.",
                 null, memory == null ? null : () -> {
                     try { startActivity(memory); }
                     catch (RuntimeException e) { h.showToast("Could not open Memory AI."); }

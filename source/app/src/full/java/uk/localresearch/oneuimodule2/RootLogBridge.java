@@ -17,15 +17,20 @@ final class RootLogBridge {
         return true;
     }
 
-    static boolean hasRootAccess() {
-        BugReportCollector.ProcResult r = BugReportCollector.runBoundedLines(
-                new String[]{"su", "-c", "id"}, 16, ROOT_CHECK_TIMEOUT_SEC, true);
-        if (r.exitCode != 0) return false;
-        for (String line : r.lines) {
-            if (line != null && line.contains("uid=0")) return true;
-        }
-        return false;
+    static String probeIssue(int code, List<String> lines) {
+        if (code == -2) return "Root check timed out. Check your manager for a pending request.";
+        if (code == -1) return "Android could not start su. Check that the root service is running.";
+        if (code != 0) return "Root command exited with code " + code + ". Check the app grant and current root session.";
+        return RestartHelper.verifiedRoot(String.join("\n", lines)) ? null : "The command ran without a verified root identity.";
     }
+
+    static String rootIssue() {
+        BugReportCollector.ProcResult result = BugReportCollector.runBoundedLines(
+                new String[]{"su", "-c", "id -u"}, 16, ROOT_CHECK_TIMEOUT_SEC, false);
+        return probeIssue(result.exitCode, result.lines);
+    }
+
+    static boolean hasRootAccess() { return rootIssue() == null; }
 
     static List<String> readRootRawLogs(String filter, int maxLines) {
         int cap = Math.max(1, Math.min(maxLines, BugReportCollector.MAX_FILTERED_LOG_LINES));
@@ -46,9 +51,12 @@ final class RootLogBridge {
     }
 
     static String collectRootLogs() {
-        if (!hasRootAccess()) {
-            return "[Opt-in Root Crash & Hook Logs]\n"
-                    + "Root permission was not granted. Grant root in OneSU, KernelSU or Magisk to include system-wide crash and hook logs.\n";
+        String issue = rootIssue();
+        if (issue != null) {
+            return "Root check incomplete\n" + issue
+                    + "\n\nBixby setup remains unverified. No root logs were collected."
+                    + "\n\nOpen your active root manager and check " + Config.PKG
+                    + ". Return to AI Select and tap Check root access. Shizuku cannot run this check.\n";
         }
         List<String> lines = BugReportCollector.collectFilteredLogs("all", true);
         StringBuilder sb = new StringBuilder();

@@ -31,20 +31,22 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
             String section = requireArguments().getString("section");
             for (int i = screen.getPreferenceCount()-1; i >= 0; i--) {
                 androidx.preference.Preference group = screen.getPreference(i);
-                if (!android.text.TextUtils.equals(group.getTitle(), section)) screen.removePreference(group);
+                if (!android.text.TextUtils.equals(group.getTitle(), section)
+                        && !android.text.TextUtils.equals(sectionTitle(String.valueOf(group.getTitle())), section)) {
+                    screen.removePreference(group);
+                }
             }
             return;
         }
         java.util.List<String> sections = new java.util.ArrayList<>();
         java.util.List<String> items = new java.util.ArrayList<>();
         java.util.List<String> parents = new java.util.ArrayList<>();
-        java.util.List<android.graphics.drawable.Drawable> art = new java.util.ArrayList<>();
         for (int i=0; i<screen.getPreferenceCount(); i++) {
             androidx.preference.PreferenceGroup group = (androidx.preference.PreferenceGroup)screen.getPreference(i);
             String title = String.valueOf(group.getTitle());
             if (group.getPreferenceCount()==0) continue;
-            sections.add(title);
-            art.add(group.getPreference(0).getIcon());
+            String destination = sectionTitle(title);
+            if (!sections.contains(destination)) sections.add(destination);
             for (int k=0;k<group.getPreferenceCount();k++) {
                 androidx.preference.Preference child=group.getPreference(k);
                 if(child.isVisible() && child.getTitle()!=null) {
@@ -83,8 +85,14 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
             String title=sections.get(i);
             androidx.preference.Preference link=addNavigationPref(links,R.drawable.ic_oui_apps_outline,
                     title,null,null,()->openSection(h,title));
-            if(art.get(i)!=null)link.setIcon(art.get(i));
+            MenuArtwork.section(link, title);
         }
+    }
+
+    private static String sectionTitle(String title) {
+        if ("Special thanks".equals(title) || "Open-source credits".equals(title)) return "Credits";
+        if ("OneUi Pro".equals(title) || "Updates & about".equals(title)) return "Updates & about";
+        return title;
     }
 
     private void openSection(SettingsHost h,String title){
@@ -150,7 +158,7 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
         addActionPref(backupCat,
                 R.drawable.ic_oui_import,
                 "Restore settings (JSON)",
-                "Import a saved Features Unlocker JSON backup",
+                "Import a saved OneUi Pro JSON backup",
                 null,
                 h::startSettingsRestore);
 

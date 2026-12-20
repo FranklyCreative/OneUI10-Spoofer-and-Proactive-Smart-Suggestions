@@ -36,6 +36,8 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         return getActivity() instanceof SettingsHost ? (SettingsHost) getActivity() : null;
     }
 
+    boolean closeSearch() { return false; }
+
     /** Override and return true on top-level preference tabs so the last card clears floating bottom chrome. */
     protected boolean isTopLevelTab() {
         return false;
@@ -63,6 +65,12 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         super.onResume();
         applyBottomClearance();
         reloadScreen();
+        Bundle args=getArguments();
+        if (args!=null && args.containsKey("search_row")) {
+            String title=args.getString("search_row");
+            args.remove("search_row");
+            if (title!=null) getListView().postDelayed(() -> revealSearchRow(title,0),320);
+        }
     }
 
     /** Called by SettingsActivity whenever floating bottom chrome height changes. */
@@ -102,6 +110,58 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
             screen.removeAll();
         }
         buildPreferences(screen);
+    }
+
+    // Wait for SESL to finish rebuilding and animating the preference list.
+    private void revealSearchRow(String title, int attempt) {
+        if (!isAdded() || !isResumed() || isHidden() || getView()==null) return;
+        RecyclerView list=getListView();
+        RecyclerView.LayoutManager manager=list.getLayoutManager();
+        if (!(manager instanceof androidx.recyclerview.widget.LinearLayoutManager)
+                || !(list.getAdapter() instanceof androidx.preference.PreferenceGroupAdapter)) return;
+        androidx.preference.PreferenceGroupAdapter adapter=(androidx.preference.PreferenceGroupAdapter)list.getAdapter();
+        for (int i=0;i<adapter.getItemCount();i++) {
+            Preference item=adapter.getItem(i);
+            if (item==null || item instanceof PreferenceCategory || item.getTitle()==null) continue;
+            String label=item.getTitle().toString();
+            if (!label.equals(title) && !label.startsWith(title+" (AI ")) continue;
+            final int index=i;
+            int space=Math.max(0,list.getHeight()-list.getPaddingBottom()-list.getPaddingTop());
+            ((androidx.recyclerview.widget.LinearLayoutManager)manager).scrollToPositionWithOffset(index,space/4);
+            list.postDelayed(() -> {
+                if (getView()==null || !isResumed() || isHidden()) return;
+                View row=manager.findViewByPosition(index);
+                if (row==null || adapter.getItem(index)!=item) {
+                    if (attempt<4) revealSearchRow(title,attempt+1);
+                    return;
+                }
+                int overflow=row.getBottom()-(list.getHeight()-list.getPaddingBottom());
+                if (overflow>0) list.scrollBy(0, Math.min(overflow,Math.max(0,row.getTop()-list.getPaddingTop())));
+                android.graphics.drawable.GradientDrawable glow=new android.graphics.drawable.GradientDrawable();
+                float d=getResources().getDisplayMetrics().density;
+                int rgb=ContextCompat.getColor(requireContext(),R.color.oneui_accent)&0xffffff;
+                glow.setColor(0x33000000|rgb);
+                glow.setStroke(Math.max(2,Math.round(1.5f*d)),0xcc000000|rgb);
+                glow.setCornerRadius(20*d);
+                glow.setBounds((int)(4*d),0,row.getWidth()-(int)(4*d),row.getHeight());
+                row.getOverlay().add(glow);
+                row.announceForAccessibility(label);
+                android.animation.ValueAnimator fade=android.animation.ValueAnimator.ofInt(255,0);
+                fade.setStartDelay(1350);
+                fade.setDuration(650);
+                fade.addUpdateListener(anim -> {
+                    if (list.getChildAdapterPosition(row)!=index) anim.cancel();
+                    else glow.setAlpha((int)anim.getAnimatedValue());
+                });
+                fade.addListener(new android.animation.AnimatorListenerAdapter() {
+                    @Override public void onAnimationEnd(android.animation.Animator a) { row.getOverlay().remove(glow); }
+                });
+                fade.start();
+            },110);
+            return;
+        }
+        if (attempt<4) list.postDelayed(() -> revealSearchRow(title,attempt+1),100);
+        else if (host()!=null) host().showToast("This option is unavailable on this device.");
     }
 
     protected abstract void buildPreferences(@NonNull PreferenceScreen screen);

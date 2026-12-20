@@ -868,7 +868,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             for (String[] row : rows) {
                 final String pkg = row[1];
                 SwitchPreferenceCompat sw = new SwitchPreferenceCompat(ctx);
-                sw.setTitle(row[0]);
+                sw.setTitle(row[0].trim().isEmpty() ? pkg : row[0]);
                 sw.setSummary(pkg);
                 sw.setPersistent(false);
                 sw.setChecked(allow.contains(pkg));
@@ -877,7 +877,11 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                     Set<String> updated = new HashSet<>(SuggestionsConfig.allowlist(ctx));
                     if (checked) updated.add(pkg);
                     else updated.remove(pkg);
-                    SuggestionsConfig.prefs(ctx).edit().putStringSet(SuggestionsConfig.K_ALLOWLIST, updated).commit();
+                    if (!SuggestionsConfig.prefs(ctx).edit().putStringSet(SuggestionsConfig.K_ALLOWLIST, updated).commit()) {
+                        android.widget.Toast.makeText(ctx, "Could not save this app. Try again.",
+                                android.widget.Toast.LENGTH_SHORT).show();
+                        return false;
+                    }
                     if (getActivity() instanceof SuggestionsSettingsActivity) {
                         OneUiHaptics.play(getActivity(), checked ? OneUiHaptics.Effect.TOGGLE_ON : OneUiHaptics.Effect.TOGGLE_OFF);
                     }

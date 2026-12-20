@@ -70,7 +70,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Flagship Samsung One UI 9 (SESL9) AppCompatActivity host for Features Unlocker v4.0,
+ * Flagship Samsung One UI 9 (SESL9) AppCompatActivity host for OneUi Pro v4.0,
  * aligned 1:1 with ScreenRig 2.0.0 design architecture.
  * Uses ScreenRig's add/show/hide top-level tab lifecycle to prevent FragmentManager teardown bugs,
  * centered floating pill BottomNavigationView with official One UI icons (ic_oui_*),
@@ -446,6 +446,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             }
             return;
         }
+        Fragment current=fm.findFragmentByTag(tagForTab(currentTabId));
+        if (current instanceof BaseSeslPrefsFragment && ((BaseSeslPrefsFragment)current).closeSearch()) return;
         if (currentTabId != R.id.nav_home) {
             selectTab(R.id.nav_home);
             return;
@@ -1185,6 +1187,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         }
     }
 
+    void collapseForSearch() { appBarLayout.seslSetExpanded(false); }
+
     @Override
     public void navigateToSubPage(Fragment fragment, String title, String subtitle) {
         FragmentManager fm = getSupportFragmentManager();
@@ -1206,7 +1210,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         tx.add(R.id.fragment_container, fragment, subTag);
         tx.addToBackStack(title);
         tx.commitAllowingStateLoss();
-        appBarLayout.seslSetExpanded(!isWideOrCompactHeaderMode());
+        boolean searchTarget = fragment.getArguments()!=null && fragment.getArguments().containsKey("search_row");
+        appBarLayout.seslSetExpanded(!searchTarget && !isWideOrCompactHeaderMode());
         refreshHeaderAndChrome();
         toolbar.post(this::refreshHeaderAndChrome);
     }
@@ -1507,11 +1512,11 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                         .setTitle(BuildConfig.IS_PLAY_FLAVOR ? "Device Diagnostics Report" : "Diagnostics & Bug Report")
                         .setView(wrap)
                         .setPositiveButton("Copy", (dlg, w) ->
-                                copyToClipboard("Features Unlocker Report", activeReport[0], "Report copied to clipboard."))
+                                copyToClipboard("OneUi Pro Report", activeReport[0], "Report copied to clipboard."))
                         .setNeutralButton("Share", (dlg, w) -> {
                             Intent send = new Intent(Intent.ACTION_SEND);
                             send.setType("text/plain");
-                            send.putExtra(Intent.EXTRA_SUBJECT, "Features Unlocker v" + installedVer + " diagnostic report");
+                            send.putExtra(Intent.EXTRA_SUBJECT, "OneUi Pro v" + installedVer + " diagnostic report");
                             send.putExtra(Intent.EXTRA_TEXT, activeReport[0]);
                             startActivity(Intent.createChooser(send, "Share diagnostic report"));
                         });
@@ -1646,8 +1651,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
                 .setTitle("Reset to safe defaults?")
                 .setMessage(BuildConfig.IS_PLAY_FLAVOR
-                        ? "This resets all Features Unlocker preferences to safe defaults."
-                        : "This resets all Features Unlocker spoof switches, presets, and manual overrides to safe defaults.")
+                        ? "This resets all OneUi Pro preferences to safe defaults."
+                        : "This resets all OneUi Pro spoof switches, presets, and manual overrides to safe defaults.")
                 .setPositiveButton("Reset", (d, w) -> {
                     prefs.edit().clear().commit();
                     OneUiHaptics.setEnabledCache(Config.D_HAPTICS);
@@ -1737,7 +1742,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                     }
                     if (finalParsed == null) {
                         OneUiHaptics.play(toolbar, OneUiHaptics.Effect.REJECT);
-                        showToast("Invalid backup file. Choose a Features Unlocker JSON backup.");
+                        showToast("Invalid backup file. Choose a OneUi Pro JSON backup.");
                         return;
                     }
                     if (!BuildConfig.IS_PLAY_FLAVOR && SettingsBackupHelper.hasZoomEnhancerWarning(finalParsed)) {

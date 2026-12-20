@@ -343,11 +343,11 @@ public final class LiveLogsFragment extends Fragment {
                 .setTitle("Export sanitised logs")
                 .setMessage("All exported logs are privacy-redacted and never include private API keys or notification content.")
                 .setPositiveButton("Copy all", (d, w) ->
-                        h.copyToClipboard("Features Unlocker Logs", renderedRawText, "Sanitised logs copied."))
+                        h.copyToClipboard("OneUi Pro Logs", renderedRawText, "Sanitised logs copied."))
                 .setNeutralButton("Share", (d, w) -> {
                     Intent send = new Intent(Intent.ACTION_SEND);
                     send.setType("text/plain");
-                    send.putExtra(Intent.EXTRA_SUBJECT, "Features Unlocker sanitised logs");
+                    send.putExtra(Intent.EXTRA_SUBJECT, "OneUi Pro sanitised logs");
                     send.putExtra(Intent.EXTRA_TEXT, renderedRawText);
                     startActivity(Intent.createChooser(send, "Share sanitised logs"));
                 })

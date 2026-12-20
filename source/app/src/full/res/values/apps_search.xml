@@ -1,10 +1,11 @@
 <resources>
-    <string name="apps_search_hint">Find a feature</string>
-    <string name="apps_selected">Selected</string>
-    <string name="apps_selected_hint">Only show apps with options selected in Features Unlocker</string>
-    <string name="apps_selected_group">Selected in Unlocker</string>
+    <string name="apps_search_hint">Search features and settings</string>
+    <string name="apps_selected">Enabled only</string>
+    <string name="apps_selected_hint">Show only switches turned on in OneUi Pro</string>
+    <string name="apps_selected_group">Selected in OneUi Pro</string>
     <string name="apps_selected_unavailable">Selected but unavailable</string>
-    <string name="apps_no_match">No matching apps</string>
-    <string name="apps_no_selection">No matching selections</string>
+    <string name="apps_no_match">No matching features</string>
+    <string name="apps_no_selection">No matching enabled switches</string>
     <string name="apps_reset_hint">Clear the search and show all apps</string>
+    <string name="apps_clear_query">Clear search</string>
 </resources>
