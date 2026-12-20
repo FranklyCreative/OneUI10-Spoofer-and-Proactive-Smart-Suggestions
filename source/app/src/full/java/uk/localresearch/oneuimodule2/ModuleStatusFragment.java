@@ -34,7 +34,8 @@ public final class ModuleStatusFragment extends BaseSeslPrefsFragment {
                         + " (menu) · Samsung handles Create"; break;
                 case KEY_GALLERY_ZOOM: own = choice(p.getBoolean(Config.K_GALLERY_ZOOM_ENHANCER,Config.D_GALLERY_ZOOM_ENHANCER),ready); break;
                 case KEY_DRESSROOM_S27_WALLPAPERS: own = "Separate wallpaper importer"; break;
-                case KEY_PORTRAIT: own = "Camera chooses frame rate"; break;
+                case KEY_PORTRAIT: own = choice(p.getBoolean(Config.K_PORTRAIT_24,false),ready)
+                        + (BetaSupport.matched(requireContext()) ? "" : " · unsupported camera build"); break;
                 case KEY_CINEMA: own = choice(p.getBoolean(BetaSupport.CINEMA,false),ready)
                         + (BetaSupport.matched(requireContext()) ? "" : " · unsupported camera build"); break;
                 case KEY_CAMERA_OPEN_GATE: own = choice(p.getBoolean(Config.K_CAMERA_OPEN_GATE,Config.D_CAMERA_OPEN_GATE),ready); break;

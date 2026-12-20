@@ -22,16 +22,16 @@ public final class WelcomeTour extends DialogFragment {
     private static final String TAG="oneui_welcome";
     private static final int[] DEMO={R.drawable.tour_install,R.drawable.tour_module,
             R.drawable.tour_scope,R.drawable.tour_setup,R.drawable.tour_switch,R.drawable.tour_search};
-    private static final int[] ICON={R.drawable.ic_oui_download_circle_outline,R.drawable.ic_oui_apps_outline,
+    private static final int[] ICON={R.drawable.ic_oui_security_outline,R.drawable.ic_oui_apps_outline,
             R.drawable.ic_oui_image_outline,R.drawable.ic_oui_help,R.drawable.ic_oui_settings_outline,R.drawable.ic_oui_search};
-    private static final String[] TITLE={"Install OneUi Pro","Enable the module","Choose apps","Check your setup",
-            "Try one feature","Find a switch"};
+    private static final String[] TITLE={"Check root access","Enable OneUi Pro","Choose apps","Verify the module",
+            "Try Photo Assist","Find a switch"};
     private static final String[] BODY={
-        "You’ve installed the app. For updates, use the latest Full APK from GitHub and tap Update. Keep the existing app installed to keep your settings. You only need one copy.",
-        "For Samsung app features, open your existing Vector or LSPosed manager. Go to Modules, choose OneUi Pro and enable it. No manager? See Tools → Setup & verification → Setup & downloads.",
-        "In the manager, select only the apps a feature needs. For Photo Assist, start with Gallery and Photo Editor. Leave banking and sign-in apps out.",
-        "Return to Tools → Setup & verification → Setup overview. Check the module status. If inactive, review the manager’s instructions before restarting your phone.",
-        "Open Apps → Gallery and choose Photo Assist. Save any edits first. If a restart is needed, review the listed apps before you tap Apply now.",
+        "On a rooted phone, only grant access to a build you trust. In BakaSU, tap Superuser → Search Apps → OneUi Pro (uk.localresearch.oneuimodule2). In App Profile, turn on Superuser. Check it in OneUi Pro → Apps → AI Select → Check root access. Only see Home and Settings? Check your active root manager first.",
+        "Open Vector → Modules and tap OneUi Pro. Turn on the switch at the top right. If you don’t have a working manager yet, see Tools → Setup & verification → Setup & downloads.",
+        "In Vector, select OneUi Pro for its own check. For Photo Assist, also select Gallery and Photo Editor. Missing an app? Tap the filter beside Search apps. Show System apps and Other modules. Clear What the module asks for if needed. Leave banking and sign-in apps out.",
+        "Reopen OneUi Pro. Go to Tools → Setup & verification → Verify module. Look for “Built-in Hook Active: YES”. If it says NO, check that Vector has OneUi Pro enabled and selected in its own app list.",
+        "Go to Apps → Gallery. Use one module for Photo Assist. Once it’s on, save your edits before you restart Gallery and Photo Editor. Camera features have their own page in Apps → Camera.",
         "Tap the magnifying glass to search across Apps, System and Tools. Try Photo Assist, then tap the result to highlight the switch. This demo won’t change it."
     };
     private int step;
@@ -131,19 +131,22 @@ public final class WelcomeTour extends DialogFragment {
         dialog.getButton(-1).setText(step==DEMO.length-1 ? "Try search" : "Next");
         icon.setImageResource(ICON[step]);
         counter.setText("Getting started   ·   "+(step+1)+" of "+DEMO.length);
-        heading.setText(TITLE[step]);
-        detail.setText(step==0 && Config.IS_PREVIEW
+        boolean previewIntro = step == 0 && Config.IS_PREVIEW;
+        heading.setText(previewIntro ? "OneUi Pro Preview" : TITLE[step]);
+        detail.setText(previewIntro
                 ? "You’re using Preview. Use Preview updates only. The Full app is a separate installation."
                 : BODY[step]);
         stopDemo();
-        try {
+        if (previewIntro) {
+            picture.setImageDrawable(requireContext().getApplicationInfo().loadIcon(requireContext().getPackageManager()));
+        } else try {
             Drawable gif=ImageDecoder.decodeDrawable(ImageDecoder.createSource(getResources(),DEMO[step]));
             picture.setImageDrawable(gif);
             if (gif instanceof Animatable && android.animation.ValueAnimator.areAnimatorsEnabled())
                 ((Animatable)gif).start();
         } catch(java.io.IOException e) { picture.setImageResource(ICON[step]); }
         scroll.post(()->scroll.scrollTo(0,0));
-        heading.announceForAccessibility(TITLE[step]);
+        heading.announceForAccessibility(heading.getText());
     }
 
     private void stopDemo() {

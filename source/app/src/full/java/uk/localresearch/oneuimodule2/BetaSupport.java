@@ -7,7 +7,7 @@ import android.os.Build;
 /** Exact compatibility boundary. Other builds keep Samsung's own camera decisions. */
 final class BetaSupport {
     static final String CAMERA = "com.sec.android.app.camera";
-    static final String CINEMA = "portrait_cinematic_native";
+    static final String CINEMA = Config.K_CINEMATIC_LOOK;
     static final String LOOK = "SUPPORT_PORTRAIT_VIDEO_CINEMA_LOOK";
     static final String LABS = "com.eddie.galaxylabs";
     static final String PERSONAL = "android.settings.PERSONAL_CONTEXT_SETTINGS";

@@ -58,6 +58,8 @@ final class SettingsBackupHelper {
             Config.K_CALL_RECORDING_OTHER_APPS,
             Config.K_GALLERY_SHORTS_COUNTRY,
             Config.K_CAMERA_OPEN_GATE,
+            Config.K_PORTRAIT_24,
+            Config.K_CINEMATIC_LOOK,
             Config.K_PRO_SCAN,
             Config.K_GALLERY_SMART_LASSO,
             Config.K_GALLERY_SEARCH_SUMMARY,

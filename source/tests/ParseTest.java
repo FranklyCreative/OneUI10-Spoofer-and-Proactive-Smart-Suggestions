@@ -694,6 +694,57 @@ public class ParseTest {
         && AppReadiness.galleryButtons("Photo Assist on",false,true).endsWith("Gen video off · Shorts on"));
     check("Gallery summary prioritises missing apps",
         AppReadiness.galleryButtons("Photo Editor unavailable",true,true).equals("Photo Editor unavailable"));
+    java.util.Map<String,String> gateProfile = java.util.Map.of("value","false","supported-mode","video,pro_video",
+            "super-vdis","true","hdr","true");
+    java.util.Map<String,String> pro24 = java.util.Map.of("value","true","supported-mode","pro_video","hdr","true");
+    java.util.Map<?,?> enabledGate = CameraVideoOptions.profile(CameraVideoOptions.GATE,gateProfile,true,false);
+    check("Camera modes apply to the main Samsung Camera process only",
+        CameraVideoOptions.mainProcess(BetaSupport.CAMERA,BetaSupport.CAMERA)
+        && !CameraVideoOptions.mainProcess(BetaSupport.CAMERA,BetaSupport.CAMERA + ":service")
+        && !CameraVideoOptions.mainProcess("other","other") && !CameraVideoOptions.mainProcess(null,null));
+    check("Open Gate only enables rear 4:3 video without changing the original profile",
+        "true".equals(enabledGate.get("value")) && "video,pro_video".equals(enabledGate.get("supported-mode"))
+        && "false".equals(enabledGate.get("super-vdis")) && "true".equals(enabledGate.get("hdr"))
+        && "false".equals(gateProfile.get("value")) && "true".equals(gateProfile.get("super-vdis")));
+    check("Open Gate leaves existing or missing profiles alone",
+        CameraVideoOptions.profile(CameraVideoOptions.GATE, enabledGate, true, false) == enabledGate
+        && CameraVideoOptions.profile(CameraVideoOptions.GATE,null,true,false) == null
+        && CameraVideoOptions.profile(CameraVideoOptions.GATE,pro24,true,true) == pro24
+        && CameraVideoOptions.profile(CameraVideoOptions.GATE,gateProfile,false,true)==gateProfile);
+    check("Rear portrait opt-in preserves Pro video and never changes front or 60 fps modes",
+        CameraVideoOptions.profile(CameraVideoOptions.FHD,pro24,true,false) == pro24
+        && CameraVideoOptions.profile(CameraVideoOptions.FHD.replace("BACK","FRONT"),pro24,true,true) == pro24
+        && CameraVideoOptions.profile(CameraVideoOptions.FHD.replace("24FPS","60FPS"),pro24,true,true) == pro24
+        && CameraVideoOptions.profile(CameraVideoOptions.UHD,gateProfile,true,true) == gateProfile);
+    java.util.Map<String,String> standardVideo = java.util.Map.of("value","true","supported-mode","video,pro_video,dual_recording");
+    for (String key : new String[]{CameraVideoOptions.FHD30, CameraVideoOptions.UHD30}) {
+        java.util.Map<?,?> result = CameraVideoOptions.profile(key, standardVideo, false, true);
+        check("Portrait picker keeps 30 fps and all existing modes " + key,
+            "video,pro_video,dual_recording,portrait_video".equals(result.get("supported-mode"))
+            && "video,pro_video,dual_recording".equals(standardVideo.get("supported-mode"))
+            && CameraVideoOptions.profile(key,result,true,true) == result
+            && CameraVideoOptions.profile(key,standardVideo,true,false) == standardVideo
+            && CameraVideoOptions.profile(key,pro24,true,true) == pro24
+            && CameraVideoOptions.profile(key,gateProfile,true,true) == gateProfile);
+    }
+    for (String key : new String[]{CameraVideoOptions.FHD, CameraVideoOptions.UHD}) {
+        java.util.Map<?,?> result = CameraVideoOptions.profile(key, pro24, false, true);
+        check("Portrait 24 fps is independent and idempotent " + key,
+                "pro_video,portrait_video".equals(result.get("supported-mode"))
+                && "pro_video".equals(pro24.get("supported-mode")) && "true".equals(result.get("hdr"))
+                && CameraVideoOptions.profile(key,result,true,true)==result);
+    }
+    for (String cameraLabel : new String[]{"Enable ProScan", "Open Gate", "24 fps in Portrait video",
+            "Cinematic look in Portrait video"}) {
+        java.util.List<FeatureSearch> cameraHits = FeatureSearch.find(cameraLabel, false, java.util.Collections.emptyMap());
+        check("Camera search opens exact switch " + cameraLabel, !cameraHits.isEmpty()
+                && cameraHits.get(0).group == AppTopic.CAMERA && cameraLabel.equals(cameraHits.get(0).title));
+    }
+    check("Camera search keeps previous terms and finds independent frame rate",
+        FeatureSearch.find("pro scan", false, java.util.Collections.emptyMap()).get(0).group == AppTopic.CAMERA
+        && Config.K_PORTRAIT_24.equals(FeatureSearch.find("24fps", false, java.util.Collections.emptyMap()).get(0).key)
+        && FeatureSearch.find("open gate", true, java.util.Collections.singletonMap(Config.K_CAMERA_OPEN_GATE, true))
+                .get(0).group == AppTopic.CAMERA);
     check("Gallery search routes to the correct nested page",
         FeatureSearch.GALLERY_MORE.equals(zoomHits.get(0).section)
         && FeatureSearch.GALLERY_HELP.equals(FeatureSearch.find("recompose",false,java.util.Collections.emptyMap()).get(0).section));

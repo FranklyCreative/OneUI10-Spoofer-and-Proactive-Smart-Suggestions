@@ -57,12 +57,12 @@ jobs:
       - name: Check Full release before offline signing
         run: |
           tools="$ANDROID_HOME/build-tools/37.0.0"
-          apk=OneUi-Pro-v4.8.0-unsigned.apk
+          apk=OneUi-Pro-v4.8.1-unsigned.apk
           "$tools/zipalign" -P 16 -f 4 app/build/outputs/apk/full/release/app-full-release-unsigned.apk "$apk"
           "$tools/zipalign" -c -P 16 4 "$apk"
           "$tools/aapt2" dump badging "$apk" > badging.txt
           grep -F "application-label:'OneUi Pro'" badging.txt
-          grep -F "package: name='uk.localresearch.oneuimodule2' versionCode='55' versionName='4.8.0'" badging.txt
+          grep -F "package: name='uk.localresearch.oneuimodule2' versionCode='56' versionName='4.8.1'" badging.txt
           "$tools/aapt2" dump permissions "$apk" > permissions.txt
           python3 - "$apk" <<'PY'
           import re, sys, zipfile
@@ -86,7 +86,7 @@ jobs:
           "$tools/zipalign" -P 16 -f 4 app/build/outputs/apk/full/preview/app-full-preview-unsigned.apk "$apk"
           "$tools/zipalign" -c -P 16 4 "$apk"
           "$tools/aapt2" dump badging "$apk" > preview-badging.txt
-          grep -F "package: name='uk.localresearch.oneuimodule2.preview' versionCode='55' versionName='4.8.0-preview'" preview-badging.txt
+          grep -F "package: name='uk.localresearch.oneuimodule2.preview' versionCode='56' versionName='4.8.1-preview'" preview-badging.txt
           grep -F "application-label:'OneUi Pro Preview'" preview-badging.txt
           if grep -F 'application-debuggable' preview-badging.txt; then exit 1; fi
           "$tools/aapt2" dump permissions "$apk" > preview-permissions.txt
@@ -106,7 +106,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Full-unsigned-for-offline-signing
-          path: source/OneUi-Pro-v4.8.0-unsigned.apk
+          path: source/OneUi-Pro-v4.8.1-unsigned.apk
           retention-days: 1
           if-no-files-found: error
           compression-level: 0

@@ -74,7 +74,10 @@ final class FeatureSearch {
         new FeatureSearch(GALLERY,"Smart Lasso & Eraser",Config.K_GALLERY_SMART_LASSO,"", GALLERY_MORE);
         new FeatureSearch(GALLERY,"Search result summary",Config.K_GALLERY_SEARCH_SUMMARY,"", GALLERY_MORE);
         new FeatureSearch(GALLERY,"Create Movie (experimental)",Config.K_GALLERY_CREATE_MOVIE,"studio story editor", GALLERY_MORE);
-        new FeatureSearch(GALLERY,"Document Scan Pro Scan",Config.K_PRO_SCAN,"scanner", GALLERY_MORE);
+        new FeatureSearch(CAMERA,"Enable ProScan",Config.K_PRO_SCAN,"pro scan document scanner pdf");
+        new FeatureSearch(CAMERA,"Open Gate",Config.K_CAMERA_OPEN_GATE,"opengate torch 4:3 1920 1440 30 fps");
+        new FeatureSearch(CAMERA,"24 fps in Portrait video",Config.K_PORTRAIT_24,"24fps frame rate rear fhd");
+        new FeatureSearch(CAMERA,"Cinematic look in Portrait video",BetaSupport.CINEMA,"cinema rear fhd 24 fps hdr");
         new FeatureSearch(GALLERY,"Create video",null,"gemini arrange offline create from photos shorts and gen video");
         new FeatureSearch(GALLERY,"Restart Gallery and Photo Editor",null,"refresh apply");
         new FeatureSearch(GALLERY,"Gen video settings",null,"samsung",GALLERY_HELP);
@@ -94,7 +97,6 @@ final class FeatureSearch {
         new FeatureSearch(HEALTH,"Enable Health Assist AI",Config.K_HEALTH_ASSIST,"energy score");
         for (HealthShortcut page : HealthShortcut.values())
             new FeatureSearch(HEALTH, page.title, null, page.searchTerms);
-        new FeatureSearch(BETA,"Cinematic look",BetaSupport.CINEMA,"portrait video camera 24 fps");
         new FeatureSearch(BETA,"Galaxy S27 wallpapers",null,"infinity dex");
         new FeatureSearch(SETTINGS,"Galaxy AI edge glow",Config.K_EDGE_GLOW,"sparkles effects");
         new FeatureSearch(SETTINGS,"Enable Galaxy AI version spoof",Config.K_AI_VERSION_ON,"target");
@@ -107,7 +109,6 @@ final class FeatureSearch {
         preset(OTHER,"Samsung Apps","samsungapps","tips notes members soundalive calendar expert raw");
         preset(OTHER,"Smart View & Cast (AI-safe)","smart_view","mirroring");
         preset(OTHER,"Edge panel add-ons (AI-safe)","edge_panel","clipboard");
-        new FeatureSearch(OTHER,"Open Gate video (1920×1440)",Config.K_CAMERA_OPEN_GATE,"camera opengate torch");
     }
 
     private static void preset(AppTopic group,String title,String id,String extras) {

@@ -7,8 +7,9 @@ enum AppTopic {
     SELECT("AI Select", "ask bixby smart capture screenshot"),
     CALLS("Calls, Browser & Video", "samsung phone dialer call assist call recording record calls "
             + "other apps voip live translate internet developer menu debug settings interpreter media studio video editor player"),
+    CAMERA("Camera", "proscan pro scan document scanner pdf open gate opengate 4:3 1920 1440 30 fps portrait video 24 fps cinematic look"),
     GALLERY("Gallery", "photo assist editor shorts galaxy labs galaxy ai selection menu gen video tab genvideo generative video object eraser zoom enhancer "
-            + "smart lasso search summary pro scan document scan create movie story editor "
+            + "smart lasso search summary create movie story editor "
             + "recompose move adjust live effect 3d wallpaper gemini omni offline vertical slideshow remaster creative studio expert raw"),
     GEMINI("Gemini Live", "google samsung headline status bar pill ongoing notification now bar"),
     WRITING("Keyboard & Voice Recorder", "writing assist transcripts transcription scheduled recording bixby"),

@@ -152,8 +152,11 @@ final class FlavorUiBridge {
                 || prefs.getBoolean(Config.K_GALLERY_CREATE_MOVIE, Config.D_GALLERY_CREATE_MOVIE)
                 || prefs.getBoolean(Config.K_GALLERY_AI_MENU, Config.D_GALLERY_AI_MENU)
                 || prefs.getBoolean(Config.K_VIDEO_TAB, Config.D_VIDEO_TAB)
-                || prefs.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN)
                 || isPreset(prefs, "photoeditor")) n++;
+        if (prefs.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN)
+                || prefs.getBoolean(Config.K_CAMERA_OPEN_GATE, Config.D_CAMERA_OPEN_GATE)
+                || prefs.getBoolean(Config.K_PORTRAIT_24, false)
+                || prefs.getBoolean(BetaSupport.CINEMA, false)) n++;
         if (prefs.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST)
                 || isPreset(prefs, "health_assist")) n++;
         if (prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE)

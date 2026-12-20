@@ -7,7 +7,7 @@ Hidden Features unlocker
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones with a native **Samsung One UI 9 (SESL9)** interface that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, optional automatic GitHub release notifications and manual update checks, and optional on-device Gemma 4 reply suggestions.
 
 - Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "OneUi Pro"; package ID is unchanged so v2.x/v3.x installs upgrade cleanly in place)
-- Source version 4.7.7 (versionCode 52)
+- Source version 4.8.1 (versionCode 56)
 - Full follows stable GitHub releases. Preview 4.7.3 and later check for Preview prereleases separately. Older Preview versions need one manual Preview update. Each edition offers a manual check and optional daily alerts.
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
@@ -16,9 +16,9 @@ Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector m
 
 ### Find a feature (Full and Preview)
 
-**[Animated installation guide](INSTALL-GUIDE.md)** · See all six steps before installing, or use **⋮ → Installation guide** in OneUi Pro. Tap the magnifying glass to search Apps, System and Tools. Choose a result to highlight its setting without changing it. **Enabled only** filters saved switches and does not prove a feature is working.
+**[Animated installation guide](INSTALL-GUIDE.md)** · See all six steps after installation, or use **⋮ → Installation guide** in OneUi Pro. Tap the magnifying glass to search Apps, System and Tools. Choose a result to highlight its setting without changing it. **Enabled only** filters saved switches and does not prove a feature is working.
 
-Start in **Apps**, the single home for app feature switches. Unavailable features appear below the available ones. **Apps → Galaxy AI settings** holds global version targets, edge glow and connected AI tools (without repeating the six app switches). **System** holds Permanent unlocks, Live patches, Edge panel, Headline hook, Smart View and Experimental presets (hard-blocked Galaxy Store and Settings switches are removed). **Tools → Setup & verification → Setup overview** opens the previous dashboard.
+Start in **Apps**, the single home for app feature switches. Expand the unavailable apps row to see which packages are missing. **Apps → Galaxy AI settings** holds global version targets, edge glow and connected AI tools (without repeating the six app switches). **System** holds Permanent unlocks, Live patches, Edge panel, Headline hook, Smart View and Experimental presets (hard-blocked Galaxy Store and Settings switches are removed). **Tools → Setup & verification → Setup overview** opens the previous dashboard.
 
 - **Apps → Gallery** checks Gallery, Photo Editor, Studio and the relevant presets. **Zoom Enhancer** is off by default with a crash-risk confirmation warning because Samsung disabled it in Gallery 16.0.00.46 (forcing it crashes on timeline load with `SQLiteException: no such column: AI.zoom_enhancer`; live XML `ZOOM_2K` does not verify database compatibility). Turn it off here and tap **Restart Gallery and Photo Editor** without opening Gallery. **Recompose** (`Photo assist → Adjust → Move/Recompose`) uses AI `20271` and `3DPHOTO_GS` (no model spoof needed; restart Photo Editor after applying live XML). **Shorts region override** is opt-in and off by default. The restart action targets only Gallery and Photo Editor. Save your edits first.
 - **Shorts** belongs to **Galaxy Labs → Photo Editor → Enable Shorts** (or the opt-in **Shorts region override** above). On One UI 9.5, Shorts appears in **Discover → Shorts → Create** and the 5–30 item selection bar, not the bottom Menu. The independent Gemini provider in Galaxy Labs can send images to Google when you use it. Check its costs and settings before generating anything.
@@ -111,6 +111,25 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   3. **Samsung Keyboard (`Honeyboard`) Freeze Fix**: Avoids forcing `FF_GENAI_OFFLINE_LLM` and `FF_GENAI_FOUNDATION_MODEL=3B` inside Samsung Keyboard so devices without local Gauss/AICore keep smooth cloud Writing Assist.
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
+
+## 4.8.1
+
+- **Apps → Camera** groups ProScan, Open Gate, Portrait video at 24 fps and Cinematic look. See the [Camera setup steps](INSTALL-GUIDE.md#camera).
+- The Apps directory groups unavailable apps behind one row. Search still includes them and takes you to the matching control. Tools groups credits and update information by topic.
+- Menu shortcuts use installed app artwork when available and rounded colour icons for the other destinations.
+
+### Apps → Camera
+
+The four rows are **Enable ProScan**, **Open Gate**, **24 fps in Portrait video** and **Cinematic look in Portrait video**. Use Samsung Document Scan for ProScan and Samsung Camera for the video options in Vector. Avoid selecting unrelated apps.
+
+On the supported S26 Ultra build, turn off overlapping Galaxy Labs options, select **Camera** in Vector for OneUi Pro and restart Camera. The two video switches use Samsung Camera’s existing rear profiles inside the app. They leave Camera Assistant, the system XML and the separate flashlight module alone.
+
+- **Open Gate** targets rear 1× Pro video at 1920 × 1440 and 30 fps. Check the saved clip for a 4:3 frame.
+- **24 fps in Portrait video** adds the 24 fps choices alongside the standard 30 fps sizes. Use the rear camera and check **Video size**. The extra **Cinematic look** option requires FHD 24 and HDR video off.
+
+Only SM-S948B, firmware S948BXXU7ZZLF and Samsung Camera 17.5.02.1 (1750201000) qualify for these video switches. The older live camera XML tool is separate. Leave it alone when using the in-app controls.
+
+On the supported S26 Ultra, two short rear-camera recordings with Galaxy Labs outside Camera’s Vector scope measured 1920 × 1440 at 30.03 fps in Pro video and 1920 × 1080 at 24.002 fps in Portrait video. These measurements verify the saved video dimensions and frame timing. They do not verify Cinematic look filters or compatibility with other firmware.
 
 ## 4.8.0 development
 

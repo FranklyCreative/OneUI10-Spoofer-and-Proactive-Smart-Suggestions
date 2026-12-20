@@ -2,16 +2,13 @@ package uk.localresearch.oneuimodule2;
 
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceScreen;
-import java.util.Collections;
 
-/** Native entry points and explicit ownership of the Portrait video option. */
+/** Native One UI entry points. */
 public final class BetaFeaturesFragment extends BaseSeslPrefsFragment {
     static boolean canOpen(Context ctx, Intent route) {
         try {
@@ -34,32 +31,9 @@ public final class BetaFeaturesFragment extends BaseSeslPrefsFragment {
         if (h == null) return;
         Context ctx = requireContext();
         GalaxyLabsOverlapHelper.OverlapReport report = GalaxyLabsOverlapHelper.detect(ctx);
-        SharedPreferences prefs = h.getSpoofPrefs();
-        boolean selected = prefs.getBoolean(BetaSupport.CINEMA, false);
-        boolean matched = BetaSupport.matched(ctx);
-        boolean occupied = report.overlapsKey(GalaxyLabsOverlapHelper.KEY_CINEMA)
-                || report.overlapsKey(GalaxyLabsOverlapHelper.KEY_PORTRAIT);
-        PreferenceCategory camera = addCategory(screen, "Camera");
-        String summary;
-        if (!matched) summary = "Available on Galaxy S26 Ultra SM-S948B, ZZLF and Camera 17.5.02.1 only.";
-        else if (occupied) summary = "Galaxy Labs controls Portrait video. Use one module at a time.";
-        else summary = "Experimental. Include Samsung Camera in Vector, then restart Camera. Select Portrait video → 24 fps → Quick controls. Camera chooses compatible resolutions.";
-        addSwitchPref(camera, "Cinematic look", summary, selected, selected || (matched && !occupied), checked -> {
-            if (checked && report.galaxyLabsInstalled && !report.prefsReadable) {
-                reloadScreen();
-                SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                        .setTitle("Use OneUi Pro for Portrait video?")
-                        .setMessage("First turn off Portrait video 24 fps and Cinematic look in Galaxy Labs. This phone does not share their status with OneUi Pro. Leave this off if you already use Galaxy Labs for Camera.")
-                        .setNegativeButton("Cancel", null)
-                        .setPositiveButton("Both are off", (d,w) -> save(h, true)));
-            } else save(h, checked);
-        });
-        Intent cameraLaunch = h.safeLaunchIntent(BetaSupport.CAMERA);
-        if (cameraLaunch != null) addNavigationPref(camera, R.drawable.ic_oui_apps_outline, "Open Camera",
-                "Try rear FHD at 24 fps first. If 24 fps is missing, leave OneUi Pro off and use Galaxy Labs for both controls.",
-                null, () -> open(cameraLaunch, "Camera is unavailable."));
-        if (matched || selected) addActionPref(camera, "Restart Camera", "Save any recording first.", null,
-                () -> h.promptRestartPackages(Collections.singletonList(BetaSupport.CAMERA), false));
+        addNavigationPref(addCategory(screen, "Camera"), R.drawable.ic_oui_image_outline, "Camera",
+                "ProScan, Open Gate and Portrait video", null,
+                () -> h.navigateToSubPage(new CameraPrefsFragment(), "Camera", ""));
 
         PreferenceCategory assistant = addCategory(screen, "Proactive assistance");
         Intent personal = new Intent(BetaSupport.PERSONAL).setPackage("com.android.settings");
@@ -88,13 +62,5 @@ public final class BetaFeaturesFragment extends BaseSeslPrefsFragment {
         addNavigationPref(labs, R.drawable.ic_oui_info_outline, "0.8.8 release notes",
                 launch == null ? detail : "Camera, Proactive assistance and wallpaper compatibility",
                 null, () -> h.openUrl("https://github.com/erikhoevik/Galaxy-Labs-Releases/releases/tag/v0.8.8"));
-    }
-
-    private void save(SettingsHost h, boolean checked) {
-        if (h.getSpoofPrefs().edit().putBoolean(BetaSupport.CINEMA, checked).commit()) {
-            h.onPrefChanged();
-            h.showToast("Reopen Camera after restarting it.");
-        } else h.showToast("Unable to save. Try again.");
-        if (isAdded()) reloadScreen();
     }
 }

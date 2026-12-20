@@ -626,16 +626,6 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        addSwitchPref(extra,
-                "Document Scan Pro Scan",
-                "Unlocks Pro Scan in Samsung Document Scan (com.samsung.android.app.vex.scanner). Scope Document Scan in Vector/LSPosed.",
-                prefs.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN),
-                unlocked,
-                checked -> {
-                    prefs.edit().putBoolean(Config.K_PRO_SCAN, checked).commit();
-                    h.onPrefChanged();
-                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
         addNavigationPref(extra, R.drawable.ic_oui_apps_outline, "Home screen video",
                 "Preview a loop or choose a wallpaper.", null,
                 () -> h.navigateToSubPage(new WallpaperToolsFragment(), "Wallpapers", "Home and Lock screens"));

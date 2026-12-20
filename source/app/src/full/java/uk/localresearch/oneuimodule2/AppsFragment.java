@@ -27,6 +27,8 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
     private PreferenceCategory setup;
     private PreferenceCategory available;
     private PreferenceCategory unavailable;
+    private Preference reveal;
+    private boolean expandedUnavailable;
     private PreferenceCategory more;
     private PreferenceCategory empty;
     private boolean running;
@@ -75,6 +77,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
             searching=state.getBoolean("searching",false);
             query = state.getString(STATE_QUERY, "");
             selectedOnly = state.getBoolean(STATE_SELECTED, false);
+            expandedUnavailable = state.getBoolean("expand_missing", false);
         }
     }
 
@@ -83,6 +86,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         out.putBoolean("searching",searching);
         out.putString(STATE_QUERY, query == null ? "" : query);
         out.putBoolean(STATE_SELECTED, selectedOnly);
+        out.putBoolean("expand_missing", expandedUnavailable);
     }
 
     @Override public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup parent,
@@ -190,6 +194,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 break;
             case SELECT: page=AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_AI_SELECT); break;
             case CALLS: page=AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_MORE_AI); break;
+            case CAMERA: page=new CameraPrefsFragment(); break;
             case GALLERY: page=AiSuiteSubFragment.newInstance(
                     hit.section == null ? AiSuiteSubFragment.SUITE_PHOTO : hit.section); break;
             case GEMINI: page=new HeadlineSubFragment(); break;
@@ -198,7 +203,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
             case BRIEF: page=AiSuiteSubFragment.newInstance(hit.key.startsWith("brief_") ? "brief_options" : AiSuiteSubFragment.SUITE_NOW); break;
             case BETA: page=new BetaFeaturesFragment(); break;
             case SETTINGS: page=Config.K_EDGE_GLOW.equals(hit.key) ? new GalaxyAiPrefsFragment() : new AiCoreSubFragment(); break;
-            case OTHER: page=Config.K_CAMERA_OPEN_GATE.equals(hit.key) ? new TorchFixSubFragment() : AppPresetsSubFragment.newInstance(false); break;
+            case OTHER: page=AppPresetsSubFragment.newInstance(false); break;
             default: return;
         }
         Bundle args=page.getArguments()==null ? new Bundle() : new Bundle(page.getArguments());
@@ -217,7 +222,15 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         for (FeatureSearch hit:found) {
             covered.add(hit.group);
             String detail=hit.group.title+(hit.key==null ? "" : hit.on(saved) ? "  ·  On" : "  ·  Off");
-            addNavigationPref(matches,0,hit.title,detail,null,()->openResult(hit));
+            Preference match = addNavigationPref(matches,0,hit.title,detail,null,()->openResult(hit));
+            Preference source = rows.get(hit.group);
+            android.graphics.drawable.Drawable art = source == null ? null : source.getIcon();
+            if (art != null && art.getConstantState() != null) {
+                match.setIcon(art.getConstantState().newDrawable(getResources()).mutate());
+                match.setIconSpaceReserved(true);
+            } else {
+                MenuArtwork.section(match, hit.group.title);
+            }
         }
         matches.setTitle(selectedOnly ? "Enabled switches" : "Features and settings");
         matches.setVisible(!found.isEmpty());
@@ -228,6 +241,13 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         unavailable.setTitle(selectedOnly ? getString(R.string.apps_selected_unavailable) : "Unavailable");
         boolean hasApps = showGroup(available);
         boolean hasUnavailable = showGroup(unavailable);
+        boolean browse = query.isEmpty() && !selectedOnly;
+        if (reveal != null) {
+            reveal.setVisible(browse && hasUnavailable);
+            reveal.setTitle(expandedUnavailable ? "Hide unavailable apps"
+                    : "Unavailable apps (" + unavailable.getPreferenceCount() + ")");
+            if (browse && !expandedUnavailable) unavailable.setVisible(false);
+        }
         boolean hasMore = showGroup(more);
         boolean noResults = found.isEmpty() && !hasApps && !hasUnavailable && !hasMore;
         empty.setVisible(noResults);
@@ -271,6 +291,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         }
         available = addCategory(screen, "Available");
         unavailable = addCategory(screen, "Unavailable");
+        unavailable.setOrder(950);
         suite(h, AppTopic.SELECT, "com.samsung.android.app.smartcapture", R.drawable.ic_oui_bixby,
                 CompatChecker.CAT_AI_SELECT, AiSuiteSubFragment.SUITE_AI_SELECT,
                 "Ask Bixby", h.isPresetOn("aiselect"));
@@ -296,13 +317,18 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 || p.getBoolean(Config.K_GALLERY_CREATE_MOVIE, Config.D_GALLERY_CREATE_MOVIE)
                 || p.getBoolean(Config.K_GALLERY_AI_MENU, Config.D_GALLERY_AI_MENU)
                 || p.getBoolean(Config.K_VIDEO_TAB, Config.D_VIDEO_TAB)
-                || p.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN)
                 || h.isPresetOn("photoeditor");
         String gallerySummary = !gallery || !editor ? photo : !supported
                 ? h.unavailableBadge(CompatChecker.CAT_OBJECT_ERASER, "Check Photo Assist compatibility")
-                : AppReadiness.galleryButtons(photo,
-                        p.getBoolean(Config.K_VIDEO_TAB, Config.D_VIDEO_TAB),
-                        p.getBoolean(Config.K_GALLERY_AI_MENU, Config.D_GALLERY_AI_MENU));
+                : photo;
+        boolean cameraSelected = p.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN)
+                || p.getBoolean(Config.K_CAMERA_OPEN_GATE, Config.D_CAMERA_OPEN_GATE)
+                || p.getBoolean(Config.K_PORTRAIT_24, false)
+                || p.getBoolean(BetaSupport.CINEMA, false);
+        row(usable(h, BetaSupport.CAMERA) || usable(h, Config.PKG_VEX_SCANNER) || cameraSelected,
+                AppTopic.CAMERA, cameraSelected, BetaSupport.CAMERA, R.drawable.ic_oui_image_outline,
+                "ProScan, Open Gate and Portrait video",
+                () -> h.navigateToSubPage(new CameraPrefsFragment(), "Camera", ""));
         row(gallery && editor && supported, AppTopic.GALLERY, photoSelected, "com.sec.android.gallery3d",
                 R.drawable.ic_oui_image_outline, gallerySummary,
                 () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_PHOTO),
@@ -313,7 +339,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         row(headline && google, AppTopic.GEMINI, hook, HeadlineSubFragment.GEMINI,
                 R.drawable.ic_oui_notification_outline, !google ? "Enable or install the Google app"
                         : !headline ? h.unavailableBadge(CompatChecker.CAT_HEADLINE, "Requires a compatible System UI")
-                        : hook ? "Headline hook selected · Live needs an ongoing notification" : "Samsung Headline",
+                        : hook ? "On · Requires a Live notification" : "Samsung Headline",
                 () -> h.navigateToSubPage(new HeadlineSubFragment(), "Samsung Headline", "Gemini Live"));
         suite(h, AppTopic.WRITING, "com.samsung.android.honeyboard", R.drawable.ic_oui_edit,
                 CompatChecker.CAT_WRITING_TRANSCRIPT, AiSuiteSubFragment.SUITE_WRITING,
@@ -334,13 +360,13 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 p.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST) || h.isPresetOn("health_assist"));
         more = addCategory(screen, "More");
         rows.put(AppTopic.MODULES, addNavigationPref(more, R.drawable.ic_oui_info_outline,
-                AppTopic.MODULES.title, "Compare OneUi Pro and Galaxy Labs settings", null,
+                AppTopic.MODULES.title, "See which app controls each feature", null,
                 () -> h.navigateToSubPage(new ModuleStatusFragment(), "Feature sources", "OneUi Pro and Galaxy Labs")));
         selections.put(AppTopic.MODULES, false);
         rows.put(AppTopic.BETA, addNavigationPref(more, R.drawable.ic_oui_labs_outline,
-                AppTopic.BETA.title, "Cinematic look, Proactive assistance and S27 wallpapers", null,
+                AppTopic.BETA.title, "Proactive assistance and wallpapers", null,
                 () -> h.navigateToSubPage(new BetaFeaturesFragment(), "One UI 9.5", "Galaxy Labs compatibility")));
-        selections.put(AppTopic.BETA, p.getBoolean(BetaSupport.CINEMA, false));
+        selections.put(AppTopic.BETA, false);
         rows.put(AppTopic.SETTINGS, addNavigationPref(more, R.drawable.ic_oui_star_outline,
                 AppTopic.SETTINGS.title, "Version targets, edge glow and AI tools", null,
                 () -> h.navigateToSubPage(new GalaxyAiPrefsFragment(), "Galaxy AI",
@@ -351,8 +377,19 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 () -> h.navigateToSubPage(AppPresetsSubFragment.newInstance(false), "App presets", "Other apps")));
         selections.put(AppTopic.OTHER, h.isPresetOn("test") || h.isPresetOn("camera")
                 || h.isPresetOn("goodlock") || h.isPresetOn("samsungapps")
-                || h.isPresetOn("smart_view") || h.isPresetOn("edge_panel")
-                || p.getBoolean(Config.K_CAMERA_OPEN_GATE, Config.D_CAMERA_OPEN_GATE));
+                || h.isPresetOn("smart_view") || h.isPresetOn("edge_panel"));
+        MenuArtwork.icon(rows.get(AppTopic.MODULES), R.drawable.ic_oui_info_outline, MenuArtwork.Tint.MINT);
+        MenuArtwork.icon(rows.get(AppTopic.BETA), R.drawable.ic_oui_labs_outline, MenuArtwork.Tint.ORANGE);
+        MenuArtwork.icon(rows.get(AppTopic.SETTINGS), R.drawable.ic_oui_star_outline, MenuArtwork.Tint.PURPLE);
+        MenuArtwork.icon(rows.get(AppTopic.OTHER), R.drawable.ic_oui_apps_outline, MenuArtwork.Tint.SKY);
+        reveal = addNavigationPref(more, R.drawable.ic_oui_apps_outline, "Unavailable apps", null, null, () -> {
+            expandedUnavailable = !expandedUnavailable;
+            applyFilter();
+            if (expandedUnavailable && unavailable.getPreferenceCount() > 0) {
+                scrollToPreference(unavailable.getPreference(0));
+            }
+        });
+        MenuArtwork.icon(reveal,R.drawable.ic_oui_apps_outline,MenuArtwork.Tint.GREY);
         empty = addCategory(screen, null);
         addActionPref(empty, R.drawable.ic_oui_clear, getString(R.string.apps_no_match),
                 getString(R.string.apps_reset_hint), null, this::resetFilter);
@@ -379,9 +416,24 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         rows.put(topic, item);
         selections.put(topic, selected);
         try {
-            item.setIcon(requireContext().getPackageManager().getApplicationIcon(pkg));
-        } catch (PackageManager.NameNotFoundException | SecurityException ignored) {
-            // Keep the bundled icon for missing or hidden apps.
+            PackageManager pm = requireContext().getPackageManager();
+            android.content.pm.ApplicationInfo app = pm.getApplicationInfo(pkg, 0);
+            if (app.icon != 0) {
+                item.setIcon(pm.getApplicationIcon(app));
+                return;
+            }
+        } catch (PackageManager.NameNotFoundException | SecurityException
+                 | android.content.res.Resources.NotFoundException ignored) {
+            // Unavailable package, or no accessible artwork on this firmware.
         }
+        MenuArtwork.Tint tone;
+        switch (topic) {
+            case CAMERA: case GALLERY: tone = MenuArtwork.Tint.PINK; break;
+            case HEALTH: case CALLS: tone = MenuArtwork.Tint.MINT; break;
+            case SELECT: case GEMINI: tone = MenuArtwork.Tint.PURPLE; break;
+            case BRIEF: tone = MenuArtwork.Tint.ORANGE; break;
+            default: tone = MenuArtwork.Tint.SKY;
+        }
+        MenuArtwork.icon(item, fallback, tone);
     }
 }

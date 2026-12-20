@@ -2,35 +2,52 @@
 
 [Get the latest Full APK](https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/releases/latest)
 
-## 1. Install OneUi Pro
+Start here after installing Full. Updates use the same Full package. Keep it installed to preserve settings. Preview is a separate app.
 
-Download the Full APK from the latest GitHub release. Choose the file beginning with OneUi-Pro. Open it in Downloads and tap Install. If you already have the Full app, tap Update to keep your settings.
+## 1. Check root access
 
-<img width="420" alt="Install OneUi Pro" src="source/app/src/full/res/drawable-nodpi/tour_install.gif">
+For actions that need root, use the active root manager on an already rooted phone. Only grant Superuser to a build you trust. It gives the app broad, persistent access until revoked.
+
+In BakaSU, tap **Superuser → Search Apps → OneUi Pro**. Check for `uk.localresearch.oneuimodule2`, without `.preview`. On **App Profile**, turn on **Superuser**. Confirm if prompted. You can revoke it on this same screen.
+
+If you only see **Home** and **Settings**, the Superuser tab is unavailable in that view. Check the active manager and its compatibility first. In OneUi Pro, go to **Apps → AI Select → Check root access**. Look for **Root access verified**. Vector setup is separate.
+
+<img width="420" alt="Superuser, app selection and permission switch in BakaSU" src="source/app/src/full/res/drawable-nodpi/tour_install.gif">
 
 ## 2. Enable OneUi Pro
 
-For Samsung app features you need a compatible rooted phone with Vector or LSPosed already set up. Open the manager, choose Modules, then enable OneUi Pro. Skip this step if you only want to explore the app.
+In a working Vector installation, tap **Modules → OneUi Pro** and turn on the switch at the top right. For manager information see **Tools → Setup & verification → Setup & downloads**.
 
-<img width="420" alt="Enable OneUi Pro" src="source/app/src/full/res/drawable-nodpi/tour_module.gif">
+<img width="420" alt="Open the module and enable OneUi Pro" src="source/app/src/full/res/drawable-nodpi/tour_module.gif">
 
 ## 3. Choose the apps you need
 
-Select only the apps required by the feature you want. For Photo Assist, start with Gallery and Photo Editor. Leave banking and sign-in apps out.
+Tap the filter beside **Search apps**. Show **System apps** and **Other modules**. If necessary clear **What the module asks for**. Select **OneUi Pro** for the built-in check. For Photo Assist also select **Gallery** and **Photo Editor**. Leave banking and sign-in apps out.
 
-<img width="420" alt="Choose the apps you need" src="source/app/src/full/res/drawable-nodpi/tour_scope.gif">
+<img width="420" alt="Filter the app list and select the apps required by the feature" src="source/app/src/full/res/drawable-nodpi/tour_scope.gif">
 
-## 4. Check the module
+## 4. Verify the module
 
-Open OneUi Pro → Tools → Setup & verification → Setup overview. Check compatibility and module status. If the module is inactive, check the manager’s instructions before restarting.
+Reopen OneUi Pro and tap **Tools → Setup & verification → Verify module**. Look for **Built-in Hook Active: YES**. If it says NO, check the module switch and the OneUi Pro entry in Vector. This check covers OneUi Pro itself. It cannot confirm that another app supports a particular feature.
 
-<img width="420" alt="Check the module" src="source/app/src/full/res/drawable-nodpi/tour_setup.gif">
+<img width="420" alt="Open Verify module in Tools" src="source/app/src/full/res/drawable-nodpi/tour_setup.gif">
 
 ## 5. Try one feature
 
-Go to Apps → Gallery and turn on Photo Assist. If OneUi Pro asks to restart apps, save your edits and review the list before you apply the change.
+Open **Apps → Gallery → Photo Assist**. Use one module per feature. Save your edits before restarting Gallery and Photo Editor.
 
-<img width="420" alt="Try one feature" src="source/app/src/full/res/drawable-nodpi/tour_switch.gif">
+<img width="420" alt="Choose Photo Assist in Gallery settings" src="source/app/src/full/res/drawable-nodpi/tour_switch.gif">
+
+### Camera
+
+In **Vector → Modules → OneUi Pro**, select **Camera** for video or **Samsung Document Scan** for ProScan. If another module manages Camera, turn its overlapping options off first.
+
+1. Open **OneUi Pro → Apps → Camera**. Choose the features you need.
+2. Save any recordings and tap **Restart Camera**. The separate Camera preset and live XML patch are unnecessary for these video switches.
+3. Select the rear 1× camera. For **Open Gate**, choose **More → Pro video → Open Gate**. Check the clip details for 1920 × 1440 at 30 fps.
+4. For **24 fps**, choose **More → Portrait video → Video size** and choose **FHD → 24**. Samsung may label it **24 Cinematic**. Cinematic look also requires HDR video off. Check the saved frame rate before relying on it.
+
+The in-app recording profiles target the Galaxy S26 Ultra SM-S948B on S948BXXU7ZZLF with Samsung Camera 17.5.02.1. If a switch is unavailable, read its compatibility note before changing other settings.
 
 ## 6. Jump to a switch
 
