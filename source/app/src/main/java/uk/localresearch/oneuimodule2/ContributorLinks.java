@@ -30,10 +30,12 @@ final class ContributorLinks {
                 "Community on Telegram", CIPHER);
 
         PreferenceCategory profiles = page.addCategory(screen, "On X");
-        page.addNavigationPref(profiles, 0, "@fahadalijaved", null, null,
+        page.addNavigationPref(profiles, 0, "@fahadalijaved", "Fahad Ali Javed", null,
                 () -> host.openUrl("https://x.com/fahadalijaved"));
-        page.addNavigationPref(profiles, 0, "@thatjoshguy", null, null,
+        page.addNavigationPref(profiles, 0, "@thatjoshguy", "Josh Skinner", null,
                 () -> host.openUrl("https://x.com/thatjoshguy"));
+        page.addNavigationPref(profiles, 0, "@DaRealManMikey", "DaManMikey · Project Cipher", null,
+                () -> host.openUrl("https://x.com/DaRealManMikey"));
     }
 
     private static void add(BaseSeslPrefsFragment page, PreferenceCategory section, SettingsHost host,

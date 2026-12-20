@@ -266,6 +266,8 @@ public final class DecemberSnow extends FrameLayout {
             for (Ledge edge : ledges) {
                 Rect r = edge.bounds;
                 if (!r.isEmpty() && last < r.top && f.y >= r.top && f.x >= r.left && f.x < r.right) {
+                    // Let nearer flakes pass in front of full-width controls so lower pills get snow too.
+                    if (r.width() > safe.width() / 2 && rng.nextFloat() > .22f) continue;
                     Flake cap = settled[nextDeposit];
                     nextDeposit = (nextDeposit + 1) % settled.length;
                     cap.landed = edge;
