@@ -331,6 +331,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         syncBottomNavSelection(currentTabId);
 
         refreshHeaderAndChrome();
+        HolidayTitle.attach(collapsingToolbar, getString(R.string.dest_home), 6);
         DecemberSnow.onLaunch(this, savedInstanceState != null,
                 R.id.home_status_badge, R.id.btn_auto_setup, R.id.btn_apply_restart,
                 R.id.home_blocker_primary, R.id.home_blocker_secondary, R.id.btn_home_review_apply,

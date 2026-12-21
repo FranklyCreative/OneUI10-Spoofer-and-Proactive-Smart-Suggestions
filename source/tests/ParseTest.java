@@ -4,6 +4,9 @@ public class ParseTest {
   static int fails = 0;
   static void check(String name, boolean ok){ System.out.println((ok?"PASS ":"FAIL ")+name); if(!ok) fails++; }
   static void testCreationTools() throws Exception {
+    check("Christmas title only through Boxing Day 2026",
+        HolidayTitle.visible(2026,11,26) && !HolidayTitle.visible(2026,11,27)
+        && !HolidayTitle.visible(2027,11,25) && !HolidayTitle.visible(2026,10,25));
     var brief = BriefDigest.sample();
     check("Brief highlights questions, times and deadlines",
         brief.size()==2 && brief.stream().anyMatch(t -> BriefDigest.WA.equals(t.pkg) && t.summary().contains("5:30"))

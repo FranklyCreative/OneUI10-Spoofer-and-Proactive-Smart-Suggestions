@@ -110,7 +110,8 @@ public final class DecemberSnow extends FrameLayout {
         off = new ImageButton(activity, null, 0);
         off.setBackgroundResource(R.drawable.snow_off_surface);
         off.setImageResource(R.drawable.ic_snow_off);
-        off.setPadding(0, 0, 0, 0);
+        int pad = Math.round(15 * dp);
+        off.setPadding(pad, pad, pad, pad);
         off.setContentDescription(getResources().getString(R.string.snow_off));
         off.setOnClickListener(v -> setEnabled(activity, false));
         off.setVisibility(INVISIBLE);
@@ -139,7 +140,7 @@ public final class DecemberSnow extends FrameLayout {
                 return;
             }
             if (getWidth() > 0 && getHeight() > 0 && hasWindowFocus()) {
-                if (now >= nextScan) {
+                if (now >= nextScan || off.getVisibility() == VISIBLE && occupied(root)) {
                     locateControls();
                     nextScan = now + 160;
                 }
@@ -197,15 +198,17 @@ public final class DecemberSnow extends FrameLayout {
         int left = safe.left + gap, right = safe.right - size - gap;
         int top = safe.top + gap, bottom = safe.bottom - size - gap;
         if (left <= right && top <= bottom) {
-            // Prefer an empty corner beside the floating navigation. Never cover an action.
+            // Prefer blank header space. Leave the control hidden if all slots are in use.
             for (int row = 0; row < 3; row++) {
-                int y = row == 0 ? bottom : top + (row - 1) * size;
+                int y = row == 2 ? bottom : top + row * size;
                 if (y > bottom) continue;
                 // A narrow gap between the editor title and Undo can fall between grid points.
                 int steps = Math.max(1, (right - left) / Math.max(1, size / 4));
                 for (int i = 0; i <= steps; i++) {
                     int x = right - (right - left) * i / steps;
                     slot.set(x, y, x + size, y + size);
+                    int clearance = Math.round(4 * dp);
+                    slot.inset(-clearance, -clearance);
                     if (!occupied(root)) {
                         off.setX(x);
                         off.setY(y);
@@ -223,8 +226,10 @@ public final class DecemberSnow extends FrameLayout {
                 !v.getGlobalVisibleRect(temp)) return false;
         temp.offset(-origin.x, -origin.y);
         if (!Rect.intersects(slot, temp)) return false;
-        if ((v.isClickable() || v.isLongClickable() || v instanceof TextView)
-                && temp.height() < safe.height() / 2) return true;
+        if (v instanceof TextView || v instanceof android.widget.ImageView
+                || v instanceof android.widget.SeekBar || v instanceof android.view.SurfaceView
+                || v instanceof android.view.TextureView || v instanceof android.widget.Switch
+                || ((v.isClickable() || v.isLongClickable()) && temp.height() < safe.height()/2)) return true;
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) if (occupied(g.getChildAt(i))) return true;
@@ -235,7 +240,7 @@ public final class DecemberSnow extends FrameLayout {
     private void spawn(Flake f, boolean first) {
         f.landed = null;
         f.phase = rng.nextFloat() * 6.2832f;
-        f.radius = dp * (.92f + rng.nextFloat() * 1.74f);
+        f.radius = dp * (.82f + rng.nextFloat() * 1.05f);
         f.amplitude = dp * (5 + rng.nextFloat() * 10);
         f.speed = Math.max(60 * dp, safe.height() * .135f) * (.78f + rng.nextFloat() * .76f);
         f.opacity = 165 + rng.nextInt(90);
@@ -287,6 +292,7 @@ public final class DecemberSnow extends FrameLayout {
         if (!initialized) return;
         int save = canvas.save();
         canvas.clipRect(safe);
+        if (off.getVisibility() == VISIBLE) canvas.clipOutRect(slot);
         for (Flake f : settled) {
             if (f.landed == null) continue;
             paint.setColor(0x88477491);
@@ -300,16 +306,7 @@ public final class DecemberSnow extends FrameLayout {
             canvas.drawCircle(f.x, f.y + dp * .3f, f.radius + dp * .42f, paint);
             paint.setColor(Color.WHITE);
             paint.setAlpha(f.opacity);
-            if (f.radius > 2.42f * dp) {
-                paint.setStrokeWidth(dp);
-                paint.setStrokeCap(Paint.Cap.ROUND);
-                float r = f.radius * 1.85f, dx = r * .866f, dy = .5f * r;
-                canvas.drawLine(f.x, f.y - r, f.x, f.y + r, paint);
-                canvas.drawLine(f.x - dx, f.y - dy, f.x + dx, f.y + dy, paint);
-                canvas.drawLine(f.x - dx, f.y + dy, f.x + dx, f.y - dy, paint);
-            } else {
-                canvas.drawCircle(f.x, f.y, f.radius, paint);
-            }
+            canvas.drawCircle(f.x, f.y, f.radius, paint);
         }
         canvas.restoreToCount(save);
     }
