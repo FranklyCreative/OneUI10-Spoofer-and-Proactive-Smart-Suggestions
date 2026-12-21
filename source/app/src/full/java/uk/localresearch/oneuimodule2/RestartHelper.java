@@ -475,8 +475,9 @@ final class RestartHelper {
         }
         boolean browserDevChanged = (before == null && after.browserDevMenu)
                 || (before != null && before.browserDevMenu != after.browserDevMenu);
-        if (browserDevChanged && isSafePackageToStop("com.sec.android.app.sbrowser")) {
-            pkgs.add("com.sec.android.app.sbrowser");
+        if (browserDevChanged) {
+            if (isSafePackageToStop(Config.BROWSER)) pkgs.add(Config.BROWSER);
+            if (isSafePackageToStop(Config.BROWSER_BETA)) pkgs.add(Config.BROWSER_BETA);
         }
         boolean videoTabChanged = before == null ? after.videoTab : before.videoTab != after.videoTab;
         if (videoTabChanged && isSafePackageToStop(GalleryMenuPolicy.EDITOR)) {

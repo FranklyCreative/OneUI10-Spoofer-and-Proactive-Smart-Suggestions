@@ -37,6 +37,7 @@
         <package android:name="com.samsung.android.smartmirroring" />
         <package android:name="com.samsung.android.rubin.app" />
         <package android:name="com.sec.android.app.sbrowser" />
+        <package android:name="com.sec.android.app.sbrowser.beta" />
         <package android:name="com.samsung.android.app.telephonyui" />
         <package android:name="com.samsung.android.callassistant" />
         <package android:name="com.samsung.android.incallui" />

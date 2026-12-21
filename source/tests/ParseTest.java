@@ -3431,6 +3431,19 @@ public class ParseTest {
         && plan463.packagesToForceStop.contains("com.sec.android.daemonapp")
         && deser463 != null && deser463.browserDevMenu && deser463.galleryCreateMovie && deser463.weatherPde);
 
+    String browserBeta = "com.sec.android.app.sbrowser.beta";
+    check("Samsung Internet Beta uses the browser preset and stays in AI-safe mode",
+        Config.isBrowserDevMenuTarget(browserBeta) && Config.shouldSkipVersionSpoof(browserBeta)
+        && Config.isMoreAiTarget(browserBeta) && !Config.isMoreAiTarget(browserBeta + ".fake")
+        && "galaxy_ai_more".equals(Config.presetFor(browserBeta))
+        && plan463.packagesToForceStop.contains(browserBeta)
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_FRAMEWORK_AI_BRIEF_FOR_UT,
+               20271, true, false, false, false, false, browserBeta)));
+    check("Beta is optional and has a version check independent of stable",
+        CompatChecker.companionRequirements(s26uFull, "31.0.1.8").size() == compS26.size()+1
+        && CompatChecker.buildScopeChecklist(java.util.Set.of(browserBeta), java.util.Set.of("galaxy_ai_more"),
+               false, false, false, false, true, false, false, false, false, false, false)
+             .stream().anyMatch(entry -> browserBeta.equals(entry.packageName) && entry.installed));
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }
 }

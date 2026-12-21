@@ -236,6 +236,9 @@ final class Config {
     static final String URL_X_PROFILE = "https://x.com/frankonedigital";
     static final String URL_WEBSITE = "https://frankonedigital.com";
 
+    static final String BROWSER = "com.sec.android.app.sbrowser";
+    static final String BROWSER_BETA = BROWSER + ".beta";
+
     static final String[] DIAGNOSTIC_PACKAGES = {
             "com.android.systemui",
             "com.samsung.android.app.smartcapture",
@@ -255,7 +258,7 @@ final class Config {
             "com.samsung.android.aicore",
             "com.sec.android.app.shealth",
             "com.samsung.android.app.dressroom",
-            "com.sec.android.app.sbrowser",
+            BROWSER, BROWSER_BETA,
             "com.samsung.android.app.telephonyui",
             "com.samsung.android.callassistant",
             "com.samsung.android.incallui",
@@ -332,7 +335,7 @@ final class Config {
                 || "com.samsung.android.wallpaper.live".equals(pkg)
                 || "com.samsung.android.rubin.app".equals(pkg)
                 || "com.samsung.android.smartmirroring".equals(pkg)
-                || "com.sec.android.app.sbrowser".equals(pkg)
+                || isBrowserDevMenuTarget(pkg)
                 || "com.samsung.android.app.telephonyui".equals(pkg)
                 || "com.samsung.android.dialer".equals(pkg)
                 || "com.samsung.android.callassistant".equals(pkg)
@@ -436,7 +439,7 @@ final class Config {
      * and Audio Eraser Galaxy AI targets.
      */
     static boolean isMoreAiTarget(String pkg) {
-        return "com.sec.android.app.sbrowser".equals(pkg)
+        return isBrowserDevMenuTarget(pkg)
                 || "com.samsung.android.app.telephonyui".equals(pkg)
                 || "com.samsung.android.dialer".equals(pkg)
                 || "com.samsung.android.callassistant".equals(pkg)
@@ -521,7 +524,7 @@ final class Config {
                 "com.samsung.android.app.taskedge",
                 "com.samsung.android.app.clipboardedge");
         add("galaxy_ai_more", "Call, Browsing, Interpreter & Video AI", false,
-                "com.sec.android.app.sbrowser",
+                BROWSER, BROWSER_BETA,
                 "com.samsung.android.app.telephonyui",
                 "com.samsung.android.dialer",
                 "com.samsung.android.callassistant",
@@ -660,7 +663,7 @@ final class Config {
 
     /** Target package for opt-in Samsung Internet Developer menu hook. */
     public static boolean isBrowserDevMenuTarget(String pkg) {
-        return "com.sec.android.app.sbrowser".equals(pkg);
+        return BROWSER.equals(pkg) || BROWSER_BETA.equals(pkg);
     }
 
     /** Target package for opt-in Samsung Weather PDE hook. */
@@ -821,7 +824,7 @@ final class Config {
                 }
             }
             if (isMoreAiTarget(pkg)) {
-                if ("com.sec.android.app.sbrowser".equals(pkg)) {
+                if (isBrowserDevMenuTarget(pkg)) {
                     if (FF_FRAMEWORK_AI_BRIEF_FOR_UT.equals(key)) {
                         if ("getBoolean".equals(methodName)) return Boolean.TRUE;
                         if ("getString".equals(methodName)) return "TRUE";

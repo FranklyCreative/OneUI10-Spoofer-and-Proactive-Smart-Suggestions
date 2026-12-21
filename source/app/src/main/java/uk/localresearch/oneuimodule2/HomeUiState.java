@@ -139,7 +139,8 @@ final class HomeUiState {
         m.put("com.samsung.android.app.memory", "My Collection");
         m.put("com.samsung.android.app.dressroom", "Wallpaper & Style");
         m.put("com.samsung.android.rubin.app", "Customization Service");
-        m.put("com.sec.android.app.sbrowser", "Samsung Internet");
+        m.put(Config.BROWSER, "Samsung Internet");
+        m.put(Config.BROWSER_BETA, "Samsung Internet Beta");
         m.put("com.samsung.android.app.telephonyui", "Phone");
         m.put("com.samsung.android.callassistant", "Call Assist");
         m.put("com.samsung.android.incallui", "In-Call UI");

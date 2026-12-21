@@ -59,7 +59,7 @@ public final class CompanionMatrixFragment extends Fragment {
         bDetail.setText("Recommended Samsung companion APK versions for Android SDK "
                 + (device != null ? device.sdkInt : Build.VERSION.SDK_INT) + ".");
 
-        List<CompatChecker.CompanionRequirement> reqs = CompatChecker.companionRequirements(device);
+        List<CompatChecker.CompanionRequirement> reqs = CompatChecker.companionRequirements(device, h.pkgVersion(Config.BROWSER_BETA));
         List<CompatChecker.CompanionRequirement> compat = new ArrayList<>();
         List<CompatChecker.CompanionRequirement> incompat = new ArrayList<>();
         for (CompatChecker.CompanionRequirement r : reqs) {

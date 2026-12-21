@@ -63,7 +63,7 @@ final class FeatureSearch {
         new FeatureSearch(SELECT,"Run advanced check",null,"bixby setup onboarding");
         preset(CALLS,"Enable Call, Browsing, Interpreter & Video AI","galaxy_ai_more","audio eraser translate");
         new FeatureSearch(CALLS,"Record calls in other apps (CSC)",Config.K_CALL_RECORDING_OTHER_APPS,"call recording voip");
-        new FeatureSearch(CALLS,"Samsung Internet developer menu",Config.K_BROWSER_DEV_MENU,"browser debug");
+        new FeatureSearch(CALLS,"Samsung Internet developer menu",Config.K_BROWSER_DEV_MENU,"browser beta samsung internet debug");
         new FeatureSearch(GALLERY,"Shorts button",Config.K_GALLERY_AI_MENU,"gallery selection menu bottom toolbar");
         new FeatureSearch(GALLERY,"Gen video tab",Config.K_VIDEO_TAB,"generative video genvideo");
         new FeatureSearch(GALLERY,"Photo Assist",Config.K_OBJECT_ERASER,"remaster best face object eraser");

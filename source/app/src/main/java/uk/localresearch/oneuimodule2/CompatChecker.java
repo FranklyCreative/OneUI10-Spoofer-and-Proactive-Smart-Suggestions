@@ -1007,6 +1007,10 @@ final class CompatChecker {
      * Covers the 14 verified Samsung companion APKs used by Galaxy AI features.
      */
     static List<CompanionRequirement> companionRequirements(DeviceSnapshot d) {
+        return companionRequirements(d, null);
+    }
+
+    static List<CompanionRequirement> companionRequirements(DeviceSnapshot d, String betaVersion) {
         int sdk = d != null ? d.sdkInt : 0;
         boolean sdk37 = sdk >= 37;
         List<CompanionRequirement> list = new ArrayList<>();
@@ -1091,6 +1095,10 @@ final class CompatChecker {
                 "31.0.2.58+", d != null ? d.sbrowserVer : null, 30, sdk,
                 "Browsing Assist, AI_BRIEF_FOR_UT, Image Translation Overlay, and sep_basic in AI-safe mode.");
 
+        if (betaVersion != null) {
+            addCompanion(list, "Samsung Internet Beta", Config.BROWSER_BETA, "31.0.1.8+", betaVersion, 30, sdk,
+                    "Optional browser. Select Beta separately in Vector for Browsing Assist or the developer menu.");
+        }
         addCompanion(list, "Samsung Calendar", "com.samsung.android.calendar",
                 "12.8.05.36+", d != null ? d.calendarVer : null, 35, sdk,
                 "Runs in AI-safe mode with yield-safe cal_sync6 projection compat on ROMs missing cal_sync6.");
@@ -1197,9 +1205,10 @@ final class CompatChecker {
         boolean edgePanel = prefs != null
                 ? prefs.getBoolean(Config.K_EDGE_PANEL, Config.D_EDGE_PANEL)
                 : Config.D_EDGE_PANEL;
+        boolean developerMenu = prefs != null && prefs.getBoolean(Config.K_BROWSER_DEV_MENU, false);
         return collectScope(pkg -> pkgVersion(ctx, pkg) != null, enabledPresets, aiSuite, photoAssist,
                 healthAssist, nowSuite, moreAi, headline, liveEffectGs, zoomEnhancer, smartView,
-                galleryLiveWallpaper, edgePanel);
+                galleryLiveWallpaper, edgePanel, developerMenu);
     }
 
     static List<ScopeEntry> buildScopeChecklist(
@@ -1269,14 +1278,15 @@ final class CompatChecker {
             boolean edgePanel) {
         return collectScope(pkg -> installedPackages != null && installedPackages.contains(pkg),
                 enabledPresets, aiSuite, photoAssist, healthAssist, nowSuite, moreAi, headline,
-                liveEffectGs, zoomEnhancer, smartView, galleryLiveWallpaper, edgePanel);
+                liveEffectGs, zoomEnhancer, smartView, galleryLiveWallpaper, edgePanel, false);
     }
 
     // Query only the selected targets. A separate list previously missed Edge panels.
     private static List<ScopeEntry> collectScope(java.util.function.Predicate<String> available,
             Set<String> enabledPresets, boolean aiSuite, boolean photoAssist, boolean healthAssist,
             boolean nowSuite, boolean moreAi, boolean headline, boolean liveEffectGs,
-            boolean zoomEnhancer, boolean smartView, boolean galleryLiveWallpaper, boolean edgePanel) {
+            boolean zoomEnhancer, boolean smartView, boolean galleryLiveWallpaper, boolean edgePanel,
+            boolean developerMenu) {
         Map<String, String[]> collected = new LinkedHashMap<>();
 
         addScope(collected, "OneUi Pro (self-check)", Config.PKG,
@@ -1384,9 +1394,15 @@ final class CompatChecker {
                     "Edge panel service support (older One UI)");
         }
 
-        if (moreAi || hasPreset(enabledPresets, "galaxy_ai_more")) {
-            addScope(collected, "Samsung Internet", "com.sec.android.app.sbrowser",
-                    "Browsing Assist (AI-safe mode)");
+        boolean browserAssist = moreAi || hasPreset(enabledPresets, "galaxy_ai_more");
+        if (browserAssist || developerMenu) {
+            String reason = developerMenu ? "Internet developer menu" : "Browsing Assist (AI-safe mode)";
+            addScope(collected, "Samsung Internet", Config.BROWSER, reason);
+            if (available.test(Config.BROWSER_BETA)) {
+                addScope(collected, "Samsung Internet Beta", Config.BROWSER_BETA, reason);
+            }
+        }
+        if (browserAssist) {
             addScope(collected, "Samsung Phone / Call UI", "com.samsung.android.app.telephonyui",
                     "Call Assist & Live Translate (AI-safe mode)");
             addScope(collected, "Samsung Call Assist", "com.samsung.android.callassistant",

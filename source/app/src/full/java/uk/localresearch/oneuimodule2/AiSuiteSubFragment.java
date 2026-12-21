@@ -1002,7 +1002,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         });
         addSwitchPref(ctl,
                 "Samsung Internet developer menu",
-                "Keeps hidden Debug / Developer settings visible in Samsung Internet (com.sec.android.app.sbrowser). Yields if Galaxy Labs browser.developer is on.",
+                "Show developer settings in Samsung Internet or Beta. Select each browser separately in Vector. Galaxy Labs takes priority when its browser option is on.",
                 prefs.getBoolean(Config.K_BROWSER_DEV_MENU, Config.D_BROWSER_DEV_MENU),
                 unlocked,
                 checked -> {
@@ -1013,7 +1013,8 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
 
         PreferenceCategory det = addCategory(screen, "Detected Samsung AI apps");
         String[][] apps = {
-                {"Samsung Internet", "com.sec.android.app.sbrowser"},
+                {"Samsung Internet", Config.BROWSER},
+                {"Samsung Internet Beta", Config.BROWSER_BETA},
                 {"Samsung Phone (Dialer)", "com.samsung.android.dialer"},
                 {"Samsung Phone (Call settings)", "com.samsung.android.app.telephonyui"},
                 {"Samsung Call Assist", "com.samsung.android.callassistant"},
@@ -1027,12 +1028,12 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
             addVersionRow(det, a[0], h.pkgVersion(a[1]));
         }
 
-        String appPkg = h.safeLaunchIntent("com.sec.android.app.sbrowser") != null
-                ? "com.sec.android.app.sbrowser" : "com.samsung.android.app.interpreter";
-        String appLabel = h.safeLaunchIntent("com.sec.android.app.sbrowser") != null
-                ? "Samsung Internet" : "Samsung Interpreter";
+        boolean stable = h.safeLaunchIntent(Config.BROWSER) != null;
+        boolean beta = h.safeLaunchIntent(Config.BROWSER_BETA) != null;
+        String appPkg = stable ? Config.BROWSER : beta ? Config.BROWSER_BETA : "com.samsung.android.app.interpreter";
+        String appLabel = stable ? "Samsung Internet" : beta ? "Samsung Internet Beta" : "Samsung Interpreter";
         addQuickActionsAndFlags(screen, h, appLabel, appPkg,
-                Arrays.asList("com.sec.android.app.sbrowser",
+                Arrays.asList(Config.BROWSER, Config.BROWSER_BETA,
                         "com.samsung.android.dialer",
                         "com.samsung.android.app.telephonyui",
                         "com.samsung.android.callassistant",
@@ -1041,7 +1042,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                         "com.sec.android.app.vepreload",
                         "com.samsung.android.video",
                         "com.samsung.android.audioaiservice"),
-                "Packages: sbrowser, dialer, telephonyui, callassistant, incallui, interpreter, vepreload, video, audioaiservice\n"
+                "Packages: sbrowser, sbrowser.beta, dialer, telephonyui, callassistant, incallui, interpreter, vepreload, video, audioaiservice\n"
                         + Config.FF_AI_VERSION + " = " + prefs.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION) + "\n"
                         + Config.CSC_VOICE_CALL_CONFIG_RECORDING + " = " + Config.DEFAULT_VOICE_CALL_CONFIG_RECORDING + " (opt-in)\n"
                         + Config.FF_AUDIO_INTERPRETER + " = 1\n"
