@@ -1,6 +1,8 @@
 package uk.localresearch.oneuimodule2;
 
 import android.content.Context;
+import android.animation.ValueAnimator;
+import android.os.PowerManager;
 import android.graphics.drawable.Animatable;
 import android.graphics.drawable.Drawable;
 import android.provider.Settings;
@@ -20,43 +22,60 @@ final class OneUiSparkleView extends ImageView {
         WHITE_ON_GRADIENT
     }
 
-    private Mode mode = Mode.FULL_COLOR;
+    private final Mode mode;
     private boolean animateEnabled = true;
+    private boolean reduced;
+    private boolean played;
+    private boolean scheduled;
+    private final Runnable finishAccent = () -> {
+        played = true;
+        stopAccent();
+    };
 
     OneUiSparkleView(Context ctx, Mode mode) {
         super(ctx);
         this.mode = mode == null ? Mode.FULL_COLOR : mode;
         setScaleType(ScaleType.FIT_CENTER);
         setForceDarkAllowed(false);
-        bindDrawable();
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        reduced = isReduceMotion(ctx);
+        SparkleFlavor.bindSparkleView(this, this.mode, reduced);
     }
 
     void setAnimateEnabled(boolean enabled) {
-        this.animateEnabled = enabled;
+        if (animateEnabled == enabled) return;
+        animateEnabled = enabled;
+        played = false;
         syncAnimation();
     }
 
-    private void bindDrawable() {
-        SparkleFlavor.bindSparkleView(this, mode, isReduceMotion(getContext()));
-        syncAnimation();
+    private void stopAccent() {
+        removeCallbacks(finishAccent);
+        scheduled = false;
+        Drawable d = getDrawable();
+        if (d instanceof Animatable) ((Animatable) d).stop();
     }
 
     private void syncAnimation() {
+        if (!isAttachedToWindow() || !isShown() || getWindowVisibility() != View.VISIBLE) {
+            stopAccent();
+            return;
+        }
+        boolean nowReduced = isReduceMotion(getContext());
+        if (reduced != nowReduced) {
+            stopAccent();
+            reduced = nowReduced;
+            SparkleFlavor.bindSparkleView(this, mode, reduced);
+        }
+        if (!animateEnabled || reduced || played) {
+            stopAccent();
+            return;
+        }
         Drawable d = getDrawable();
-        if (!(d instanceof Animatable)) return;
-        Animatable anim = (Animatable) d;
-        boolean shouldRun = animateEnabled && isAttachedToWindow()
-                && getWindowVisibility() == View.VISIBLE && !isReduceMotion(getContext());
-        if (shouldRun) {
-            if (!anim.isRunning()) {
-                post(() -> {
-                    if (isAttachedToWindow() && getWindowVisibility() == View.VISIBLE && !anim.isRunning()) {
-                        anim.start();
-                    }
-                });
-            }
-        } else {
-            if (anim.isRunning()) anim.stop();
+        if (d instanceof Animatable && !scheduled) {
+            // Two passes on entry. Only an actual generation task needs a continuous glow.
+            ((Animatable) d).start();
+            scheduled = postDelayed(finishAccent, 4500L);
         }
     }
 
@@ -68,21 +87,21 @@ final class OneUiSparkleView extends ImageView {
 
     @Override
     protected void onDetachedFromWindow() {
-        Drawable d = getDrawable();
-        if (d instanceof Animatable) {
-            ((Animatable) d).stop();
-        }
+        stopAccent();
         super.onDetachedFromWindow();
     }
 
     @Override
-    protected void onWindowVisibilityChanged(int visibility) {
-        super.onWindowVisibilityChanged(visibility);
-        syncAnimation();
+    public void onVisibilityAggregated(boolean visible) {
+        super.onVisibilityAggregated(visible);
+        if (visible) syncAnimation();
+        else stopAccent();
     }
 
     static boolean isReduceMotion(Context ctx) {
         try {
+            PowerManager pm = ctx.getSystemService(PowerManager.class);
+            if (!ValueAnimator.areAnimatorsEnabled() || (pm != null && pm.isPowerSaveMode())) return true;
             return Settings.Global.getFloat(
                     ctx.getContentResolver(),
                     Settings.Global.ANIMATOR_DURATION_SCALE,

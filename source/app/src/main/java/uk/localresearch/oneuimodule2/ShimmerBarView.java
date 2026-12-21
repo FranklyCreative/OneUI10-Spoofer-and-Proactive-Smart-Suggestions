@@ -34,8 +34,16 @@ final class ShimmerBarView extends View {
         band.setShader(grad);
     }
 
-    @Override protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
+    @Override public void onVisibilityAggregated(boolean visible) {
+        super.onVisibilityAggregated(visible);
+        if (!visible || OneUiSparkleView.isReduceMotion(getContext())) {
+            if (va != null) va.cancel();
+            va = null;
+            phase = -0.5f;
+            invalidate();
+            return;
+        }
+        if (va != null && va.isStarted()) return;
         va = ValueAnimator.ofFloat(-0.5f, 1.2f);
         va.setDuration(1300);
         va.setStartDelay(delay);
@@ -47,6 +55,7 @@ final class ShimmerBarView extends View {
 
     @Override protected void onDetachedFromWindow() {
         if (va != null) va.cancel();
+        va = null;
         super.onDetachedFromWindow();
     }
 

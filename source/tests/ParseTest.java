@@ -669,6 +669,22 @@ public class ParseTest {
     check("window: labels fit phone, narrow or enlarged tabs use named icons",
         WindowPolicy.showLabels(360, 4, 1f) && !WindowPolicy.showLabels(248, 4, 1f)
         && !WindowPolicy.showLabels(330, 4, 1.6f));
+    check("window: cover and portrait phones keep bottom navigation",
+        !WindowPolicy.useSideNavigation(320, 780) && !WindowPolicy.useSideNavigation(412, 915)
+        && !WindowPolicy.useSideNavigation(540, 720));
+    check("window: landscape frees height with an icon rail",
+        WindowPolicy.useSideNavigation(844, 390) && !WindowPolicy.persistentDrawer(844, 390, 1f)
+        && !WindowPolicy.useSideNavigation(640, 320));
+    check("window: open Fold shows labels if details have enough space",
+        WindowPolicy.useSideNavigation(600, 710) && !WindowPolicy.persistentDrawer(600, 710, 1f)
+        && WindowPolicy.persistentDrawer(690, 800, 1f) && !WindowPolicy.persistentDrawer(690, 800, 1.5f)
+        && WindowPolicy.persistentDrawer(900, 720, 1.5f));
+    check("window: drawer maintains legibility and leaves room on tablets",
+        WindowPolicy.drawerWidthDp(600, 1f) == 228 && WindowPolicy.drawerWidthDp(600, 1.5f) == 256
+        && WindowPolicy.drawerWidthDp(1400, 1.5f) == 300);
+    check("window: actions fit the pane including the gap, otherwise stack",
+        WindowPolicy.inlineControls(368, 180, 180, 8) && !WindowPolicy.inlineControls(367, 180, 180, 8)
+        && !WindowPolicy.inlineControls(0, 0, 0, 0));
     check("feature finder: Shorts and Galaxy Labs lead to Gallery",
         AppTopic.GALLERY.matches("  SHORTS ",false,false)
         && AppTopic.GALLERY.matches("labs galaxy",false,false)
@@ -1844,6 +1860,18 @@ public class ParseTest {
         && OneUiHaptics.fallbackHapticConstant(OneUiHaptics.Effect.AI_PULSE, 37) == OneUiHaptics.HF_CONFIRM
         && OneUiHaptics.fallbackHapticConstant(null, 37) == OneUiHaptics.HF_KEYBOARD_TAP);
     boolean primSeqValid = true;
+    check("Long detail titles can move one or both actions to overflow and main tabs keep them",
+        WindowPolicy.toolbarActions(384, 210, 48, true) == 1
+        && WindowPolicy.toolbarActions(320, 245, 48, true) == 0
+        && WindowPolicy.toolbarActions(480, 210, 48, true) == 2
+        && WindowPolicy.toolbarActions(320, 240, 48, false) == 2);
+    check("Haptics consolidate repeated touch events but preserve outcomes",
+        OneUiHaptics.allowFeedback(OneUiHaptics.Effect.TAP, -1)
+        && !OneUiHaptics.allowFeedback(OneUiHaptics.Effect.TAP, 12)
+        && !OneUiHaptics.allowFeedback(OneUiHaptics.Effect.TICK, 47)
+        && OneUiHaptics.allowFeedback(OneUiHaptics.Effect.TICK, 48)
+        && OneUiHaptics.allowFeedback(OneUiHaptics.Effect.REJECT, 7)
+        && OneUiHaptics.allowFeedback(OneUiHaptics.Effect.CONFIRM, 5));
     for (OneUiHaptics.Effect ef : OneUiHaptics.Effect.values()) {
         int[] seq = OneUiHaptics.primitiveSequenceFor(ef);
         if (seq == null || seq.length == 0 || (seq.length % 3) != 0) { primSeqValid = false; break; }

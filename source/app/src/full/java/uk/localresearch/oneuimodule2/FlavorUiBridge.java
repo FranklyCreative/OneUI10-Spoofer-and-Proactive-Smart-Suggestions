@@ -226,8 +226,14 @@ final class FlavorUiBridge {
     }
 
     static void prepareToolbarMenu(SettingsActivity act, Menu menu) {
+        int slots = act.toolbarActionSlots();
+        MenuItem search = menu.findItem(R.id.action_find_feature);
+        if (search != null) search.setShowAsAction(slots >= 1
+                ? MenuItem.SHOW_AS_ACTION_ALWAYS : MenuItem.SHOW_AS_ACTION_NEVER);
         MenuItem coffeeItem = menu.findItem(R.id.action_buy_me_coffee);
         if (coffeeItem != null) {
+            coffeeItem.setShowAsAction(slots >= 2
+                    ? MenuItem.SHOW_AS_ACTION_ALWAYS : MenuItem.SHOW_AS_ACTION_NEVER);
             coffeeItem.setVisible(true);
             if (coffeeItem.getActionView() == null) {
                 coffeeItem.setActionView(CoffeePrompt.buildToolbarButton(act));
@@ -501,24 +507,9 @@ final class FlavorUiBridge {
                 break;
         }
 
-        // Stack when the measured labels would crowd the card, including large text.
-        LinearLayout buttons = (LinearLayout) heroActions;
-        buttons.post(() -> {
-            int gap = Math.round(8 * ctx.getResources().getDisplayMetrics().density);
-            boolean pair = btnPrimary.isShown() && btnSecondary.isShown();
-            int first = (int)Math.ceil(btnPrimary.getPaint().measureText(btnPrimary.getText().toString())) + 4*gap;
-            int second = (int)Math.ceil(btnSecondary.getPaint().measureText(btnSecondary.getText().toString())) + 4*gap;
-            boolean inline = pair && buttons.getWidth() >= first + second + gap;
-            buttons.setOrientation(inline ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-            LinearLayout.LayoutParams primary = new LinearLayout.LayoutParams(inline ? first : -1,-2,inline ? 1 : 0);
-            LinearLayout.LayoutParams guide = new LinearLayout.LayoutParams(inline ? second : -1,-2,inline ? 1 : 0);
-            guide.setMarginStart(inline ? gap : 0);
-            guide.topMargin = inline || !btnPrimary.isShown() ? 0 : gap;
-            btnPrimary.setPaddingRelative(gap,btnPrimary.getPaddingTop(),gap,btnPrimary.getPaddingBottom());
-            btnSecondary.setPaddingRelative(gap,btnSecondary.getPaddingTop(),gap,btnSecondary.getPaddingBottom());
-            btnPrimary.setLayoutParams(primary);
-            btnSecondary.setLayoutParams(guide);
-        });
+        int pad = Math.round(8 * ctx.getResources().getDisplayMetrics().density);
+        btnPrimary.setPaddingRelative(pad,btnPrimary.getPaddingTop(),pad,btnPrimary.getPaddingBottom());
+        btnSecondary.setPaddingRelative(pad,btnSecondary.getPaddingTop(),pad,btnSecondary.getPaddingBottom());
         if (scopeCountView != null) {
             scopeCountView.setText(summary.availableCount + " groups");
         }

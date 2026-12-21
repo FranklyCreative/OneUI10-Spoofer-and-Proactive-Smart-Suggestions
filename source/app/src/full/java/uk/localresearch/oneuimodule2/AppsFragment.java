@@ -101,11 +101,6 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         filter = root.findViewById(R.id.apps_selected_only);
         clear = root.findViewById(R.id.apps_clear);
         LinearLayout field = root.findViewById(R.id.apps_field);
-        if (getResources().getConfiguration().screenWidthDp >= 630
-                && getResources().getConfiguration().fontScale <= 1.3f) {
-            controls.setOrientation(LinearLayout.HORIZONTAL);
-            field.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        }
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI
                 | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         search.setOnFocusChangeListener((v,focused) -> {

@@ -96,7 +96,7 @@
         android:paddingBottom="10dp">
 
         <!-- Contextual Floating Pending-Restart Bar (shown above nav pill only when changes are pending) -->
-        <LinearLayout
+        <uk.localresearch.oneuimodule2.AdaptivePairLayout
             android:id="@+id/pending_restart_bar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -116,16 +116,16 @@
                 android:id="@+id/pending_bar_text"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="10dp"
                 android:layout_weight="1"
-                    android:fontFamily="sans-serif-medium"
+                android:fontFamily="sans-serif-medium"
                 android:lineHeight="@dimen/oneui_line_summary"
-                    android:textColor="@color/oneui_text_primary"
+                android:textColor="@color/oneui_text_primary"
                 android:textSize="@dimen/oneui_text_summary" />
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/pending_bar_action"
                 style="@style/Widget.FeaturesUnlocker.Button.Primary"
+                android:layout_gravity="end|center_vertical"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:minHeight="48dp"
@@ -137,7 +137,7 @@
                 android:text="@string/pending_apply_now"
                 android:textSize="@dimen/oneui_text_summary" />
 
-        </LinearLayout>
+        </uk.localresearch.oneuimodule2.AdaptivePairLayout>
 
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/bottom_navigation"

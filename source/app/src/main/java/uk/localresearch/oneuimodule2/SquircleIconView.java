@@ -41,6 +41,7 @@ final class SquircleIconView extends FrameLayout {
     private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF bounds = new RectF();
     private final Path squirclePath = new Path();
+    private final Path star = new Path();
     private final boolean dark;
 
     SquircleIconView(Context ctx, Kind kind, boolean dark) {
@@ -136,8 +137,13 @@ final class SquircleIconView extends FrameLayout {
     /** Approximates Samsung One UI continuous squircle curve cleanly. */
     private static void buildSquircle(Path path, float w, float h) {
         path.reset();
-        float r = Math.min(w, h) * 0.36f;
-        path.addRoundRect(0f, 0f, w, h, r, r, Path.Direction.CW);
+        // The same continuous shoulders as the 48-unit ScreenRig menu artwork.
+        path.moveTo(w * .5f, 0);
+        path.cubicTo(w * .885f, 0, w, h * .115f, w, h * .5f);
+        path.cubicTo(w, h * .885f, w * .885f, h, w * .5f, h);
+        path.cubicTo(w * .115f, h, 0, h * .885f, 0, h * .5f);
+        path.cubicTo(0, h * .115f, w * .115f, 0, w * .5f, 0);
+        path.close();
     }
 
     @Override
@@ -379,9 +385,9 @@ final class SquircleIconView extends FrameLayout {
         drawStar(c, w * 0.75f, h * 0.31f, w * 0.12f, fgPaint);
     }
 
-    private static void drawStar(Canvas c, float cx, float cy, float r, Paint p) {
-        Path star = new Path();
-        float k = r * 0.24f;
+    private void drawStar(Canvas c, float cx, float cy, float r, Paint p) {
+        star.rewind();
+        float k = r * 0.5f;
         star.moveTo(cx, cy - r);
         star.quadTo(cx + k * 0.4f, cy - k * 0.4f, cx + r, cy);
         star.quadTo(cx + k * 0.4f, cy + k * 0.4f, cx, cy + r);

@@ -165,7 +165,7 @@
                     android:layout_marginTop="4dp" />
 
                 <!-- Adaptive CTA container (ONLY visible in Setup Required or Play Home) -->
-                <LinearLayout
+                <uk.localresearch.oneuimodule2.AdaptivePairLayout
                     android:id="@+id/home_hero_actions"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -187,7 +187,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:text="@string/home_cta_setup_guide" />
-                </LinearLayout>
+                </uk.localresearch.oneuimodule2.AdaptivePairLayout>
 
             </LinearLayout>
 

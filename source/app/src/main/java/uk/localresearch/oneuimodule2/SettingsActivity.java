@@ -116,6 +116,33 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     private AiEdgeGlowOverlay aiGlow;
 
     private int lastFoldAvailWidth = -1;
+    private int toolbarActions = 2;
+
+    int toolbarActionSlots() { return toolbarActions; }
+
+    private void fitToolbarActions() {
+        android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
+        int slots = 2;
+        // SESL clears Toolbar.getTitle() while it crossfades the expanded and pinned headers.
+        // Use the page title itself so the menu is stable throughout that transition.
+        if (isInSubPage() && !subPageHeaders.isEmpty()) {
+            String label = subPageHeaders.peek().title;
+            if (label == null) label = "";
+            android.text.TextPaint paint = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            paint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            paint.setTextSize(Math.max(19f * metrics.density, android.util.TypedValue.applyDimension(
+                    android.util.TypedValue.COMPLEX_UNIT_SP, 19f, metrics)));
+            int titleWidth = (int) Math.ceil(paint.measureText(label) + 10 * metrics.density);
+            int available = lastFoldAvailWidth > 0 ? lastFoldAvailWidth :
+                    Math.round(getResources().getConfiguration().screenWidthDp * metrics.density);
+            slots = WindowPolicy.toolbarActions(available, titleWidth,
+                    Math.round(48f * metrics.density), true);
+        }
+        if (slots != toolbarActions) {
+            toolbarActions = slots;
+            invalidateOptionsMenu();
+        }
+    }
     private int lastFoldScreenWidthDp = -1;
     private int lastFoldOrientation = -1;
 
@@ -150,7 +177,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
         Configuration screen = getResources().getConfiguration();
-        wideNavigation = screen.smallestScreenWidthDp >= 600 && screen.screenWidthDp >= 600;
+        wideNavigation = WindowPolicy.useSideNavigation(screen.screenWidthDp, screen.screenHeightDp);
         setContentView(wideNavigation ? R.layout.settings_drawer : R.layout.activity_settings);
 
         appBarLayout = findViewById(R.id.app_bar);
@@ -185,6 +212,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         if (wideNavigation) bindDrawer(savedInstanceState);
         toolbar.setNavigationOnClickListener(v -> {
             if (pane != null && getSupportFragmentManager().getBackStackEntryCount() == 0) {
+                OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
                 if (pane.isOpen()) pane.close(); else pane.open();
                 return;
             }
@@ -204,7 +232,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         // Edge-to-edge system bar & cutout insets (clipped outer host matches ScreenRig 2.0.0)
         View settingsRoot = findViewById(R.id.settings_root);
         View contentHost = findViewById(R.id.settings_content_host);
-        final int padH = SeslDesignHelper.dp(this, 16f);
+        final int padH = getResources().getDimensionPixelSize(R.dimen.oneui_floating_margin_h);
         final int padTop = SeslDesignHelper.dp(this, 6f);
         final int padBottom = SeslDesignHelper.dp(this, 10f);
         ViewCompat.setOnApplyWindowInsetsListener(settingsRoot, (v, windowInsets) -> {
@@ -214,20 +242,24 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             Insets imeInsets = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
             imeVisible = imeInsets.bottom > sysBars.bottom;
             safeBottomPx = safeBars.bottom;
-            contentHost.setPadding(safeBars.left, safeBars.top, safeBars.right,
+            // In two panes the outer frame already protects both columns from side cutouts.
+            int left = wideNavigation ? 0 : safeBars.left;
+            int right = wideNavigation ? 0 : safeBars.right;
+            contentHost.setPadding(left, safeBars.top, right,
                     imeVisible ? imeInsets.bottom : 0);
             bottomChromeContainer.setPadding(
-                    padH + safeBars.left,
+                    padH + left,
                     padTop,
-                    padH + safeBars.right,
+                    padH + right,
                     padBottom + safeBars.bottom);
+            if (contentHost.getWidth() > 0) applyResponsiveFoldLayout(true);
             syncFloatingBottomChrome();
             return windowInsets;
         });
         if (settingsContentHost != null) {
             settingsContentHost.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-                if ((r - l) != (or - ol)) {
-                    applyResponsiveFoldLayout(false);
+                if ((r - l) != (or - ol) || (b - t) != (ob - ot)) {
+                    applyResponsiveFoldLayout(true);
                 }
             });
             settingsContentHost.post(() -> applyResponsiveFoldLayout(savedInstanceState == null));
@@ -278,11 +310,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             if (!FlavorUiBridge.isTopTabId(id)) {
                 return false;
             }
-            FragmentManager fm = getSupportFragmentManager();
-            if (id == currentTabId && fm.getBackStackEntryCount() == 0) {
-                appBarLayout.seslSetExpanded(!isWideOrCompactHeaderMode());
-                return true;
-            }
+            if (returnToTop(id)) return true;
             OneUiHaptics.play(bottomNav, OneUiHaptics.Effect.TICK);
             showTopLevelTab(id);
             return true;
@@ -597,8 +625,28 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     private ResponsivePaneLayout pane;
 
+    // A second tap returns to the start of the list without resetting search or switches.
+    private boolean returnToTop(int tab) {
+        FragmentManager fm = getSupportFragmentManager();
+        if (tab != currentTabId || fm.getBackStackEntryCount() != 0) return false;
+        Fragment current = fm.findFragmentByTag(tagForTab(tab));
+        if (current instanceof BaseSeslPrefsFragment && current.getView() != null) {
+            androidx.recyclerview.widget.RecyclerView list = ((BaseSeslPrefsFragment) current).getListView();
+            if (list != null) {
+                list.stopScroll();
+                list.scrollToPosition(0);
+            }
+        } else if (current instanceof HomeFragment && current.getView() != null) {
+            View scroll = current.getView().findViewById(R.id.home_scroll);
+            if (scroll != null) scroll.scrollTo(0, 0);
+        }
+        appBarLayout.seslSetExpanded(!imeVisible && !isWideOrCompactHeaderMode());
+        return true;
+    }
+
     private boolean persistentDrawer() {
-        return getResources().getConfiguration().screenWidthDp >= 840;
+        Configuration cfg = getResources().getConfiguration();
+        return WindowPolicy.persistentDrawer(cfg.screenWidthDp, cfg.screenHeightDp, cfg.fontScale);
     }
 
     private void bindDrawer(Bundle state) {
@@ -606,8 +654,14 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         ResponsiveDrawerLayout drawer = findViewById(R.id.responsive_pane_drawer);
         sideMenu = findViewById(R.id.drawer_destinations);
         float d = getResources().getDisplayMetrics().density;
-        int width = Math.round(d * Math.min(300, Math.max(244,
-                getResources().getConfiguration().screenWidthDp * .28f)));
+        Configuration cfg = getResources().getConfiguration();
+        int width = Math.round(d * WindowPolicy.drawerWidthDp(cfg.screenWidthDp, cfg.fontScale));
+        View frame = findViewById(R.id.settings_pane_host);
+        ViewCompat.setOnApplyWindowInsetsListener(frame, (v, insets) -> {
+            Insets safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(safe.left, 0, safe.right, 0);
+            return insets;
+        });
         drawer.setMaxWidth(width);
         pane.setOutsideTouchEnabled(false);
         for (PaneState mode : PaneState.values()) {
@@ -656,7 +710,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scroll,(v,insets)->{
             androidx.core.graphics.Insets safe=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()
                     | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
-            v.setPadding(safe.left,safe.top,safe.right,safe.bottom);
+            v.setPadding(0,safe.top,0,safe.bottom);
             return insets;
         });
         Menu menu = bottomNav.getMenu();
@@ -696,7 +750,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             row.setOnClickListener(v -> {
                 if (!persistentDrawer()) pane.close();
                 OneUiHaptics.play(v, OneUiHaptics.Effect.TICK);
-                selectTab(item.getItemId());
+                if (!returnToTop(item.getItemId())) selectTab(item.getItemId());
             });
             sideMenu.addView(row,-1,-2);
         }
@@ -792,8 +846,10 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         if (availWidth <= 0) return;
         if (availWidth != lastFoldAvailWidth) {
             lastFoldAvailWidth = availWidth;
+            fitToolbarActions();
             if (!wideNavigation) {
-                float widthDp = availWidth / getResources().getDisplayMetrics().density - 32f;
+                float widthDp = (availWidth - 2 * getResources().getDimensionPixelSize(R.dimen.oneui_floating_margin_h))
+                        / getResources().getDisplayMetrics().density;
                 bottomNav.setLabelVisibilityMode(WindowPolicy.showLabels(widthDp,
                         bottomNav.getMenu().size(), cfg.fontScale)
                         ? BottomNavigationView.LABEL_VISIBILITY_LABELED
@@ -1202,6 +1258,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         collapsingToolbar.setTitle(safeTitle);
         collapsingToolbar.seslSetSubtitle(safeSub);
         toolbar.setTitle(safeTitle);
+        fitToolbarActions();
         ActionBar ab = getSupportActionBar();
         if (ab != null) {
             ab.setTitle(safeTitle);

@@ -92,9 +92,12 @@ final class AuroraBorderLayout extends FrameLayout {
         invalidate();
     }
 
+    private boolean reduced;
+
     private void syncAnimator() {
-        boolean shouldRun = active && isAttachedToWindow()
-                && getWindowVisibility() == View.VISIBLE && !OneUiSparkleView.isReduceMotion(getContext());
+        reduced = OneUiSparkleView.isReduceMotion(getContext());
+        boolean shouldRun = active && isAttachedToWindow() && isShown()
+                && getWindowVisibility() == View.VISIBLE && !reduced;
         if (shouldRun) {
             if (animator == null) {
                 animator = ValueAnimator.ofFloat(0f, (float) (2.0 * Math.PI));
@@ -133,9 +136,10 @@ final class AuroraBorderLayout extends FrameLayout {
     }
 
     @Override
-    protected void onWindowVisibilityChanged(int visibility) {
-        super.onWindowVisibilityChanged(visibility);
-        syncAnimator();
+    public void onVisibilityAggregated(boolean visible) {
+        super.onVisibilityAggregated(visible);
+        if (visible) syncAnimator();
+        else if (animator != null) animator.cancel();
     }
 
     @Override
@@ -149,7 +153,7 @@ final class AuroraBorderLayout extends FrameLayout {
         float halfRim = borderWidthPx / 2f;
         rimRect.set(halfRim, halfRim, w - halfRim, h - halfRim);
 
-        if (OneUiSparkleView.isReduceMotion(getContext())) {
+        if (reduced) {
             rimPaint.setShader(null);
             rimPaint.setColor(0xD8387AFF);
             canvas.drawRoundRect(rimRect, cornerRadiusPx, cornerRadiusPx, rimPaint);

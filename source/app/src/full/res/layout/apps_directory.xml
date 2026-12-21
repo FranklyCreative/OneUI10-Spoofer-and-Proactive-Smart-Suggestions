@@ -2,7 +2,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:focusableInTouchMode="true" android:orientation="vertical">
-    <LinearLayout android:id="@+id/apps_controls"
+    <uk.localresearch.oneuimodule2.AdaptivePairLayout android:id="@+id/apps_controls"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp" android:layout_marginTop="8dp"
         android:gravity="center_vertical" android:orientation="vertical">
@@ -34,5 +34,5 @@
             android:layout_gravity="end" android:minHeight="48dp" android:paddingEnd="8dp"
             android:text="@string/apps_selected" android:contentDescription="@string/apps_selected_hint"
             android:textColor="@color/oneui_text_primary" android:textSize="14sp"/>
-    </LinearLayout>
+    </uk.localresearch.oneuimodule2.AdaptivePairLayout>
 </LinearLayout>

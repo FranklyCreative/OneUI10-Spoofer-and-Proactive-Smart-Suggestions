@@ -8,7 +8,8 @@ import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
-import android.view.HapticFeedbackConstants;
+import android.provider.Settings;
+import android.os.SystemClock;
 import android.view.View;
 
 /**
@@ -44,6 +45,13 @@ final class OneUiHaptics {
     static final int HF_TOGGLE_OFF = 22;  // API 34+
 
     private static volatile Boolean cachedEnabled;
+    private static long lastFeedbackMs = -1;
+
+    // A row and its switch can both receive the same gesture. Keep real outcomes distinct.
+    static boolean allowFeedback(Effect effect, long elapsed) {
+        return elapsed < 0 || elapsed >= (effect == Effect.TICK ? 48 : 32)
+                || effect == Effect.CONFIRM || effect == Effect.REJECT || effect == Effect.AI_PULSE;
+    }
 
     static void setEnabledCache(boolean enabled) {
         cachedEnabled = Boolean.valueOf(enabled);
@@ -210,7 +218,20 @@ final class OneUiHaptics {
 
     @SuppressWarnings("deprecation")
     private static void playInternal(Context ctx, View view, Effect effect) {
+        if (view != null && (!view.isHapticFeedbackEnabled() || !view.isAttachedToWindow()
+                || !view.isShown() || view.getWindowVisibility() != View.VISIBLE)) return;
+        long now = SystemClock.uptimeMillis();
+        if (!allowFeedback(effect, lastFeedbackMs < 0 ? -1 : now - lastFeedbackMs)) return;
+        lastFeedbackMs = now;
+        // Let the device apply its own touch strength and system preferences for everyday controls.
+        if (view != null && (effect == Effect.TAP || effect == Effect.TICK
+                || effect == Effect.TOGGLE_ON || effect == Effect.TOGGLE_OFF)) {
+            view.performHapticFeedback(fallbackHapticConstant(effect, Build.VERSION.SDK_INT));
+            return;
+        }
         try {
+            if (Settings.System.getInt(ctx.getContentResolver(),
+                    Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return;
             Vibrator vib = resolveVibrator(ctx);
             if (vib != null && vib.hasVibrator()) {
                 VibrationEffect ve = buildVibrationEffect(vib, effect);
@@ -234,9 +255,7 @@ final class OneUiHaptics {
 
         if (view != null) {
             try {
-                view.performHapticFeedback(
-                        fallbackHapticConstant(effect, Build.VERSION.SDK_INT),
-                        HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+                view.performHapticFeedback(fallbackHapticConstant(effect, Build.VERSION.SDK_INT));
             } catch (Throwable ignored) {}
         }
     }

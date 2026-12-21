@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.oneui.responsivepane.ResponsivePaneLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/settings_pane_host"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/oneui_background">
+<com.google.android.material.oneui.responsivepane.ResponsivePaneLayout
     android:id="@+id/settings_pane"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:saveEnabled="false" android:background="@color/oneui_background">
@@ -31,3 +34,4 @@
         </ScrollView>
     </com.google.android.material.oneui.responsivepane.ResponsiveDrawerLayout>
 </com.google.android.material.oneui.responsivepane.ResponsivePaneLayout>
+</FrameLayout>
