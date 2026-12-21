@@ -4,6 +4,16 @@ public class ParseTest {
   static int fails = 0;
   static void check(String name, boolean ok){ System.out.println((ok?"PASS ":"FAIL ")+name); if(!ok) fails++; }
   static void testCreationTools() throws Exception {
+    var brief = BriefDigest.sample();
+    check("Brief highlights questions, times and deadlines",
+        brief.size()==2 && brief.stream().anyMatch(t -> BriefDigest.WA.equals(t.pkg) && t.summary().contains("5:30"))
+        && brief.stream().anyMatch(t -> BriefDigest.TG.equals(t.pkg) && t.summary().contains("Friday")));
+    var safety = new BriefDigest.ThreadSummary("chat","Sam");
+    for(String item : List.of("Verification code 923813", "PIN 2749", "Content hidden",
+           "See you tomorrow", "See you tomorrow")) safety.accept(item,"",1);
+    check("Brief omits hidden text, codes and repeats",
+        safety.count()==1 && safety.summary().equals("See you tomorrow"));
+
     check("Gallery photo requests go to the image model", VideoRequest.shouldSendApiKey(GalleryImage.URL)
         && GalleryImage.URL.endsWith("/gemini-2.5-flash-image:generateContent"));
     var imageBody=GalleryImage.request("Blue roof","dGVzdA==");

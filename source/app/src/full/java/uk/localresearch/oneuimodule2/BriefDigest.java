@@ -122,7 +122,7 @@ final class BriefDigest {
     }
 
     static List<ThreadSummary> sample() {
-        ThreadSummary a=new ThreadSummary(WA,"Alex");
+        ThreadSummary a=new ThreadSummary(WA,"Sam");
         a.accept("The train is delayed. Can we meet at 5:30 instead?", "",1);
         a.accept("I’ll wait by the station entrance.", "",2);
         ThreadSummary b=new ThreadSummary(TG,"Design group");
