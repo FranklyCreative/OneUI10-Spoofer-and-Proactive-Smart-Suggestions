@@ -63,7 +63,7 @@ final class FeatureSearch {
         new FeatureSearch(SELECT,"Run advanced check",null,"bixby setup onboarding");
         preset(CALLS,"Enable Call, Browsing, Interpreter & Video AI","galaxy_ai_more","audio eraser translate");
         new FeatureSearch(CALLS,"Record calls in other apps (CSC)",Config.K_CALL_RECORDING_OTHER_APPS,"call recording voip");
-        new FeatureSearch(CALLS,"Samsung Internet developer menu",Config.K_BROWSER_DEV_MENU,"browser debug");
+        new FeatureSearch(CALLS,"Samsung Internet developer menu",Config.K_BROWSER_DEV_MENU,"browser beta samsung internet debug");
         new FeatureSearch(GALLERY,"Shorts button",Config.K_GALLERY_AI_MENU,"gallery selection menu bottom toolbar");
         new FeatureSearch(GALLERY,"Gen video tab",Config.K_VIDEO_TAB,"generative video genvideo");
         new FeatureSearch(GALLERY,"Photo Assist",Config.K_OBJECT_ERASER,"remaster best face object eraser");
@@ -88,6 +88,7 @@ final class FeatureSearch {
         preset(WRITING,"Writing Assist (Keyboard, SCS & IntelliVoice)","writing_assist","");
         preset(WRITING,"Transcript Assist (Voice Recorder)","transcript_assist","transcription");
         new FeatureSearch(WRITING,"Scheduled recording",Config.AppGate.SCHEDULE.key,"schedule");
+        new FeatureSearch(BRIEF,BriefPage.TITLE,null,"notification summary digest highlights whatsapp telegram reminder");
         new FeatureSearch(BRIEF,"Enable Now Suite AI",Config.K_NOW_SUITE,"nudge ambient wallpaper");
         new FeatureSearch(BRIEF,"PAC Daily Brief",Config.AppGate.DAILY_BRIEF.key,"personal agent core");
         new FeatureSearch(BRIEF,"Weather Personal Data Engine (PDE)",Config.K_WEATHER_PDE,"");

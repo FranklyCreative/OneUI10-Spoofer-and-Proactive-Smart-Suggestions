@@ -7,7 +7,7 @@ Hidden Features unlocker
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones with a native **Samsung One UI 9 (SESL9)** interface that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, optional automatic GitHub release notifications and manual update checks, and optional on-device Gemma 4 reply suggestions.
 
 - Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "OneUi Pro"; package ID is unchanged so v2.x/v3.x installs upgrade cleanly in place)
-- Source version 4.8.3 (versionCode 58)
+- Source version 4.8.7 (versionCode 62)
 - Full follows stable GitHub releases. Preview 4.7.3 and later check for Preview prereleases separately. Older Preview versions need one manual Preview update. Each edition offers a manual check and optional daily alerts.
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
@@ -111,6 +111,16 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   3. **Samsung Keyboard (`Honeyboard`) Freeze Fix**: Avoids forcing `FF_GENAI_OFFLINE_LLM` and `FF_GENAI_FOUNDATION_MODEL=3B` inside Samsung Keyboard so devices without local Gauss/AICore keep smooth cloud Writing Assist.
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
+
+## 4.8.7
+
+**Apps → Now Brief → Notification summaries** brings together active notification previews from WhatsApp, Telegram and the other apps you pick. **Try an example** uses fictional messages. **Summarise now** groups previews by conversation and picks out requests, dates and recent lines on the phone. Dismissed messages and hidden previews are unavailable. The summary feature doesn't upload or save message text.
+
+Android labels OneUi Pro’s notification listener **Proactive suggestions**. Granting access lets the app see notifications across apps. **Choose apps** controls which ones the summaries use. The optional **Daily reminder** contains no message text. Battery settings may delay it.
+
+**Samsung Now Brief cards** opens Samsung’s settings. Samsung chooses which cards and sources to support. On the tested S26 Ultra beta, Android prevented embedding a custom notification summary in Now Brief. The local summaries do not change Samsung’s supported apps.
+
+Samsung Internet Beta now has a separate compatibility check and Vector entry. The developer menu option works independently of the stable browser install.
 
 ## 4.8.3
 

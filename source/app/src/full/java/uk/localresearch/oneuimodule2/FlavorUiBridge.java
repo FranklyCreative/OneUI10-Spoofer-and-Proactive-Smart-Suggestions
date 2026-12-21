@@ -36,6 +36,13 @@ import java.util.Set;
  */
 final class FlavorUiBridge {
     static void resumeAlerts(SettingsActivity activity) {
+        if (BriefReminder.OPEN.equals(activity.getIntent().getAction())) {
+            activity.getIntent().setAction(null);
+            activity.getWindow().getDecorView().post(() -> {
+                if (!activity.isFinishing() && !activity.isDestroyed()) BriefPage.open(activity);
+            });
+            return;
+        }
         if (!WelcomeTour.showIfNew(activity)) ReleaseAlertJob.resume(activity);
     }
     static void alertPermissionResult(SettingsActivity activity,int code,int[] results) {
