@@ -869,6 +869,21 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
     private void buildNowSuite(PreferenceScreen screen, SettingsHost h) {
         final SharedPreferences prefs = h.getSpoofPrefs();
         final CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
+        PreferenceCategory highlights = addCategory(screen, "Catch up");
+        addNavigationPref(highlights, R.drawable.ic_oui_notification_outline, BriefPage.TITLE,
+                "WhatsApp, Telegram and other apps you choose. Summarise on this phone.",
+                null, () -> BriefPage.open(h));
+        String settings = BriefPage.PDI_SETTINGS + "BriefMainSettingsActivity";
+        Intent brief = new Intent().setClassName(BriefPage.PDI, settings);
+        android.content.pm.ResolveInfo handler = requireContext().getPackageManager().resolveActivity(brief, 0);
+        if (handler != null && handler.activityInfo != null && handler.activityInfo.exported) {
+            addNavigationPref(highlights, 0, "Samsung Now Brief cards",
+                    "Choose the content Samsung supports on this phone.", null, () -> {
+                try { startActivity(brief); }
+                catch (RuntimeException unavailable) { h.showToast("Now Brief settings are unavailable."); }
+            });
+        }
+
         boolean unlocked = addAvailabilityGateIfNeeded(screen, CompatChecker.CAT_NOW_SUITE);
         addXmlPrereqIfNeeded(screen, h);
 

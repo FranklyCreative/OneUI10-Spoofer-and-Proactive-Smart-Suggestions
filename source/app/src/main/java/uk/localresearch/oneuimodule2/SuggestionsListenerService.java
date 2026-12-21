@@ -35,6 +35,14 @@ public final class SuggestionsListenerService extends NotificationListenerServic
     /** v2.8: keys currently showing, so an update (e.g. my reply appended) can be told apart from a new post. */
     private static final java.util.Set<String> LIVE = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    // Read only on an explicit foreground request. Null distinguishes a disconnected listener.
+    static StatusBarNotification[] currentForBrief() {
+        SuggestionsListenerService service = instance;
+        if (service == null) return null;
+        try { return service.getActiveNotifications(); }
+        catch (RuntimeException disconnected) { return null; }
+    }
+
     static Long lastChange(String key) { return key == null ? null : LAST_CHANGE.get(key); }
 
     static android.content.Context instanceOr(android.content.Context c) {
@@ -98,7 +106,7 @@ public final class SuggestionsListenerService extends NotificationListenerServic
 
     @Override
     public void onNotificationPosted(final StatusBarNotification sbn) {
-        if (sbn == null || worker == null) return;
+        if (sbn == null || worker == null || !SuggestionsConfig.enabled(this)) return;
         noteChange(sbn.getKey());
         final boolean wasLive = !LIVE.add(sbn.getKey());
         if (LIVE.size() > 500) LIVE.clear();

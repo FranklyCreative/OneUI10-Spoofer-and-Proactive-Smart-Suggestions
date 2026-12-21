@@ -88,6 +88,7 @@ final class FeatureSearch {
         preset(WRITING,"Writing Assist (Keyboard, SCS & IntelliVoice)","writing_assist","");
         preset(WRITING,"Transcript Assist (Voice Recorder)","transcript_assist","transcription");
         new FeatureSearch(WRITING,"Scheduled recording",Config.AppGate.SCHEDULE.key,"schedule");
+        new FeatureSearch(BRIEF,BriefPage.TITLE,null,"notification summary digest highlights whatsapp telegram reminder");
         new FeatureSearch(BRIEF,"Enable Now Suite AI",Config.K_NOW_SUITE,"nudge ambient wallpaper");
         new FeatureSearch(BRIEF,"PAC Daily Brief",Config.AppGate.DAILY_BRIEF.key,"personal agent core");
         new FeatureSearch(BRIEF,"Weather Personal Data Engine (PDE)",Config.K_WEATHER_PDE,"");
