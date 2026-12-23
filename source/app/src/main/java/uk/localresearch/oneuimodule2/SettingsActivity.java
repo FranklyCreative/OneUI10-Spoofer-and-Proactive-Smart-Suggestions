@@ -360,11 +360,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
         refreshHeaderAndChrome();
         HolidayTitle.attach(collapsingToolbar, getString(R.string.dest_home), 6);
-        DecemberSnow.onLaunch(this, savedInstanceState != null,
-                R.id.home_status_badge, R.id.btn_auto_setup, R.id.btn_apply_restart,
-                R.id.home_blocker_primary, R.id.home_blocker_secondary, R.id.btn_home_review_apply,
-                R.id.btn_home_review_apps, R.id.master_switch_bar, R.id.pending_restart_bar,
-                R.id.bottom_navigation);
+        restoredForSnow = savedInstanceState != null;
         final boolean isColdLaunch = (savedInstanceState == null);
         settingsRoot.post(() -> {
             if (isColdLaunch) {
@@ -392,10 +388,19 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         outState.putStringArrayList(STATE_SUB_SUBTITLES, subs);
     }
 
+    // onStop removes the overlay. A return from Home or Recents skips onCreate.
+    private boolean restoredForSnow;
+
     @Override
-    protected void onRestart() {
-        super.onRestart();
-        // Restrained One UI 9.5 motion: ordinary resume does not replay the full-screen edge glow.
+    protected void onStart() {
+        super.onStart();
+        if (isFinishing()) return;
+        DecemberSnow.onLaunch(this, restoredForSnow,
+                R.id.home_status_badge, R.id.btn_auto_setup, R.id.btn_apply_restart,
+                R.id.home_blocker_primary, R.id.home_blocker_secondary, R.id.btn_home_review_apply,
+                R.id.btn_home_review_apps, R.id.master_switch_bar, R.id.pending_restart_bar,
+                R.id.bottom_navigation);
+        restoredForSnow = false;
     }
 
     @Override

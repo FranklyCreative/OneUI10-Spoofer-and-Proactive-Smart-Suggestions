@@ -11,6 +11,7 @@ import android.graphics.Insets;
 import android.graphics.Paint;
 import android.graphics.Point;
 import android.graphics.Rect;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -26,8 +27,6 @@ import java.util.Random;
 public final class DecemberSnow extends FrameLayout {
     private static final String ENABLED = "december_snow";
     private static final long DURATION_MS = 10_000;
-    // Accessed from the main thread only. A recreated Activity is not a cold launch.
-    private static boolean launched;
 
     public static boolean enabled(Context context) {
         return preferences(context).getBoolean(ENABLED, true);
@@ -54,13 +53,22 @@ public final class DecemberSnow extends FrameLayout {
         return month == Calendar.DECEMBER && allowed && motion;
     }
 
+    // Android retains the previous instance on rotation, but not after process death.
+    static boolean freshStart(boolean retained, boolean restored) {
+        return !retained || !restored;
+    }
+
     public static void onLaunch(Activity activity, boolean restored, int... targetIds) {
-        if (launched) return;
-        launched = true;
-        if (restored || !Intent.ACTION_MAIN.equals(activity.getIntent().getAction())) return;
-        int month = Calendar.getInstance().get(Calendar.MONTH);
-        if (month != Calendar.DECEMBER || !eligible(month, enabled(activity), ValueAnimator.areAnimatorsEnabled())) return;
+        if (!freshStart(activity.getLastNonConfigurationInstance() != null, restored)
+                || !Intent.ACTION_MAIN.equals(activity.getIntent().getAction())) return;
+        PowerManager power = activity.getSystemService(PowerManager.class);
+        boolean motion = ValueAnimator.areAnimatorsEnabled() && (power == null || !power.isPowerSaveMode());
+        if (!eligible(Calendar.getInstance().get(Calendar.MONTH), enabled(activity), motion)) return;
         ViewGroup root = activity.findViewById(android.R.id.content);
+        if (root == null) return;
+        for (int i = 0; i < root.getChildCount(); i++) {
+            if (root.getChildAt(i) instanceof DecemberSnow) return;
+        }
         root.addView(new DecemberSnow(activity, root, targetIds),
                 new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
     }

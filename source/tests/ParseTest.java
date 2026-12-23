@@ -4,6 +4,12 @@ public class ParseTest {
   static int fails = 0;
   static void check(String name, boolean ok){ System.out.println((ok?"PASS ":"FAIL ")+name); if(!ok) fails++; }
   static void testCreationTools() throws Exception {
+    check("Snow returns on reopen and process restore, but not rotation",
+        DecemberSnow.freshStart(false, false) && DecemberSnow.freshStart(true, false)
+        && DecemberSnow.freshStart(false, true) && !DecemberSnow.freshStart(true, true));
+    check("Snow honours the December switch and motion preferences",
+        DecemberSnow.eligible(11, true, true) && !DecemberSnow.eligible(11, false, true)
+        && !DecemberSnow.eligible(11, true, false) && !DecemberSnow.eligible(0, true, true));
     check("Christmas title only through Boxing Day 2026",
         HolidayTitle.visible(2026,11,26) && !HolidayTitle.visible(2026,11,27)
         && !HolidayTitle.visible(2027,11,25) && !HolidayTitle.visible(2026,10,25));

@@ -112,6 +112,10 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
 
+## OneUi Pro 4.8.10
+
+December snow now falls again when you reopen the app from Home or Recents. Rotating the screen or closing a dialogue won’t restart it. The snow switch, reduced motion and Power saving still apply.
+
 ## 4.8.9
 
 On phones, tap the selected tab again to return to the top. Wide landscape windows and unfolded devices can show side navigation. Labels expand when there is enough room for the settings alongside them.
