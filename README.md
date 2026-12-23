@@ -112,6 +112,11 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
 
+## OneUi Pro 4.8.11
+
+- Expert RAW 6.0.04.6 can close on startup when the One UI 9.5 framework reports its version as 10.0. With Expert RAW already selected in OneUi Pro and scoped in Vector, this build corrects that single version read inside the affected app. It leaves system settings, camera hardware profiles and other versions alone.
+- Search Apps for Expert RAW or Digital Wellbeing to reach their shortcuts. Now Brief → Detected components shows Personal Agent Core, identifies placeholder versions of Agent Understander and checks the Google app’s context service separately. Opening Gemini does not require this service.
+
 ## OneUi Pro 4.8.10
 
 December snow now falls again when you reopen the app from Home or Recents. Rotating the screen or closing a dialogue won’t restart it. The snow switch, reduced motion and Power saving still apply.

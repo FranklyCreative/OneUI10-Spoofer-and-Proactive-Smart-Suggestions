@@ -69,11 +69,13 @@ public final class CameraPrefsFragment extends BaseSeslPrefsFragment {
             addNavigationPref(setup, R.drawable.ic_oui_labs_outline, "Open Galaxy Labs",
                     "Use only one module for each Camera feature.", null, () -> open(labs));
         }
-        String rawPackage = "com.samsung.android.app.galaxyraw";
+        String rawPackage = ExpertRawCompatibility.PACKAGE;
         Intent raw = h.safeLaunchIntent(rawPackage);
         if (raw != null) {
             addNavigationPref(setup, R.drawable.ic_oui_image_outline, "Open Expert RAW",
                     "Use Samsung’s separate camera controls · " + h.pkgVersion(rawPackage), null, () -> open(raw));
+        } else {
+            addActionPref(setup, "Open Expert RAW", "Expert RAW is unavailable on this phone.", null, null);
         }
         Intent camera = h.safeLaunchIntent(BetaSupport.CAMERA);
         if (camera != null) {

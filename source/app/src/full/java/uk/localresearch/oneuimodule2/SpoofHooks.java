@@ -527,6 +527,9 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                 status.append("; calendar cal_sync6 ").append(hookCalendarCalSync6(cl));
             }
             if (!isSelfTest && "com.samsung.android.app.galaxyraw".equals(lp.packageName)) {
+                if (skipVersionSpoof && "180500".equals(realSep)) {
+                    checkExpertRawStartup(cl, realSep);
+                }
                 status.append("; galaxyraw stub ").append(hookGalaxyRawStubGate(cl));
             }
 
@@ -556,6 +559,47 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             }
         } catch (Throwable t) {
             logError("setup failed, app left untouched: " + t);
+        }
+    }
+
+    // The 9.5 beta can report 100000 from a system property while the framework
+    // advertises 90500. Only correct that read in the affected Expert RAW process.
+    private void checkExpertRawStartup(ClassLoader cl, String sep) {
+        try {
+            XposedHelpers.findAndHookMethod(Application.class, "attach", Context.class, new XC_MethodHook() {
+                @Override protected void afterHookedMethod(MethodHookParam attach) {
+                    if (attach.hasThrowable()) return;
+                    try {
+                        Context context = (Context) attach.args[0];
+                        String name = context.getPackageName();
+                        if (!ExpertRawCompatibility.PACKAGE.equals(name)) return;
+                        android.content.pm.PackageManager pm = context.getPackageManager();
+                        long version = pm.getPackageInfo(name, 0).getLongVersionCode();
+                        if (!ExpertRawCompatibility.applies(name, version, Build.VERSION.SDK_INT, sep,
+                                pm.hasSystemFeature("com.samsung.android.oneui.version.90500"),
+                                pm.hasSystemFeature("com.samsung.android.oneui.version.100000"))) return;
+                        XposedHelpers.findAndHookMethod("android.os.SemSystemProperties", cl,
+                                "getInt", String.class, int.class, new XC_MethodHook() {
+                            private boolean logged;
+                            @Override protected void afterHookedMethod(MethodHookParam read) {
+                                if (read.hasThrowable() || !(read.getResult() instanceof Integer)) return;
+                                int value = (Integer) read.getResult();
+                                int fixed = ExpertRawCompatibility.reportedVersion((String) read.args[0], value);
+                                if (fixed == value) return;
+                                read.setResult(fixed);
+                                if (!logged) {
+                                    logged = true;
+                                    log("Expert RAW 6.0.04.6: matched One UI 9.5 framework version");
+                                }
+                            }
+                        });
+                    } catch (Throwable failure) {
+                        log("Expert RAW version check skipped: " + failure.getClass().getSimpleName());
+                    }
+                }
+            });
+        } catch (Throwable failure) {
+            log("Expert RAW startup check unavailable: " + failure.getClass().getSimpleName());
         }
     }
 

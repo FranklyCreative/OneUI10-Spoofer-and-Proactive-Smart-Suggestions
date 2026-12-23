@@ -937,17 +937,27 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         addVersionRow(det, "Personal Data Intelligence (Smart Suggestions)", device != null ? device.smartSuggestionsVer : null);
         String understander = "com.google.android.apps.agentunderstander";
         String ver = h.pkgVersion(understander);
-        if (ver != null && !ver.trim().isEmpty()) {
-            boolean stub = ver.contains(".stub");
+        PackageManager pm = requireContext().getPackageManager();
+        boolean marker = false;
+        if (ver != null) {
             try {
-                android.os.Bundle meta = requireContext().getPackageManager().getApplicationInfo(
-                        understander, android.content.pm.PackageManager.GET_META_DATA).metaData;
-                stub |= meta != null && meta.getBoolean(understander + ".IS_STUB_VERSION", false);
-            } catch (android.content.pm.PackageManager.NameNotFoundException | SecurityException ignored) {}
-            addValuePref(det, 0, "Gemini Understander", stub
-                    ? "This placeholder cannot process personal context. Gemini can still open separately."
-                    : "Availability depends on the service selected by Android.", ver,
-                    stub ? R.color.oneui_warning : R.color.oneui_text_secondary);
+                Bundle meta = pm.getApplicationInfo(understander, PackageManager.GET_META_DATA).metaData;
+                marker = meta != null && meta.getBoolean(understander + ".IS_STUB_VERSION", false);
+            } catch (PackageManager.NameNotFoundException | SecurityException ignored) {}
+        }
+        boolean stub = GeminiContextStatus.isStub(ver, marker);
+        addValuePref(det, 0, "Agent Understander", stub
+                ? "This placeholder cannot process personal context. You can still use Gemini separately."
+                : ver == null ? null : "Android chooses which service handles personal context.",
+                ver == null ? "Not detected" : ver, stub ? R.color.oneui_warning : R.color.oneui_text_secondary);
+        if (android.os.Build.VERSION.SDK_INT >= 37) {
+            GeminiContextStatus state = GeminiContextStatus.check(pm);
+            addValuePref(det, 0, "Gemini context service",
+                    state == GeminiContextStatus.DISABLED
+                            ? "The Google app’s connection to Agent Understander is off."
+                            : "Android decides whether to use this Google service.",
+                    state.label, state == GeminiContextStatus.DISABLED
+                            ? R.color.oneui_warning : R.color.oneui_text_secondary);
         }
         android.content.Intent gemini = h.safeLaunchIntent("com.google.android.apps.bard");
         if (gemini != null) addActionPref(det, "Open Gemini", "Start the Google Gemini app.", null, () -> {
@@ -957,13 +967,15 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         String forest = "com.samsung.android.forest";
         String forestVersion = h.pkgVersion(forest);
         if (forestVersion != null && !forestVersion.isEmpty()) {
-            android.content.Intent dashboard = new android.content.Intent(forest + ".OPEN_DASHBOARD").setPackage(forest);
-            addActionPref(det, "Digital Wellbeing", "Open Samsung’s dashboard · " + forestVersion, null, () -> {
+            Intent dashboard = new Intent(forest + ".OPEN_WELLBEING").setPackage(forest);
+            addActionPref(det, "Digital Wellbeing", "Open Samsung Digital Wellbeing · " + forestVersion, null, () -> {
                 try { startActivity(dashboard); }
                 catch (RuntimeException e) { h.showToast("Open Digital Wellbeing from Settings on this phone."); }
             });
+        } else {
+            addVersionRow(det, "Digital Wellbeing", null);
         }
-        addVersionRow(det, "Personal Agent Core (PAC)", device != null ? device.pacVer : h.pkgVersion("com.samsung.android.pac"));
+        addVersionRow(det, "Personal Agent Core (PAC)", h.pkgVersion("com.samsung.android.pac"));
         addVersionRow(det, "My Collection", device != null ? device.memoryVer : h.pkgVersion("com.samsung.android.app.memory"));
         addVersionRow(det, "Customization Service (Rubin)", h.pkgVersion("com.samsung.android.rubin.app"));
         addVersionRow(det, "Wallpaper & Style (Dressroom)", device != null ? device.dressroomVer : null);

@@ -579,6 +579,38 @@ public class ParseTest {
   }
 
   public static void main(String[] a) throws Exception {
+    String rawApp = ExpertRawCompatibility.PACKAGE;
+    check("Expert RAW 6.0.04.6 matches the 9.5 vendor framework",
+        ExpertRawCompatibility.applies(rawApp,600406323L,37,"180500",true,false));
+    check("Do not change another app, APK, OS or native 10.0 framework",
+        !ExpertRawCompatibility.applies("com.sec.android.app.camera",600406323L,37,"180500",true,false)
+        && !ExpertRawCompatibility.applies(rawApp,600406324L,37,"180500",true,false)
+        && !ExpertRawCompatibility.applies(rawApp,600406323L,38,"180500",true,false)
+        && !ExpertRawCompatibility.applies(rawApp,600406323L,37,"190000",true,false)
+        && !ExpertRawCompatibility.applies(rawApp,600406323L,37,"180500",true,true)
+        && !ExpertRawCompatibility.applies(rawApp,600406323L,37,"180500",false,false));
+    check("Correct only the mismatched Expert RAW integer version",
+        ExpertRawCompatibility.reportedVersion("ro.build.version.oneui",100000)==90500
+        && ExpertRawCompatibility.reportedVersion("ro.build.version.oneui",90500)==90500
+        && ExpertRawCompatibility.reportedVersion("ro.build.version.oneui",90000)==90000
+        && ExpertRawCompatibility.reportedVersion("ro.build.version.sep",100000)==100000);
+    check("Agent Understander placeholder detection",
+        GeminiContextStatus.isStub("1.0.3.stub.arm64",false)
+        && GeminiContextStatus.isStub("1.0.3",true)
+        && !GeminiContextStatus.isStub(null,false)
+        && !GeminiContextStatus.isStub("1.0.3",false));
+    check("Do not confuse the Samsung context provider with Google's delegate",
+        GeminiContextStatus.isDelegate("com.google.example.AgentUnderstanderDelegationService")
+        && !GeminiContextStatus.isDelegate("com.samsung.example.SamsungContextUnderstanderService")
+        && !GeminiContextStatus.isDelegate(null));
+    for (String label : List.of("Agent Understander","Digital Wellbeing","Personal Agent Core (PAC)","Open Expert RAW")) {
+        var match = FeatureSearch.find(label,false,java.util.Map.of()).get(0);
+        check("Search reaches " + label, label.equals(match.title) && !match.opensBriefOptions()
+                && match.group == (label.contains("RAW") ? AppTopic.CAMERA : AppTopic.BRIEF)
+                && !match.on(java.util.Map.of()));
+    }
+    check("Brief search opens notification summaries without a preference key",
+        !FeatureSearch.find("notification summary",false,java.util.Map.of()).get(0).opensBriefOptions());
     testCreationTools();
     for (HealthShortcut shortcut : HealthShortcut.values()) {
         check("Health search opens " + shortcut.title, FeatureSearch.find(shortcut.title,false,java.util.Map.of())

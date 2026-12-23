@@ -74,6 +74,7 @@ final class FeatureSearch {
         new FeatureSearch(GALLERY,"Smart Lasso & Eraser",Config.K_GALLERY_SMART_LASSO,"", GALLERY_MORE);
         new FeatureSearch(GALLERY,"Search result summary",Config.K_GALLERY_SEARCH_SUMMARY,"", GALLERY_MORE);
         new FeatureSearch(GALLERY,"Create Movie (experimental)",Config.K_GALLERY_CREATE_MOVIE,"studio story editor", GALLERY_MORE);
+        new FeatureSearch(CAMERA,"Open Expert RAW",null,"galaxyraw camera");
         new FeatureSearch(CAMERA,"Enable ProScan",Config.K_PRO_SCAN,"pro scan document scanner pdf");
         new FeatureSearch(CAMERA,"Open Gate",Config.K_CAMERA_OPEN_GATE,"opengate torch 4:3 1920 1440 30 fps");
         new FeatureSearch(CAMERA,"24 fps in Portrait video",Config.K_PORTRAIT_24,"24fps frame rate rear fhd");
@@ -88,6 +89,9 @@ final class FeatureSearch {
         preset(WRITING,"Writing Assist (Keyboard, SCS & IntelliVoice)","writing_assist","");
         preset(WRITING,"Transcript Assist (Voice Recorder)","transcript_assist","transcription");
         new FeatureSearch(WRITING,"Scheduled recording",Config.AppGate.SCHEDULE.key,"schedule");
+        new FeatureSearch(BRIEF,"Agent Understander",null,"agentunderstander gemini personal context google");
+        new FeatureSearch(BRIEF,"Digital Wellbeing",null,"forest dashboard wellbeing");
+        new FeatureSearch(BRIEF,"Personal Agent Core (PAC)",null,"samsung");
         new FeatureSearch(BRIEF,BriefPage.TITLE,null,"notification summary digest highlights whatsapp telegram reminder");
         new FeatureSearch(BRIEF,"Enable Now Suite AI",Config.K_NOW_SUITE,"nudge ambient wallpaper");
         new FeatureSearch(BRIEF,"PAC Daily Brief",Config.AppGate.DAILY_BRIEF.key,"personal agent core");
@@ -124,6 +128,10 @@ final class FeatureSearch {
         if (values.get(key) instanceof Boolean) return Boolean.TRUE.equals(values.get(key));
         if (key.startsWith(Config.K_PRESET_PREFIX)) return Boolean.TRUE.equals(Config.PRESET_DEFAULTS.get(key.substring(Config.K_PRESET_PREFIX.length())));
         return key.equals(Config.K_EDGE_GLOW) || key.equals(Config.K_FEATURES) || key.equals(Config.K_GETPROP) || key.equals(Config.K_AI_VERSION_ON);
+    }
+
+    boolean opensBriefOptions() {
+        return group == BRIEF && key != null && key.startsWith("brief_");
     }
 
     private static String normalize(String s) {
