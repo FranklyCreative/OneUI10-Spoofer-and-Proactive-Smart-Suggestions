@@ -61,6 +61,8 @@
         <package android:name="com.eddie.galaxylabs" />
         <package android:name="com.samsung.android.calendar" />
         <package android:name="com.samsung.android.app.contacts" />
+        <package android:name="com.samsung.android.forest" />
+        <package android:name="com.google.android.apps.agentunderstander" />
         <package android:name="com.samsung.android.app.galaxyraw" />
         <package android:name="com.samsung.android.imageenhancer" />
         <package android:name="com.samsung.wearable.fit4plugin" />

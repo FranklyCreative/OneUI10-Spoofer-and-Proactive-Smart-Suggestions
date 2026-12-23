@@ -935,6 +935,34 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
 
         PreferenceCategory det = addCategory(screen, "Detected components");
         addVersionRow(det, "Personal Data Intelligence (Smart Suggestions)", device != null ? device.smartSuggestionsVer : null);
+        String understander = "com.google.android.apps.agentunderstander";
+        String ver = h.pkgVersion(understander);
+        if (ver != null && !ver.trim().isEmpty()) {
+            boolean stub = ver.contains(".stub");
+            try {
+                android.os.Bundle meta = requireContext().getPackageManager().getApplicationInfo(
+                        understander, android.content.pm.PackageManager.GET_META_DATA).metaData;
+                stub |= meta != null && meta.getBoolean(understander + ".IS_STUB_VERSION", false);
+            } catch (android.content.pm.PackageManager.NameNotFoundException | SecurityException ignored) {}
+            addValuePref(det, 0, "Gemini Understander", stub
+                    ? "This placeholder cannot process personal context. Gemini can still open separately."
+                    : "Availability depends on the service selected by Android.", ver,
+                    stub ? R.color.oneui_warning : R.color.oneui_text_secondary);
+        }
+        android.content.Intent gemini = h.safeLaunchIntent("com.google.android.apps.bard");
+        if (gemini != null) addActionPref(det, "Open Gemini", "Start the Google Gemini app.", null, () -> {
+            try { startActivity(gemini); }
+            catch (RuntimeException e) { h.showToast("Gemini is unavailable."); }
+        });
+        String forest = "com.samsung.android.forest";
+        String forestVersion = h.pkgVersion(forest);
+        if (forestVersion != null && !forestVersion.isEmpty()) {
+            android.content.Intent dashboard = new android.content.Intent(forest + ".OPEN_DASHBOARD").setPackage(forest);
+            addActionPref(det, "Digital Wellbeing", "Open Samsung’s dashboard · " + forestVersion, null, () -> {
+                try { startActivity(dashboard); }
+                catch (RuntimeException e) { h.showToast("Open Digital Wellbeing from Settings on this phone."); }
+            });
+        }
         addVersionRow(det, "Personal Agent Core (PAC)", device != null ? device.pacVer : h.pkgVersion("com.samsung.android.pac"));
         addVersionRow(det, "My Collection", device != null ? device.memoryVer : h.pkgVersion("com.samsung.android.app.memory"));
         addVersionRow(det, "Customization Service (Rubin)", h.pkgVersion("com.samsung.android.rubin.app"));
