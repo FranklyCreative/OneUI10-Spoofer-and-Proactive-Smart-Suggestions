@@ -623,10 +623,18 @@ final class RestartHelper {
         return reason + " A saved grant can outlast a root session. Check your root manager or use Shizuku for apps. System UI requires root.";
     }
 
+    static String readModuleStatus(boolean withRoot) {
+        return runShell(withRoot ? "su" : "/system/bin/sh", ModuleProbe.COMMAND);
+    }
+
     private static String runSu(String cmd) {
+        return runShell("su", cmd);
+    }
+
+    private static String runShell(String shell, String cmd) {
         Process p = null;
         try {
-            p = new ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start();
+            p = new ProcessBuilder(shell, "-c", cmd).redirectErrorStream(true).start();
             try { p.getOutputStream().close(); } catch (Throwable ignored) {}
             final Process proc = p;
             final StringBuilder sb = new StringBuilder();

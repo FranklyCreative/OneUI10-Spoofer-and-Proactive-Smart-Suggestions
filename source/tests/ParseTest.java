@@ -578,7 +578,29 @@ public class ParseTest {
         && gl0810.overlapsKey(GalaxyLabsOverlapHelper.KEY_WEATHER_DEMO));
   }
 
+  static void testModuleStatus() {
+    String both = "module|zygisksu|installed|seen|1.5.0\nmodule|zygisk_vector|installed|unverified|v2.2\n";
+    check("ZygiskNext daemon and version", ModuleProbe.read(both, ModuleProbe.NEXT, null)
+        .summary.equals("Installed (1.5.0) · Daemon running"));
+    check("Vector without a manager", ModuleProbe.read(both, ModuleProbe.VECTOR, null)
+        .summary.equals("Installed (v2.2) · Runtime unverified"));
+    check("Manager alone is not a module", !ModuleProbe.read("failed", ModuleProbe.VECTOR, "2").detected);
+    check("Permission denied is unknown", ModuleProbe.read(null, ModuleProbe.NEXT, null)
+        .summary.equals("Module status unknown"));
+    check("Temporary daemon", ModuleProbe.read("module|zygisk_vector|unknown|seen|", ModuleProbe.VECTOR, null)
+        .summary.startsWith("Daemon running"));
+    check("Other framework ignored", !ModuleProbe.read("module|zygisk_lsposed|installed|seen|2", ModuleProbe.VECTOR, null).detected);
+    check("Disabled takes precedence", ModuleProbe.read("module|zygisksu|disabled|seen|2", ModuleProbe.NEXT, null)
+        .summary.startsWith("Disabled"));
+    for (String state : new String[]{"pending", "removing", "updating", "absent", "unknown"}) {
+      check("No false success for " + state, !ModuleProbe.read("module|zygisksu|" + state + "|unverified|",
+          ModuleProbe.NEXT, null).detected);
+    }
+    check("Invalid version ignored", !ModuleProbe.read("module|zygisksu|installed|seen|<bad>", ModuleProbe.NEXT, null)
+        .summary.contains("bad"));
+  }
   public static void main(String[] a) throws Exception {
+    testModuleStatus();
     testCreationTools();
     for (HealthShortcut shortcut : HealthShortcut.values()) {
         check("Health search opens " + shortcut.title, FeatureSearch.find(shortcut.title,false,java.util.Map.of())

@@ -16,6 +16,62 @@ final class FullToolsSubFragments {
 
     /** One-stop official Setup & Downloads page (browser-only, zero background downloads). */
     public static final class SetupDownloadsFragment extends BaseSeslPrefsFragment {
+        private static final String ROOT_CHECK = "check_with_root";
+        private String snapshot;
+        private boolean checking;
+        private boolean requestedRoot;
+        private boolean completedWhilePaused;
+        private boolean rootUnavailable;
+
+        private android.content.SharedPreferences scanSettings() {
+            return requireContext().getSharedPreferences("module_detection", android.content.Context.MODE_PRIVATE);
+        }
+
+        @Override public void onResume() {
+            super.onResume();
+            if (completedWhilePaused) {
+                completedWhilePaused = false;
+                return;
+            }
+            refreshModules(scanSettings().getBoolean(ROOT_CHECK, false));
+        }
+
+        // The root manager dialog can pause and resume this page during a check.
+        private void refreshModules(boolean withRoot) {
+            requestedRoot = withRoot;
+            if (checking) return;
+            checking = true;
+            snapshot = null;
+            rootUnavailable = false;
+            reloadScreen();
+            android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+            new Thread(() -> {
+                String output = RestartHelper.readModuleStatus(withRoot);
+                boolean failed = withRoot && (output == null || !output.contains("module|"));
+                String result = failed ? RestartHelper.readModuleStatus(false) : output;
+                main.post(() -> {
+                    checking = false;
+                    if (!isAdded() || getView() == null) return;
+                    if (requestedRoot != withRoot) {
+                        refreshModules(requestedRoot);
+                        return;
+                    }
+                    snapshot = result;
+                    rootUnavailable = failed;
+                    completedWhilePaused = !isResumed();
+                    if (!completedWhilePaused) reloadScreen();
+                });
+            }, "module-status").start();
+        }
+
+        private void moduleRow(PreferenceCategory category, SettingsHost h, String title,
+                               String id, String manager, String url) {
+            ModuleProbe status = ModuleProbe.read(snapshot, id, manager);
+            String label = checking ? "Checking…" : status.summary + " · View releases";
+            addActionPref(category, title, label,
+                    status.detected ? R.color.oneui_success : R.color.oneui_primary, () -> h.openUrl(url));
+        }
+
         @Override
         protected void buildPreferences(@NonNull PreferenceScreen screen) {
             SettingsHost h = host();
@@ -40,15 +96,16 @@ final class FullToolsSubFragments {
                     null, Config.URL_KERNELSU);
             addDownloadRow(mgrCat, h, "Magisk", "Alternative permanent root manager",
                     h.pkgVersion("com.topjohnwu.magisk"), Config.URL_MAGISK);
-            addActionPref(mgrCat, "ZygiskNext", "Check module status in your root manager · View releases",
-                    R.color.oneui_primary, () -> h.openUrl(Config.URL_ZYGISKNEXT));
-            String vectorVersion = firstVer(h, "org.matrix.vector.manager", "org.lsposed.vector");
-            boolean managerVisible = vectorVersion != null && !vectorVersion.trim().isEmpty();
-            addActionPref(mgrCat, "Vector", managerVisible
-                            ? "Manager installed (v" + vectorVersion + ") · Check module status in Vector"
-                            : "Module status unknown · Vector may run without a separate manager app · View releases",
-                    managerVisible ? R.color.oneui_success : R.color.oneui_primary,
-                    () -> h.openUrl(Config.URL_VECTOR));
+            addSwitchPref(mgrCat, "Check modules with root",
+                    rootUnavailable ? "Root check unavailable. Showing standard results. Toggle off and on to retry."
+                            : "Allow a read-only root check for ZygiskNext and Vector each time this page opens.",
+                    scanSettings().getBoolean(ROOT_CHECK, false), true, enabled -> {
+                        scanSettings().edit().putBoolean(ROOT_CHECK, enabled).apply();
+                        refreshModules(enabled);
+                    });
+            moduleRow(mgrCat, h, "ZygiskNext", ModuleProbe.NEXT, null, Config.URL_ZYGISKNEXT);
+            moduleRow(mgrCat, h, "Vector", ModuleProbe.VECTOR,
+                    firstVer(h, "org.matrix.vector.manager", "org.lsposed.vector"), Config.URL_VECTOR);
             addDownloadRow(mgrCat, h, "LSPosed (JingMatrix)", "Maintained LSPosed alternative",
                     firstVer(h, "org.lsposed.manager", "io.github.jingmatrix.lsposed"), Config.URL_LSPOSED);
 

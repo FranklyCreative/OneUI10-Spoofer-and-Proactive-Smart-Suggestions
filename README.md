@@ -336,6 +336,8 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 
 ## Changelog
 
+- **Unreleased** — Setup & downloads now checks ZygiskNext and Vector automatically when opened. On phones that hide module information, turn on **Check modules with root** and approve the read-only check in your root manager. This option defaults to off. The check reads the two modules' metadata and flags and looks for their daemons. A running daemon alone does not confirm that hooks are working in a particular app. Unknown status is not a reason to reinstall.
+
 - **4.7.1 (code 46)** uses brighter Samsung blues for primary actions, lengthens sparkle cycles and adds links in About. My Collections AI can send a manually entered text prompt to Gemini, Claude or OpenAI with your own provider key. This is separate from Gallery and does not read collection items. Special thanks to [Fahad Ali Javed](https://x.com/fahadalijaved) and [Josh Skinner](https://x.com/thatjoshguy).
 - **4.7.0 (code 45)** adapts headings, navigation labels and list clearance to the visible window, keyboard and font size. Floating controls refresh Samsung live blur when you return to the app. Reduce transparency and unsupported devices get opaque surfaces. See [interface guidelines](DESIGN.md).
 - **4.6.6 (code 44)** adds an optional Gen video tab in Apps → Gallery for Samsung Photo Editor 4.0.12.0 (401200100). Restart Photo Editor and open a photo in Gallery → Photo assist. The tab uses the existing editor controls and leaves collage mode and service eligibility unchanged. Generation may incur charges.
