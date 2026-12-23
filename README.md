@@ -112,6 +112,10 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
 
+## OneUi Pro 4.8.11
+
+Open **Tools → Setup & verification → Setup & downloads** to check ZygiskNext and Vector automatically. If Android hides their status, enable **Check modules with root** on that page. The check only reads module details and checks whether the daemons are running.
+
 ## OneUi Pro 4.8.10
 
 December snow now falls again when you reopen the app from Home or Recents. Rotating the screen or closing a dialogue won’t restart it. The snow switch, reduced motion and Power saving still apply.
@@ -336,7 +340,7 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 
 ## Changelog
 
-- **Unreleased** — Setup & downloads now checks ZygiskNext and Vector automatically when opened. On phones that hide module information, turn on **Check modules with root** and approve the read-only check in your root manager. This option defaults to off. The check reads the two modules' metadata and flags and looks for their daemons. A running daemon alone does not confirm that hooks are working in a particular app. Unknown status is not a reason to reinstall.
+- **4.8.11 (code 66)** — Setup & downloads now checks ZygiskNext and Vector automatically when opened. On phones that hide module information, turn on **Check modules with root** and approve the read-only check in your root manager. This option defaults to off. The check reads the two modules' metadata and flags and looks for their daemons. A running daemon alone does not confirm that hooks are working in a particular app. Unknown status is not a reason to reinstall.
 
 - **4.7.1 (code 46)** uses brighter Samsung blues for primary actions, lengthens sparkle cycles and adds links in About. My Collections AI can send a manually entered text prompt to Gemini, Claude or OpenAI with your own provider key. This is separate from Gallery and does not read collection items. Special thanks to [Fahad Ali Javed](https://x.com/fahadalijaved) and [Josh Skinner](https://x.com/thatjoshguy).
 - **4.7.0 (code 45)** adapts headings, navigation labels and list clearance to the visible window, keyboard and font size. Floating controls refresh Samsung live blur when you return to the app. Reduce transparency and unsupported devices get opaque surfaces. See [interface guidelines](DESIGN.md).
