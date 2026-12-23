@@ -40,10 +40,15 @@ final class FullToolsSubFragments {
                     null, Config.URL_KERNELSU);
             addDownloadRow(mgrCat, h, "Magisk", "Alternative permanent root manager",
                     h.pkgVersion("com.topjohnwu.magisk"), Config.URL_MAGISK);
-            addDownloadRow(mgrCat, h, "ZygiskNext", "Zygisk provider for OneSU, KernelSU or Magisk",
-                    null, Config.URL_ZYGISKNEXT);
-            addDownloadRow(mgrCat, h, "Vector", "Recommended Xposed engine for Android 11 to 17",
-                    firstVer(h, "org.matrix.vector.manager", "org.lsposed.vector"), Config.URL_VECTOR);
+            addActionPref(mgrCat, "ZygiskNext", "Check module status in your root manager · View releases",
+                    R.color.oneui_primary, () -> h.openUrl(Config.URL_ZYGISKNEXT));
+            String vectorVersion = firstVer(h, "org.matrix.vector.manager", "org.lsposed.vector");
+            boolean managerVisible = vectorVersion != null && !vectorVersion.trim().isEmpty();
+            addActionPref(mgrCat, "Vector", managerVisible
+                            ? "Manager installed (v" + vectorVersion + ") · Check module status in Vector"
+                            : "Module status unknown · Vector may run without a separate manager app · View releases",
+                    managerVisible ? R.color.oneui_success : R.color.oneui_primary,
+                    () -> h.openUrl(Config.URL_VECTOR));
             addDownloadRow(mgrCat, h, "LSPosed (JingMatrix)", "Maintained LSPosed alternative",
                     firstVer(h, "org.lsposed.manager", "io.github.jingmatrix.lsposed"), Config.URL_LSPOSED);
 
