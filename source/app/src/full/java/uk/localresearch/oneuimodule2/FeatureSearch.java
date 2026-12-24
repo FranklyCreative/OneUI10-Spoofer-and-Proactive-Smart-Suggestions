@@ -84,6 +84,8 @@ final class FeatureSearch {
         new FeatureSearch(GALLERY,"Recompose",null,"move photo adjust", GALLERY_HELP);
         new FeatureSearch(GALLERY,"Home screen video",null,"wallpaper loop", GALLERY_MORE);
         new FeatureSearch(GEMINI,"Enable Samsung Headline hook",Config.K_SYSUI_HEADLINE,"pill ongoing notification now bar");
+        new FeatureSearch(GEMINI,"Headline lighting preview",Config.K_HEADLINE_LIGHTING_PRESET,"nudge now bar google headline glow");
+        new FeatureSearch(GEMINI,"Gemini Live in Headline",Config.K_HEADLINE_GEMINI_LIVE,"ai agent floating feature live notification");
         preset(GEMINI,"Google app model spoof","gemini_agent","gemini understander agentunderstander google app sm-s958b");
         new FeatureSearch(GEMINI,"Gemini Understander readiness",null,"stub personal context sdk 37.2 googlequicksearchbox");
         new FeatureSearch(WRITING,"Enable Writing, Transcript & Bixby AI",Config.K_AI_ASSIST_SUITE,"");

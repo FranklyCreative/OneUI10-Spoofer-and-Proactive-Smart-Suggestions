@@ -80,6 +80,7 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
     private static final AtomicBoolean REGISTERED = new AtomicBoolean(false);
     private static final AtomicLong LAST_INVALIDATE_MS = new AtomicLong(0L);
     private static volatile boolean sysuiSummaryLogged;
+    private static final ConcurrentHashMap<String, Boolean> GEMINI_LIVE_HIT_LOGGED = new ConcurrentHashMap<>();
     private static volatile Bitmap[] frames;
     private static volatile int cachedAndroidTextId = Integer.MIN_VALUE;
 
@@ -105,6 +106,7 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
                         Boolean.TRUE.equals(Config.PRESET_DEFAULTS.get("edge_panel")))
                 || p.getBoolean(Config.K_FF_EDGE_PANEL_BOOST, Config.D_FF_EDGE_PANEL_BOOST);
         boolean inlineRepliesOn = p.getBoolean(Config.K_SYSUI_INLINE_REPLIES, Config.D_SYSUI_INLINE_REPLIES);
+        boolean geminiLiveOn = p.getBoolean(Config.K_HEADLINE_GEMINI_LIVE, Config.D_HEADLINE_GEMINI_LIVE);
         boolean verbose = p.getBoolean(Config.K_VERBOSE, Config.D_VERBOSE);
 
         if (!headlineOn && !nowSuiteOn && !edgePanelOn && !inlineRepliesOn) {
@@ -118,10 +120,11 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
 
         Log.w(TAG, "loading in System UI pid " + android.os.Process.myPid()
                 + " (headline=" + headlineOn + ", nowBrief=" + nowSuiteOn
-                + ", edgePanel=" + edgePanelOn + ", inlineReplies=" + inlineRepliesOn + ")");
+                + ", edgePanel=" + edgePanelOn + ", geminiLive=" + geminiLiveOn
+                + ", inlineReplies=" + inlineRepliesOn + ")");
 
         if (headlineOn || nowSuiteOn || edgePanelOn) {
-            setupHeadline(cl, p, headlineOn, nowSuiteOn, edgePanelOn, verbose);
+            setupHeadline(cl, p, headlineOn, nowSuiteOn, edgePanelOn, geminiLiveOn, verbose);
         }
 
         if (!inlineRepliesOn) return;
@@ -200,8 +203,22 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
         if (!(args[0] instanceof String)) return null;
         String key = (String) args[0];
         if (key.isEmpty()) return null;
+        return resolveSysUiFloatingFeatureArgs(methodName, args, headlineEnabled, nowSuiteEnabled,
+                edgePanelEnabled, aiVersion, realResult, false);
+    }
+
+    /** Complete pure-Java argument guard inside System UI including the opt-in Gemini Live AI agent flag. */
+    static Object resolveSysUiFloatingFeatureArgs(String methodName, Object[] args,
+                                                  boolean headlineEnabled, boolean nowSuiteEnabled,
+                                                  boolean edgePanelEnabled, int aiVersion,
+                                                  Object realResult, boolean geminiLiveEnabled) {
+        if (methodName == null || methodName.isEmpty()) return null;
+        if (args == null || args.length < 1 || args.length > 2) return null;
+        if (!(args[0] instanceof String)) return null;
+        String key = (String) args[0];
+        if (key.isEmpty()) return null;
         return Config.resolveHeadlineFloatingFeature(methodName, key, headlineEnabled, nowSuiteEnabled,
-                edgePanelEnabled, aiVersion, realResult);
+                edgePanelEnabled, aiVersion, realResult, geminiLiveEnabled);
     }
 
     /**
@@ -211,7 +228,7 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
      */
     private static void setupHeadline(ClassLoader cl, XSharedPreferences p,
                                       boolean headlineOn, boolean nowSuiteOn,
-                                      boolean edgePanelOn, boolean verbose) {
+                                      boolean edgePanelOn, boolean geminiLiveOn, boolean verbose) {
         try {
             int aiVersion = p.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION);
             if (!Config.validAiVersion(aiVersion) || aiVersion < Config.D_AI_VERSION) {
@@ -221,6 +238,7 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
             final boolean finalHeadlineOn = headlineOn;
             final boolean finalNowSuiteOn = nowSuiteOn;
             final boolean finalEdgePanelOn = edgePanelOn;
+            final boolean finalGeminiLiveOn = geminiLiveOn;
 
             int pn = 0;
             if (finalHeadlineOn) {
@@ -258,7 +276,8 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
                         if (param == null || param.hasThrowable() || param.method == null) return;
                         Object out = resolveSysUiFloatingFeatureArgs(
                                 param.method.getName(), param.args,
-                                finalHeadlineOn, finalNowSuiteOn, finalEdgePanelOn, finalAi, param.getResult());
+                                finalHeadlineOn, finalNowSuiteOn, finalEdgePanelOn, finalAi, param.getResult(),
+                                finalGeminiLiveOn);
                         if (out != null) param.setResult(out);
                     } catch (Throwable ignored) {}
                 }
@@ -297,20 +316,118 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
                 });
             }
 
+            if (finalHeadlineOn) {
+                setupNotiRuneFlags(cl, finalHeadlineOn, finalGeminiLiveOn);
+            }
+            if (Config.shouldForceSysUiGeminiDemo(finalHeadlineOn, finalGeminiLiveOn)) {
+                setupGeminiLiveHeadline(cl);
+            }
+
             Log.w(TAG, "System UI AI hooks active (headline=" + finalHeadlineOn
                     + ", nowBrief=" + finalNowSuiteOn
                     + ", edgePanel=" + finalEdgePanelOn
+                    + ", geminiLive=" + finalGeminiLiveOn
                     + ", AI=" + finalAi + ", propHooks=" + pn + ", ffHooks=" + fn + ")");
             if (verbose && !sysuiSummaryLogged) {
                 sysuiSummaryLogged = true;
                 Log.i(TAG, SpoofHooks.TELEMETRY_PREFIX + "summary pkg=com.android.systemui mode=sysui-safe"
                         + " headline=" + finalHeadlineOn + " now_suite=" + finalNowSuiteOn
                         + " edgePanel=" + finalEdgePanelOn
+                        + " geminiLive=" + finalGeminiLiveOn
                         + " ai=" + finalAi + " propHooks=" + pn + " ffHooks=" + fn);
             }
         } catch (Throwable t) {
             Log.e(TAG, SpoofHooks.TELEMETRY_PREFIX + "com.android.systemui: ERROR headline setup skipped: " + t.getClass().getSimpleName());
         }
+    }
+
+    /**
+     * Opt-in Gemini Live Headline path inside System UI only. Keeps the floating-feature override
+     * and also forces NotiRune flags that were already evaluated in {@code <clinit>}.
+     */
+    private static void setupNotiRuneFlags(ClassLoader cl, boolean headlineOn, boolean geminiLiveOn) {
+        safe("NotiRuneFlags", () -> applyNotiRuneFlags(cl, headlineOn, geminiLiveOn));
+        safe("NotiRuneAppCreate", () -> XposedHelpers.findAndHookMethod(Instrumentation.class,
+                "callApplicationOnCreate", Application.class, new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        try { applyNotiRuneFlags(cl, headlineOn, geminiLiveOn); } catch (Throwable ignored) {}
+                    }
+                }));
+    }
+
+    private static void setupGeminiLiveHeadline(ClassLoader cl) {
+        safe("isExceptionalOngoingActivity", () -> {
+            Class<?> helper = XposedHelpers.findClassIfExists(Config.SYSUI_ONGOING_ACTIVITY_DATA_HELPER, cl);
+            if (helper == null) return;
+            XposedBridge.hookAllMethods(helper, Config.SYSUI_IS_EXCEPTIONAL_ONGOING_ACTIVITY, new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        if (param == null || param.hasThrowable()) return;
+                        if (Boolean.TRUE.equals(param.getResult())) return;
+                        Object entry = (param.args != null && param.args.length > 0) ? param.args[0] : null;
+                        if (matchesGeminiLiveEntry(entry)) {
+                            param.setResult(Boolean.TRUE);
+                            logGeminiLiveHit(entry);
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            });
+        });
+    }
+
+    private static void applyNotiRuneFlags(ClassLoader cl, boolean headlineOn, boolean geminiLiveOn) {
+        Class<?> rune = XposedHelpers.findClassIfExists(Config.SYSUI_NOTI_RUNE, cl);
+        if (rune == null) return;
+        if (Config.shouldForceSysUiGeminiDemo(headlineOn, geminiLiveOn)) {
+            try {
+                XposedHelpers.setStaticBooleanField(rune, Config.SYSUI_NOTI_ONGOING_GEMINI_DEMO, true);
+            } catch (Throwable ignored) {}
+            try {
+                XposedHelpers.setStaticBooleanField(rune, Config.SYSUI_NOTI_ONGOING_ACTIVITY_20271_LOOK, true);
+            } catch (Throwable ignored) {}
+        }
+        if (Config.shouldForceSysUiBixbyAutomationEffect(headlineOn)) {
+            try {
+                XposedHelpers.setStaticBooleanField(
+                        rune, Config.SYSUI_NOTI_ONGOING_ACTIVITY_BIXBY_AUTOMATION_EFFECT, true);
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    /** Null-safe NotificationEntry matcher. Never throws into System UI. */
+    static boolean matchesGeminiLiveEntry(Object entry) {
+        if (entry == null) return false;
+        try {
+            Object sbnObj = XposedHelpers.getObjectField(entry, "mSbn");
+            if (!(sbnObj instanceof android.service.notification.StatusBarNotification)) return false;
+            android.service.notification.StatusBarNotification sbn =
+                    (android.service.notification.StatusBarNotification) sbnObj;
+            Object rankingObj = XposedHelpers.getObjectField(entry, "mRanking");
+            if (!(rankingObj instanceof NotificationListenerService.Ranking)) return false;
+            NotificationListenerService.Ranking ranking = (NotificationListenerService.Ranking) rankingObj;
+            android.app.NotificationChannel channel = ranking.getChannel();
+            if (channel == null) return false;
+            return Config.isGeminiLiveExceptionalOngoing(
+                    true, sbn.getPackageName(), sbn.getId(), true, true, channel.getId());
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static void logGeminiLiveHit(Object entry) {
+        try {
+            String key = "gemini-live";
+            try {
+                Object rawKey = XposedHelpers.getObjectField(entry, "key");
+                if (rawKey instanceof String && !((String) rawKey).isEmpty()) key = (String) rawKey;
+            } catch (Throwable ignored) {}
+            if (GEMINI_LIVE_HIT_LOGGED.putIfAbsent(key, Boolean.TRUE) != null) return;
+            if (GEMINI_LIVE_HIT_LOGGED.size() > 24) GEMINI_LIVE_HIT_LOGGED.clear();
+            Log.i(TAG, "Gemini Live Headline match for Google notification id "
+                    + Config.GEMINI_LIVE_NOTIFICATION_ID + " on " + Config.GEMINI_LIVE_CHANNEL_ID);
+        } catch (Throwable ignored) {}
     }
 
     static St live(String key) {
