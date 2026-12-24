@@ -3657,6 +3657,83 @@ public class ParseTest {
         && Boolean.FALSE.equals(autoGemini.get(Config.K_PRESET_PREFIX + "gemini_agent"))
         && scopedGoogle && !scopedUnderstander);
 
+    check("headline lighting: default off and unknown presets fall back",
+        "off".equals(Config.D_HEADLINE_LIGHTING_PRESET)
+        && "headline_lighting_preset".equals(Config.K_HEADLINE_LIGHTING_PRESET)
+        && "off".equals(Config.normalizeHeadlineLightingPreset(null))
+        && "off".equals(Config.normalizeHeadlineLightingPreset("sparkle"))
+        && "nudge".equals(Config.normalizeHeadlineLightingPreset("NUDGE"))
+        && "nowbar".equals(Config.normalizeHeadlineLightingPreset("nowbar"))
+        && "google_headline".equals(Config.normalizeHeadlineLightingPreset("google_headline"))
+        && Config.isHeadlineLightingPreset("off")
+        && !Config.isHeadlineLightingPreset("compose"));
+    check("headline lighting: AiPresenceEffectView preset helpers and fallback gate",
+        AiPresenceEffectView.parsePreset("off") == AiPresenceEffectView.Preset.OFF
+        && AiPresenceEffectView.parsePreset("nudge") == AiPresenceEffectView.Preset.NUDGE
+        && AiPresenceEffectView.parsePreset("nowbar") == AiPresenceEffectView.Preset.NOWBAR
+        && AiPresenceEffectView.parsePreset("google_headline") == AiPresenceEffectView.Preset.GOOGLE_HEADLINE
+        && AiPresenceEffectView.durationMs(AiPresenceEffectView.Preset.NUDGE) == 4019L
+        && AiPresenceEffectView.durationMs(AiPresenceEffectView.Preset.NOWBAR) == 4000L
+        && AiPresenceEffectView.durationMs(AiPresenceEffectView.Preset.GOOGLE_HEADLINE) == 4000L
+        && AiPresenceEffectView.direction(AiPresenceEffectView.Preset.NUDGE) == -1
+        && AiPresenceEffectView.direction(AiPresenceEffectView.Preset.NOWBAR) == 1
+        && AiPresenceEffectView.shaderSupported(33)
+        && !AiPresenceEffectView.shaderSupported(32)
+        && AiPresenceEffectView.usesShader(33, true)
+        && !AiPresenceEffectView.usesShader(33, false)
+        && !AiPresenceEffectView.usesShader(31, true)
+        && AiPresenceEffectView.palette(AiPresenceEffectView.Preset.NUDGE, 0)[0] == 0xFF4DDBF0
+        && AiPresenceEffectView.palette(AiPresenceEffectView.Preset.NOWBAR, 0)[0] == 0xFFFF4641
+        && AiPresenceEffectView.palette(AiPresenceEffectView.Preset.GOOGLE_HEADLINE, 0xFF112233)[0] == 0xFF207CFF
+        && AiPresenceEffectView.cornerRadiusDp(AiPresenceEffectView.Preset.NUDGE) == 26f
+        && AiPresenceEffectView.previewHeightDp(AiPresenceEffectView.Preset.NOWBAR) > AiPresenceEffectView.previewHeightDp(AiPresenceEffectView.Preset.NUDGE)
+        && "Google Headline (approx.)".equals(AiPresenceEffectView.labelOf(AiPresenceEffectView.Preset.GOOGLE_HEADLINE)));
+    check("headline gemini live: default off and System UI flag only when both switches are on",
+        !Config.D_HEADLINE_GEMINI_LIVE
+        && "headline_gemini_live".equals(Config.K_HEADLINE_GEMINI_LIVE)
+        && Config.shouldOverrideSysUiAiAgent(true, true)
+        && !Config.shouldOverrideSysUiAiAgent(true, false)
+        && !Config.shouldOverrideSysUiAiAgent(false, true)
+        && Boolean.TRUE.equals(Config.resolveHeadlineFloatingFeature(
+            "getBoolean", Config.FF_COMMON_AI_AGENT, true, false, false, 20271, null, true))
+        && "TRUE".equals(Config.resolveHeadlineFloatingFeature(
+            "getString", Config.FF_COMMON_AI_AGENT, true, false, false, 20271, null, true))
+        && Config.resolveHeadlineFloatingFeature(
+            "getBoolean", Config.FF_COMMON_AI_AGENT, true, false, false, 20271, null, false) == null
+        && Config.resolveHeadlineFloatingFeature(
+            "getBoolean", Config.FF_COMMON_AI_AGENT, false, false, false, 20271, null, true) == null
+        && Config.resolveHeadlineFloatingFeature(
+            "getInt", Config.FF_COMMON_AI_AGENT, true, false, false, 20271, null, true) == null
+        && Boolean.TRUE.equals(SysUiReplyHooks.resolveSysUiFloatingFeatureArgs(
+            "getBoolean", new Object[]{Config.FF_COMMON_AI_AGENT, Boolean.FALSE},
+            true, false, false, 20271, Boolean.FALSE, true))
+        && SysUiReplyHooks.resolveSysUiFloatingFeatureArgs(
+            "getBoolean", new Object[]{Config.FF_COMMON_AI_AGENT},
+            true, false, false, 20271, Boolean.FALSE, false) == null);
+    check("headline gemini live: other packages keep their own AI agent resolution",
+        Config.resolveFloatingFeature("getBoolean", Config.FF_COMMON_AI_AGENT, 20271, true, false, false, false, false, "com.android.systemui") == null
+        && Config.resolveFloatingFeature("getBoolean", Config.FF_COMMON_AI_AGENT, 20271, true, false, false, false, false, "com.samsung.android.pac") == null
+        && Config.resolveFloatingFeature("getBoolean", Config.FF_COMMON_AI_AGENT, 20271, true, false, false, false, false, Config.PKG_GOOGLE_APP) == null
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_COMMON_AI_AGENT, 20271, true, false, true, "com.samsung.android.honeyboard")));
+    check("headline gemini live: notification match and readiness copy stay scoped",
+        Config.isGeminiLiveHeadlineNotification(Config.PKG_GOOGLE_APP, 100, Config.GEMINI_LIVE_CHANNEL_ID)
+        && !Config.isGeminiLiveHeadlineNotification(Config.PKG_GOOGLE_APP, 101, Config.GEMINI_LIVE_CHANNEL_ID)
+        && !Config.isGeminiLiveHeadlineNotification(Config.PKG_GOOGLE_APP, 100, "other")
+        && !Config.isGeminiLiveHeadlineNotification("com.samsung.android.pac", 100, Config.GEMINI_LIVE_CHANNEL_ID)
+        && Config.describeGeminiLiveHeadlineReadiness(true, true, true, Boolean.TRUE).contains("gemini_agent")
+        && Config.describeGeminiLiveHeadlineReadiness(true, true, true, Boolean.TRUE).contains("does not control the Headline pill")
+        && Config.describeGeminiLiveHeadlineReadiness(false, true, false, null).contains("com.samsung.android.pac")
+        && Config.describeGeminiLiveHeadlineReadiness(false, false, false, null).contains("is not requested"));
+    java.util.Map<String, Object> lightingBk = new java.util.LinkedHashMap<>();
+    lightingBk.put(Config.K_HEADLINE_LIGHTING_PRESET, "nowbar");
+    lightingBk.put(Config.K_HEADLINE_GEMINI_LIVE, Boolean.TRUE);
+    java.util.Map<String, Object> lightingOut = SettingsBackupHelper.parseJson(SettingsBackupHelper.exportJson(lightingBk));
+    check("headline lighting and gemini live backup roundtrip",
+        lightingOut != null
+        && "nowbar".equals(lightingOut.get(Config.K_HEADLINE_LIGHTING_PRESET))
+        && Boolean.TRUE.equals(lightingOut.get(Config.K_HEADLINE_GEMINI_LIVE))
+        && SettingsBackupHelper.parseJson("{\"headline_lighting_preset\":\"sparkle\"}").get(Config.K_HEADLINE_LIGHTING_PRESET) == null);
+
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }
 }

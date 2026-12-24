@@ -1,11 +1,13 @@
 package uk.localresearch.oneuimodule2;
 
+import android.content.ComponentName;
 import android.content.SharedPreferences;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.provider.Settings;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceScreen;
 
@@ -18,8 +20,14 @@ import java.util.Collections;
 public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
     static final String GOOGLE = "com.google.android.googlequicksearchbox";
     static final String GEMINI = "com.google.android.apps.bard";
+    private static final String[] LIGHTING_KEYS = {"off", "nudge", "nowbar", "google_headline"};
+    private static final String[] LIGHTING_LABELS = {
+            "Off", "Now Nudge", "Now Bar", "Google Headline (approx.)"
+    };
     private Boolean saved;
     private boolean checking;
+    private Boolean liveNotificationPresent;
+    private boolean listenerGranted;
 
     @Override public void onResume() {
         super.onResume();
@@ -29,9 +37,26 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
         android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
         h.runBackground(() -> {
             boolean enabled = PermanentSettings.headlineSaved();
+            boolean granted = false;
+            Boolean livePresent = null;
+            try {
+                granted = requireContext().getSystemService(android.app.NotificationManager.class)
+                        .isNotificationListenerAccessGranted(
+                                new ComponentName(requireContext(), SuggestionsListenerService.class));
+                if (granted) {
+                    livePresent = SuggestionsListenerService.geminiLiveHeadlineNotificationPresent();
+                }
+            } catch (Throwable ignored) {
+                granted = false;
+                livePresent = null;
+            }
+            final boolean finalGranted = granted;
+            final Boolean finalLive = livePresent;
             ui.post(() -> {
                 checking = false;
                 saved = enabled;
+                listenerGranted = finalGranted;
+                liveNotificationPresent = finalLive;
                 if (isAdded() && getView() != null) reloadScreen();
             });
         });
@@ -43,6 +68,25 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
         } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
             if (host() != null) host().showToast("This shortcut is unavailable on your phone.");
         }
+    }
+
+    private void promptLightingPreset(SharedPreferences prefs, SettingsHost h) {
+        String current = Config.normalizeHeadlineLightingPreset(
+                prefs.getString(Config.K_HEADLINE_LIGHTING_PRESET, Config.D_HEADLINE_LIGHTING_PRESET));
+        int idx = 0;
+        for (int i = 0; i < LIGHTING_KEYS.length; i++) {
+            if (LIGHTING_KEYS[i].equals(current)) { idx = i; break; }
+        }
+        SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
+                .setTitle("Headline lighting")
+                .setSingleChoiceItems(LIGHTING_LABELS, idx, (dialog, which) -> {
+                    prefs.edit().putString(Config.K_HEADLINE_LIGHTING_PRESET, LIGHTING_KEYS[which]).commit();
+                    if (getListView() != null) OneUiHaptics.play(getListView(), OneUiHaptics.Effect.CONFIRM);
+                    dialog.dismiss();
+                    h.onPrefChanged();
+                    reloadScreen();
+                })
+                .setNegativeButton("Cancel", null));
     }
 
     @Override
@@ -81,6 +125,11 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
 
         boolean google = h.pkgVersion(GOOGLE) != null && !CompatChecker.isPackageDisabled(requireContext(), GOOGLE);
         boolean selected = prefs.getBoolean(Config.K_SYSUI_HEADLINE, Config.D_SYSUI_HEADLINE);
+        boolean geminiLiveOn = prefs.getBoolean(Config.K_HEADLINE_GEMINI_LIVE, Config.D_HEADLINE_GEMINI_LIVE);
+        String lightingKey = Config.normalizeHeadlineLightingPreset(
+                prefs.getString(Config.K_HEADLINE_LIGHTING_PRESET, Config.D_HEADLINE_LIGHTING_PRESET));
+        AiPresenceEffectView.Preset lightingPreset = AiPresenceEffectView.parsePreset(lightingKey);
+
         PreferenceCategory live = addCategory(screen, "Gemini Live");
         String state = saved == null ? "Checking Headline…" : AppReadiness.headline(
                 h.isCategoryAvailable(CompatChecker.CAT_HEADLINE), google, saved, selected);
@@ -89,6 +138,30 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                 "Start Live in Gemini, then switch apps. Samsung needs an ongoing Live notification to show a pill. "
                         + "The small assistant panel alone does not confirm a Live session.",
                 null, launch == null ? null : () -> open(launch));
+        if (lightingPreset != AiPresenceEffectView.Preset.OFF) {
+            live.addPreference(new HeadlineLightingPreviewPreference(requireContext(), lightingPreset, true));
+        }
+        addSwitchPref(live,
+                "Gemini Live in Headline",
+                "Off by default. When this and the Headline hook are both on, System UI is asked for SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT. Restart System UI after changing it. This does not draw a custom pill.",
+                geminiLiveOn,
+                unlocked,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_HEADLINE_GEMINI_LIVE, checked).commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addActionPref(live,
+                "Gemini Live in Headline readiness",
+                Config.describeGeminiLiveHeadlineReadiness(selected, geminiLiveOn, listenerGranted, liveNotificationPresent),
+                null,
+                null);
+        if (!listenerGranted) {
+            addNavigationPref(live, R.drawable.ic_oui_notification_outline,
+                    "Notification access",
+                    "Grant access so OneUi Pro can check the Google Live notification",
+                    null, () -> open(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+        }
         if (google) {
             boolean allowed = android.os.Build.VERSION.SDK_INT < 33 ||
                     requireContext().getPackageManager().checkPermission(
@@ -102,6 +175,20 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                 "Saved Headline setting", Boolean.TRUE.equals(saved)
                         ? "On · No extra hook needed" : "Review the phone setting",
                 null, () -> h.navigateToSubPage(new PermanentUnlocksFragment(), "Permanent unlocks", "Samsung Headline"));
+
+        PreferenceCategory lighting = addCategory(screen, "Headline lighting preview");
+        lighting.addPreference(new HeadlineLightingPreviewPreference(requireContext(), lightingPreset, false));
+        addActionPref(lighting,
+                "Lighting preset",
+                AiPresenceEffectView.labelOf(lightingPreset)
+                        + ". Default is Off. This preview stays inside OneUi Pro.",
+                null,
+                () -> promptLightingPreset(prefs, h));
+        addActionPref(lighting,
+                "About this preview",
+                "Now Nudge uses travelling colour blobs. Now Bar uses a sweeping border trail. Google Headline (approx.) is an approximation of the Gemini Live pill glow. System UI Headline pills are Compose-hosted, and Samsung already draws its own effect when AI version is 20271 or later.",
+                null,
+                null);
 
         CompatChecker.DeviceSnapshot snap = h.getDeviceSnapshot();
         PreferenceCategory understander = addCategory(screen, "Gemini Understander");
@@ -160,7 +247,9 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                                 + Config.PROP_SYSUI_HEADLINE + " = true\n"
                                 + Config.PROP_BLOCK_BIXBY_EFFECT + " = false\n"
                                 + Config.FF_AI_VERSION + " = 20271\n"
-                                + Config.FF_SYSUI_BRIEF_NOTIF + " = TRUE",
+                                + Config.FF_SYSUI_BRIEF_NOTIF + " = TRUE\n"
+                                + Config.FF_COMMON_AI_AGENT + " = "
+                                + (Config.shouldOverrideSysUiAiAgent(selected, geminiLiveOn) ? "TRUE (requested)" : "unchanged"),
                         "Headline Flags"));
     }
 }

@@ -37,6 +37,8 @@ final class Config {
     static final String K_VERBOSE = "verbose";
     static final String K_SYSUI_HEADLINE = "sysui_headline_v2";
     static final String K_SYSUI_INLINE_REPLIES = "sysui_inline_replies";
+    static final String K_HEADLINE_LIGHTING_PRESET = "headline_lighting_preset";
+    static final String K_HEADLINE_GEMINI_LIVE = "headline_gemini_live";
     static final String K_OBJECT_ERASER = "object_eraser";
     static final String K_AI_ASSIST_SUITE = "ai_assist_suite";
     static final String K_HEALTH_ASSIST = "health_assist";
@@ -85,6 +87,8 @@ final class Config {
     static final boolean D_VERBOSE = false;
     static final boolean D_SYSUI_HEADLINE = false; // opt-in for System UI stability on all builds
     static final boolean D_SYSUI_INLINE_REPLIES = false; // opt-in: off by default so standalone cards use zero System UI hooks
+    static final String D_HEADLINE_LIGHTING_PRESET = "off"; // in-app preview only; default off so existing users see no change
+    static final boolean D_HEADLINE_GEMINI_LIVE = false; // opt-in System UI AI agent flag for Gemini Live Headline
     static final boolean D_OBJECT_ERASER = false; // opt-in for Gallery, Photo Editor & Visual Cloud Core
     static final boolean D_AI_ASSIST_SUITE = false; // opt-in for Writing & Transcript Assist
     static final boolean D_HEALTH_ASSIST = false; // opt-in for Samsung Health Assist
@@ -134,6 +138,9 @@ final class Config {
     static final String FF_GENAI_FOUNDATION_MODEL = "SEC_FLOATING_FEATURE_GENAI_CONFIG_FOUNDATION_MODEL";
     static final String FF_GENAI_OFFLINE_LLM = "SEC_FLOATING_FEATURE_GENAI_SUPPORT_OFFLINE_LANGUAGEMODEL";
     static final String FF_COMMON_AI_AGENT = "SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT";
+    static final String PKG_SYSTEMUI = "com.android.systemui";
+    static final int GEMINI_LIVE_NOTIFICATION_ID = 100;
+    static final String GEMINI_LIVE_CHANNEL_ID = "convmode_notification_channel_id";
     static final String FF_COMMON_AWESOME_INTEL = "SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE";
     static final String FF_COMMON_SEP_CATEGORY = "SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY";
     static final String FF_BIXBY_LONG_KEY = "SEC_FLOATING_FEATURE_BIXBY_SUPPORT_LONG_KEY_SERVICE";
@@ -1264,7 +1271,26 @@ final class Config {
     static Object resolveHeadlineFloatingFeature(String methodName, String key,
                                                  boolean headlineEnabled, boolean nowSuiteEnabled,
                                                  boolean edgePanelEnabled, int aiVersion, Object realResult) {
+        return resolveHeadlineFloatingFeature(methodName, key, headlineEnabled, nowSuiteEnabled,
+                edgePanelEnabled, aiVersion, realResult, false);
+    }
+
+    /**
+     * Pure-Java resolver for System UI Headline flags, including the opt-in Gemini Live
+     * {@code SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT} override. Applies only when both
+     * Headline and Gemini Live in Headline are enabled. Callers must keep this inside
+     * {@code com.android.systemui}.
+     */
+    static Object resolveHeadlineFloatingFeature(String methodName, String key,
+                                                 boolean headlineEnabled, boolean nowSuiteEnabled,
+                                                 boolean edgePanelEnabled, int aiVersion, Object realResult,
+                                                 boolean geminiLiveEnabled) {
         if ((!headlineEnabled && !nowSuiteEnabled && !edgePanelEnabled) || methodName == null || key == null) return null;
+        if (headlineEnabled && geminiLiveEnabled && FF_COMMON_AI_AGENT.equals(key)) {
+            if ("getBoolean".equals(methodName)) return Boolean.TRUE;
+            if ("getString".equals(methodName)) return "TRUE";
+            return null;
+        }
         if (headlineEnabled && FF_AI_VERSION.equals(key)) {
             int effective = aiVersion >= D_AI_VERSION ? aiVersion : D_AI_VERSION;
             if ("getInt".equals(methodName)) return Integer.valueOf(effective);
@@ -1291,6 +1317,69 @@ final class Config {
             return null;
         }
         return null;
+    }
+
+    /** Normalises a saved Headline lighting preset. Unknown values fall back to off. */
+    static String normalizeHeadlineLightingPreset(String raw) {
+        if (raw == null) return D_HEADLINE_LIGHTING_PRESET;
+        String key = raw.trim().toLowerCase(java.util.Locale.ROOT);
+        if ("nudge".equals(key) || "nowbar".equals(key) || "google_headline".equals(key) || "off".equals(key)) {
+            return key;
+        }
+        return D_HEADLINE_LIGHTING_PRESET;
+    }
+
+    static boolean isHeadlineLightingPreset(String raw) {
+        if (raw == null) return false;
+        String key = raw.trim().toLowerCase(java.util.Locale.ROOT);
+        return "off".equals(key) || "nudge".equals(key) || "nowbar".equals(key) || "google_headline".equals(key);
+    }
+
+    /**
+     * True when a notification matches the One UI 9.5 Gemini Live ongoing activity that
+     * System UI promotes into Headline: Google app, id 100, channel convmode_notification_channel_id.
+     */
+    static boolean isGeminiLiveHeadlineNotification(String pkg, int id, String channelId) {
+        return PKG_GOOGLE_APP.equals(pkg)
+                && id == GEMINI_LIVE_NOTIFICATION_ID
+                && GEMINI_LIVE_CHANNEL_ID.equals(channelId);
+    }
+
+    /**
+     * True when the System UI Gemini Live flag override should be requested.
+     * Both the Headline hook and the opt-in Gemini Live switch must be on.
+     */
+    static boolean shouldOverrideSysUiAiAgent(boolean headlineEnabled, boolean geminiLiveEnabled) {
+        return headlineEnabled && geminiLiveEnabled;
+    }
+
+    /** Read-only summary for the Gemini Live in Headline readiness row. */
+    static String describeGeminiLiveHeadlineReadiness(boolean headlineHookOn, boolean geminiLiveOn,
+                                                      boolean listenerGranted, Boolean liveNotificationPresent) {
+        StringBuilder sb = new StringBuilder();
+        if (shouldOverrideSysUiAiAgent(headlineHookOn, geminiLiveOn)) {
+            sb.append("The Headline hook and Gemini Live switch are both on, so System UI will be asked for ")
+                    .append(FF_COMMON_AI_AGENT).append(". ");
+        } else if (geminiLiveOn) {
+            sb.append("The Gemini Live switch is on, but the Headline hook is off, so the System UI flag stays unchanged. ");
+        } else {
+            sb.append("Gemini Live in Headline is off. ")
+                    .append(FF_COMMON_AI_AGENT).append(" is not requested. ");
+        }
+        if (!listenerGranted) {
+            sb.append("Notification access is not granted, so the Google Live notification cannot be checked. ");
+        } else if (liveNotificationPresent == null) {
+            sb.append("Notification access is granted, but the listener is not connected yet. ");
+        } else if (Boolean.TRUE.equals(liveNotificationPresent)) {
+            sb.append("Google currently has an active Live notification (id 100, channel ")
+                    .append(GEMINI_LIVE_CHANNEL_ID).append("). ");
+        } else {
+            sb.append("No active Google Live notification with id 100 on channel ")
+                    .append(GEMINI_LIVE_CHANNEL_ID).append(" was found. ");
+        }
+        sb.append("The separate gemini_agent Google app model spoof is for Gemini Understander prep and does not control the Headline pill. ");
+        sb.append("com.samsung.android.pac has no Headline or Now Bar hooks and is not used here.");
+        return sb.toString();
     }
 
     // Independently opted in. The "any scoped app" fallback cannot activate these.

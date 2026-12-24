@@ -35,6 +35,7 @@ final class SettingsBackupHelper {
             Config.K_VERBOSE,
             Config.K_SYSUI_HEADLINE,
             Config.K_SYSUI_INLINE_REPLIES,
+            Config.K_HEADLINE_GEMINI_LIVE,
             Config.K_OBJECT_ERASER,
             Config.K_AI_ASSIST_SUITE,
             Config.K_HEALTH_ASSIST,
@@ -149,6 +150,11 @@ final class SettingsBackupHelper {
             String trimmed = ((String) val).trim();
             if (trimmed.isEmpty()) return "";
             return Config.validDevice(trimmed) ? trimmed : null;
+        }
+        if (Config.K_HEADLINE_LIGHTING_PRESET.equals(key)) {
+            if (!(val instanceof String)) return null;
+            String trimmed = ((String) val).trim();
+            return Config.isHeadlineLightingPreset(trimmed) ? Config.normalizeHeadlineLightingPreset(trimmed) : null;
         }
         return null;
     }

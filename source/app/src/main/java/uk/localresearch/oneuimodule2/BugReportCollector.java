@@ -142,6 +142,9 @@ final class BugReportCollector {
                 sb.append("aiVersionOn=").append(prefs.getBoolean(Config.K_AI_VERSION_ON, Config.D_AI_VERSION_ON))
                         .append(", aiVersion=").append(prefs.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION))
                         .append(", sysuiHeadline=").append(prefs.getBoolean(Config.K_SYSUI_HEADLINE, Config.D_SYSUI_HEADLINE))
+                        .append(", headlineGeminiLive=").append(prefs.getBoolean(Config.K_HEADLINE_GEMINI_LIVE, Config.D_HEADLINE_GEMINI_LIVE))
+                        .append(", headlineLighting=").append(Config.normalizeHeadlineLightingPreset(
+                                prefs.getString(Config.K_HEADLINE_LIGHTING_PRESET, Config.D_HEADLINE_LIGHTING_PRESET)))
                         .append(", modelOn=").append(prefs.getBoolean(Config.K_MODEL_ON, Config.D_MODEL_ON))
                         .append(", anyScoped=").append(prefs.getBoolean(Config.K_ANY_SCOPED, Config.D_ANY_SCOPED))
                         .append(", verbose=").append(prefs.getBoolean(Config.K_VERBOSE, Config.D_VERBOSE)).append("\n");
