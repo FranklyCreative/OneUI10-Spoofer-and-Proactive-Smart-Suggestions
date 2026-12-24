@@ -24,15 +24,21 @@ final class AiPresenceEffectView extends View {
         OFF,
         NUDGE,
         NOWBAR,
-        GOOGLE_HEADLINE
+        GOOGLE_HEADLINE,
+        GUIDING_LIGHT,
+        GOOGLE_NUDGE
     }
 
     static final long NUDGE_LOOP_MS = 4019L;
     static final long NOWBAR_LOOP_MS = 4000L;
     static final long GOOGLE_LOOP_MS = 4000L;
+    static final long GUIDING_LOOP_MS = 4000L;
+    static final long GOOGLE_NUDGE_LOOP_MS = 3600L;
     static final int NUDGE_DIRECTION = -1;
     static final int NOWBAR_DIRECTION = 1;
     static final int GOOGLE_DIRECTION = 1;
+    static final int GUIDING_DIRECTION = 1;
+    static final int GOOGLE_NUDGE_DIRECTION = 1;
     static final int GEMINI_LIVE_ACCENT = 0xFF207CFF;
     static final long FRAME_INTERVAL_NS = 16_000_000L;
 
@@ -42,6 +48,12 @@ final class AiPresenceEffectView extends View {
     static final int[] NOWBAR_PALETTE = {
             0xFFFF4641, 0xFFFF692B, 0xFFFFCC00, 0xFF88DE42,
             0xFF0EBC60, 0xFF00A9BB, 0xFF3186FF, 0xFFF96BD6
+    };
+    static final int[] GUIDING_PALETTE = {
+            0xFF8AB4F8, 0xFF207CFF, 0xFF4DDBF0, 0xFF846FF9, 0xFF4F84FF
+    };
+    static final int[] GOOGLE_NUDGE_PALETTE = {
+            0xFF4285F4, 0xFFEA4335, 0xFFFBBC05, 0xFF34A853, 0xFF4285F4
     };
 
     private static final String PRESENCE_AGSL =
@@ -106,7 +118,7 @@ final class AiPresenceEffectView extends View {
             + "        float sweep = smoothstep(0.0, 0.18, trail) * trail;\n"
             + "        col = paletteAt(head) * (0.35 + 0.65 * sweep);\n"
             + "        glow = 0.28 + sweep;\n"
-            + "    } else {\n"
+            + "    } else if (style < 2.5) {\n"
             + "        float a0 = travel;\n"
             + "        float a1 = travel + 2.094395;\n"
             + "        float a2 = travel + 4.188790;\n"
@@ -118,6 +130,26 @@ final class AiPresenceEffectView extends View {
             + "        float b2 = exp(-dot((p - p2) / float2(18.0, 10.0), (p - p2) / float2(18.0, 10.0)));\n"
             + "        col = c0 * b0 + c1 * b1 + c2 * b2;\n"
             + "        glow = b0 + b1 + b2;\n"
+            + "    } else if (style < 3.5) {\n"
+            + "        float2 guv = uv;\n"
+            + "        float asp = res.x / max(res.y, 1.0);\n"
+            + "        if (asp > 1.0) { guv.y = guv.y / asp + 0.5 * (1.0 - 1.0 / asp); }\n"
+            + "        else { guv.x = guv.x * asp + 0.5 * (1.0 - asp); }\n"
+            + "        float3 tint = paletteAt(guv.x + time * 0.15);\n"
+            + "        float2 lp = float2(sin(time * 6.2831853) * 0.35, cos(time * 6.2831853) * 0.18);\n"
+            + "        float radial = exp(-dot(uv - lp, uv - lp) * 3.4);\n"
+            + "        col = mix(tint, c1, 0.35) * (0.45 + 0.55 * radial);\n"
+            + "        glow = 0.35 + radial;\n"
+            + "    } else {\n"
+            + "        for (int i = 0; i < 5; i++) {\n"
+            + "            float fi = float(i);\n"
+            + "            float a = travel + fi * 1.256637;\n"
+            + "            float2 centre = float2(cos(a), sin(a * 0.7)) * (halfSize * 0.62);\n"
+            + "            float2 q = (p - centre) / float2(11.0, 11.0);\n"
+            + "            float blob = exp(-dot(q, q) * 1.8);\n"
+            + "            col += paletteAt(fi / 5.0) * blob;\n"
+            + "            glow += blob;\n"
+            + "        }\n"
             + "    }\n"
             + "    float centreFade = smoothstep(-min(halfSize.x, halfSize.y) * 0.18, -2.0, d);\n"
             + "    float mask = max(rim, edge * 0.72) * centreFade;\n"
@@ -173,6 +205,8 @@ final class AiPresenceEffectView extends View {
         if ("nudge".equals(key)) return Preset.NUDGE;
         if ("nowbar".equals(key)) return Preset.NOWBAR;
         if ("google_headline".equals(key)) return Preset.GOOGLE_HEADLINE;
+        if ("guiding_light".equals(key)) return Preset.GUIDING_LIGHT;
+        if ("google_nudge".equals(key)) return Preset.GOOGLE_NUDGE;
         return Preset.OFF;
     }
 
@@ -180,6 +214,8 @@ final class AiPresenceEffectView extends View {
         if (preset == Preset.NUDGE) return "nudge";
         if (preset == Preset.NOWBAR) return "nowbar";
         if (preset == Preset.GOOGLE_HEADLINE) return "google_headline";
+        if (preset == Preset.GUIDING_LIGHT) return "guiding_light";
+        if (preset == Preset.GOOGLE_NUDGE) return "google_nudge";
         return "off";
     }
 
@@ -187,6 +223,8 @@ final class AiPresenceEffectView extends View {
         if (preset == Preset.NUDGE) return "Now Nudge";
         if (preset == Preset.NOWBAR) return "Now Bar";
         if (preset == Preset.GOOGLE_HEADLINE) return "Google Headline (approx.)";
+        if (preset == Preset.GUIDING_LIGHT) return "Guiding Light (in-app)";
+        if (preset == Preset.GOOGLE_NUDGE) return "Google nudge glow (approx.)";
         return "Off";
     }
 
@@ -194,6 +232,8 @@ final class AiPresenceEffectView extends View {
         if (preset == Preset.NUDGE) return NUDGE_LOOP_MS;
         if (preset == Preset.NOWBAR) return NOWBAR_LOOP_MS;
         if (preset == Preset.GOOGLE_HEADLINE) return GOOGLE_LOOP_MS;
+        if (preset == Preset.GUIDING_LIGHT) return GUIDING_LOOP_MS;
+        if (preset == Preset.GOOGLE_NUDGE) return GOOGLE_NUDGE_LOOP_MS;
         return 0L;
     }
 
@@ -201,6 +241,8 @@ final class AiPresenceEffectView extends View {
         if (preset == Preset.NUDGE) return NUDGE_DIRECTION;
         if (preset == Preset.NOWBAR) return NOWBAR_DIRECTION;
         if (preset == Preset.GOOGLE_HEADLINE) return GOOGLE_DIRECTION;
+        if (preset == Preset.GUIDING_LIGHT) return GUIDING_DIRECTION;
+        if (preset == Preset.GOOGLE_NUDGE) return GOOGLE_NUDGE_DIRECTION;
         return 0;
     }
 
@@ -208,17 +250,24 @@ final class AiPresenceEffectView extends View {
         return sdkInt >= 33;
     }
 
+    /** Native PDI GuidingLightEffect checks SDK 35. The in-app preview can still run on 33+. */
+    static boolean guidingLightNativeSdk(int sdkInt) {
+        return sdkInt >= 35;
+    }
+
     static boolean usesShader(int sdkInt, boolean shaderReady) {
         return shaderSupported(sdkInt) && shaderReady;
     }
 
     static float previewWidthDp(Preset preset) {
-        if (preset == Preset.NOWBAR) return 280f;
+        if (preset == Preset.NOWBAR || preset == Preset.GUIDING_LIGHT) return 280f;
+        if (preset == Preset.GOOGLE_NUDGE) return 168f;
         return 134f;
     }
 
     static float previewHeightDp(Preset preset) {
         if (preset == Preset.NOWBAR) return 119f;
+        if (preset == Preset.GUIDING_LIGHT) return 72f;
         return 36f;
     }
 
@@ -229,6 +278,8 @@ final class AiPresenceEffectView extends View {
 
     static int[] palette(Preset preset, int dynamicAccent) {
         if (preset == Preset.NOWBAR) return NOWBAR_PALETTE.clone();
+        if (preset == Preset.GUIDING_LIGHT) return GUIDING_PALETTE.clone();
+        if (preset == Preset.GOOGLE_NUDGE) return GOOGLE_NUDGE_PALETTE.clone();
         if (preset == Preset.GOOGLE_HEADLINE) {
             int accent = dynamicAccent == 0 ? GEMINI_LIVE_ACCENT : dynamicAccent;
             return new int[]{
@@ -259,6 +310,8 @@ final class AiPresenceEffectView extends View {
     static float styleUniform(Preset preset) {
         if (preset == Preset.NOWBAR) return 1f;
         if (preset == Preset.GOOGLE_HEADLINE) return 2f;
+        if (preset == Preset.GUIDING_LIGHT) return 3f;
+        if (preset == Preset.GOOGLE_NUDGE) return 4f;
         return 0f;
     }
 

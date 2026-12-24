@@ -105,8 +105,19 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
                     prefs.edit().putBoolean(Config.K_PAC_GEMINI_PROVIDER, checked).commit();
                     h.onPrefChanged();
                 });
+        String pacVer = versionOf(ctx, PacProviderHooks.TARGET);
+        boolean pacInstalled = !"not installed".equals(pacVer);
         addValuePref(pac, 0, getString(R.string.pac_ready_version),
-                null, versionOf(ctx, PacProviderHooks.TARGET), null);
+                null, pacVer, null);
+        addValuePref(pac, 0, getString(R.string.pac_ready_status),
+                Config.describePacGeminiReadiness(
+                        pacInstalled,
+                        pacInstalled ? pacVer : null,
+                        readAiVersion(),
+                        prefs.getBoolean(Config.K_PAC_GEMINI_PROVIDER, Config.D_PAC_GEMINI_PROVIDER)),
+                pacInstalled ? "Installed" : "Missing", null);
+        addValuePref(pac, 0, getString(R.string.pac_scope_hint),
+                null, "Vector", null);
     }
 
     private void openPersonalContext(Context ctx) {

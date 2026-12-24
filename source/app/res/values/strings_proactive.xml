@@ -32,8 +32,10 @@
     <string name="bixby_ready_automation_api">SBrowserAutomationService API_VERSION</string>
     <string name="proactive_cat_pac">PAC Gemini provider</string>
     <string name="pac_gemini_toggle_title">PAC Gemini provider unlock</string>
-    <string name="pac_gemini_toggle_summary">Allows selecting GOOGLE or GOOGLE_OPENAI inside PAC using an API key you enter directly in PAC debug settings. Sends queries and personal context to Google. OneUi Pro stores no key.</string>
+    <string name="pac_gemini_toggle_summary">Allows selecting GOOGLE or GOOGLE_OPENAI inside PAC using an API key you enter directly in PAC. Native SCS_AI migration needs AI_VERSION 20271. Sends queries and personal context to Google. OneUi Pro stores no key. This hook is unverified on-device.</string>
     <string name="pac_ready_version">Personal Agent Core version</string>
+    <string name="pac_ready_status">PAC Gemini readiness</string>
+    <string name="pac_scope_hint">Tick com.samsung.android.pac in Vector after turning the switch on. If PAC is missing or class names differ, the hook leaves PAC unchanged.</string>
     <string name="chip_plan_route">Plan route</string>
     <string name="chip_review_link">Review link</string>
     <string name="chip_add_event">Add event</string>

@@ -37,6 +37,8 @@ final class Config {
     static final String K_VERBOSE = "verbose";
     static final String K_SYSUI_HEADLINE = "sysui_headline_v2";
     static final String K_SYSUI_INLINE_REPLIES = "sysui_inline_replies";
+    static final String K_SYSUI_NUDGE_GUS_TEST = "sysui_nudge_gus_test";
+    static final String K_SYSUI_NUDGE_GUS_TYPE = "sysui_nudge_gus_type";
     static final String K_HEADLINE_LIGHTING_PRESET = "headline_lighting_preset";
     static final String K_HEADLINE_GEMINI_LIVE = "headline_gemini_live";
     static final String K_PROACTIVE_ASSISTANCE = "proactive_assistance_enabled";
@@ -91,6 +93,8 @@ final class Config {
     static final boolean D_VERBOSE = false;
     static final boolean D_SYSUI_HEADLINE = false; // opt-in for System UI stability on all builds
     static final boolean D_SYSUI_INLINE_REPLIES = false; // opt-in: off by default so standalone cards use zero System UI hooks
+    static final boolean D_SYSUI_NUDGE_GUS_TEST = false; // opt-in System UI GUS nudge test hook
+    static final String D_SYSUI_NUDGE_GUS_TYPE = "nudge_action_gus";
     static final String D_HEADLINE_LIGHTING_PRESET = "off"; // in-app preview only; default off so existing users see no change
     static final boolean D_HEADLINE_GEMINI_LIVE = false; // opt-in System UI AI agent flag for Gemini Live Headline
     static final boolean D_PROACTIVE_ASSISTANCE = false; // opt-in OneUi Pro on-device suggestions
@@ -1339,7 +1343,8 @@ final class Config {
     static String normalizeHeadlineLightingPreset(String raw) {
         if (raw == null) return D_HEADLINE_LIGHTING_PRESET;
         String key = raw.trim().toLowerCase(java.util.Locale.ROOT);
-        if ("nudge".equals(key) || "nowbar".equals(key) || "google_headline".equals(key) || "off".equals(key)) {
+        if ("nudge".equals(key) || "nowbar".equals(key) || "google_headline".equals(key)
+                || "guiding_light".equals(key) || "google_nudge".equals(key) || "off".equals(key)) {
             return key;
         }
         return D_HEADLINE_LIGHTING_PRESET;
@@ -1348,7 +1353,58 @@ final class Config {
     static boolean isHeadlineLightingPreset(String raw) {
         if (raw == null) return false;
         String key = raw.trim().toLowerCase(java.util.Locale.ROOT);
-        return "off".equals(key) || "nudge".equals(key) || "nowbar".equals(key) || "google_headline".equals(key);
+        return "off".equals(key) || "nudge".equals(key) || "nowbar".equals(key)
+                || "google_headline".equals(key) || "guiding_light".equals(key)
+                || "google_nudge".equals(key);
+    }
+
+    static String normalizeGusNudgeType(String raw) {
+        if (raw == null) return D_SYSUI_NUDGE_GUS_TYPE;
+        String key = raw.trim().toLowerCase(java.util.Locale.ROOT);
+        if ("nudge_recall_gus".equals(key) || "nudge_action_gus".equals(key)) return key;
+        return D_SYSUI_NUDGE_GUS_TYPE;
+    }
+
+    static boolean isGusNudgeType(String raw) {
+        if (raw == null) return false;
+        String key = raw.trim().toLowerCase(java.util.Locale.ROOT);
+        return "nudge_action_gus".equals(key) || "nudge_recall_gus".equals(key);
+    }
+
+    /**
+     * Honest PAC Gemini readiness copy. Native SCS_AI migration needs AI_VERSION 20271.
+     * Google providers still need a key typed in PAC. This hook is unverified on-device.
+     */
+    static String describePacGeminiReadiness(boolean installed, String versionName,
+                                             String aiVersion, boolean hookOn) {
+        StringBuilder sb = new StringBuilder();
+        if (!installed) {
+            sb.append("Personal Agent Core (com.samsung.android.pac) is not installed. ");
+            sb.append("The Google provider hook stays idle. ");
+        } else {
+            String ver = versionName == null || versionName.trim().isEmpty() ? "installed" : versionName.trim();
+            sb.append("PAC ").append(ver).append(" is installed. ");
+            if ("1.0.00.75".equals(ver)) {
+                sb.append("This matches the 1.0.00.75 runtime that contains GeminiNative and Gemini OpenAI. ");
+            } else {
+                sb.append("Class names can differ from 1.0.00.75, so the hook leaves PAC unchanged if signatures do not match. ");
+            }
+        }
+        String ai = aiVersion == null ? "" : aiVersion.trim();
+        if ("20271".equals(ai) || ai.startsWith("20271")) {
+            sb.append("AI_VERSION is 20271, so SCS_AI can migrate from ARCANE natively. ");
+        } else {
+            sb.append("SCS_AI auto-migration from ARCANE needs AI_VERSION 20271. Current AI_VERSION is ")
+                    .append(ai.isEmpty() ? "unavailable" : ai).append(". ");
+        }
+        if (hookOn) {
+            sb.append("The opt-in hook is on. Tick com.samsung.android.pac in Vector, then restart PAC. ");
+        } else {
+            sb.append("The opt-in hook is off. ");
+        }
+        sb.append("GOOGLE and GOOGLE_OPENAI still need an API key you type in PAC. OneUi Pro stores no PAC key. ");
+        sb.append("This hook has not been verified on a phone yet.");
+        return sb.toString();
     }
 
     /**

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">تازه‌های %1$s</string>
-    <string name="whats_new_body"><b>کمک پیش‌دستانه (OneUi Pro)</b>\nیک کلید اختیاری تراشه‌های پیشنهاد روی دستگاه را برای برنامه‌های پیام‌رسان مجاز اضافه می‌کند. برنامه‌های بانکی، Wallet، Pass، تنظیمات و Galaxy Store مسدود می‌مانند. یک کاشی پنل سریع می‌تواند این قابلیت را روشن یا خاموش کند.\n\n<b>Bixby و PAC</b>\nکلیدهای اختیاری می‌توانند خودکارسازی وب Bixby را مجاز گزارش کنند و GOOGLE یا GOOGLE_OPENAI را داخل PAC اجازه دهند. OneUi Pro هیچ کلید API ذخیره نمی‌کند.\n\n<b>فارسی</b>\nرشته‌های فارسی گنجانده شده‌اند و برای بازبینی اختیاری گویشور بومی آماده‌اند.</string>
+    <string name="whats_new_body"><b>پشتیبان Gemini</b>\nپاسخ‌های هوشمند می‌توانند از کلید API جمنای که خودتان روی گوشی وارد می‌کنید استفاده کنند. کلید به‌طور پیش‌فرض خاموش است. Gemma 4 همچنان اول اجرا می‌شود. OneUi Pro هیچ کلیدی همراه ندارد.\n\n<b>آزمایش GUS</b>\nیک هوک آزمایشی اختیاری System UI می‌تواند تراشه‌های nudge_action_gus یا nudge_recall_gus را وصل کند. پیش‌فرض خاموش است. پیش‌نمایش نور Headline شبیه‌سازی Guiding Light و درخشش اعلان Google را اضافه می‌کند.\n\n<b>آمادگی PAC</b>\nمتن PAC اکنون وضعیت نصب، AI_VERSION 20271 و نیاز به کلید PAC را گزارش می‌کند.</string>
     <string name="whats_new_close">بستن</string>
 </resources>

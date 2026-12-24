@@ -71,9 +71,9 @@ public final class ProactiveMilestoneTest {
                         "bixby_web_automation_unlock")
                 && sourceContains("app/src/main/java/uk/localresearch/oneuimodule2/Config.java",
                         "pac_gemini_provider_unlock"));
-        check("version is 4.8.14 / 69",
-                sourceContains("app/build.gradle.kts", "versionCode = 69")
-                && sourceContains("app/build.gradle.kts", "versionName = \"4.8.14\""));
+        check("version is 4.8.15 / 70",
+                sourceContains("app/build.gradle.kts", "versionCode = 70")
+                && sourceContains("app/build.gradle.kts", "versionName = \"4.8.15\""));
         check("manifest adds QS tile without uses-permission",
                 sourceContains("app/src/full/AndroidManifest.xml", "ProactiveAssistanceTileService")
                 && sourceContains("app/src/full/AndroidManifest.xml",

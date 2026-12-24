@@ -155,6 +155,9 @@ final class BugReportCollector {
                         .append(", proactiveAssistance=").append(prefs.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE))
                         .append(", bixbyWebAutomation=").append(prefs.getBoolean(Config.K_BIXBY_WEB_AUTOMATION, Config.D_BIXBY_WEB_AUTOMATION))
                         .append(", pacGeminiProvider=").append(prefs.getBoolean(Config.K_PAC_GEMINI_PROVIDER, Config.D_PAC_GEMINI_PROVIDER))
+                        .append(", gusNudgeTest=").append(prefs.getBoolean(Config.K_SYSUI_NUDGE_GUS_TEST, Config.D_SYSUI_NUDGE_GUS_TEST))
+                        .append(", gusNudgeType=").append(Config.normalizeGusNudgeType(
+                                prefs.getString(Config.K_SYSUI_NUDGE_GUS_TYPE, Config.D_SYSUI_NUDGE_GUS_TYPE)))
                         .append(", edgeGlow=").append(prefs.getBoolean(Config.K_EDGE_GLOW, Config.D_EDGE_GLOW)).append("\n");
                 List<String> enabledPresets = new ArrayList<>();
                 for (Map.Entry<String, Boolean> e : Config.PRESET_DEFAULTS.entrySet()) {

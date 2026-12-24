@@ -44,10 +44,7 @@ final class PacProviderHooks {
     }
 
     private static int hookApplyProviderConfig(ClassLoader cl) {
-        Class<?> app = XposedHelpers.findClassIfExists(APP_CLASS, cl);
-        if (app == null) {
-            app = findClassContaining(cl, "PersonalAgentCoreApp");
-        }
+        Class<?> app = findPacAppClass(cl);
         if (app == null) return 0;
         int hooked = 0;
         for (Method m : app.getDeclaredMethods()) {
@@ -82,13 +79,15 @@ final class PacProviderHooks {
         String[] candidates = {
                 "com.samsung.android.pac.AppConfig",
                 "com.samsung.android.pac.config.AppConfig",
-                "com.samsung.android.pac.provider.AppConfig"
+                "com.samsung.android.pac.provider.AppConfig",
+                "com.samsung.android.pac.provider.ProviderConfig",
+                "com.samsung.android.pac.PersonalAgentCoreApp"
         };
         for (String name : candidates) {
             Class<?> cls = XposedHelpers.findClassIfExists(name, cl);
             if (cls != null) changed += widenProviderList(cls);
         }
-        Class<?> app = XposedHelpers.findClassIfExists(APP_CLASS, cl);
+        Class<?> app = findPacAppClass(cl);
         if (app != null) changed += widenProviderList(app);
         return changed;
     }
@@ -161,6 +160,22 @@ final class PacProviderHooks {
             }
         } catch (Throwable ignored) {}
         return name;
+    }
+
+    static Class<?> findPacAppClass(ClassLoader cl) {
+        if (cl == null) return null;
+        String[] names = {
+                APP_CLASS,
+                "com.samsung.android.pac.app.PersonalAgentCoreApp",
+                "com.samsung.android.pac.core.PersonalAgentCoreApp"
+        };
+        for (String name : names) {
+            try {
+                Class<?> found = XposedHelpers.findClassIfExists(name, cl);
+                if (found != null) return found;
+            } catch (Throwable ignored) {}
+        }
+        return findClassContaining(cl, "PersonalAgentCoreApp");
     }
 
     private static Class<?> findClassContaining(ClassLoader cl, String simple) {

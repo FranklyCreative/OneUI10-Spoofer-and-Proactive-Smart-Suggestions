@@ -35,6 +35,7 @@ final class SettingsBackupHelper {
             Config.K_VERBOSE,
             Config.K_SYSUI_HEADLINE,
             Config.K_SYSUI_INLINE_REPLIES,
+            Config.K_SYSUI_NUDGE_GUS_TEST,
             Config.K_HEADLINE_GEMINI_LIVE,
             Config.K_PROACTIVE_ASSISTANCE,
             Config.K_BIXBY_WEB_AUTOMATION,
@@ -158,6 +159,11 @@ final class SettingsBackupHelper {
             if (!(val instanceof String)) return null;
             String trimmed = ((String) val).trim();
             return Config.isHeadlineLightingPreset(trimmed) ? Config.normalizeHeadlineLightingPreset(trimmed) : null;
+        }
+        if (Config.K_SYSUI_NUDGE_GUS_TYPE.equals(key)) {
+            if (!(val instanceof String)) return null;
+            String trimmed = ((String) val).trim();
+            return Config.isGusNudgeType(trimmed) ? Config.normalizeGusNudgeType(trimmed) : null;
         }
         return null;
     }

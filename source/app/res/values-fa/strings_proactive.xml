@@ -32,8 +32,10 @@
     <string name="bixby_ready_automation_api">SBrowserAutomationService API_VERSION</string>
     <string name="proactive_cat_pac">ارائه‌دهنده Gemini در PAC</string>
     <string name="pac_gemini_toggle_title">باز کردن ارائه‌دهنده Gemini در PAC</string>
-    <string name="pac_gemini_toggle_summary">اجازه می‌دهد GOOGLE یا GOOGLE_OPENAI داخل PAC با کلیدی که خودتان مستقیماً در تنظیمات اشکال‌زدایی PAC وارد می‌کنید انتخاب شود. درخواست‌ها و زمینه شخصی را به Google می‌فرستد. OneUi Pro هیچ کلیدی ذخیره نمی‌کند.</string>
+    <string name="pac_gemini_toggle_summary">اجازه می‌دهد GOOGLE یا GOOGLE_OPENAI داخل PAC با کلیدی که خودتان در PAC وارد می‌کنید انتخاب شود. مهاجرت بومی SCS_AI به AI_VERSION 20271 نیاز دارد. درخواست‌ها و زمینه شخصی را به Google می‌فرستد. OneUi Pro هیچ کلیدی ذخیره نمی‌کند. این هوک هنوز روی دستگاه تأیید نشده است.</string>
     <string name="pac_ready_version">نسخه Personal Agent Core</string>
+    <string name="pac_ready_status">آمادگی Gemini در PAC</string>
+    <string name="pac_scope_hint">پس از روشن کردن کلید، com.samsung.android.pac را در Vector علامت بزنید. اگر PAC نصب نباشد یا نام کلاس‌ها فرق کند، هوک PAC را دست‌نخورده می‌گذارد.</string>
     <string name="chip_plan_route">برنامه‌ریزی مسیر</string>
     <string name="chip_review_link">بازبینی پیوند</string>
     <string name="chip_add_event">افزودن رویداد</string>

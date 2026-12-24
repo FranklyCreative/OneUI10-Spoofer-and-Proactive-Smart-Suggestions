@@ -221,7 +221,8 @@ public final class SuggestionSheetActivity extends AppCompatActivity {
         boolean canDirectSend = e.canSend() || e.sourceKey != null;
         String engineTag = "chatgpt".equals(e.source)
                 ? "ChatGPT fallback"
-                : ("gemma".equals(e.source) ? "Gemma 4 on device" : "Instant rules");
+                : ("gemini".equals(e.source) ? "Gemini fallback"
+                : ("gemma".equals(e.source) ? "Gemma 4 on device" : "Instant rules"));
         List<TextView> added = new ArrayList<>();
         if (!e.replies.isEmpty()) {
             for (String r : e.replies) added.add(addReplyChip(e, r, canDirectSend));
@@ -231,7 +232,8 @@ public final class SuggestionSheetActivity extends AppCompatActivity {
                     + " \u00b7 " + engineTag + latency(e));
         } else {
             for (Suggestion s : e.actions) added.add(addActionChip(e, s));
-            footer.setText(("chatgpt".equals(e.source) ? "Generated via ChatGPT fallback" : "Runs locally")
+            footer.setText(("chatgpt".equals(e.source) ? "Generated via ChatGPT fallback"
+                    : ("gemini".equals(e.source) ? "Generated via Gemini fallback" : "Runs locally"))
                     + " \u00b7 " + engineTag + latency(e));
         }
 
