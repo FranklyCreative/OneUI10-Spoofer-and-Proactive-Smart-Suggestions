@@ -154,7 +154,16 @@ final class BugReportCollector {
                         .append(", nowSuite=").append(prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE))
                         .append(", proactiveAssistance=").append(prefs.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE))
                         .append(", bixbyWebAutomation=").append(prefs.getBoolean(Config.K_BIXBY_WEB_AUTOMATION, Config.D_BIXBY_WEB_AUTOMATION))
+                        .append(", bixbyBrowserBridge=").append(prefs.getBoolean(Config.K_BIXBY_BROWSER_BRIDGE, Config.D_BIXBY_BROWSER_BRIDGE))
+                        .append(", bixbySdevicePermission=").append(prefs.getBoolean(Config.K_BIXBY_SDEVICE_PERMISSION, Config.D_BIXBY_SDEVICE_PERMISSION))
+                        .append(", bixbyOneUi95000=").append(prefs.getBoolean(Config.K_BIXBY_ONEUI_95000, Config.D_BIXBY_ONEUI_95000))
+                        .append(", bixbyS27Market=").append(prefs.getBoolean(Config.K_BIXBY_S27_MARKET, Config.D_BIXBY_S27_MARKET))
+                        .append(", bixbySbrowserConsent=").append(prefs.getBoolean(Config.K_BIXBY_SBROWSER_CONSENT, Config.D_BIXBY_SBROWSER_CONSENT))
+                        .append(", bixbyWebAutoTrigger=").append(prefs.getBoolean(Config.K_BIXBY_WEB_AUTO_TRIGGER, Config.D_BIXBY_WEB_AUTO_TRIGGER))
                         .append(", pacGeminiProvider=").append(prefs.getBoolean(Config.K_PAC_GEMINI_PROVIDER, Config.D_PAC_GEMINI_PROVIDER))
+                        .append(", gusNudgeTest=").append(prefs.getBoolean(Config.K_SYSUI_NUDGE_GUS_TEST, Config.D_SYSUI_NUDGE_GUS_TEST))
+                        .append(", gusNudgeType=").append(Config.normalizeGusNudgeType(
+                                prefs.getString(Config.K_SYSUI_NUDGE_GUS_TYPE, Config.D_SYSUI_NUDGE_GUS_TYPE)))
                         .append(", edgeGlow=").append(prefs.getBoolean(Config.K_EDGE_GLOW, Config.D_EDGE_GLOW)).append("\n");
                 List<String> enabledPresets = new ArrayList<>();
                 for (Map.Entry<String, Boolean> e : Config.PRESET_DEFAULTS.entrySet()) {

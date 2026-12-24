@@ -20,10 +20,12 @@ final class OfflineNote {
         Activity activity = page.requireActivity();
         Context app = activity.getApplicationContext();
         if (!AiRouter.canUseAi(app)) {
-            host.showToast("Import a Gemma 4 model or enable ChatGPT fallback under System → Proactive Smart Replies.");
+            host.showToast("Import a Gemma 4 model, or enable Gemini or ChatGPT fallback under System → Proactive Smart Replies.");
             return;
         }
         boolean gemmaPrimary = AiRouter.isGemmaAvailableNow(app) && ChatGptAuthStore.isGemmaFirst(app);
+        boolean geminiReady = GeminiAuthStore.isFallbackActive(app);
+        String cloudName = geminiReady ? "Gemini" : "ChatGPT";
         EditText input = new EditText(activity);
         input.setSaveEnabled(false);
         input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
@@ -38,10 +40,10 @@ final class OfflineNote {
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle(mood ? "Reflect with AI" : "Summarise with AI")
                 .setMessage(gemmaPrimary
-                        ? (mood ? "Runs on-device Gemma 4 first (ChatGPT fallback only if opted in and Gemma cannot run). Cannot assess your health."
+                        ? (mood ? "Runs on-device Gemma 4 first (Gemini or ChatGPT fallback only if opted in and Gemma cannot run). Cannot assess your health."
                                 : "Runs on-device Gemma 4 first. Only this text is processed. Check the result for mistakes.")
-                        : (mood ? "Gemma 4 is unavailable locally, so your opted-in ChatGPT fallback will process only this note. Cannot assess your health."
-                                : "Gemma 4 is unavailable locally, so your opted-in ChatGPT fallback will process only this note."))
+                        : (mood ? "Gemma 4 is unavailable locally, so your opted-in " + cloudName + " fallback will process only this note. Cannot assess your health."
+                                : "Gemma 4 is unavailable locally, so your opted-in " + cloudName + " fallback will process only this note."))
                 .setView(input)
                 .setNeutralButton("Try sample", null)
                 .setNegativeButton("Cancel", null)
@@ -71,7 +73,7 @@ final class OfflineNote {
                 dialog.dismiss();
                 host.showToast(gemmaPrimary
                         ? "Running Gemma on this phone. Stay on this page for the result."
-                        : "Running AI note (ChatGPT fallback). Stay on this page for the result.");
+                        : "Running AI note (" + cloudName + " fallback). Stay on this page for the result.");
             }
         });
     }

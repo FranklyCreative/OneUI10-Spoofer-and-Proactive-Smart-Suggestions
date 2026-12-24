@@ -106,11 +106,14 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
                         Boolean.TRUE.equals(Config.PRESET_DEFAULTS.get("edge_panel")))
                 || p.getBoolean(Config.K_FF_EDGE_PANEL_BOOST, Config.D_FF_EDGE_PANEL_BOOST);
         boolean inlineRepliesOn = p.getBoolean(Config.K_SYSUI_INLINE_REPLIES, Config.D_SYSUI_INLINE_REPLIES);
+        boolean gusTestOn = p.getBoolean(Config.K_SYSUI_NUDGE_GUS_TEST, Config.D_SYSUI_NUDGE_GUS_TEST);
+        String gusType = Config.normalizeGusNudgeType(
+                p.getString(Config.K_SYSUI_NUDGE_GUS_TYPE, Config.D_SYSUI_NUDGE_GUS_TYPE));
         boolean geminiLiveOn = p.getBoolean(Config.K_HEADLINE_GEMINI_LIVE, Config.D_HEADLINE_GEMINI_LIVE);
         boolean proactiveOn = p.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE);
         boolean verbose = p.getBoolean(Config.K_VERBOSE, Config.D_VERBOSE);
 
-        if (!headlineOn && !nowSuiteOn && !edgePanelOn && !inlineRepliesOn && !proactiveOn) {
+        if (!headlineOn && !nowSuiteOn && !edgePanelOn && !inlineRepliesOn && !proactiveOn && !gusTestOn) {
             Log.i(TAG, "no System UI features enabled; installing zero System UI hooks.");
             return;
         }
@@ -123,10 +126,15 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
                 + " (headline=" + headlineOn + ", nowBrief=" + nowSuiteOn
                 + ", edgePanel=" + edgePanelOn + ", geminiLive=" + geminiLiveOn
                 + ", inlineReplies=" + inlineRepliesOn
+                + ", gusTest=" + gusTestOn
                 + ", proactive=" + proactiveOn + ")");
 
         if (headlineOn || nowSuiteOn || edgePanelOn) {
             setupHeadline(cl, p, headlineOn, nowSuiteOn, edgePanelOn, geminiLiveOn, verbose);
+        }
+
+        if (gusTestOn) {
+            installGusNudgeTestHooks(gusType);
         }
 
         if (!inlineRepliesOn && !proactiveOn) return;
@@ -190,6 +198,110 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
                 }
             });
         });
+        }
+    }
+
+    private static void installGusNudgeTestHooks(final String gusType) {
+        final String type = Config.normalizeGusNudgeType(gusType);
+        safe("getNudgeActions", () -> XposedBridge.hookAllMethods(NotificationListenerService.Ranking.class,
+                "getNudgeActions", new XC_MethodHook() {
+                    @Override protected void afterHookedMethod(MethodHookParam p2) {
+                        try {
+                            NotificationListenerService.Ranking ranking =
+                                    (NotificationListenerService.Ranking) p2.thisObject;
+                            String key = ranking.getKey();
+                            boolean empty = ProactiveSuggestionExtractor.nudgeActionsEmpty(p2.getResult());
+                            if (!SysUiPayload.shouldInjectGusNudges(true, key, empty, phishingRanking(ranking), pkgFromKey(key))) {
+                                return;
+                            }
+                            Object injected = buildGusActions(ranking, type);
+                            if (injected != null) {
+                                p2.setResult(injected);
+                                Log.i("SmartReplyNudge", "GUS test nudge_type=" + type + " key=" + safeKey(key));
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                }));
+        safe("getTextNudges", () -> XposedBridge.hookAllMethods(NotificationListenerService.Ranking.class,
+                "getTextNudges", new XC_MethodHook() {
+                    @Override protected void afterHookedMethod(MethodHookParam p2) {
+                        try {
+                            NotificationListenerService.Ranking ranking =
+                                    (NotificationListenerService.Ranking) p2.thisObject;
+                            String key = ranking.getKey();
+                            boolean empty = ProactiveSuggestionExtractor.nudgeActionsEmpty(p2.getResult());
+                            if (!SysUiPayload.shouldInjectGusNudges(true, key, empty, phishingRanking(ranking), pkgFromKey(key))) {
+                                return;
+                            }
+                            ArrayList<CharSequence> texts = new ArrayList<>();
+                            texts.add(SysUiPayload.gusChipLabel(type));
+                            p2.setResult(texts);
+                        } catch (Throwable ignored) {}
+                    }
+                }));
+    }
+
+    private static boolean phishingRanking(NotificationListenerService.Ranking ranking) {
+        try {
+            Object v = XposedHelpers.callMethod(ranking, "getSemanticAction");
+            return v instanceof Integer && ((Integer) v) == SysUiPayload.PHISHING_SEMANTIC_ACTION;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static String pkgFromKey(String key) {
+        if (key == null) return "";
+        String[] p = key.split("\\|", -1);
+        return p.length >= 2 ? p[1] : "";
+    }
+
+    private static String safeKey(String key) {
+        if (key == null) return "";
+        return key.length() > 80 ? key.substring(0, 80) : key;
+    }
+
+    private static Object buildGusActions(NotificationListenerService.Ranking ranking, String type) {
+        try {
+            android.content.Context ctx = currentSysUiContext();
+            android.app.PendingIntent pi = dummyIntent(ctx);
+            if (pi == null) return null;
+            android.os.Bundle extras = new android.os.Bundle();
+            extras.putString(SysUiPayload.GUS_NUDGE_EXTRA, Config.normalizeGusNudgeType(type));
+            android.app.Notification.Action action = new android.app.Notification.Action.Builder(
+                    android.graphics.drawable.Icon.createWithResource("android", android.R.drawable.ic_dialog_info),
+                    SysUiPayload.gusChipLabel(type),
+                    pi)
+                    .addExtras(extras)
+                    .build();
+            ArrayList<android.app.Notification.Action> list = new ArrayList<>();
+            list.add(action);
+            return list;
+        } catch (Throwable t) {
+            Log.w(TAG, "GUS action build skipped: " + t.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    private static android.content.Context currentSysUiContext() {
+        try {
+            Class<?> at = Class.forName("android.app.ActivityThread");
+            Object thread = at.getMethod("currentActivityThread").invoke(null);
+            Object app = at.getMethod("getApplication").invoke(thread);
+            if (app instanceof android.content.Context) return (android.content.Context) app;
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static android.app.PendingIntent dummyIntent(android.content.Context ctx) {
+        if (ctx == null) return null;
+        try {
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_MAIN);
+            i.addCategory(android.content.Intent.CATEGORY_HOME);
+            return android.app.PendingIntent.getActivity(ctx, SysUiPayload.GUS_SELF_TEST_ID, i,
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
+        } catch (Throwable ignored) {
+            return null;
         }
     }
 

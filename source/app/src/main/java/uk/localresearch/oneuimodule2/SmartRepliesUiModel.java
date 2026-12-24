@@ -53,11 +53,18 @@ final class SmartRepliesUiModel {
             return "Notification access needed";
         }
         boolean gptActive = ChatGptAuthStore.isFallbackActive(ctx);
+        boolean geminiActive = GeminiAuthStore.isFallbackActive(ctx);
         if (GemmaRuntime.isCircuitOpen()) {
+            if (geminiActive) return "Gemini fallback · Gemma paused";
             return gptActive ? "ChatGPT fallback · Gemma paused" : "On-device rules · Gemma paused";
         }
         if (GemmaRuntime.usable(ctx)) {
+            if (geminiActive && gptActive) return "Gemma 4 first · Gemini and ChatGPT ready";
+            if (geminiActive) return "Gemma 4 first · Gemini fallback ready";
             return gptActive ? "Gemma 4 first · ChatGPT fallback ready" : "On-device · Gemma 4 ready";
+        }
+        if (geminiActive) {
+            return "Gemini fallback · " + GeminiAuthStore.getModel(ctx);
         }
         if (gptActive) {
             return "ChatGPT fallback · " + ChatGptAuthStore.getModel(ctx);

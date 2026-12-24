@@ -9,6 +9,7 @@ import android.content.pm.ServiceInfo;
 import android.os.Bundle;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceScreen;
@@ -94,6 +95,89 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
         addValuePref(bixby, 0, getString(R.string.bixby_ready_automation_api),
                 null, sbrowserAutomationApi(ctx), null);
 
+        boolean bridgeOn = prefs.getBoolean(Config.K_BIXBY_BROWSER_BRIDGE, Config.D_BIXBY_BROWSER_BRIDGE);
+        addSwitchPref(bixby,
+                R.drawable.ic_oui_labs_outline,
+                getString(R.string.bixby_bridge_toggle_title),
+                getString(R.string.bixby_bridge_toggle_summary),
+                bridgeOn,
+                true,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_BIXBY_BROWSER_BRIDGE, checked).commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addSwitchPref(bixby,
+                R.drawable.ic_oui_labs_outline,
+                getString(R.string.bixby_bridge_permission_title),
+                getString(R.string.bixby_bridge_permission_summary),
+                prefs.getBoolean(Config.K_BIXBY_SDEVICE_PERMISSION, Config.D_BIXBY_SDEVICE_PERMISSION),
+                bridgeOn,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_BIXBY_SDEVICE_PERMISSION, checked).commit();
+                    h.onPrefChanged();
+                });
+        addSwitchPref(bixby,
+                R.drawable.ic_oui_labs_outline,
+                getString(R.string.bixby_bridge_oneui_title),
+                getString(R.string.bixby_bridge_oneui_summary),
+                prefs.getBoolean(Config.K_BIXBY_ONEUI_95000, Config.D_BIXBY_ONEUI_95000),
+                bridgeOn,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_BIXBY_ONEUI_95000, checked).commit();
+                    h.onPrefChanged();
+                });
+        addSwitchPref(bixby,
+                R.drawable.ic_oui_labs_outline,
+                getString(R.string.bixby_bridge_market_title),
+                getString(R.string.bixby_bridge_market_summary),
+                prefs.getBoolean(Config.K_BIXBY_S27_MARKET, Config.D_BIXBY_S27_MARKET),
+                bridgeOn,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_BIXBY_S27_MARKET, checked).commit();
+                    h.onPrefChanged();
+                });
+        addSwitchPref(bixby,
+                R.drawable.ic_oui_labs_outline,
+                getString(R.string.bixby_bridge_consent_title),
+                getString(R.string.bixby_bridge_consent_summary),
+                prefs.getBoolean(Config.K_BIXBY_SBROWSER_CONSENT, Config.D_BIXBY_SBROWSER_CONSENT),
+                bridgeOn,
+                checked -> {
+                    if (!checked) {
+                        prefs.edit().putBoolean(Config.K_BIXBY_SBROWSER_CONSENT, false).commit();
+                        h.onPrefChanged();
+                        return;
+                    }
+                    SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
+                            .setTitle(getString(R.string.bixby_bridge_consent_warning_title))
+                            .setMessage(getString(R.string.bixby_bridge_consent_warning))
+                            .setPositiveButton("I understand", (dlg, w) -> {
+                                prefs.edit().putBoolean(Config.K_BIXBY_SBROWSER_CONSENT, true).commit();
+                                h.onPrefChanged();
+                                reloadScreen();
+                            })
+                            .setNegativeButton("Cancel", (dlg, w) -> reloadScreen()));
+                });
+        addSwitchPref(bixby,
+                R.drawable.ic_oui_labs_outline,
+                getString(R.string.bixby_bridge_trigger_title),
+                getString(R.string.bixby_bridge_trigger_summary),
+                prefs.getBoolean(Config.K_BIXBY_WEB_AUTO_TRIGGER, Config.D_BIXBY_WEB_AUTO_TRIGGER),
+                bridgeOn,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_BIXBY_WEB_AUTO_TRIGGER, checked).commit();
+                    h.onPrefChanged();
+                });
+        String bixVer = versionOf(ctx, BixbyWebAutomationHooks.TARGET);
+        addValuePref(bixby, 0, getString(R.string.bixby_bridge_ready_status),
+                BixbyBridgePolicy.describeReadiness(
+                        !"not installed".equals(bixVer),
+                        "not installed".equals(bixVer) ? null : bixVer,
+                        bridgeOn,
+                        platformSdevicePresent()),
+                bridgeOn ? "On" : "Off", null);
+
         PreferenceCategory pac = addCategory(screen, getString(R.string.proactive_cat_pac));
         addSwitchPref(pac,
                 R.drawable.ic_oui_labs_outline,
@@ -105,8 +189,27 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
                     prefs.edit().putBoolean(Config.K_PAC_GEMINI_PROVIDER, checked).commit();
                     h.onPrefChanged();
                 });
+        String pacVer = versionOf(ctx, PacProviderHooks.TARGET);
+        boolean pacInstalled = !"not installed".equals(pacVer);
         addValuePref(pac, 0, getString(R.string.pac_ready_version),
-                null, versionOf(ctx, PacProviderHooks.TARGET), null);
+                null, pacVer, null);
+        addValuePref(pac, 0, getString(R.string.pac_ready_status),
+                Config.describePacGeminiReadiness(
+                        pacInstalled,
+                        pacInstalled ? pacVer : null,
+                        readAiVersion(),
+                        prefs.getBoolean(Config.K_PAC_GEMINI_PROVIDER, Config.D_PAC_GEMINI_PROVIDER)),
+                pacInstalled ? "Installed" : "Missing", null);
+        addValuePref(pac, 0, getString(R.string.pac_scope_hint),
+                null, "Vector", null);
+    }
+
+    private static boolean platformSdevicePresent() {
+        try {
+            return new java.io.File(BixbyBridgePolicy.PLATFORM_JAR).isFile();
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private void openPersonalContext(Context ctx) {

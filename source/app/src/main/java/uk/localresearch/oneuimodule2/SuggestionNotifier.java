@@ -221,6 +221,8 @@ final class SuggestionNotifier {
         String sourceLabel = e.sourceLabel == null || e.sourceLabel.isEmpty() ? null : e.sourceLabel;
         if (!thinking && "chatgpt".equals(e.source)) {
             sourceLabel = sourceLabel == null ? "ChatGPT fallback" : (sourceLabel + " · ChatGPT fallback");
+        } else if (!thinking && "gemini".equals(e.source)) {
+            sourceLabel = sourceLabel == null ? "Gemini fallback" : (sourceLabel + " · Gemini fallback");
         }
         Notification.Builder b = new Notification.Builder(c, SuggestionsConfig.CHANNEL_ID)
                 .setSmallIcon(Icon.createWithResource(c, R.drawable.sparkle_small))

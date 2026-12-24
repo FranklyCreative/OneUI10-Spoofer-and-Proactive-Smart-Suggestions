@@ -130,6 +130,14 @@ public final class GalaxyAiPrefsFragment extends BaseSeslPrefsFragment {
                         getString(R.string.dest_collections_ai),
                         getString(R.string.sub_collections_ai)));
         addNavigationPref(connCat,
+                R.drawable.ic_oui_star_outline,
+                "Gemini fallback (Gemma 4 first)",
+                GeminiAuthStore.isFallbackActive(requireContext())
+                        ? AiRouter.activeRouteSummary(requireContext())
+                        : "Off by default · User-supplied Gemini API key",
+                null,
+                () -> startActivity(new Intent(requireContext(), SuggestionsSettingsActivity.class)));
+        addNavigationPref(connCat,
                 R.drawable.ic_oui_message_bot,
                 "ChatGPT fallback (Gemma 4 first)",
                 AiRouter.activeRouteSummary(requireContext()),

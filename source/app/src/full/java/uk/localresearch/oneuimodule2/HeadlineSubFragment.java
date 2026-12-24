@@ -20,10 +20,15 @@ import java.util.Collections;
 public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
     static final String GOOGLE = "com.google.android.googlequicksearchbox";
     static final String GEMINI = "com.google.android.apps.bard";
-    private static final String[] LIGHTING_KEYS = {"off", "nudge", "nowbar", "google_headline"};
-    private static final String[] LIGHTING_LABELS = {
-            "Off", "Now Nudge", "Now Bar", "Google Headline (approx.)"
+    private static final String[] LIGHTING_KEYS = {
+            "off", "nudge", "nowbar", "google_headline", "guiding_light", "google_nudge"
     };
+    private static final String[] LIGHTING_LABELS = {
+            "Off", "Now Nudge", "Now Bar", "Google Headline (approx.)",
+            "Guiding Light (in-app)", "Google nudge glow (approx.)"
+    };
+    private static final String[] GUS_TYPE_KEYS = {"nudge_action_gus", "nudge_recall_gus"};
+    private static final String[] GUS_TYPE_LABELS = {"nudge_action_gus", "nudge_recall_gus"};
     private Boolean saved;
     private boolean checking;
     private Boolean liveNotificationPresent;
@@ -88,6 +93,21 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                 .setSingleChoiceItems(LIGHTING_LABELS, idx, (dialog, which) -> {
                     prefs.edit().putString(Config.K_HEADLINE_LIGHTING_PRESET, LIGHTING_KEYS[which]).commit();
                     if (getListView() != null) OneUiHaptics.play(getListView(), OneUiHaptics.Effect.CONFIRM);
+                    dialog.dismiss();
+                    h.onPrefChanged();
+                    reloadScreen();
+                })
+                .setNegativeButton("Cancel", null));
+    }
+
+    private void promptGusType(SharedPreferences prefs, SettingsHost h) {
+        String current = Config.normalizeGusNudgeType(
+                prefs.getString(Config.K_SYSUI_NUDGE_GUS_TYPE, Config.D_SYSUI_NUDGE_GUS_TYPE));
+        int idx = "nudge_recall_gus".equals(current) ? 1 : 0;
+        SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
+                .setTitle("nudge_type")
+                .setSingleChoiceItems(GUS_TYPE_LABELS, idx, (dialog, which) -> {
+                    prefs.edit().putString(Config.K_SYSUI_NUDGE_GUS_TYPE, GUS_TYPE_KEYS[which]).commit();
                     dialog.dismiss();
                     h.onPrefChanged();
                     reloadScreen();
@@ -197,7 +217,43 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                 () -> promptLightingPreset(prefs, h));
         addActionPref(lighting,
                 "About this preview",
-                "Now Nudge uses travelling colour blobs. Now Bar uses a sweeping border trail. Google Headline (approx.) is an approximation of the Gemini Live pill glow. System UI Headline pills are Compose-hosted, and Samsung already draws its own effect when AI version is 20271 or later.",
+                "These previews simulate the shader look inside OneUi Pro. They are not a capture of stock System UI or PDI. Now Nudge uses travelling colour blobs. Now Bar uses a sweeping border trail. Google Headline (approx.) approximates the Gemini Live pill glow. Guiding Light (in-app) approximates PDI tint and radial glow. Native Guiding Light needs SDK 35. Google nudge glow (approx.) approximates GUS energy dots. RuntimeShader needs SDK 33. Older phones use a painted fallback.",
+                null,
+                null);
+
+        PreferenceCategory gus = addCategory(screen, "GUS nudge test");
+        boolean gusOn = prefs.getBoolean(Config.K_SYSUI_NUDGE_GUS_TEST, Config.D_SYSUI_NUDGE_GUS_TEST);
+        String gusType = Config.normalizeGusNudgeType(
+                prefs.getString(Config.K_SYSUI_NUDGE_GUS_TYPE, Config.D_SYSUI_NUDGE_GUS_TYPE));
+        addSwitchPref(gus,
+                "GUS nudge test hook",
+                "Off by default. When on, System UI Ranking.getNudgeActions can receive test chips with a selectable nudge_type so NudgeEnergyEffectView may draw Google-coloured dots. Tick System UI in Vector and restart System UI. This does not hook Settings, Pass, Wallet or banking apps.",
+                gusOn,
+                unlocked,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_SYSUI_NUDGE_GUS_TEST, checked).commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addActionPref(gus,
+                "nudge_type",
+                gusType,
+                null,
+                () -> promptGusType(prefs, h));
+        addActionPref(gus,
+                "Post GUS self-test notification",
+                "Posts a OneUi Pro test notification. The reply bridge still ignores this package. The GUS hook matches the dedicated test id instead. Then expand the shade and run adb logcat -s SmartReplyNudge.",
+                null,
+                () -> {
+                    if (GusNudgeSelfTest.post(requireContext())) {
+                        h.showToast("Posted GUS self-test notification.");
+                    } else {
+                        h.showToast("Could not post the test notification. Allow notifications first.");
+                    }
+                });
+        addActionPref(gus,
+                "How to test on a phone",
+                "1. Turn the test hook on and pick nudge_type. 2. Tick com.android.systemui in Vector and restart System UI. 3. Post the self-test notification, or receive a real message notification. 4. Run adb logcat -s SmartReplyNudge OneUI10SysUiReplies. NudgeEnergyEffectView on stock One UI 9.0 SystemUI is unverified.",
                 null,
                 null);
 

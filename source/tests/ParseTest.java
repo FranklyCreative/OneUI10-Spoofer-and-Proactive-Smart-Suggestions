@@ -15,11 +15,11 @@ public class ParseTest {
   }
   static void testCreationTools() throws Exception {
     check("Release notes appear on upgrade and stay closed after dismissal",
-        WhatsNew.Policy.shouldShow(69, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(69, 68, 100L, 200L)
-        && !WhatsNew.Policy.shouldShow(69, 69, 100L, 200L) && !WhatsNew.Policy.shouldShow(69, 70, 100L, 200L));
+        WhatsNew.Policy.shouldShow(70, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(70, 69, 100L, 200L)
+        && !WhatsNew.Policy.shouldShow(70, 70, 100L, 200L) && !WhatsNew.Policy.shouldShow(70, 71, 100L, 200L));
     check("Fresh installs, invalid dates and other releases skip these notes",
-        !WhatsNew.Policy.shouldShow(69, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(69, 0, 0L, 100L)
-        && !WhatsNew.Policy.shouldShow(69, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(70, 0, 100L, 200L));
+        !WhatsNew.Policy.shouldShow(70, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(70, 0, 0L, 100L)
+        && !WhatsNew.Policy.shouldShow(70, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(71, 0, 100L, 200L));
     SnowDrift drift = new SnowDrift();
     drift.fit(240f);
     drift.deposit(.5f, 1f);
@@ -3675,29 +3675,40 @@ public class ParseTest {
         && "nudge".equals(Config.normalizeHeadlineLightingPreset("NUDGE"))
         && "nowbar".equals(Config.normalizeHeadlineLightingPreset("nowbar"))
         && "google_headline".equals(Config.normalizeHeadlineLightingPreset("google_headline"))
+        && "guiding_light".equals(Config.normalizeHeadlineLightingPreset("guiding_light"))
+        && "google_nudge".equals(Config.normalizeHeadlineLightingPreset("GOOGLE_NUDGE"))
         && Config.isHeadlineLightingPreset("off")
+        && Config.isHeadlineLightingPreset("guiding_light")
         && !Config.isHeadlineLightingPreset("compose"));
     check("headline lighting: AiPresenceEffectView preset helpers and fallback gate",
         AiPresenceEffectView.parsePreset("off") == AiPresenceEffectView.Preset.OFF
         && AiPresenceEffectView.parsePreset("nudge") == AiPresenceEffectView.Preset.NUDGE
         && AiPresenceEffectView.parsePreset("nowbar") == AiPresenceEffectView.Preset.NOWBAR
         && AiPresenceEffectView.parsePreset("google_headline") == AiPresenceEffectView.Preset.GOOGLE_HEADLINE
+        && AiPresenceEffectView.parsePreset("guiding_light") == AiPresenceEffectView.Preset.GUIDING_LIGHT
+        && AiPresenceEffectView.parsePreset("google_nudge") == AiPresenceEffectView.Preset.GOOGLE_NUDGE
         && AiPresenceEffectView.durationMs(AiPresenceEffectView.Preset.NUDGE) == 4019L
         && AiPresenceEffectView.durationMs(AiPresenceEffectView.Preset.NOWBAR) == 4000L
         && AiPresenceEffectView.durationMs(AiPresenceEffectView.Preset.GOOGLE_HEADLINE) == 4000L
+        && AiPresenceEffectView.durationMs(AiPresenceEffectView.Preset.GUIDING_LIGHT) == 4000L
         && AiPresenceEffectView.direction(AiPresenceEffectView.Preset.NUDGE) == -1
         && AiPresenceEffectView.direction(AiPresenceEffectView.Preset.NOWBAR) == 1
         && AiPresenceEffectView.shaderSupported(33)
         && !AiPresenceEffectView.shaderSupported(32)
+        && AiPresenceEffectView.guidingLightNativeSdk(35)
+        && !AiPresenceEffectView.guidingLightNativeSdk(34)
         && AiPresenceEffectView.usesShader(33, true)
         && !AiPresenceEffectView.usesShader(33, false)
         && !AiPresenceEffectView.usesShader(31, true)
         && AiPresenceEffectView.palette(AiPresenceEffectView.Preset.NUDGE, 0)[0] == 0xFF4DDBF0
         && AiPresenceEffectView.palette(AiPresenceEffectView.Preset.NOWBAR, 0)[0] == 0xFFFF4641
         && AiPresenceEffectView.palette(AiPresenceEffectView.Preset.GOOGLE_HEADLINE, 0xFF112233)[0] == 0xFF207CFF
+        && AiPresenceEffectView.palette(AiPresenceEffectView.Preset.GOOGLE_NUDGE, 0)[0] == 0xFF4285F4
         && AiPresenceEffectView.cornerRadiusDp(AiPresenceEffectView.Preset.NUDGE) == 26f
         && AiPresenceEffectView.previewHeightDp(AiPresenceEffectView.Preset.NOWBAR) > AiPresenceEffectView.previewHeightDp(AiPresenceEffectView.Preset.NUDGE)
-        && "Google Headline (approx.)".equals(AiPresenceEffectView.labelOf(AiPresenceEffectView.Preset.GOOGLE_HEADLINE)));
+        && "Google Headline (approx.)".equals(AiPresenceEffectView.labelOf(AiPresenceEffectView.Preset.GOOGLE_HEADLINE))
+        && "Guiding Light (in-app)".equals(AiPresenceEffectView.labelOf(AiPresenceEffectView.Preset.GUIDING_LIGHT))
+        && "Google nudge glow (approx.)".equals(AiPresenceEffectView.labelOf(AiPresenceEffectView.Preset.GOOGLE_NUDGE)));
     check("headline gemini live: default off and System UI flag only when both switches are on",
         !Config.D_HEADLINE_GEMINI_LIVE
         && "headline_gemini_live".equals(Config.K_HEADLINE_GEMINI_LIVE)
@@ -3771,12 +3782,46 @@ public class ParseTest {
         lightingOut != null
         && "nowbar".equals(lightingOut.get(Config.K_HEADLINE_LIGHTING_PRESET))
         && Boolean.TRUE.equals(lightingOut.get(Config.K_HEADLINE_GEMINI_LIVE))
-        && SettingsBackupHelper.parseJson("{\"headline_lighting_preset\":\"sparkle\"}").get(Config.K_HEADLINE_LIGHTING_PRESET) == null);
+        && SettingsBackupHelper.parseJson("{\"headline_lighting_preset\":\"sparkle\"}").get(Config.K_HEADLINE_LIGHTING_PRESET) == null
+        && "guiding_light".equals(SettingsBackupHelper.parseJson("{\"headline_lighting_preset\":\"guiding_light\"}").get(Config.K_HEADLINE_LIGHTING_PRESET)));
 
     check("proactive assistance: three new toggles default off",
         "proactive_assistance_enabled".equals(Config.K_PROACTIVE_ASSISTANCE) && !Config.D_PROACTIVE_ASSISTANCE
         && "bixby_web_automation_unlock".equals(Config.K_BIXBY_WEB_AUTOMATION) && !Config.D_BIXBY_WEB_AUTOMATION
         && "pac_gemini_provider_unlock".equals(Config.K_PAC_GEMINI_PROVIDER) && !Config.D_PAC_GEMINI_PROVIDER);
+    check("bixby browser bridge: defaults off, platform fallback and consent stay honest",
+        !Config.D_BIXBY_BROWSER_BRIDGE && !Config.D_BIXBY_SDEVICE_PERMISSION
+        && !Config.D_BIXBY_ONEUI_95000 && !Config.D_BIXBY_S27_MARKET
+        && !Config.D_BIXBY_SBROWSER_CONSENT && !Config.D_BIXBY_WEB_AUTO_TRIGGER
+        && "bixby_browser_bridge".equals(Config.K_BIXBY_BROWSER_BRIDGE)
+        && BixbyBridgePolicy.isBixbyTarget("com.samsung.android.bixby.agent")
+        && !BixbyBridgePolicy.isBixbyTarget("com.android.settings")
+        && !BixbyBridgePolicy.isBixbyTarget("com.samsung.android.samsungpass")
+        && BixbyBridgePolicy.shouldFallbackPlatform(null)
+        && !BixbyBridgePolicy.shouldFallbackPlatform("platform")
+        && BixbyBridgePolicy.isStubClassName("com.samsung.extensions.sdevicecontrol.Stub")
+        && BixbyBridgePolicy.shouldSpoofSdevicePermission(true, true, BixbyBridgePolicy.PERM_SDEVICE)
+        && !BixbyBridgePolicy.shouldSpoofSdevicePermission(true, false, BixbyBridgePolicy.PERM_SDEVICE)
+        && !BixbyBridgePolicy.shouldSpoofSdevicePermission(false, true, BixbyBridgePolicy.PERM_SDEVICE)
+        && BixbyBridgePolicy.shouldForceSdeviceAvailable(true, true)
+        && !BixbyBridgePolicy.shouldForceSdeviceAvailable(true, false)
+        && BixbyBridgePolicy.shouldSpoofOneUi95000(true, true)
+        && !BixbyBridgePolicy.shouldSpoofOneUi95000(true, false)
+        && BixbyBridgePolicy.shouldSpoofS27Market(true, true)
+        && !BixbyBridgePolicy.shouldSpoofSbrowserConsent(true, false, BixbyBridgePolicy.SBROWSER)
+        && BixbyBridgePolicy.shouldSpoofSbrowserConsent(true, true, BixbyBridgePolicy.SBROWSER)
+        && !BixbyBridgePolicy.shouldSpoofSbrowserConsent(true, true, "com.android.settings")
+        && BixbyBridgePolicy.shouldRegisterTrigger(true, true)
+        && !BixbyBridgePolicy.shouldRegisterTrigger(true, false)
+        && BixbyBridgePolicy.signatureArityMatches(5, 5)
+        && !BixbyBridgePolicy.signatureArityMatches(4, 5)
+        && BixbyBridgePolicy.ONEUI_95000 == 95000
+        && "Galaxy S27 Ultra".equals(BixbyBridgePolicy.MARKET_S27)
+        && "5.0.20.14".equals(BixbyBridgePolicy.TARGET_BIXBY_VERSION)
+        && BixbyBridgePolicy.describeReadiness(true, "5.0.20.14", false, true).contains("platform sdevicecontrol library is present")
+        && BixbyBridgePolicy.describeReadiness(true, "5.0.20.14", true, true).contains("consent stays unchanged")
+        && BixbyBridgePolicy.isHardDeniedTarget("com.android.settings")
+        && BixbyBridgePolicy.isHardDeniedTarget("com.samsung.android.samsungpass"));
     java.util.List<ProactiveSuggestionExtractor.Suggestion> routeHits =
         ProactiveSuggestionExtractor.extract("Sam", "Meet at the station, SW1A 1AA, need directions");
     java.util.List<ProactiveSuggestionExtractor.Suggestion> linkHits =
@@ -3832,13 +3877,77 @@ public class ParseTest {
     java.util.Map<String, Object> proactiveBk = new java.util.LinkedHashMap<>();
     proactiveBk.put(Config.K_PROACTIVE_ASSISTANCE, Boolean.TRUE);
     proactiveBk.put(Config.K_BIXBY_WEB_AUTOMATION, Boolean.TRUE);
+    proactiveBk.put(Config.K_BIXBY_BROWSER_BRIDGE, Boolean.TRUE);
+    proactiveBk.put(Config.K_BIXBY_SDEVICE_PERMISSION, Boolean.TRUE);
     proactiveBk.put(Config.K_PAC_GEMINI_PROVIDER, Boolean.TRUE);
     java.util.Map<String, Object> proactiveOut = SettingsBackupHelper.parseJson(SettingsBackupHelper.exportJson(proactiveBk));
     check("proactive backup roundtrip keeps the three opt-in toggles",
         proactiveOut != null
         && Boolean.TRUE.equals(proactiveOut.get(Config.K_PROACTIVE_ASSISTANCE))
         && Boolean.TRUE.equals(proactiveOut.get(Config.K_BIXBY_WEB_AUTOMATION))
+        && Boolean.TRUE.equals(proactiveOut.get(Config.K_BIXBY_BROWSER_BRIDGE))
+        && Boolean.TRUE.equals(proactiveOut.get(Config.K_BIXBY_SDEVICE_PERMISSION))
         && Boolean.TRUE.equals(proactiveOut.get(Config.K_PAC_GEMINI_PROVIDER)));
+    check("gemini fallback: defaults off, model sanitising, payload parse and HTTP errors",
+        !GeminiAuthStore.defaultFallbackEnabled()
+        && !GeminiAuthStore.isConsentAndFallbackEnabled(true, false)
+        && GeminiAuthStore.isConsentAndFallbackEnabled(true, true)
+        && "gemini-2.5-flash".equals(GeminiAuthStore.DEFAULT_MODEL)
+        && "gemini-2.5-flash".equals(GeminiAuthStore.normalizeModel("../escape"))
+        && "gemini-2.5-pro".equals(GeminiAuthStore.normalizeModel("gemini-2.5-pro"))
+        && GeminiFallbackClient.endpoint("gemini-2.5-flash").endsWith("gemini-2.5-flash:generateContent")
+        && GeminiFallbackClient.missingKeyMessage().contains("never ships a key")
+        && GeminiFallbackClient.classifyHttp(401).contains("API key")
+        && GeminiFallbackClient.classifyHttp(429).contains("usage limit")
+        && GeminiFallbackClient.buildPayload("sys", "hi").contains("systemInstruction")
+        && "OK".equals(GeminiFallbackClient.extractText("{\"candidates\":[{\"content\":{\"parts\":[{\"thought\":true,\"text\":\"omit\"},{\"text\":\"OK\"}]}}]}"))
+        && GeminiFallbackClient.extractText("{\"error\":{\"message\":\"nope\"}}").isEmpty()
+        && GeminiFallbackClient.redactSensitive("key AIzaSyDummyKeyValue123").contains("AIza***")
+        && !GeminiFallbackClient.redactSensitive("key AIzaSyDummyKeyValue123").contains("DummyKey"));
+    check("gemini fallback: AiRouter summaries and missing-key copy",
+        AiRouter.describeRoute(true, false, true, true, "gemini-2.5-flash", false, null)
+            .contains("Gemini (gemini-2.5-flash) fallback")
+        && AiRouter.describeRoute(false, false, true, true, "gemini-2.5-flash", true, "gpt-5.4-mini")
+            .contains("Gemini (gemini-2.5-flash) then ChatGPT")
+        && AiRouter.describeRoute(false, false, true, false, null, false, null)
+            .equals("Instant rules active")
+        && AiRouter.missingCloudKeyMessage(true, false, false, false).contains("Gemini API key")
+        && AiRouter.missingCloudKeyMessage(false, false, false, false).contains("Gemini or ChatGPT"));
+    check("gus nudge test: defaults off, type sanitising, self-test key and inject guards",
+        !Config.D_SYSUI_NUDGE_GUS_TEST
+        && "sysui_nudge_gus_test".equals(Config.K_SYSUI_NUDGE_GUS_TEST)
+        && "nudge_action_gus".equals(Config.D_SYSUI_NUDGE_GUS_TYPE)
+        && "nudge_recall_gus".equals(Config.normalizeGusNudgeType("NUDGE_RECALL_GUS"))
+        && "nudge_action_gus".equals(Config.normalizeGusNudgeType("other"))
+        && SysUiPayload.isGusNudgeType("nudge_action_gus")
+        && SysUiPayload.isGusSelfTestKey("0|uk.localresearch.oneuimodule2|4815|gus_nudge_test|10631")
+        && !SysUiPayload.validKey("0|uk.localresearch.oneuimodule2|4815|gus_nudge_test|10631")
+        && SysUiPayload.isGusSelfTestNotification(Config.PKG, 4815, "gus_nudge_test")
+        && SysUiPayload.shouldInjectGusNudges(true, "0|uk.localresearch.oneuimodule2|4815|gus_nudge_test|10631", true, false, Config.PKG)
+        && !SysUiPayload.shouldInjectGusNudges(false, "0|uk.localresearch.oneuimodule2|4815|gus_nudge_test|10631", true, false, Config.PKG)
+        && SysUiPayload.shouldInjectGusNudges(true, "0|com.whatsapp|1|tag|10517", true, false, "com.whatsapp")
+        && !SysUiPayload.shouldInjectGusNudges(true, "0|com.whatsapp|1|tag|10517", false, false, "com.whatsapp")
+        && !SysUiPayload.shouldInjectGusNudges(true, "0|com.whatsapp|1|tag|10517", true, true, "com.whatsapp")
+        && !SysUiPayload.shouldInjectGusNudges(true, "0|com.android.settings|1|tag|1000", true, false, "com.android.settings")
+        && !SysUiPayload.shouldInjectGusNudges(true, "0|com.samsung.android.samsungpass|1|tag|1000", true, false, "com.samsung.android.samsungpass")
+        && "Reply".equals(SysUiPayload.gusChipLabel("nudge_action_gus"))
+        && "Recall".equals(SysUiPayload.gusChipLabel("nudge_recall_gus")));
+    java.util.Map<String, Object> gusBk = new java.util.LinkedHashMap<>();
+    gusBk.put(Config.K_SYSUI_NUDGE_GUS_TEST, Boolean.TRUE);
+    gusBk.put(Config.K_SYSUI_NUDGE_GUS_TYPE, "nudge_recall_gus");
+    java.util.Map<String, Object> gusOut = SettingsBackupHelper.parseJson(SettingsBackupHelper.exportJson(gusBk));
+    check("gus nudge backup roundtrip and unknown type rejected",
+        gusOut != null
+        && Boolean.TRUE.equals(gusOut.get(Config.K_SYSUI_NUDGE_GUS_TEST))
+        && "nudge_recall_gus".equals(gusOut.get(Config.K_SYSUI_NUDGE_GUS_TYPE))
+        && SettingsBackupHelper.parseJson("{\"sysui_nudge_gus_type\":\"sparkle\"}").get(Config.K_SYSUI_NUDGE_GUS_TYPE) == null);
+    check("pac gemini readiness copy stays honest",
+        Config.describePacGeminiReadiness(false, null, "20271", true).contains("not installed")
+        && Config.describePacGeminiReadiness(true, "1.0.00.75", "20263", false).contains("needs AI_VERSION 20271")
+        && Config.describePacGeminiReadiness(true, "1.0.00.75", "20271", true).contains("SCS_AI can migrate")
+        && Config.describePacGeminiReadiness(true, "1.0.00.80", "20271", true).contains("signatures do not match")
+        && Config.describePacGeminiReadiness(true, "1.0.00.75", "20271", true).contains("stores no PAC key")
+        && Config.describePacGeminiReadiness(true, "1.0.00.75", "20271", true).contains("not been verified"));
     try {
         javax.xml.parsers.DocumentBuilderFactory factory = javax.xml.parsers.DocumentBuilderFactory.newInstance();
         factory.setNamespaceAware(true);

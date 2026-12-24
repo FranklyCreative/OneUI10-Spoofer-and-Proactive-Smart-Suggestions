@@ -35,9 +35,16 @@ final class SettingsBackupHelper {
             Config.K_VERBOSE,
             Config.K_SYSUI_HEADLINE,
             Config.K_SYSUI_INLINE_REPLIES,
+            Config.K_SYSUI_NUDGE_GUS_TEST,
             Config.K_HEADLINE_GEMINI_LIVE,
             Config.K_PROACTIVE_ASSISTANCE,
             Config.K_BIXBY_WEB_AUTOMATION,
+            Config.K_BIXBY_BROWSER_BRIDGE,
+            Config.K_BIXBY_SDEVICE_PERMISSION,
+            Config.K_BIXBY_ONEUI_95000,
+            Config.K_BIXBY_S27_MARKET,
+            Config.K_BIXBY_SBROWSER_CONSENT,
+            Config.K_BIXBY_WEB_AUTO_TRIGGER,
             Config.K_PAC_GEMINI_PROVIDER,
             Config.K_OBJECT_ERASER,
             Config.K_AI_ASSIST_SUITE,
@@ -158,6 +165,11 @@ final class SettingsBackupHelper {
             if (!(val instanceof String)) return null;
             String trimmed = ((String) val).trim();
             return Config.isHeadlineLightingPreset(trimmed) ? Config.normalizeHeadlineLightingPreset(trimmed) : null;
+        }
+        if (Config.K_SYSUI_NUDGE_GUS_TYPE.equals(key)) {
+            if (!(val instanceof String)) return null;
+            String trimmed = ((String) val).trim();
+            return Config.isGusNudgeType(trimmed) ? Config.normalizeGusNudgeType(trimmed) : null;
         }
         return null;
     }

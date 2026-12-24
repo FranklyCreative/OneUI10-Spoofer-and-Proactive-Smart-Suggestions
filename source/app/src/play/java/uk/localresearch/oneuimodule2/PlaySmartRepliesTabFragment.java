@@ -99,6 +99,15 @@ public final class PlaySmartRepliesTabFragment extends BaseSeslPrefsFragment {
         }
 
         addNavigationPref(aiCat,
+                R.drawable.ic_oui_star_outline,
+                "Gemini fallback (Gemma 4 first)",
+                GeminiAuthStore.isFallbackActive(ctx)
+                        ? AiRouter.activeRouteSummary(ctx)
+                        : "Off by default \u00b7 Uses a Gemini API key you type on this phone",
+                null,
+                () -> startActivity(new Intent(ctx, SuggestionsSettingsActivity.class)));
+
+        addNavigationPref(aiCat,
                 R.drawable.ic_oui_labs_outline,
                 "ChatGPT fallback (Gemma 4 first)",
                 ChatGptAuthStore.isFallbackActive(ctx)

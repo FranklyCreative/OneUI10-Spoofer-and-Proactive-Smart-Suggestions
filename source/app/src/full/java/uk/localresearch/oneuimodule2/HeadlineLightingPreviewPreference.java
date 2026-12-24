@@ -57,9 +57,15 @@ final class HeadlineLightingPreviewPreference extends Preference {
             }
         }
         if (caption != null) {
-            caption.setText(preset == AiPresenceEffectView.Preset.GOOGLE_HEADLINE
-                    ? "Google Headline is an approximation of the Gemini Live pill glow."
-                    : "In-app preview only. System UI Headline pills stay unchanged.");
+            if (preset == AiPresenceEffectView.Preset.GOOGLE_HEADLINE) {
+                caption.setText("Google Headline is an approximation of the Gemini Live pill glow.");
+            } else if (preset == AiPresenceEffectView.Preset.GUIDING_LIGHT) {
+                caption.setText("In-app Guiding Light simulation. Native PDI needs SDK 35. This is not a stock capture.");
+            } else if (preset == AiPresenceEffectView.Preset.GOOGLE_NUDGE) {
+                caption.setText("Approximate Google nudge energy dots. Not a stock System UI capture.");
+            } else {
+                caption.setText("In-app preview only. System UI Headline pills stay unchanged.");
+            }
         }
         if (stage != null) {
             float d = getContext().getResources().getDisplayMetrics().density;

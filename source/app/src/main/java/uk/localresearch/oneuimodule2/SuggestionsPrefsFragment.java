@@ -63,6 +63,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
     private Preference postNotifPref;
     private SwitchPreferenceCompat inlinePref;
     private Preference gemmaSummaryPref;
+    private Preference geminiSummaryPref;
     private Preference chatgptSummaryPref;
     private Preference appsSummaryPref;
     private Preference gatesSummaryPref;
@@ -158,6 +159,22 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             return true;
         });
         engineCat.addPreference(gemmaSummaryPref);
+
+        geminiSummaryPref = new Preference(ctx);
+        geminiSummaryPref.setPersistent(false);
+        geminiSummaryPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
+        geminiSummaryPref.setTitle("Gemini fallback (Gemma 4 first)");
+        geminiSummaryPref.setIcon(SeslDesignHelper.tintedIcon(ctx, R.drawable.ic_oui_star_outline, R.color.oneui_text_primary));
+        geminiSummaryPref.setOnPreferenceClickListener(p -> {
+            SuggestionsSettingsActivity host = host();
+            if (host != null) {
+                OneUiHaptics.play(host, OneUiHaptics.Effect.TAP);
+                host.pushSubPage(new GeminiFallbackSubFragment(),
+                        "Gemini fallback", "Gemma 4 first \u00b7 Optional Gemini");
+            }
+            return true;
+        });
+        engineCat.addPreference(geminiSummaryPref);
 
         chatgptSummaryPref = new Preference(ctx);
         chatgptSummaryPref.setPersistent(false);
@@ -304,6 +321,17 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
         if (gemmaSummaryPref != null) {
             gemmaSummaryPref.setSummary(SmartRepliesUiModel.gemmaCompactSummary(ctx));
             gemmaSummaryPref.seslSetSummaryColor(GemmaRuntime.isCircuitOpen() ? warningColor : neutralSecondary);
+        }
+
+        if (geminiSummaryPref != null) {
+            boolean enabled = GeminiAuthStore.isFallbackEnabled(ctx);
+            String sum = enabled
+                    ? AiRouter.activeRouteSummary(ctx) + " \u00b7 " + GeminiAuthStore.activeCredentialLabel(ctx)
+                    : "Off by default \u00b7 Uses a Gemini API key you type on this phone";
+            geminiSummaryPref.setSummary(sum);
+            geminiSummaryPref.seslSetSummaryColor(GeminiAuthStore.isFallbackActive(ctx)
+                    ? neutralSecondary
+                    : (enabled ? warningColor : neutralSecondary));
         }
 
         if (chatgptSummaryPref != null) {
@@ -1628,6 +1656,267 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                 testPref.setSummary(testing ? "Checking connection..." : (st.isEmpty() ? "Checks token/key without sending chat text" : st));
             }
             if (clearPref != null) clearPref.setEnabled(hasCred);
+        }
+
+        private void showToast(Context ctx, String msg) {
+            if (getActivity() instanceof SuggestionsSettingsActivity) {
+                ((SuggestionsSettingsActivity) getActivity()).toast(msg);
+            } else {
+                Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Sub-page: Opt-in Gemini API fallback (user-supplied key only)
+    // ---------------------------------------------------------------------------------------------
+    public static final class GeminiFallbackSubFragment extends PreferenceFragmentCompat
+            implements SuggestionsSettingsActivity.StateObserver {
+
+        private final Handler ui = new Handler(Looper.getMainLooper());
+        private volatile boolean testing = false;
+        private SwitchPreferenceCompat enablePref;
+        private Preference apiKeyPref;
+        private Preference modelPref;
+        private Preference testPref;
+        private DestructivePref clearPref;
+
+        @Override
+        public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
+            Context ctx = requireContext();
+            seslSetRoundedCorner(true);
+            PreferenceScreen screen = getPreferenceManager().createPreferenceScreen(ctx);
+            setPreferenceScreen(screen);
+
+            PreferenceCategory orderCat = new PreferenceCategory(ctx);
+            orderCat.setIconSpaceReserved(false);
+            orderCat.setTitle("Fallback routing (Gemma 4 first)");
+            screen.addPreference(orderCat);
+
+            enablePref = new SwitchPreferenceCompat(ctx);
+            enablePref.setPersistent(false);
+            enablePref.setTitle("Enable Gemini fallback");
+            enablePref.setSummary("Off by default. Uses only a Gemini API key you type on this phone.");
+            enablePref.setOnPreferenceChangeListener((p, val) -> {
+                boolean checked = Boolean.TRUE.equals(val);
+                if (!checked) {
+                    GeminiAuthStore.setFallbackEnabled(ctx, false);
+                    refresh();
+                    return true;
+                }
+                if (GeminiAuthStore.isPrivacyAcknowledged(ctx)) {
+                    GeminiAuthStore.setFallbackEnabled(ctx, true);
+                    refresh();
+                    return true;
+                }
+                SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
+                        .setTitle("Enable optional Gemini fallback?")
+                        .setMessage("On-device Gemma 4 is checked first by default.\n\n"
+                                + "When Gemma 4 cannot run, only the specific notification text or note prompt is sent to Google using the Gemini API key you type here.\n\n"
+                                + "Google account limits and privacy terms apply. The key is stored encrypted with Android Keystore and is excluded from backups and logs. OneUi Pro never ships a key.")
+                        .setPositiveButton("I understand", (dlg, w) -> {
+                            GeminiAuthStore.setPrivacyAcknowledged(ctx, true);
+                            GeminiAuthStore.setFallbackEnabled(ctx, true);
+                            refresh();
+                        })
+                        .setNegativeButton("Cancel", (dlg, w) -> refresh()));
+                return false;
+            });
+            orderCat.addPreference(enablePref);
+
+            PreferenceCategory connCat = new PreferenceCategory(ctx);
+            connCat.setIconSpaceReserved(false);
+            connCat.setTitle("Gemini connection");
+            screen.addPreference(connCat);
+
+            apiKeyPref = new Preference(ctx);
+            apiKeyPref.setPersistent(false);
+            apiKeyPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
+            apiKeyPref.setTitle("Gemini API key");
+            apiKeyPref.setOnPreferenceClickListener(p -> {
+                showApiKeyDialog(ctx);
+                return true;
+            });
+            connCat.addPreference(apiKeyPref);
+
+            modelPref = new Preference(ctx);
+            modelPref.setPersistent(false);
+            modelPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
+            modelPref.setTitle("Gemini model");
+            modelPref.setOnPreferenceClickListener(p -> {
+                showModelPicker(ctx);
+                return true;
+            });
+            connCat.addPreference(modelPref);
+
+            testPref = new Preference(ctx);
+            testPref.setPersistent(false);
+            testPref.setTitle("Test Gemini connection");
+            testPref.setOnPreferenceClickListener(p -> {
+                runTestConnection(ctx);
+                return true;
+            });
+            connCat.addPreference(testPref);
+
+            clearPref = new DestructivePref(ctx);
+            clearPref.setPersistent(false);
+            clearPref.setTitle("Clear Gemini key");
+            clearPref.setSummary("Deletes the saved Gemini API key from Android Keystore storage");
+            clearPref.setOnPreferenceClickListener(p -> {
+                GeminiAuthStore.clearCredentials(ctx);
+                GeminiAuthStore.setFallbackEnabled(ctx, false);
+                showToast(ctx, "Gemini key cleared.");
+                refresh();
+                return true;
+            });
+            connCat.addPreference(clearPref);
+
+            Preference caption = new Preference(ctx);
+            caption.setLayoutResource(R.layout.sesl_preference_caption);
+            caption.setSelectable(false);
+            caption.setTitle("The key lives in app-private Android Keystore AES-256-GCM storage and is never included in backups or logs. If no key is saved, Gemini requests fail with a clear message.");
+            screen.addPreference(caption);
+
+            refresh();
+        }
+
+        @Override
+        public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+            super.onViewCreated(view, savedInstanceState);
+            styleListView(getListView());
+        }
+
+        @Override
+        public void onResume() {
+            super.onResume();
+            refresh();
+        }
+
+        @Override
+        public void onHostStateChanged() {
+            refresh();
+        }
+
+        private void showApiKeyDialog(Context ctx) {
+            float d = ctx.getResources().getDisplayMetrics().density;
+            LinearLayout wrap = new LinearLayout(ctx);
+            wrap.setOrientation(LinearLayout.VERTICAL);
+            wrap.setPadding(Math.round(24 * d), Math.round(12 * d), Math.round(24 * d), Math.round(4 * d));
+
+            final EditText input = new androidx.appcompat.widget.AppCompatEditText(ctx);
+            input.setHint("Paste or type your Gemini API key");
+            input.setSingleLine(true);
+            input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            wrap.addView(input);
+
+            CheckBox show = new androidx.appcompat.widget.AppCompatCheckBox(ctx);
+            show.setText("Show key");
+            show.setOnCheckedChangeListener((b, visible) -> {
+                int pos = input.getSelectionEnd();
+                input.setInputType(InputType.TYPE_CLASS_TEXT | (visible
+                        ? InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                        : InputType.TYPE_TEXT_VARIATION_PASSWORD));
+                if (pos >= 0) input.setSelection(Math.min(pos, input.getText().length()));
+            });
+            wrap.addView(show);
+
+            SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
+                    .setTitle("Gemini API key")
+                    .setView(wrap)
+                    .setPositiveButton("Save", (dlg, w) -> {
+                        String raw = input.getText().toString().trim();
+                        if (raw.isEmpty()) {
+                            showToast(ctx, "Enter an API key first.");
+                            return;
+                        }
+                        if (GeminiAuthStore.saveApiKey(ctx, raw)) {
+                            showToast(ctx, "Saved encrypted Gemini API key.");
+                        } else {
+                            showToast(ctx, "Could not encrypt key in Android Keystore.");
+                        }
+                        refresh();
+                    })
+                    .setNegativeButton("Cancel", null));
+        }
+
+        private void showModelPicker(Context ctx) {
+            List<String> presets = new ArrayList<>(GeminiAuthStore.MODEL_PRESETS);
+            presets.add("Custom model ID...");
+            final String[] items = presets.toArray(new String[0]);
+            String cur = GeminiAuthStore.getModel(ctx);
+            int idx = GeminiAuthStore.MODEL_PRESETS.indexOf(cur);
+            SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
+                    .setTitle("Gemini model")
+                    .setSingleChoiceItems(items, idx, (dlg, which) -> {
+                        dlg.dismiss();
+                        if (which < GeminiAuthStore.MODEL_PRESETS.size()) {
+                            GeminiAuthStore.setModel(ctx, GeminiAuthStore.MODEL_PRESETS.get(which));
+                            refresh();
+                        } else {
+                            EditText et = new androidx.appcompat.widget.AppCompatEditText(ctx);
+                            et.setSingleLine(true);
+                            et.setText(cur);
+                            SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
+                                    .setTitle("Custom Gemini model ID")
+                                    .setView(et)
+                                    .setPositiveButton("Save", (d2, w2) -> {
+                                        GeminiAuthStore.setModel(ctx, et.getText().toString());
+                                        refresh();
+                                    })
+                                    .setNegativeButton("Cancel", null));
+                        }
+                    })
+                    .setNegativeButton("Cancel", null));
+        }
+
+        private void runTestConnection(Context ctx) {
+            if (testing) return;
+            testing = true;
+            refresh();
+            final Context appCtx = ctx.getApplicationContext();
+            Thread t = new Thread(() -> {
+                final GeminiFallbackClient.Result res = GeminiFallbackClient.testConnection(appCtx);
+                ui.post(() -> {
+                    testing = false;
+                    if (!isAdded()) return;
+                    SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
+                            .setTitle(res.ok ? "Gemini connected" : "Gemini connection check")
+                            .setMessage(res.message)
+                            .setPositiveButton("OK", null));
+                    refresh();
+                });
+            }, "gemini-test");
+            t.setDaemon(true);
+            t.start();
+        }
+
+        private void refresh() {
+            if (!isAdded()) return;
+            Context ctx = requireContext();
+            boolean enabled = GeminiAuthStore.isFallbackEnabled(ctx);
+            String model = GeminiAuthStore.getModel(ctx);
+            boolean hasKey = GeminiAuthStore.hasApiKey(ctx);
+
+            if (enablePref != null) {
+                enablePref.setChecked(enabled);
+                enablePref.setSummary(enabled
+                        ? (hasKey ? AiRouter.activeRouteSummary(ctx)
+                        : GeminiFallbackClient.missingKeyMessage())
+                        : "Off by default. Used only when you opt in and save a key.");
+            }
+            if (apiKeyPref != null) {
+                apiKeyPref.setSummary(hasKey
+                        ? "Saved (•••" + GeminiAuthStore.getApiKeyLast4(ctx) + ") \u00b7 Tap to replace"
+                        : "Not set");
+            }
+            if (modelPref != null) modelPref.setSummary(model);
+            if (testPref != null) {
+                testPref.setEnabled(!testing && hasKey);
+                String st = GeminiAuthStore.getLastStatus(ctx);
+                testPref.setSummary(testing ? "Checking connection..."
+                        : (st.isEmpty() ? "Checks the key without sending chat text" : st));
+            }
+            if (clearPref != null) clearPref.setEnabled(hasKey);
         }
 
         private void showToast(Context ctx, String msg) {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">What’s new in %1$s</string>
-    <string name="whats_new_body"><b>Proactive Assistance (OneUi Pro)</b>\nAn opt-in switch adds on-device suggestion chips for allowed messaging apps. Banking apps, Wallet, Pass, Settings and Galaxy Store stay blocked. A Quick Panel tile can turn the feature on or off.\n\n<b>Bixby and PAC</b>\nOptional switches can report Bixby web automation as allowed, and can permit GOOGLE or GOOGLE_OPENAI inside PAC. OneUi Pro stores no API key.\n\n<b>Persian</b>\nPersian strings are included and ready for optional native-speaker review.</string>
+    <string name="whats_new_body"><b>Gemini fallback</b>\nSmart Replies can use a Gemini API key you type on this phone. The switch is off by default. Gemma 4 still runs first. OneUi Pro never ships a key.\n\n<b>GUS nudge test</b>\nAn opt-in System UI test hook can attach nudge_action_gus or nudge_recall_gus chips. Defaults stay off. Headline lighting preview adds Guiding Light and Google nudge glow simulations.\n\n<b>PAC readiness</b>\nPAC Gemini copy now reports install state, AI_VERSION 20271, and that a PAC key is still required.\n\n<b>Bixby browser bridge</b>\nAn opt-in bridge stays inside Bixby and defaults to off. Platform sdevicecontrol is left alone when present. Samsung Internet consent stays honest unless you turn on the warned consent spoof. The Quick Panel tile is labelled Proactive assistance.</string>
     <string name="whats_new_close">Close</string>
 </resources>

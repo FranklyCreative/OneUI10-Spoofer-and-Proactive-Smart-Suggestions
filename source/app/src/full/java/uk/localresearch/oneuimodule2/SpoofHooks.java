@@ -343,6 +343,12 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             boolean weatherPdeOn = p.getBoolean(Config.K_WEATHER_PDE, Config.D_WEATHER_PDE);
             boolean proactiveOn = p.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE);
             boolean bixbyWebOn = p.getBoolean(Config.K_BIXBY_WEB_AUTOMATION, Config.D_BIXBY_WEB_AUTOMATION);
+            boolean bixbyBridgeOn = p.getBoolean(Config.K_BIXBY_BROWSER_BRIDGE, Config.D_BIXBY_BROWSER_BRIDGE);
+            boolean bixbyPermOn = p.getBoolean(Config.K_BIXBY_SDEVICE_PERMISSION, Config.D_BIXBY_SDEVICE_PERMISSION);
+            boolean bixbyOneUiOn = p.getBoolean(Config.K_BIXBY_ONEUI_95000, Config.D_BIXBY_ONEUI_95000);
+            boolean bixbyMarketOn = p.getBoolean(Config.K_BIXBY_S27_MARKET, Config.D_BIXBY_S27_MARKET);
+            boolean bixbyConsentOn = p.getBoolean(Config.K_BIXBY_SBROWSER_CONSENT, Config.D_BIXBY_SBROWSER_CONSENT);
+            boolean bixbyTriggerOn = p.getBoolean(Config.K_BIXBY_WEB_AUTO_TRIGGER, Config.D_BIXBY_WEB_AUTO_TRIGGER);
             boolean pacGeminiOn = p.getBoolean(Config.K_PAC_GEMINI_PROVIDER, Config.D_PAC_GEMINI_PROVIDER);
             if (!Config.validAiVersion(aiVersion)) {
                 log("ignoring invalid AI version '" + aiVersion + "', using default " + Config.D_AI_VERSION);
@@ -390,20 +396,21 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             boolean optInBrowserDev = browserDevMenuOn && Config.isBrowserDevMenuTarget(lp.packageName);
             boolean optInWeatherPde = weatherPdeOn && Config.isWeatherPdeTarget(lp.packageName);
             boolean optInBixbyWeb = bixbyWebOn && BixbyWebAutomationHooks.TARGET.equals(lp.packageName);
+            boolean optInBixbyBridge = bixbyBridgeOn && BixbyBrowserBridgeHooks.TARGET.equals(lp.packageName);
             boolean optInPacGemini = pacGeminiOn && PacProviderHooks.TARGET.equals(lp.packageName);
             boolean optInProactiveAi = SmartSuggestionsAiLift.shouldLift(
                     lp.packageName, nowSuiteOn || "now_suite".equals(preset) && presetOn, proactiveOn);
             if (!presetOn && !anyScoped && !optInCallRecording && !optInShortsCountry
                     && !optInProScan && !optInGalleryExp
                     && !optInBrowserDev && !optInWeatherPde && !videoTabOn
-                    && !optInBixbyWeb && !optInPacGemini && !optInProactiveAi) {
+                    && !optInBixbyWeb && !optInBixbyBridge && !optInPacGemini && !optInProactiveAi) {
                 log("scoped in Vector but not ticked in the module's app list"
                         + (preset == null ? " (not in any preset)" : " (preset '" + preset + "' is off)")
                         + ", nothing hooked.");
                 return;
             }
             ClassLoader cl = lp.classLoader;
-            if (!presetOn && !anyScoped && (optInBixbyWeb || optInPacGemini || optInProactiveAi)
+            if (!presetOn && !anyScoped && (optInBixbyWeb || optInBixbyBridge || optInPacGemini || optInProactiveAi)
                     && !optInCallRecording && !optInShortsCountry && !optInProScan && !optInGalleryExp
                     && !optInBrowserDev && !optInWeatherPde && !videoTabOn) {
                 StringBuilder isolated = new StringBuilder("isolated opt-in hooks");
@@ -413,6 +420,10 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                 }
                 if (optInBixbyWeb) {
                     isolated.append("; bixby web automation ").append(BixbyWebAutomationHooks.install(cl));
+                }
+                if (optInBixbyBridge) {
+                    isolated.append("; bixby browser bridge ").append(BixbyBrowserBridgeHooks.install(
+                            cl, bixbyPermOn, bixbyOneUiOn, bixbyMarketOn, bixbyConsentOn, bixbyTriggerOn, verbose));
                 }
                 if (optInPacGemini) {
                     isolated.append("; pac gemini provider ").append(PacProviderHooks.install(cl));
@@ -562,6 +573,10 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             }
             if (!isSelfTest && optInBixbyWeb) {
                 status.append("; bixby web automation ").append(BixbyWebAutomationHooks.install(cl));
+            }
+            if (!isSelfTest && optInBixbyBridge) {
+                status.append("; bixby browser bridge ").append(BixbyBrowserBridgeHooks.install(
+                        cl, bixbyPermOn, bixbyOneUiOn, bixbyMarketOn, bixbyConsentOn, bixbyTriggerOn, verbose));
             }
             if (!isSelfTest && optInPacGemini) {
                 status.append("; pac gemini provider ").append(PacProviderHooks.install(cl));
