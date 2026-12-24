@@ -238,6 +238,11 @@ final class Config {
 
     static final String BROWSER = "com.sec.android.app.sbrowser";
     static final String BROWSER_BETA = BROWSER + ".beta";
+    static final String PKG_GOOGLE_APP = "com.google.android.googlequicksearchbox";
+    static final String PKG_AGENT_UNDERSTANDER = "com.google.android.apps.agentunderstander";
+    static final String META_AGENT_UNDERSTANDER_STUB =
+            "com.google.android.apps.agentunderstander.IS_STUB_VERSION";
+    static final String PRESET_GEMINI_AGENT = "gemini_agent";
 
     static final String[] DIAGNOSTIC_PACKAGES = {
             "com.android.systemui",
@@ -295,7 +300,9 @@ final class Config {
             "com.samsung.android.wallpaper.content.signature.dex_image1",
             "uk.localresearch.oneuicheck",
             "com.tjg.memorygemini",
-            "com.eddie.galaxylabs"
+            "com.eddie.galaxylabs",
+            PKG_GOOGLE_APP,
+            PKG_AGENT_UNDERSTANDER
     };
 
     static boolean isSelfTestProcess(String pkg, String process) {
@@ -356,7 +363,19 @@ final class Config {
                 || "com.samsung.android.app.appsedge".equals(pkg)
                 || "com.samsung.android.app.taskedge".equals(pkg)
                 || "com.samsung.android.app.clipboardedge".equals(pkg)
-                || PKG_VEX_SCANNER.equals(pkg);
+                || PKG_VEX_SCANNER.equals(pkg)
+                || PKG_GOOGLE_APP.equals(pkg)
+                || PKG_AGENT_UNDERSTANDER.equals(pkg);
+    }
+
+    /** Google app host for opt-in Galaxy S27 model spoof. Never receives One UI / SEP version spoofing. */
+    static boolean isGeminiAgentTarget(String pkg) {
+        return PKG_GOOGLE_APP.equals(pkg);
+    }
+
+    /** Gemini Understander is never scoped for Samsung floating-feature spoofing. */
+    static boolean isAgentUnderstanderPackage(String pkg) {
+        return PKG_AGENT_UNDERSTANDER.equals(pkg);
     }
 
     /**
@@ -536,6 +555,8 @@ final class Config {
                 "com.samsung.android.audioaiservice");
         add("camera", "Clock and Weather", true,
                 "com.sec.android.app.clockpackage", "com.sec.android.daemonapp");
+        add(PRESET_GEMINI_AGENT, "Google app model spoof (Gemini Understander prep)", false,
+                PKG_GOOGLE_APP);
         add("samsung_camera", "Samsung Camera (experimental - can crash on some phones/ROMs)", false,
                 "com.sec.android.app.camera");
         add("store", "Galaxy Store - may offer apps that won't run", false,
@@ -556,6 +577,7 @@ final class Config {
             "com.android.settings", "com.samsung.android.settings", "com.sec.android.app.samsungapps",
             "com.samsung.android.spay", "com.samsung.android.samsungpay.gear",
             "com.samsung.android.spayfw", "com.samsung.android.wallet",
+            "com.samsung.android.samsungpass",
             "com.google.android.gms", "com.google.android.gsf", "com.android.vending",
             "com.samsung.android.knox.attestation", "com.samsung.android.knox.containercore",
             "com.samsung.android.kgclient", "com.samsung.android.fmm",

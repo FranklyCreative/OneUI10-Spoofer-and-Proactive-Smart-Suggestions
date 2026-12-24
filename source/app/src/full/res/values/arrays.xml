@@ -52,5 +52,6 @@
         <item>com.samsung.android.app.appsedge</item>
         <item>com.samsung.android.app.taskedge</item>
         <item>com.samsung.android.app.clipboardedge</item>
+        <item>com.google.android.googlequicksearchbox</item>
     </string-array>
 </resources>

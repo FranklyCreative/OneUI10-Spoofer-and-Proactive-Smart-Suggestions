@@ -473,7 +473,9 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             boolean effectivePhotoAssist = objectEraserOn;
             boolean effectiveHealthAssist = healthAssistOn || "health_assist".equals(preset);
             boolean effectiveNowSuite = nowSuiteOn || "now_suite".equals(preset);
-            boolean hookFf = aiVersionOn
+            boolean geminiAgentTarget = Config.isGeminiAgentTarget(lp.packageName)
+                    || Config.isAgentUnderstanderPackage(lp.packageName);
+            boolean hookFf = !geminiAgentTarget && (aiVersionOn
                     || ((effectivePhotoAssist || liveEffectGsOn || zoomEnhancerOn) && Config.isObjectEraserTarget(lp.packageName))
                     || ((galleryLiveWallpaperOn || effectivePhotoAssist) && Config.isGalleryLiveWallpaperTarget(lp.packageName))
                     || (effectiveAiAssist && Config.isAiAssistTarget(lp.packageName))
@@ -481,7 +483,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                     || (effectiveNowSuite && Config.isNowSuiteTarget(lp.packageName))
                     || (effectiveSmartView && Config.isSmartViewTarget(lp.packageName))
                     || (effectiveEdgePanel && Config.isEdgePanelTarget(lp.packageName))
-                    || (galleryCreateMovieOn && "com.sec.android.gallery3d".equals(lp.packageName));
+                    || (galleryCreateMovieOn && "com.sec.android.gallery3d".equals(lp.packageName)));
             status.append("; floating AI ").append(
                     hookFf ? hookFloatingFeature(cl, aiVersion, aiVersionOn, effectivePhotoAssist,
                             effectiveAiAssist, effectiveHealthAssist, effectiveNowSuite, lp.packageName,
