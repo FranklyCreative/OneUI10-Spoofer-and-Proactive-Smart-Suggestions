@@ -1,0 +1,11 @@
+<resources>
+    <string name="apps_search_hint">جستجوی قابلیت‌ها و تنظیمات</string>
+    <string name="apps_selected">فقط فعال‌ها</string>
+    <string name="apps_selected_hint">فقط کلیدهایی را نشان بده که در OneUi Pro روشن هستند</string>
+    <string name="apps_selected_group">انتخاب‌شده در OneUi Pro</string>
+    <string name="apps_selected_unavailable">انتخاب‌شده اما در دسترس نیست</string>
+    <string name="apps_no_match">قابلیت منطبقی پیدا نشد</string>
+    <string name="apps_no_selection">کلید فعال منطبقی پیدا نشد</string>
+    <string name="apps_reset_hint">جستجو را پاک کن و همه برنامه‌ها را نشان بده</string>
+    <string name="apps_clear_query">پاک کردن جستجو</string>
+</resources>

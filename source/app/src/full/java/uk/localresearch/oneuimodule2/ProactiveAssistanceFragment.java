@@ -1,0 +1,255 @@
+package uk.localresearch.oneuimodule2;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
+import android.os.Bundle;
+
+import androidx.annotation.NonNull;
+import androidx.preference.Preference;
+import androidx.preference.PreferenceCategory;
+import androidx.preference.PreferenceScreen;
+import androidx.preference.SwitchPreferenceCompat;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * OneUi Pro settings for opt-in on-device Proactive Assistance, Bixby web
+ * automation reporting, and PAC Google provider policy. Never hooks Samsung Settings.
+ */
+public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
+
+    @Override
+    protected void buildPreferences(@NonNull PreferenceScreen screen) {
+        SettingsHost h = host();
+        if (h == null) return;
+        SharedPreferences prefs = h.getSpoofPrefs();
+        Context ctx = requireContext();
+
+        PreferenceCategory assist = addCategory(screen, getString(R.string.proactive_cat_assistance));
+        addSwitchPref(assist,
+                R.drawable.ic_oui_message_bot,
+                getString(R.string.proactive_toggle_title),
+                getString(R.string.proactive_toggle_summary),
+                prefs.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE),
+                true,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_PROACTIVE_ASSISTANCE, checked).commit();
+                    h.onPrefChanged();
+                });
+        addNavigationPref(assist,
+                R.drawable.ic_oui_apps_outline,
+                getString(R.string.proactive_allowlist_title),
+                getString(R.string.proactive_allowlist_summary),
+                null,
+                () -> h.navigateToSubPage(new AllowlistSubFragment(),
+                        getString(R.string.proactive_allowlist_title),
+                        getString(R.string.proactive_allowlist_subtitle)));
+        addValuePref(assist, R.drawable.ic_oui_info_outline,
+                getString(R.string.proactive_tile_hint_title),
+                getString(R.string.proactive_tile_hint_summary),
+                getString(R.string.proactive_tile_hint_value),
+                null);
+
+        PreferenceCategory ready = addCategory(screen, getString(R.string.proactive_cat_readiness));
+        addValuePref(ready, 0, getString(R.string.proactive_ready_ai_version),
+                null, readAiVersion(), null);
+        addValuePref(ready, 0, getString(R.string.proactive_ready_smartsuggestions),
+                null, versionOf(ctx, SmartSuggestionsAiLift.TARGET), null);
+        boolean personal = personalContextResolves(ctx);
+        addValuePref(ready, 0, getString(R.string.proactive_ready_personal_context),
+                null,
+                getString(personal ? R.string.proactive_ready_yes : R.string.proactive_ready_no),
+                null);
+        if (personal) {
+            addActionPref(ready, R.drawable.ic_oui_settings_outline,
+                    getString(R.string.proactive_open_personal_context),
+                    getString(R.string.proactive_open_personal_context_summary),
+                    null,
+                    () -> openPersonalContext(ctx));
+        }
+
+        PreferenceCategory bixby = addCategory(screen, getString(R.string.proactive_cat_bixby));
+        addSwitchPref(bixby,
+                R.drawable.ic_oui_message_bot,
+                getString(R.string.bixby_web_toggle_title),
+                getString(R.string.bixby_web_toggle_summary),
+                prefs.getBoolean(Config.K_BIXBY_WEB_AUTOMATION, Config.D_BIXBY_WEB_AUTOMATION),
+                true,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_BIXBY_WEB_AUTOMATION, checked).commit();
+                    h.onPrefChanged();
+                });
+        addValuePref(bixby, 0, getString(R.string.bixby_ready_version),
+                null, versionOf(ctx, BixbyWebAutomationHooks.TARGET), null);
+        addValuePref(bixby, 0, getString(R.string.bixby_ready_browser),
+                null, browserVersions(ctx), null);
+        addValuePref(bixby, 0, getString(R.string.bixby_ready_automation_api),
+                null, sbrowserAutomationApi(ctx), null);
+
+        PreferenceCategory pac = addCategory(screen, getString(R.string.proactive_cat_pac));
+        addSwitchPref(pac,
+                R.drawable.ic_oui_labs_outline,
+                getString(R.string.pac_gemini_toggle_title),
+                getString(R.string.pac_gemini_toggle_summary),
+                prefs.getBoolean(Config.K_PAC_GEMINI_PROVIDER, Config.D_PAC_GEMINI_PROVIDER),
+                true,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_PAC_GEMINI_PROVIDER, checked).commit();
+                    h.onPrefChanged();
+                });
+        addValuePref(pac, 0, getString(R.string.pac_ready_version),
+                null, versionOf(ctx, PacProviderHooks.TARGET), null);
+    }
+
+    private void openPersonalContext(Context ctx) {
+        try {
+            Intent i = new Intent(BetaSupport.PERSONAL);
+            startActivity(i);
+        } catch (RuntimeException blocked) {
+            if (host() != null) host().showToast(getString(R.string.proactive_open_personal_failed));
+        }
+    }
+
+    private static boolean personalContextResolves(Context ctx) {
+        try {
+            Intent i = new Intent(BetaSupport.PERSONAL);
+            return i.resolveActivity(ctx.getPackageManager()) != null;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static String readAiVersion() {
+        try {
+            Class<?> cls = Class.forName("com.samsung.android.feature.SemFloatingFeature");
+            Object inst = cls.getMethod("getInstance").invoke(null);
+            Object v = cls.getMethod("getString", String.class).invoke(inst, Config.FF_AI_VERSION);
+            return v == null ? "unavailable" : String.valueOf(v);
+        } catch (Throwable ignored) {}
+        try {
+            Class<?> cls = Class.forName("com.samsung.android.feature.FloatingFeature");
+            Object inst = cls.getMethod("getInstance").invoke(null);
+            Object v = cls.getMethod("getString", String.class).invoke(inst, Config.FF_AI_VERSION);
+            return v == null ? "unavailable" : String.valueOf(v);
+        } catch (Throwable t) {
+            return "unavailable";
+        }
+    }
+
+    private static String versionOf(Context ctx, String pkg) {
+        try {
+            PackageInfo pi = ctx.getPackageManager().getPackageInfo(pkg, 0);
+            return pi.versionName == null ? "installed" : pi.versionName;
+        } catch (Throwable t) {
+            return "not installed";
+        }
+    }
+
+    private static String browserVersions(Context ctx) {
+        return versionOf(ctx, Config.BROWSER) + " / beta " + versionOf(ctx, Config.BROWSER_BETA);
+    }
+
+    private static String sbrowserAutomationApi(Context ctx) {
+        String[] pkgs = {Config.BROWSER, Config.BROWSER_BETA};
+        for (String pkg : pkgs) {
+            try {
+                PackageInfo pi = ctx.getPackageManager().getPackageInfo(pkg, PackageManager.GET_SERVICES
+                        | PackageManager.GET_META_DATA);
+                if (pi.services == null) continue;
+                for (ServiceInfo si : pi.services) {
+                    if (si == null || si.name == null) continue;
+                    if (!si.name.contains("SBrowserAutomationService")) continue;
+                    String api = meta(si, "API_VERSION");
+                    if (api == null && si.metaData != null) {
+                        Object raw = si.metaData.get("API_VERSION");
+                        if (raw != null) api = String.valueOf(raw);
+                    }
+                    boolean ok = ProactiveSuggestionExtractor.apiVersionAtLeast(api, 8);
+                    return (api == null ? "missing" : api) + (ok ? " (>= 8)" : " (< 8)");
+                }
+            } catch (Throwable ignored) {}
+        }
+        return "SBrowserAutomationService not declared";
+    }
+
+    private static String meta(ServiceInfo si, String key) {
+        try {
+            Bundle md = si.metaData;
+            if (md == null || !md.containsKey(key)) return null;
+            Object v = md.get(key);
+            return v == null ? null : String.valueOf(v);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    public static final class AllowlistSubFragment extends BaseSeslPrefsFragment {
+        @Override
+        protected void buildPreferences(@NonNull PreferenceScreen screen) {
+            SettingsHost h = host();
+            if (h == null) return;
+            SharedPreferences prefs = h.getSpoofPrefs();
+            Context ctx = requireContext();
+            PreferenceCategory cat = addCategory(screen, getString(R.string.proactive_allowlist_title));
+            Preference note = new Preference(ctx);
+            note.setSelectable(false);
+            note.setTitle(getString(R.string.proactive_allowlist_note));
+            screen.addPreference(note);
+
+            Set<String> allow = readAllowlist(prefs);
+            List<String[]> rows = new ArrayList<String[]>();
+            PackageManager pm = ctx.getPackageManager();
+            Set<String> pkgs = new HashSet<String>(allow);
+            pkgs.addAll(ProactiveSuggestionExtractor.defaultAllowlist());
+            try {
+                pkgs.addAll(SuggestionsConfig.seenApps(ctx));
+            } catch (Throwable ignored) {}
+            for (String pkg : pkgs) {
+                if (ProactiveSuggestionExtractor.isHardDenied(pkg)) continue;
+                String label = pkg;
+                try {
+                    CharSequence cs = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0));
+                    if (cs != null && cs.length() > 0) label = cs.toString();
+                } catch (Throwable ignored) {}
+                rows.add(new String[]{label, pkg});
+            }
+            Collections.sort(rows, (a, b) -> a[0].compareToIgnoreCase(b[0]));
+            for (String[] row : rows) {
+                final String pkg = row[1];
+                SwitchPreferenceCompat sw = new SwitchPreferenceCompat(ctx);
+                sw.setTitle(row[0]);
+                sw.setSummary(pkg);
+                sw.setPersistent(false);
+                sw.setChecked(allow.contains(pkg) && !ProactiveSuggestionExtractor.isHardDenied(pkg));
+                sw.setOnPreferenceChangeListener((p, newVal) -> {
+                    if (ProactiveSuggestionExtractor.isHardDenied(pkg)) return false;
+                    boolean checked = Boolean.TRUE.equals(newVal);
+                    Set<String> updated = readAllowlist(prefs);
+                    if (checked) updated.add(pkg);
+                    else updated.remove(pkg);
+                    updated.removeIf(ProactiveSuggestionExtractor::isHardDenied);
+                    prefs.edit().putStringSet(Config.K_PROACTIVE_ALLOWLIST, updated).commit();
+                    return true;
+                });
+                cat.addPreference(sw);
+            }
+        }
+
+        static Set<String> readAllowlist(SharedPreferences prefs) {
+            Set<String> stored = prefs.getStringSet(Config.K_PROACTIVE_ALLOWLIST, null);
+            Set<String> out = stored == null
+                    ? ProactiveSuggestionExtractor.defaultAllowlist()
+                    : new HashSet<String>(stored);
+            out.removeIf(ProactiveSuggestionExtractor::isHardDenied);
+            return out;
+        }
+    }
+}

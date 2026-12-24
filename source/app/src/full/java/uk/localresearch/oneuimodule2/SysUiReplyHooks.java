@@ -107,9 +107,10 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
                 || p.getBoolean(Config.K_FF_EDGE_PANEL_BOOST, Config.D_FF_EDGE_PANEL_BOOST);
         boolean inlineRepliesOn = p.getBoolean(Config.K_SYSUI_INLINE_REPLIES, Config.D_SYSUI_INLINE_REPLIES);
         boolean geminiLiveOn = p.getBoolean(Config.K_HEADLINE_GEMINI_LIVE, Config.D_HEADLINE_GEMINI_LIVE);
+        boolean proactiveOn = p.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE);
         boolean verbose = p.getBoolean(Config.K_VERBOSE, Config.D_VERBOSE);
 
-        if (!headlineOn && !nowSuiteOn && !edgePanelOn && !inlineRepliesOn) {
+        if (!headlineOn && !nowSuiteOn && !edgePanelOn && !inlineRepliesOn && !proactiveOn) {
             Log.i(TAG, "no System UI features enabled; installing zero System UI hooks.");
             return;
         }
@@ -121,14 +122,16 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
         Log.w(TAG, "loading in System UI pid " + android.os.Process.myPid()
                 + " (headline=" + headlineOn + ", nowBrief=" + nowSuiteOn
                 + ", edgePanel=" + edgePanelOn + ", geminiLive=" + geminiLiveOn
-                + ", inlineReplies=" + inlineRepliesOn + ")");
+                + ", inlineReplies=" + inlineRepliesOn
+                + ", proactive=" + proactiveOn + ")");
 
         if (headlineOn || nowSuiteOn || edgePanelOn) {
             setupHeadline(cl, p, headlineOn, nowSuiteOn, edgePanelOn, geminiLiveOn, verbose);
         }
 
-        if (!inlineRepliesOn) return;
+        if (!inlineRepliesOn && !proactiveOn) return;
 
+        if (inlineRepliesOn) {
         safe("appOnCreate", () -> XposedHelpers.findAndHookMethod(Instrumentation.class, "callApplicationOnCreate",
                 Application.class, new XC_MethodHook() {
                     @Override protected void afterHookedMethod(MethodHookParam p2) {
@@ -167,14 +170,27 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
             });
         });
 
+        } // inline Gemma reply hooks
+
+        if (inlineRepliesOn || proactiveOn) {
         safe("inflateSmartReplyViewHolder", () -> {
             Class<?> c = XposedHelpers.findClassIfExists("com.android.systemui.statusbar.policy.SmartReplyStateInflaterImpl", cl);
             if (c != null) XposedBridge.hookAllMethods(c, "inflateSmartReplyViewHolder", new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam p2) {
-                    try { decorate(p2.args.length > 2 ? p2.args[2] : null, p2.getResult()); } catch (Throwable ignored) {}
+                    try {
+                        Object entry = p2.args.length > 2 ? p2.args[2] : null;
+                        if (inlineRepliesOn) decorate(entry, p2.getResult());
+                    } catch (Throwable ignored) {}
+                    try {
+                        if (proactiveOn) {
+                            ProactiveSysUiChips.maybeAttach(
+                                    p2.args.length > 2 ? p2.args[2] : null, p2.getResult());
+                        }
+                    } catch (Throwable ignored) {}
                 }
             });
         });
+        }
     }
 
     private interface Hook { void run() throws Throwable; }

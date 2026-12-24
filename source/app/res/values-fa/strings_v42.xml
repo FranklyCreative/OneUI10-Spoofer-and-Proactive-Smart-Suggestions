@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Destination titles -->
+    <string name="dest_home">OneUi Pro</string>
+    <string name="dest_galaxy_ai">Galaxy AI</string>
+    <string name="dest_system">سیستم</string>
+    <string name="dest_tools">ابزارها</string>
+    <string name="dest_smart_replies">پاسخ‌های هوشمند</string>
+    <string name="dest_collections_ai">هوش مصنوعی مجموعه‌های من</string>
+
+    <!-- Destination subtitles -->
+    <string name="sub_tools">عیب‌یابی و نگهداری</string>
+    <string name="sub_smart_replies_local">پیشنهادهای خصوصی تولیدشده روی گوشی شما</string>
+    <string name="sub_smart_replies_short">پیشنهادهای روی دستگاه</string>
+    <string name="sub_collections_ai">ابزارهای دستی هوش مصنوعی</string>
+
+    <!-- Master switch labels -->
+    <string name="switchbar_module_hooks_on">قلاب‌های ماژول</string>
+    <string name="switchbar_module_hooks_off">قلاب‌های ماژول خاموش</string>
+    <string name="switchbar_ai_bridge_on">پل هوش مصنوعی</string>
+    <string name="switchbar_ai_bridge_off">پل هوش مصنوعی خاموش</string>
+    <string name="switchbar_smart_replies_on">پاسخ‌های هوشمند</string>
+    <string name="switchbar_smart_replies_off">پاسخ‌های هوشمند خاموش</string>
+
+    <!-- Home adaptive dashboard -->
+    <string name="home_status_active">فعال</string>
+    <string name="home_status_paused">خاموش</string>
+    <string name="home_status_setup">راه‌اندازی لازم است</string>
+    <string name="home_status_inactive">غیرفعال</string>
+    <string name="home_status_blocked">نصب مجدد لازم است</string>
+    <string name="home_cta_setup">گوشی من را راه‌اندازی کن</string>
+    <string name="home_cta_setup_guide">راهنمای راه‌اندازی</string>
+    <string name="home_cta_view_reinstall">مشاهده دستورالعمل نصب مجدد</string>
+    <string name="home_cta_copy_command">رونوشت فرمان</string>
+    <string name="home_cta_view_compat">مشاهده سازگاری</string>
+    <string name="home_cta_review_apply">بازبینی و اعمال</string>
+    <string name="home_cta_apply_now">اکنون تغییرات را اعمال کن</string>
+    <string name="home_cta_review_apps">بازبینی برنامه‌ها</string>
+    <string name="home_paused_title">قلاب‌های ماژول خاموش هستند</string>
+    <string name="home_paused_body">تنظیمات ذخیره‌شده شما حفظ می‌شود. وصله‌های زنده سیستم و پاسخ‌های هوشمند کنترل‌های جداگانه خود را دارند.</string>
+    <string name="home_cta_turn_hooks_on">روشن کردن قلاب‌ها</string>
+    <string name="home_restart_title">راه‌اندازی مجدد لازم است</string>
+    <string name="home_overlap_title">قابلیت‌های مشترک با Galaxy Labs</string>
+    <string name="home_overlap_compact">Galaxy Labs قابلیت‌های مشترک را مدیریت می‌کند · برای جزئیات ضربه بزنید</string>
+    <string name="home_overlap_body">OneUi Pro به Galaxy Labs اجازه می‌دهد قابلیت‌های مشترک در Gallery، Calendar، Voice Recorder و Expert RAW را مدیریت کند تا تداخل پیش نیاید.</string>
+    <string name="home_overlap_action">بازبینی محدوده</string>
+    <string name="home_overlap_details">جزئیات</string>
+    <string name="home_quick_access">دسترسی سریع</string>
+    <string name="menu_run_auto_setup">اجرای دوباره راه‌اندازی خودکار</string>
+
+    <!-- Galaxy AI contextual hooks-off banner -->
+    <string name="ai_hooks_off_title">قلاب‌های ماژول خاموش هستند</string>
+    <string name="ai_hooks_off_body">انتخاب‌های ذخیره‌شده اینجا می‌مانند، اما برنامه‌های سامسونگ در محدوده تا وقتی قلاب‌های ماژول روشن نشوند آن‌ها را دریافت نمی‌کنند.</string>
+    <string name="ai_hooks_off_action">رفتن به خانه</string>
+    <string name="ai_hooks_off_enable">روشن کردن قلاب‌ها</string>
+    <string name="ai_device_software">نرم‌افزار دستگاه</string>
+    <string name="ai_target_software">نرم‌افزار هدف</string>
+
+    <!-- Floating pending restart bar and review sheet -->
+    <string name="pending_review">بازبینی</string>
+    <string name="pending_apply_now">اکنون اعمال کن</string>
+    <string name="pending_sheet_title">بازبینی راه‌اندازی‌های مجدد در انتظار</string>
+    <string name="pending_sheet_apps_header">برنامه‌هایی که باید دوباره راه‌اندازی شوند</string>
+    <string name="pending_sheet_sysui_header">راه‌اندازی مجدد System UI</string>
+    <string name="pending_sheet_sysui_note">نوار وضعیت و پرده اعلان را حدود ۲ ثانیه دوباره بارگذاری می‌کند. هرگز گوشی را راه‌اندازی مجدد نمی‌کند.</string>
+    <string name="pending_sheet_apply">اعمال راه‌اندازی‌های مجدد</string>
+    <string name="pending_sheet_later">بعداً</string>
+    <string name="pending_sheet_mark_done">قبلاً راه‌اندازی مجدد شده</string>
+    <string name="pending_all_applied">همه تغییرات اعمال شد.</string>
+
+    <!-- Diagnostics states -->
+    <string name="diag_ask_bixby_header">سازگاری Ask Bixby</string>
+    <string name="diag_run_advanced">اجرای بررسی پیشرفته</string>
+    <string name="diag_copy_details">رونوشت جزئیات فنی</string>
+    <string name="diag_state_not_verified">تأیید نشده</string>
+    <string name="diag_state_needs_setup">نیاز به راه‌اندازی</string>
+    <string name="diag_state_unavailable">در دسترس نیست</string>
+    <string name="diag_state_failed">ناموفق</string>
+
+    <!-- Live logs -->
+    <string name="logs_mode_structured">ساخت‌یافته</string>
+    <string name="logs_mode_raw">خام</string>
+    <string name="logs_pause">توقف</string>
+    <string name="logs_resume">ادامه</string>
+    <string name="logs_export">خروجی گرفتن</string>
+    <string name="logs_copy_entry">رونوشت مورد</string>
+
+    <!-- Gemma 4 card -->
+    <string name="gemma_title_clean">Gemma 4 E2B</string>
+    <string name="gemma_badge_installed">نصب شده</string>
+    <string name="gemma_badge_missing">نصب نشده</string>
+    <string name="gemma_badge_paused">متوقف</string>
+    <string name="gemma_action_test">آزمایش مدل</string>
+    <string name="gemma_action_import">وارد کردن مدل</string>
+    <string name="gemma_model_details">جزئیات مدل</string>
+    <string name="gemma_cat_storage">فضای ذخیره و حذف</string>
+
+    <!-- My Collections AI -->
+    <string name="collections_cat_header">اتصال‌های هوش مصنوعی</string>
+    <string name="collections_intro_title">ابزارهای دستی هوش مصنوعی</string>
+    <string name="collections_intro_body">اینجا یک اتصال را آزمایش کنید یا یک درخواست متنی بفرستید. Samsung My Collection نمی‌تواند از این کلید استفاده کند. اگر از Memory AI استفاده می‌کنید، ارائه‌دهنده انتخابی را جداگانه آنجا تنظیم کنید.</string>
+    <string name="collections_intro_privacy">داده‌های شما چگونه استفاده می‌شود</string>
+    <string name="collections_cat_connection">اتصال</string>
+    <string name="collections_provider">ارائه‌دهنده</string>
+    <string name="collections_model">مدل</string>
+    <string name="collections_api_key">کلید API</string>
+    <string name="collections_custom_endpoint">نشانی نقطه پایانی سفارشی</string>
+    <string name="collections_custom_model">شناسه مدل سفارشی</string>
+    <string name="collections_test_connection">آزمایش اتصال</string>
+    <string name="collections_cat_features">قابلیت‌ها</string>
+    <string name="collections_feat_extract">استخراج موارد</string>
+    <string name="collections_feat_insights">بینش مجموعه‌ها</string>
+    <string name="collections_feat_ask">پرسش درباره مجموعه‌ها</string>
+    <string name="collections_feat_auto">مجموعه‌های خودکار</string>
+    <string name="collections_cat_advanced">پیشرفته</string>
+    <string name="collections_adv_details">جزئیات اتصال</string>
+    <string name="collections_adv_compat">بررسی‌های سازگاری</string>
+    <string name="collections_adv_remove_keys">حذف اعتبارنامه‌های ذخیره‌شده</string>
+    <string name="collections_state_need_key">برای ادامه یک کلید API اضافه کنید</string>
+    <string name="collections_state_not_tested">اتصال آزمایش نشده</string>
+    <string name="collections_state_connecting">در حال اتصال</string>
+    <string name="collections_state_verified">اتصال تأیید شد</string>
+    <string name="collections_state_rejected">کلید API رد شد</string>
+    <string name="collections_state_model_unavailable">مدل در دسترس نیست</string>
+    <string name="collections_state_quota">سقف استفاده پر شده است</string>
+    <string name="collections_state_network">شبکه در دسترس نیست</string>
+    <string name="collections_state_changed">پیکربندی تغییر کرد. دوباره آزمایش کنید</string>
+    <string name="changes_saved_home">تغییرات ذخیره شد · راه‌اندازی مجدد لازم است</string>
+    <string name="confirm_manual_title">همه چیز را قبلاً راه‌اندازی مجدد کرده‌اید؟</string>
+    <string name="confirm_manual_body">این کار یادآوری را بدون راه‌اندازی مجدد هیچ برنامه‌ای پاک می‌کند. فقط وقتی ادامه دهید که همه برنامه‌های تأثیرپذیر یا گوشی را قبلاً راه‌اندازی مجدد کرده باشید.</string>
+    <string name="clear_reminder">پاک کردن یادآوری</string>
+    <string name="restart_save_work">\nابتدا کار خود را ذخیره کنید. برنامه‌های تأثیرپذیر بسته می‌شوند.</string>
+    <plurals name="restart_now"><item quantity="one">اکنون %d برنامه را راه‌اندازی مجدد کن</item><item quantity="other">اکنون %d برنامه را راه‌اندازی مجدد کن</item></plurals>
+    <string name="find_tool">یافتن یک ابزار</string>
+    <string name="auto_detect_apply">تشخیص خودکار و اعمال</string>
+    <string name="apply_recommended">اعمال</string>
+    <string name="auto_preview">%1$s\n\nتنظیمات برای به‌روزرسانی یا مقداردهی اولیه: %2$d\n\nاز قابلیت‌های پیشنهادی برای این گوشی استفاده کنید. این کار می‌تواند انتخاب‌های سفارشی را جایگزین کند، قلاب‌های ماژول را روشن کند و پیش‌تنظیم‌های آزمایشی را خاموش کند. می‌توانید راه‌اندازی‌های مجدد را جداگانه بازبینی کنید.</string>
+</resources>

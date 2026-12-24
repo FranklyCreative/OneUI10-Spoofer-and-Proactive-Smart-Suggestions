@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coffee_url">https://buymeacoffee.com/frankonedigital</string>
+    <string name="coffee_title">یک قهوه مهمانم کن</string>
+    <string name="coffee_popup_title">پشتیبانی از OneUi Pro</string>
+    <string name="coffee_popup_body">OneUi Pro رایگان و متن‌باز است. اگر به شما کمک می‌کند از Galaxy خود بیشتر استفاده کنید، می‌توانید برای پشتیبانی از به‌روزرسانی‌ها و رفع اشکال‌های One UI برای Chris یک قهوه بخرید.</string>
+    <string name="coffee_cta">یک قهوه مهمانم کن</string>
+    <string name="coffee_later">شاید بعداً</string>
+    <string name="coffee_never">دیگر نشان نده</string>
+    <string name="coffee_close">بستن</string>
+</resources>

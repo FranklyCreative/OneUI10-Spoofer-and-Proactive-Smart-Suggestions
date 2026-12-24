@@ -1,0 +1,13 @@
+<resources>
+    <string name="alert_title">هشدارهای خودکار به‌روزرسانی</string>
+    <string name="alert_prompt">از نسخه‌های جدید باخبر شوید؟</string>
+    <string name="alert_detail">وقتی آنلاین هستید حدود روزی یک بار GitHub را بررسی می‌کند. زمان بارگیری و نصب را خودتان انتخاب می‌کنید. این گزینه را در ابزارها ← به‌روزرسانی‌ها و درباره تغییر دهید.</string>
+    <string name="alert_yes">به من خبر بده</string>
+    <string name="alert_no">الان نه</string>
+    <string name="alert_blocked">اعلان‌ها مسدود هستند. برای مدیریت آن‌ها در تنظیمات ضربه بزنید.</string>
+    <string name="alert_failed">زمان‌بندی به‌روزرسانی‌ها ممکن نشد. دوباره در ابزارها تلاش کنید.</string>
+    <string name="alert_version">OneUi Pro %1$s در دسترس است</string>
+    <string name="alert_body">تغییرات را ببینید و به‌روزرسانی را از GitHub بارگیری کنید.</string>
+    <string name="alert_checked">آخرین بررسی %1$s</string>
+    <string name="alert_daily">حدود روزی یک بار GitHub را بررسی می‌کند</string>
+</resources>

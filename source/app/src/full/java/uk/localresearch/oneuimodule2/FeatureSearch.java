@@ -103,6 +103,9 @@ final class FeatureSearch {
         for (HealthShortcut page : HealthShortcut.values())
             new FeatureSearch(HEALTH, page.title, null, page.searchTerms);
         new FeatureSearch(BETA,"Galaxy S27 wallpapers",null,"infinity dex");
+        new FeatureSearch(BETA,"Proactive Assistance (OneUi Pro)",Config.K_PROACTIVE_ASSISTANCE,"on-device suggestions allowlist quick panel");
+        new FeatureSearch(BETA,"Bixby web automation unlock",Config.K_BIXBY_WEB_AUTOMATION,"sbrowser automation");
+        new FeatureSearch(BETA,"PAC Gemini provider unlock",Config.K_PAC_GEMINI_PROVIDER,"google openai personal agent");
         new FeatureSearch(SETTINGS,"Galaxy AI edge glow",Config.K_EDGE_GLOW,"sparkles effects");
         new FeatureSearch(SETTINGS,"Enable Galaxy AI version spoof",Config.K_AI_VERSION_ON,"target");
         new FeatureSearch(SETTINGS,"One UI 10 system features",Config.K_FEATURES,"version");
