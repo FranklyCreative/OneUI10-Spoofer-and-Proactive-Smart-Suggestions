@@ -316,6 +316,9 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
                 });
             }
 
+            if (finalHeadlineOn) {
+                setupNotiRuneFlags(cl, finalHeadlineOn, finalGeminiLiveOn);
+            }
             if (Config.shouldForceSysUiGeminiDemo(finalHeadlineOn, finalGeminiLiveOn)) {
                 setupGeminiLiveHeadline(cl);
             }
@@ -342,15 +345,18 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
      * Opt-in Gemini Live Headline path inside System UI only. Keeps the floating-feature override
      * and also forces NotiRune flags that were already evaluated in {@code <clinit>}.
      */
-    private static void setupGeminiLiveHeadline(ClassLoader cl) {
-        safe("NotiRuneGeminiDemo", () -> applyGeminiLiveNotiRuneFlags(cl));
-        safe("GeminiLiveAppCreate", () -> XposedHelpers.findAndHookMethod(Instrumentation.class,
+    private static void setupNotiRuneFlags(ClassLoader cl, boolean headlineOn, boolean geminiLiveOn) {
+        safe("NotiRuneFlags", () -> applyNotiRuneFlags(cl, headlineOn, geminiLiveOn));
+        safe("NotiRuneAppCreate", () -> XposedHelpers.findAndHookMethod(Instrumentation.class,
                 "callApplicationOnCreate", Application.class, new XC_MethodHook() {
                     @Override
                     protected void afterHookedMethod(MethodHookParam param) {
-                        try { applyGeminiLiveNotiRuneFlags(cl); } catch (Throwable ignored) {}
+                        try { applyNotiRuneFlags(cl, headlineOn, geminiLiveOn); } catch (Throwable ignored) {}
                     }
                 }));
+    }
+
+    private static void setupGeminiLiveHeadline(ClassLoader cl) {
         safe("isExceptionalOngoingActivity", () -> {
             Class<?> helper = XposedHelpers.findClassIfExists(Config.SYSUI_ONGOING_ACTIVITY_DATA_HELPER, cl);
             if (helper == null) return;
@@ -371,15 +377,23 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
         });
     }
 
-    private static void applyGeminiLiveNotiRuneFlags(ClassLoader cl) {
+    private static void applyNotiRuneFlags(ClassLoader cl, boolean headlineOn, boolean geminiLiveOn) {
         Class<?> rune = XposedHelpers.findClassIfExists(Config.SYSUI_NOTI_RUNE, cl);
         if (rune == null) return;
-        try {
-            XposedHelpers.setStaticBooleanField(rune, Config.SYSUI_NOTI_ONGOING_GEMINI_DEMO, true);
-        } catch (Throwable ignored) {}
-        try {
-            XposedHelpers.setStaticBooleanField(rune, Config.SYSUI_NOTI_ONGOING_ACTIVITY_20271_LOOK, true);
-        } catch (Throwable ignored) {}
+        if (Config.shouldForceSysUiGeminiDemo(headlineOn, geminiLiveOn)) {
+            try {
+                XposedHelpers.setStaticBooleanField(rune, Config.SYSUI_NOTI_ONGOING_GEMINI_DEMO, true);
+            } catch (Throwable ignored) {}
+            try {
+                XposedHelpers.setStaticBooleanField(rune, Config.SYSUI_NOTI_ONGOING_ACTIVITY_20271_LOOK, true);
+            } catch (Throwable ignored) {}
+        }
+        if (Config.shouldForceSysUiBixbyAutomationEffect(headlineOn)) {
+            try {
+                XposedHelpers.setStaticBooleanField(
+                        rune, Config.SYSUI_NOTI_ONGOING_ACTIVITY_BIXBY_AUTOMATION_EFFECT, true);
+            } catch (Throwable ignored) {}
+        }
     }
 
     /** Null-safe NotificationEntry matcher. Never throws into System UI. */

@@ -145,6 +145,8 @@ final class Config {
     static final String SYSUI_NOTI_RUNE = "com.android.systemui.NotiRune";
     static final String SYSUI_NOTI_ONGOING_GEMINI_DEMO = "NOTI_ONGOING_GEMINI_DEMO";
     static final String SYSUI_NOTI_ONGOING_ACTIVITY_20271_LOOK = "NOTI_ONGOING_ACTIVITY_20271_LOOK";
+    static final String SYSUI_NOTI_ONGOING_ACTIVITY_BIXBY_AUTOMATION_EFFECT =
+            "NOTI_ONGOING_ACTIVITY_BIXBY_AUTOMATION_EFFECT";
     static final String SYSUI_ONGOING_ACTIVITY_DATA_HELPER =
             "com.android.systemui.statusbar.phone.ongoingactivity.OngoingActivityDataHelper";
     static final String SYSUI_IS_EXCEPTIONAL_ONGOING_ACTIVITY = "isExceptionalOngoingActivity";
@@ -1373,6 +1375,11 @@ final class Config {
 
     static boolean shouldForceSysUiGeminiDemo(boolean headlineEnabled, boolean geminiLiveEnabled) {
         return shouldOverrideSysUiAiAgent(headlineEnabled, geminiLiveEnabled);
+    }
+
+    /** Headline hook already forces the Bixby automation block prop off; mirror that on NotiRune. */
+    static boolean shouldForceSysUiBixbyAutomationEffect(boolean headlineEnabled) {
+        return headlineEnabled;
     }
 
     /**
