@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">What’s new in %1$s</string>
+    <string name="whats_new_body"><b>Automatic module checks</b>\nOpen Setup &amp; downloads to check ZygiskNext and Vector. If Android hides their status, you can turn on Check modules with root. It’s off by default.\n\n<b>More December snow</b>\nSmaller, lighter flakes drift down more slowly and pile up on controls. Turn off December snow in the ⋮ menu at any time.</string>
+    <string name="whats_new_close">Close</string>
+</resources>

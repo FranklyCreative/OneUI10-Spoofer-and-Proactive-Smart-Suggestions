@@ -395,12 +395,16 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     protected void onStart() {
         super.onStart();
         if (isFinishing()) return;
-        DecemberSnow.onLaunch(this, restoredForSnow,
+        startLaunchSnow(restoredForSnow);
+        restoredForSnow = false;
+    }
+
+    void startLaunchSnow(boolean restored) {
+        DecemberSnow.onLaunch(this, restored,
                 R.id.home_status_badge, R.id.btn_auto_setup, R.id.btn_apply_restart,
                 R.id.home_blocker_primary, R.id.home_blocker_secondary, R.id.btn_home_review_apply,
                 R.id.btn_home_review_apps, R.id.master_switch_bar, R.id.pending_restart_bar,
                 R.id.bottom_navigation);
-        restoredForSnow = false;
     }
 
     @Override

@@ -9,6 +9,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.PowerManager;
@@ -53,6 +54,11 @@ public final class DecemberSnow extends FrameLayout {
         return month == Calendar.DECEMBER && allowed && motion;
     }
 
+    // Three flakes per four dp, capped so wide windows don't multiply the drawing cost.
+    static int flakeCount(int widthDp) {
+        return Math.max(234, Math.min(450, Math.round(widthDp * .75f)));
+    }
+
     // Android retains the previous instance on rotation, but not after process death.
     static boolean freshStart(boolean retained, boolean restored) {
         return !retained || !restored;
@@ -77,27 +83,26 @@ public final class DecemberSnow extends FrameLayout {
     private final float dp = getResources().getDisplayMetrics().density;
     private final Random rng = new Random();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path bank = new Path();
     private final Rect safe = new Rect(), temp = new Rect(), slot = new Rect();
     private final Point origin = new Point();
     private final ImageButton off;
     private final Ledge[] ledges;
     private final Flake[] flakes;
-    private final Flake[] settled;
-    private int nextDeposit;
     private long start = -1, previous, nextScan;
     private boolean initialized;
 
     private static final class Ledge {
         final int id;
         final Rect bounds = new Rect();
+        final SnowDrift drift = new SnowDrift();
         View target;
         Ledge(int id) { this.id = id; }
     }
 
     private static final class Flake {
-        float x, y, radius, speed, phase, amplitude, fraction;
+        float x, y, radius, speed, phase, amplitude;
         int opacity;
-        Ledge landed;
     }
 
     DecemberSnow(Activity activity, ViewGroup root, int[] ids) {
@@ -110,11 +115,8 @@ public final class DecemberSnow extends FrameLayout {
         ledges = new Ledge[ids.length];
         for (int i = 0; i < ids.length; i++) ledges[i] = new Ledge(ids[i]);
         int widthDp = getResources().getConfiguration().screenWidthDp;
-        flakes = new Flake[Math.min(300, Math.max(156, widthDp / 2))];
+        flakes = new Flake[flakeCount(widthDp)];
         for (int i = 0; i < flakes.length; i++) flakes[i] = new Flake();
-        // Keep a separate, bounded layer so landing does not thin out the snowfall.
-        settled = new Flake[flakes.length];
-        for (int i = 0; i < settled.length; i++) settled[i] = new Flake();
         off = new ImageButton(activity, null, 0);
         off.setBackgroundResource(R.drawable.snow_off_surface);
         off.setImageResource(R.drawable.ic_snow_off);
@@ -147,7 +149,8 @@ public final class DecemberSnow extends FrameLayout {
                 root.removeView(DecemberSnow.this);
                 return;
             }
-            if (getWidth() > 0 && getHeight() > 0 && hasWindowFocus()) {
+            // A launch dialog takes window focus, but the activity stays visible behind it.
+            if (getWidth() > 0 && getHeight() > 0) {
                 if (now >= nextScan || off.getVisibility() == VISIBLE && occupied(root)) {
                     locateControls();
                     nextScan = now + 160;
@@ -183,13 +186,14 @@ public final class DecemberSnow extends FrameLayout {
         for (Ledge edge : ledges) {
             View target = root.findViewById(edge.id);
             if (target != edge.target) {
-                for (Flake f : settled) if (f.landed == edge) f.landed = null;
+                edge.drift.clear();
                 edge.target = target;
             }
             Rect r = edge.bounds;
             if (target == null || !target.isShown() || target.getAlpha() < .5f ||
                     !target.getGlobalVisibleRect(r) || r.height() < target.getHeight() * .9f) {
                 r.setEmpty();
+                edge.drift.clear();
                 continue;
             }
             r.offset(-origin.x, -origin.y);
@@ -197,6 +201,7 @@ public final class DecemberSnow extends FrameLayout {
             int inset = Math.min(r.width() / 4, r.height() / 2);
             r.inset(inset, 0);
             if (r.width() < 10 * dp || r.top < safe.top || r.top >= safe.bottom) r.setEmpty();
+            edge.drift.fit(r.width() / dp);
         }
         placeOff();
     }
@@ -246,27 +251,16 @@ public final class DecemberSnow extends FrameLayout {
     }
 
     private void spawn(Flake f, boolean first) {
-        f.landed = null;
         f.phase = rng.nextFloat() * 6.2832f;
-        f.radius = dp * (.82f + rng.nextFloat() * 1.05f);
-        f.amplitude = dp * (5 + rng.nextFloat() * 10);
-        f.speed = Math.max(60 * dp, safe.height() * .135f) * (.78f + rng.nextFloat() * .76f);
-        f.opacity = 165 + rng.nextInt(90);
+        f.radius = dp * (.60f + rng.nextFloat() * .74f);
+        f.amplitude = dp * (3f + rng.nextFloat() * 6f);
+        f.speed = Math.max(40 * dp, safe.height() * .09f) * (.78f + rng.nextFloat() * .76f);
+        f.opacity = 138 + rng.nextInt(88);
         f.x = safe.left + rng.nextFloat() * safe.width();
         f.y = first ? safe.top + rng.nextFloat() * safe.height() : safe.top - 4 * dp;
     }
 
     private void step(float seconds, float time) {
-        for (Flake f : settled) {
-            if (f.landed == null) continue;
-            Rect r = f.landed.bounds;
-            if (r.isEmpty() || !initialized) {
-                f.landed = null;
-                continue;
-            }
-            f.x = r.left + f.fraction * r.width();
-            f.y = r.top - f.radius * .55f;
-        }
         for (Flake f : flakes) {
             if (!initialized) spawn(f, true);
             float last = f.y;
@@ -278,16 +272,14 @@ public final class DecemberSnow extends FrameLayout {
             }
             for (Ledge edge : ledges) {
                 Rect r = edge.bounds;
-                if (!r.isEmpty() && last < r.top && f.y >= r.top && f.x >= r.left && f.x < r.right) {
-                    // Let nearer flakes pass in front of full-width controls so lower pills get snow too.
-                    if (r.width() > safe.width() / 2 && rng.nextFloat() > .22f) continue;
-                    Flake cap = settled[nextDeposit];
-                    nextDeposit = (nextDeposit + 1) % settled.length;
-                    cap.landed = edge;
-                    cap.fraction = (f.x - r.left) / r.width();
-                    cap.radius = Math.max(f.radius, 1.6f * dp);
-                    cap.x = f.x;
-                    cap.y = r.top - cap.radius * .55f;
+                if (r.isEmpty() || f.x < r.left || f.x >= r.right || last >= r.top
+                        || f.y + f.radius < r.top - SnowDrift.MAX_HEIGHT * dp) continue;
+                float fraction = (f.x - r.left) / r.width();
+                float surface = r.top - edge.drift.surface(fraction) * dp;
+                if (last + f.radius < surface && f.y + f.radius >= surface) {
+                    // Some flakes pass in front of wide controls and reach the lower pills.
+                    if (r.width() > safe.width() / 2 && rng.nextFloat() > .46f) continue;
+                    edge.drift.deposit(fraction, f.radius / dp);
                     spawn(f, false);
                     break;
                 }
@@ -296,22 +288,40 @@ public final class DecemberSnow extends FrameLayout {
         initialized = true;
     }
 
+    private void drawDrift(Canvas canvas, Ledge edge) {
+        Rect r = edge.bounds;
+        SnowDrift drift = edge.drift;
+        if (r.isEmpty() || drift.isEmpty()) return;
+        int n = drift.segments();
+        float dx = r.width() / (float) n;
+        bank.rewind();
+        bank.moveTo(r.left, r.top);
+        for (int i = 1; i < n; i++) {
+            float x = r.left + dx * i;
+            float y = r.top - drift.height(i) * dp;
+            bank.quadTo(x, y, x + dx * .5f, (y + r.top - drift.height(i + 1) * dp) * .5f);
+        }
+        bank.lineTo(r.right, r.top);
+        bank.close();
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(.7f * dp);
+        paint.setColor(0x72477491);
+        canvas.drawPath(bank, paint);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(0xF8FFFFFF);
+        canvas.drawPath(bank, paint);
+    }
+
     @Override protected void onDraw(Canvas canvas) {
         if (!initialized) return;
         int save = canvas.save();
         canvas.clipRect(safe);
         if (off.getVisibility() == VISIBLE) canvas.clipOutRect(slot);
-        for (Flake f : settled) {
-            if (f.landed == null) continue;
-            paint.setColor(0x88477491);
-            canvas.drawCircle(f.x, f.y, f.radius + .42f * dp, paint);
-            paint.setColor(0xF8FFFFFF);
-            canvas.drawCircle(f.x, f.y, f.radius, paint);
-        }
+        for (Ledge edge : ledges) drawDrift(canvas, edge);
         for (Flake f : flakes) {
             // A cool edge keeps the snow visible on light cards without dimming the screen.
-            paint.setColor(0x93477491);
-            canvas.drawCircle(f.x, f.y + dp * .3f, f.radius + dp * .42f, paint);
+            paint.setColor(0x66477491);
+            canvas.drawCircle(f.x, f.y + dp * .20f, f.radius + dp * .30f, paint);
             paint.setColor(Color.WHITE);
             paint.setAlpha(f.opacity);
             canvas.drawCircle(f.x, f.y, f.radius, paint);

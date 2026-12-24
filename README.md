@@ -7,7 +7,7 @@ Hidden Features unlocker
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones with a native **Samsung One UI 9 (SESL9)** interface that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, optional automatic GitHub release notifications and manual update checks, and optional on-device Gemma 4 reply suggestions.
 
 - Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "OneUi Pro"; package ID is unchanged so v2.x/v3.x installs upgrade cleanly in place)
-- Source version 4.8.9 (versionCode 64)
+- Source version 4.8.12 (versionCode 67)
 - Full follows stable GitHub releases. Preview 4.7.3 and later check for Preview prereleases separately. Older Preview versions need one manual Preview update. Each edition offers a manual check and optional daily alerts.
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
@@ -111,6 +111,12 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   3. **Samsung Keyboard (`Honeyboard`) Freeze Fix**: Avoids forcing `FF_GENAI_OFFLINE_LLM` and `FF_GENAI_FOUNDATION_MODEL=3B` inside Samsung Keyboard so devices without local Gauss/AICore keep smooth cloud Writing Assist.
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
+
+## OneUi Pro 4.8.12
+
+On the first launch after updating, **What’s new** summarises the main changes. Close it with **Close**, Back or a tap outside. It stays dismissed for this version. New installations start with the installation guide.
+
+December snow now has about 50% more flakes when you open or return to OneUi Pro. The smaller, lighter flakes fall more slowly and build up on controls, even behind the update summary. The snow fades after ten seconds. Use **⋮ → December snow** to switch it off. Reduced motion and Power saving still apply.
 
 ## OneUi Pro 4.8.11
 
@@ -340,6 +346,7 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 
 ## Changelog
 
+- **4.8.12 (code 67)** — Added a one-time update summary. Increased December snowfall by about 50%, with a limit of 450 falling flakes on wide screens.
 - **4.8.11 (code 66)** — Setup & downloads now checks ZygiskNext and Vector automatically when opened. On phones that hide module information, turn on **Check modules with root** and approve the read-only check in your root manager. This option defaults to off. The check reads the two modules' metadata and flags and looks for their daemons. A running daemon alone does not confirm that hooks are working in a particular app. Unknown status is not a reason to reinstall.
 
 - **4.7.1 (code 46)** uses brighter Samsung blues for primary actions, lengthens sparkle cycles and adds links in About. My Collections AI can send a manually entered text prompt to Gemini, Claude or OpenAI with your own provider key. This is separate from Gallery and does not read collection items. Special thanks to [Fahad Ali Javed](https://x.com/fahadalijaved) and [Josh Skinner](https://x.com/thatjoshguy).

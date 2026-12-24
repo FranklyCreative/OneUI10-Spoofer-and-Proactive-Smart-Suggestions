@@ -43,6 +43,7 @@ final class FlavorUiBridge {
             });
             return;
         }
+        if (WhatsNew.showIfUpdated(activity)) return;
         if (!WelcomeTour.showIfNew(activity)) ReleaseAlertJob.resume(activity);
     }
     static void alertPermissionResult(SettingsActivity activity,int code,int[] results) {

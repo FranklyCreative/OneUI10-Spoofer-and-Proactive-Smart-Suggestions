@@ -4,6 +4,35 @@ public class ParseTest {
   static int fails = 0;
   static void check(String name, boolean ok){ System.out.println((ok?"PASS ":"FAIL ")+name); if(!ok) fails++; }
   static void testCreationTools() throws Exception {
+    check("Release notes appear on upgrade and stay closed after dismissal",
+        WhatsNew.Policy.shouldShow(67, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(67, 66, 100L, 200L)
+        && !WhatsNew.Policy.shouldShow(67, 67, 100L, 200L) && !WhatsNew.Policy.shouldShow(67, 68, 100L, 200L));
+    check("Fresh installs, invalid dates and other releases skip these notes",
+        !WhatsNew.Policy.shouldShow(67, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(67, 0, 0L, 100L)
+        && !WhatsNew.Policy.shouldShow(67, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(68, 0, 100L, 200L));
+    SnowDrift drift = new SnowDrift();
+    drift.fit(240f);
+    drift.deposit(.5f, 1f);
+    float firstLayer = drift.surface(.5f);
+    drift.deposit(.5f, 1f);
+    check("Snow piles up at the landing site with sloping sides",
+        firstLayer > 0 && drift.surface(.5f) > firstLayer && drift.surface(.49f) > 0
+        && drift.surface(.49f) < drift.surface(.5f) && drift.surface(.2f) == 0);
+    for (int i = 0; i < 1000; i++) drift.deposit(i % 2 == 0 ? .5f : 0f, 1.3f);
+    drift.fit(240f);
+    check("Snow survives a layout scan and stays below the height limit",
+        !drift.isEmpty() && drift.surface(.5f) > firstLayer && drift.surface(.5f) <= SnowDrift.MAX_HEIGHT
+        && drift.surface(0) == 0 && drift.surface(1) == 0);
+    drift.fit(120f);
+    check("Snow resets when a control changes size", drift.isEmpty() && drift.surface(.5f) == 0);
+    drift.deposit(.25f, 1f);
+    drift.clear();
+    check("Removing a control clears its snow", drift.isEmpty() && drift.surface(.25f) == 0);
+    check("December snow has 50% more flakes on phones",
+        DecemberSnow.flakeCount(360) == 270 && DecemberSnow.flakeCount(412) == 309);
+    check("December snow density is bounded on compact and wide windows",
+        DecemberSnow.flakeCount(0) == 234 && DecemberSnow.flakeCount(280) == 234
+        && DecemberSnow.flakeCount(600) == 450 && DecemberSnow.flakeCount(1440) == 450);
     check("Snow returns on reopen and process restore, but not rotation",
         DecemberSnow.freshStart(false, false) && DecemberSnow.freshStart(true, false)
         && DecemberSnow.freshStart(false, true) && !DecemberSnow.freshStart(true, true));
