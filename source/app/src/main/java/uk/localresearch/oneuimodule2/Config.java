@@ -39,6 +39,10 @@ final class Config {
     static final String K_SYSUI_INLINE_REPLIES = "sysui_inline_replies";
     static final String K_HEADLINE_LIGHTING_PRESET = "headline_lighting_preset";
     static final String K_HEADLINE_GEMINI_LIVE = "headline_gemini_live";
+    static final String K_PROACTIVE_ASSISTANCE = "proactive_assistance_enabled";
+    static final String K_PROACTIVE_ALLOWLIST = "proactive_assistance_allowlist";
+    static final String K_BIXBY_WEB_AUTOMATION = "bixby_web_automation_unlock";
+    static final String K_PAC_GEMINI_PROVIDER = "pac_gemini_provider_unlock";
     static final String K_OBJECT_ERASER = "object_eraser";
     static final String K_AI_ASSIST_SUITE = "ai_assist_suite";
     static final String K_HEALTH_ASSIST = "health_assist";
@@ -89,6 +93,9 @@ final class Config {
     static final boolean D_SYSUI_INLINE_REPLIES = false; // opt-in: off by default so standalone cards use zero System UI hooks
     static final String D_HEADLINE_LIGHTING_PRESET = "off"; // in-app preview only; default off so existing users see no change
     static final boolean D_HEADLINE_GEMINI_LIVE = false; // opt-in System UI AI agent flag for Gemini Live Headline
+    static final boolean D_PROACTIVE_ASSISTANCE = false; // opt-in OneUi Pro on-device suggestions
+    static final boolean D_BIXBY_WEB_AUTOMATION = false; // opt-in Bixby client web-automation report
+    static final boolean D_PAC_GEMINI_PROVIDER = false; // opt-in PAC GOOGLE / GOOGLE_OPENAI policy
     static final boolean D_OBJECT_ERASER = false; // opt-in for Gallery, Photo Editor & Visual Cloud Core
     static final boolean D_AI_ASSIST_SUITE = false; // opt-in for Writing & Transcript Assist
     static final boolean D_HEALTH_ASSIST = false; // opt-in for Samsung Health Assist

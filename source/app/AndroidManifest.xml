@@ -23,6 +23,11 @@
         <package android:name="com.sec.android.app.shealth" />
         <package android:name="com.samsung.android.smartsuggestions" />
         <package android:name="com.samsung.android.pac" />
+        <package android:name="com.whatsapp" />
+        <package android:name="org.telegram.messenger" />
+        <package android:name="org.thoughtcrime.securesms" />
+        <package android:name="com.google.android.apps.messaging" />
+        <package android:name="com.samsung.android.messaging" />
         <package android:name="com.samsung.android.app.memory" />
         <package android:name="com.google.android.googlequicksearchbox" />
         <package android:name="com.google.android.apps.agentunderstander" />
@@ -49,7 +54,9 @@
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/Theme.FeaturesUnlocker"
         android:allowBackup="false"
-        android:largeHeap="true">
+        android:largeHeap="true"
+        android:supportsRtl="true"
+        android:localeConfig="@xml/locales_config">
         <!-- Enable Samsung One UI 9 Color Palette / SESL9 native theming -->
         <meta-data android:name="theming-meta" android:value="meta_998_sesl_app" />
         <uses-native-library android:name="libvndksupport.so" android:required="false"/>

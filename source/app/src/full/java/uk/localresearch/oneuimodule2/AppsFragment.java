@@ -196,7 +196,12 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
             case WRITING: page=AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_WRITING); break;
             case HEALTH: page=AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_HEALTH); break;
             case BRIEF: page=AiSuiteSubFragment.newInstance(hit.key.startsWith("brief_") ? "brief_options" : AiSuiteSubFragment.SUITE_NOW); break;
-            case BETA: page=new BetaFeaturesFragment(); break;
+            case BETA:
+                page = (Config.K_PROACTIVE_ASSISTANCE.equals(hit.key)
+                        || Config.K_BIXBY_WEB_AUTOMATION.equals(hit.key)
+                        || Config.K_PAC_GEMINI_PROVIDER.equals(hit.key))
+                        ? new ProactiveAssistanceFragment() : new BetaFeaturesFragment();
+                break;
             case SETTINGS: page=Config.K_EDGE_GLOW.equals(hit.key) ? new GalaxyAiPrefsFragment() : new AiCoreSubFragment(); break;
             case OTHER: page=AppPresetsSubFragment.newInstance(false); break;
             default: return;

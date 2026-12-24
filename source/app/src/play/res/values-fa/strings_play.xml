@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sesl_nav_smart_replies">پاسخ‌های هوشمند</string>
+    <string name="sesl_menu_diagnostics">عیب‌یابی دستگاه</string>
+    <string name="sesl_menu_privacy_policy">سیاست حریم خصوصی</string>
+</resources>

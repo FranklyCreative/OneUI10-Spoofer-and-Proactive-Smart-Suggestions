@@ -341,6 +341,9 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                     && GalleryMenuPolicy.EDITOR.equals(lp.packageName)
                     && lp.packageName.equals(lp.processName);
             boolean weatherPdeOn = p.getBoolean(Config.K_WEATHER_PDE, Config.D_WEATHER_PDE);
+            boolean proactiveOn = p.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE);
+            boolean bixbyWebOn = p.getBoolean(Config.K_BIXBY_WEB_AUTOMATION, Config.D_BIXBY_WEB_AUTOMATION);
+            boolean pacGeminiOn = p.getBoolean(Config.K_PAC_GEMINI_PROVIDER, Config.D_PAC_GEMINI_PROVIDER);
             if (!Config.validAiVersion(aiVersion)) {
                 log("ignoring invalid AI version '" + aiVersion + "', using default " + Config.D_AI_VERSION);
                 aiVersion = Config.D_AI_VERSION;
@@ -386,15 +389,37 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             boolean optInGalleryExp = (smartLassoOn || searchSummaryOn || galleryCreateMovieOn || galleryMenuOn) && "com.sec.android.gallery3d".equals(lp.packageName);
             boolean optInBrowserDev = browserDevMenuOn && Config.isBrowserDevMenuTarget(lp.packageName);
             boolean optInWeatherPde = weatherPdeOn && Config.isWeatherPdeTarget(lp.packageName);
+            boolean optInBixbyWeb = bixbyWebOn && BixbyWebAutomationHooks.TARGET.equals(lp.packageName);
+            boolean optInPacGemini = pacGeminiOn && PacProviderHooks.TARGET.equals(lp.packageName);
+            boolean optInProactiveAi = SmartSuggestionsAiLift.shouldLift(
+                    lp.packageName, nowSuiteOn || "now_suite".equals(preset) && presetOn, proactiveOn);
             if (!presetOn && !anyScoped && !optInCallRecording && !optInShortsCountry
                     && !optInProScan && !optInGalleryExp
-                    && !optInBrowserDev && !optInWeatherPde && !videoTabOn) {
+                    && !optInBrowserDev && !optInWeatherPde && !videoTabOn
+                    && !optInBixbyWeb && !optInPacGemini && !optInProactiveAi) {
                 log("scoped in Vector but not ticked in the module's app list"
                         + (preset == null ? " (not in any preset)" : " (preset '" + preset + "' is off)")
                         + ", nothing hooked.");
                 return;
             }
             ClassLoader cl = lp.classLoader;
+            if (!presetOn && !anyScoped && (optInBixbyWeb || optInPacGemini || optInProactiveAi)
+                    && !optInCallRecording && !optInShortsCountry && !optInProScan && !optInGalleryExp
+                    && !optInBrowserDev && !optInWeatherPde && !videoTabOn) {
+                StringBuilder isolated = new StringBuilder("isolated opt-in hooks");
+                if (optInProactiveAi) {
+                    isolated.append("; smartsuggestions AI lift ")
+                            .append(SmartSuggestionsAiLift.install(cl, Math.max(aiVersion, Config.D_AI_VERSION)));
+                }
+                if (optInBixbyWeb) {
+                    isolated.append("; bixby web automation ").append(BixbyWebAutomationHooks.install(cl));
+                }
+                if (optInPacGemini) {
+                    isolated.append("; pac gemini provider ").append(PacProviderHooks.install(cl));
+                }
+                log("ACTIVE in process " + lp.processName + ": " + isolated);
+                return;
+            }
             Class<?> sysProps = XposedHelpers.findClassIfExists("android.os.SystemProperties", cl);
             String realOneui = realProp(sysProps, "ro.build.version.oneui");
             String realSep = realProp(sysProps, "ro.build.version.sep");
@@ -530,6 +555,16 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             }
             if (!isSelfTest && "com.samsung.android.app.galaxyraw".equals(lp.packageName)) {
                 status.append("; galaxyraw stub ").append(hookGalaxyRawStubGate(cl));
+            }
+            if (!isSelfTest && optInProactiveAi) {
+                status.append("; smartsuggestions AI lift ")
+                        .append(SmartSuggestionsAiLift.install(cl, Math.max(aiVersion, Config.D_AI_VERSION)));
+            }
+            if (!isSelfTest && optInBixbyWeb) {
+                status.append("; bixby web automation ").append(BixbyWebAutomationHooks.install(cl));
+            }
+            if (!isSelfTest && optInPacGemini) {
+                status.append("; pac gemini provider ").append(PacProviderHooks.install(cl));
             }
 
             // 6. Optional identity spoof (skipped in Camera for hardware/sensor safety)

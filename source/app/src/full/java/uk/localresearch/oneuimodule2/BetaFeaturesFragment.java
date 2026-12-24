@@ -45,6 +45,14 @@ public final class BetaFeaturesFragment extends BaseSeslPrefsFragment {
         addNavigationPref(assistant, R.drawable.ic_oui_message_bot, "OneUi Pro reply suggestions",
                 "Manage allowed apps for notification replies separately from Samsung’s assistant.",
                 null, () -> open(new Intent(ctx, SuggestionsSettingsActivity.class).putExtra("show_allowed_apps",true), "Reply settings are unavailable."));
+        if (h != null) {
+            addNavigationPref(assistant, R.drawable.ic_oui_star_outline,
+                    ctx.getString(R.string.proactive_toggle_title),
+                    ctx.getString(R.string.proactive_page_summary),
+                    null, () -> h.navigateToSubPage(new ProactiveAssistanceFragment(),
+                            ctx.getString(R.string.proactive_toggle_title),
+                            ctx.getString(R.string.proactive_page_subtitle)));
+        }
 
         PreferenceCategory papers = addCategory(screen, "Wallpaper and style");
         addNavigationPref(papers, R.drawable.ic_oui_image_outline, "Galaxy S27 wallpapers",

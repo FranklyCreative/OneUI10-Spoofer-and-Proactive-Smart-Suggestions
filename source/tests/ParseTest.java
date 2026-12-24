@@ -3,13 +3,23 @@ import java.util.List;
 public class ParseTest {
   static int fails = 0;
   static void check(String name, boolean ok){ System.out.println((ok?"PASS ":"FAIL ")+name); if(!ok) fails++; }
+  static int countToken(String haystack, String token){
+    if (haystack == null || token == null || token.isEmpty()) return 0;
+    int n = 0, from = 0;
+    while (true) {
+      int i = haystack.indexOf(token, from);
+      if (i < 0) return n;
+      n++;
+      from = i + token.length();
+    }
+  }
   static void testCreationTools() throws Exception {
     check("Release notes appear on upgrade and stay closed after dismissal",
-        WhatsNew.Policy.shouldShow(67, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(67, 66, 100L, 200L)
-        && !WhatsNew.Policy.shouldShow(67, 67, 100L, 200L) && !WhatsNew.Policy.shouldShow(67, 68, 100L, 200L));
+        WhatsNew.Policy.shouldShow(69, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(69, 68, 100L, 200L)
+        && !WhatsNew.Policy.shouldShow(69, 69, 100L, 200L) && !WhatsNew.Policy.shouldShow(69, 70, 100L, 200L));
     check("Fresh installs, invalid dates and other releases skip these notes",
-        !WhatsNew.Policy.shouldShow(67, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(67, 0, 0L, 100L)
-        && !WhatsNew.Policy.shouldShow(67, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(68, 0, 100L, 200L));
+        !WhatsNew.Policy.shouldShow(69, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(69, 0, 0L, 100L)
+        && !WhatsNew.Policy.shouldShow(69, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(70, 0, 100L, 200L));
     SnowDrift drift = new SnowDrift();
     drift.fit(240f);
     drift.deposit(.5f, 1f);
@@ -3762,6 +3772,122 @@ public class ParseTest {
         && "nowbar".equals(lightingOut.get(Config.K_HEADLINE_LIGHTING_PRESET))
         && Boolean.TRUE.equals(lightingOut.get(Config.K_HEADLINE_GEMINI_LIVE))
         && SettingsBackupHelper.parseJson("{\"headline_lighting_preset\":\"sparkle\"}").get(Config.K_HEADLINE_LIGHTING_PRESET) == null);
+
+    check("proactive assistance: three new toggles default off",
+        "proactive_assistance_enabled".equals(Config.K_PROACTIVE_ASSISTANCE) && !Config.D_PROACTIVE_ASSISTANCE
+        && "bixby_web_automation_unlock".equals(Config.K_BIXBY_WEB_AUTOMATION) && !Config.D_BIXBY_WEB_AUTOMATION
+        && "pac_gemini_provider_unlock".equals(Config.K_PAC_GEMINI_PROVIDER) && !Config.D_PAC_GEMINI_PROVIDER);
+    java.util.List<ProactiveSuggestionExtractor.Suggestion> routeHits =
+        ProactiveSuggestionExtractor.extract("Sam", "Meet at the station, SW1A 1AA, need directions");
+    java.util.List<ProactiveSuggestionExtractor.Suggestion> linkHits =
+        ProactiveSuggestionExtractor.extract("Sam", "See https://example.com/path for details");
+    java.util.List<ProactiveSuggestionExtractor.Suggestion> unsafeHits =
+        ProactiveSuggestionExtractor.extract("Sam", "Open javascript:alert(1) and intent://scan and file:///sdcard/x");
+    java.util.List<ProactiveSuggestionExtractor.Suggestion> eventHits =
+        ProactiveSuggestionExtractor.extract("Sam", "Meeting tomorrow at 15:30");
+    java.util.List<ProactiveSuggestionExtractor.Suggestion> reminderHits =
+        ProactiveSuggestionExtractor.extract("Sam", "Remind me tomorrow morning");
+    check("proactive extractor: Plan route, Review link, Add event, Add reminder",
+        routeHits.stream().anyMatch(s -> ProactiveSuggestionExtractor.LABEL_PLAN_ROUTE.equals(s.label))
+        && linkHits.stream().anyMatch(s -> ProactiveSuggestionExtractor.LABEL_REVIEW_LINK.equals(s.label)
+            && "https://example.com/path".equals(s.payload))
+        && unsafeHits.stream().noneMatch(s -> ProactiveSuggestionExtractor.LABEL_REVIEW_LINK.equals(s.label))
+        && !ProactiveSuggestionExtractor.isSafeHttpUrl("javascript:alert(1)")
+        && !ProactiveSuggestionExtractor.isSafeHttpUrl("intent://scan")
+        && !ProactiveSuggestionExtractor.isSafeHttpUrl("file:///sdcard/x")
+        && eventHits.stream().anyMatch(s -> ProactiveSuggestionExtractor.LABEL_ADD_EVENT.equals(s.label))
+        && reminderHits.stream().anyMatch(s -> ProactiveSuggestionExtractor.LABEL_ADD_REMINDER.equals(s.label)));
+    check("proactive denylist blocks banking, Wallet, Pass, Settings and Store",
+        ProactiveSuggestionExtractor.isHardDenied("com.android.settings")
+        && ProactiveSuggestionExtractor.isHardDenied("com.samsung.android.settings")
+        && ProactiveSuggestionExtractor.isHardDenied("com.sec.android.app.samsungapps")
+        && ProactiveSuggestionExtractor.isHardDenied("com.samsung.android.wallet")
+        && ProactiveSuggestionExtractor.isHardDenied("com.samsung.android.spay")
+        && ProactiveSuggestionExtractor.isHardDenied("com.samsung.android.samsungpass")
+        && ProactiveSuggestionExtractor.isHardDenied("com.barclays.android.barclaysmobilebanking")
+        && ProactiveSuggestionExtractor.isHardDenied("com.paypal.android.p2pmobile")
+        && !ProactiveSuggestionExtractor.isHardDenied("com.whatsapp")
+        && !ProactiveSuggestionExtractor.isAllowedPackage("com.samsung.android.wallet",
+            java.util.Collections.singleton("com.samsung.android.wallet"))
+        && ProactiveSuggestionExtractor.isAllowedPackage("com.whatsapp",
+            ProactiveSuggestionExtractor.defaultAllowlist()));
+    check("proactive helpers: empty nudge actions, geo uri, Bixby allowed mode, PAC Google names, AI lift scope",
+        ProactiveSuggestionExtractor.nudgeActionsEmpty(null)
+        && ProactiveSuggestionExtractor.nudgeActionsEmpty(java.util.Collections.emptyList())
+        && !ProactiveSuggestionExtractor.nudgeActionsEmpty(java.util.Collections.singletonList("x"))
+        && ProactiveSuggestionExtractor.geoUri("SW1A 1AA").startsWith("geo:0,0?q=")
+        && "allowed".equals(ProactiveSuggestionExtractor.allowedWebAutomationMode())
+        && ProactiveSuggestionExtractor.isGooglePacProvider("GOOGLE")
+        && ProactiveSuggestionExtractor.isGooglePacProvider("GOOGLE_OPENAI")
+        && !ProactiveSuggestionExtractor.isGooglePacProvider("SCS_AI")
+        && ProactiveSuggestionExtractor.apiVersionAtLeast("8", 8)
+        && !ProactiveSuggestionExtractor.apiVersionAtLeast("7", 8)
+        && SmartSuggestionsAiLift.shouldLift("com.samsung.android.smartsuggestions", true, false)
+        && SmartSuggestionsAiLift.shouldLift("com.samsung.android.smartsuggestions", false, true)
+        && !SmartSuggestionsAiLift.shouldLift("com.sec.android.gallery3d", true, true)
+        && !SmartSuggestionsAiLift.shouldLift("com.android.settings", true, true)
+        && Integer.valueOf(20271).equals(SmartSuggestionsAiLift.resolveAiVersion(
+            "getInt", Config.FF_AI_VERSION, Integer.valueOf(20263), 20271))
+        && Config.shouldSkipVersionSpoof("com.sec.android.gallery3d"));
+    java.util.Map<String, Object> proactiveBk = new java.util.LinkedHashMap<>();
+    proactiveBk.put(Config.K_PROACTIVE_ASSISTANCE, Boolean.TRUE);
+    proactiveBk.put(Config.K_BIXBY_WEB_AUTOMATION, Boolean.TRUE);
+    proactiveBk.put(Config.K_PAC_GEMINI_PROVIDER, Boolean.TRUE);
+    java.util.Map<String, Object> proactiveOut = SettingsBackupHelper.parseJson(SettingsBackupHelper.exportJson(proactiveBk));
+    check("proactive backup roundtrip keeps the three opt-in toggles",
+        proactiveOut != null
+        && Boolean.TRUE.equals(proactiveOut.get(Config.K_PROACTIVE_ASSISTANCE))
+        && Boolean.TRUE.equals(proactiveOut.get(Config.K_BIXBY_WEB_AUTOMATION))
+        && Boolean.TRUE.equals(proactiveOut.get(Config.K_PAC_GEMINI_PROVIDER)));
+    try {
+        javax.xml.parsers.DocumentBuilderFactory factory = javax.xml.parsers.DocumentBuilderFactory.newInstance();
+        factory.setNamespaceAware(true);
+        org.w3c.dom.Document faDoc = factory.newDocumentBuilder()
+            .parse(new java.io.File("app/res/values-fa/strings.xml"));
+        org.w3c.dom.Document enDoc = factory.newDocumentBuilder()
+            .parse(new java.io.File("app/res/values/strings.xml"));
+        check("values-fa/strings.xml is well-formed XML", faDoc.getDocumentElement() != null
+            && "resources".equals(faDoc.getDocumentElement().getTagName()));
+        java.util.Set<String> enNames = new java.util.HashSet<>();
+        java.util.Set<String> faNames = new java.util.HashSet<>();
+        org.w3c.dom.NodeList enNodes = enDoc.getElementsByTagName("string");
+        org.w3c.dom.NodeList faNodes = faDoc.getElementsByTagName("string");
+        for (int i = 0; i < enNodes.getLength(); i++) {
+            enNames.add(((org.w3c.dom.Element) enNodes.item(i)).getAttribute("name"));
+        }
+        boolean placeholdersOk = true;
+        for (int i = 0; i < faNodes.getLength(); i++) {
+            org.w3c.dom.Element el = (org.w3c.dom.Element) faNodes.item(i);
+            faNames.add(el.getAttribute("name"));
+        }
+        for (String name : enNames) {
+            if (!faNames.contains(name)) placeholdersOk = false;
+        }
+        check("values-fa/strings.xml keeps every English strings.xml name", placeholdersOk && faNames.containsAll(enNames));
+        String faXml = java.nio.file.Files.readString(java.nio.file.Path.of("app/res/values-fa/strings.xml"));
+        String enXml = java.nio.file.Files.readString(java.nio.file.Path.of("app/res/values/strings.xml"));
+        check("values-fa/strings.xml preserves format specifiers from strings.xml",
+            countToken(enXml, "%s") == countToken(faXml, "%s")
+            && countToken(enXml, "%d") == countToken(faXml, "%d")
+            && countToken(enXml, "%1$s") == countToken(faXml, "%1$s")
+            && faXml.contains("OneUi Pro"));
+        String faAll = "";
+        java.nio.file.Path faDir = java.nio.file.Path.of("app/res/values-fa");
+        if (java.nio.file.Files.isDirectory(faDir)) {
+            try (java.util.stream.Stream<java.nio.file.Path> walk = java.nio.file.Files.list(faDir)) {
+                for (java.nio.file.Path pth : walk.collect(java.util.stream.Collectors.toList())) {
+                    if (pth.toString().endsWith(".xml")) faAll += java.nio.file.Files.readString(pth);
+                }
+            }
+        }
+        check("Persian resources include proactive strings and keep technical identifiers",
+            faAll.contains("proactive_toggle_title")
+            && faAll.contains("GOOGLE_OPENAI")
+            && faAll.contains("%1$s")
+            && faAll.contains("OneUi Pro"));
+    } catch (Exception xmlFail) {
+        check("values-fa/strings.xml is well-formed XML", false);
+    }
 
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }

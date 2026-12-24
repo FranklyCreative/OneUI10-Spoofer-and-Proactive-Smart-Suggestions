@@ -1,0 +1,5 @@
+<resources>
+    <string name="snow_title">برف دسامبر</string>
+    <string name="snow_summary">اجازه دهید هنگام شروع برنامه در دسامبر، به مدت ۱۰ ثانیه برف ببارد.</string>
+    <string name="snow_off">خاموش کردن برف دسامبر</string>
+</resources>
