@@ -3789,6 +3789,39 @@ public class ParseTest {
         "proactive_assistance_enabled".equals(Config.K_PROACTIVE_ASSISTANCE) && !Config.D_PROACTIVE_ASSISTANCE
         && "bixby_web_automation_unlock".equals(Config.K_BIXBY_WEB_AUTOMATION) && !Config.D_BIXBY_WEB_AUTOMATION
         && "pac_gemini_provider_unlock".equals(Config.K_PAC_GEMINI_PROVIDER) && !Config.D_PAC_GEMINI_PROVIDER);
+    check("bixby browser bridge: defaults off, platform fallback and consent stay honest",
+        !Config.D_BIXBY_BROWSER_BRIDGE && !Config.D_BIXBY_SDEVICE_PERMISSION
+        && !Config.D_BIXBY_ONEUI_95000 && !Config.D_BIXBY_S27_MARKET
+        && !Config.D_BIXBY_SBROWSER_CONSENT && !Config.D_BIXBY_WEB_AUTO_TRIGGER
+        && "bixby_browser_bridge".equals(Config.K_BIXBY_BROWSER_BRIDGE)
+        && BixbyBridgePolicy.isBixbyTarget("com.samsung.android.bixby.agent")
+        && !BixbyBridgePolicy.isBixbyTarget("com.android.settings")
+        && !BixbyBridgePolicy.isBixbyTarget("com.samsung.android.samsungpass")
+        && BixbyBridgePolicy.shouldFallbackPlatform(null)
+        && !BixbyBridgePolicy.shouldFallbackPlatform("platform")
+        && BixbyBridgePolicy.isStubClassName("com.samsung.extensions.sdevicecontrol.Stub")
+        && BixbyBridgePolicy.shouldSpoofSdevicePermission(true, true, BixbyBridgePolicy.PERM_SDEVICE)
+        && !BixbyBridgePolicy.shouldSpoofSdevicePermission(true, false, BixbyBridgePolicy.PERM_SDEVICE)
+        && !BixbyBridgePolicy.shouldSpoofSdevicePermission(false, true, BixbyBridgePolicy.PERM_SDEVICE)
+        && BixbyBridgePolicy.shouldForceSdeviceAvailable(true, true)
+        && !BixbyBridgePolicy.shouldForceSdeviceAvailable(true, false)
+        && BixbyBridgePolicy.shouldSpoofOneUi95000(true, true)
+        && !BixbyBridgePolicy.shouldSpoofOneUi95000(true, false)
+        && BixbyBridgePolicy.shouldSpoofS27Market(true, true)
+        && !BixbyBridgePolicy.shouldSpoofSbrowserConsent(true, false, BixbyBridgePolicy.SBROWSER)
+        && BixbyBridgePolicy.shouldSpoofSbrowserConsent(true, true, BixbyBridgePolicy.SBROWSER)
+        && !BixbyBridgePolicy.shouldSpoofSbrowserConsent(true, true, "com.android.settings")
+        && BixbyBridgePolicy.shouldRegisterTrigger(true, true)
+        && !BixbyBridgePolicy.shouldRegisterTrigger(true, false)
+        && BixbyBridgePolicy.signatureArityMatches(5, 5)
+        && !BixbyBridgePolicy.signatureArityMatches(4, 5)
+        && BixbyBridgePolicy.ONEUI_95000 == 95000
+        && "Galaxy S27 Ultra".equals(BixbyBridgePolicy.MARKET_S27)
+        && "5.0.20.14".equals(BixbyBridgePolicy.TARGET_BIXBY_VERSION)
+        && BixbyBridgePolicy.describeReadiness(true, "5.0.20.14", false, true).contains("platform sdevicecontrol library is present")
+        && BixbyBridgePolicy.describeReadiness(true, "5.0.20.14", true, true).contains("consent stays unchanged")
+        && BixbyBridgePolicy.isHardDeniedTarget("com.android.settings")
+        && BixbyBridgePolicy.isHardDeniedTarget("com.samsung.android.samsungpass"));
     java.util.List<ProactiveSuggestionExtractor.Suggestion> routeHits =
         ProactiveSuggestionExtractor.extract("Sam", "Meet at the station, SW1A 1AA, need directions");
     java.util.List<ProactiveSuggestionExtractor.Suggestion> linkHits =
@@ -3844,12 +3877,16 @@ public class ParseTest {
     java.util.Map<String, Object> proactiveBk = new java.util.LinkedHashMap<>();
     proactiveBk.put(Config.K_PROACTIVE_ASSISTANCE, Boolean.TRUE);
     proactiveBk.put(Config.K_BIXBY_WEB_AUTOMATION, Boolean.TRUE);
+    proactiveBk.put(Config.K_BIXBY_BROWSER_BRIDGE, Boolean.TRUE);
+    proactiveBk.put(Config.K_BIXBY_SDEVICE_PERMISSION, Boolean.TRUE);
     proactiveBk.put(Config.K_PAC_GEMINI_PROVIDER, Boolean.TRUE);
     java.util.Map<String, Object> proactiveOut = SettingsBackupHelper.parseJson(SettingsBackupHelper.exportJson(proactiveBk));
     check("proactive backup roundtrip keeps the three opt-in toggles",
         proactiveOut != null
         && Boolean.TRUE.equals(proactiveOut.get(Config.K_PROACTIVE_ASSISTANCE))
         && Boolean.TRUE.equals(proactiveOut.get(Config.K_BIXBY_WEB_AUTOMATION))
+        && Boolean.TRUE.equals(proactiveOut.get(Config.K_BIXBY_BROWSER_BRIDGE))
+        && Boolean.TRUE.equals(proactiveOut.get(Config.K_BIXBY_SDEVICE_PERMISSION))
         && Boolean.TRUE.equals(proactiveOut.get(Config.K_PAC_GEMINI_PROVIDER)));
     check("gemini fallback: defaults off, model sanitising, payload parse and HTTP errors",
         !GeminiAuthStore.defaultFallbackEnabled()

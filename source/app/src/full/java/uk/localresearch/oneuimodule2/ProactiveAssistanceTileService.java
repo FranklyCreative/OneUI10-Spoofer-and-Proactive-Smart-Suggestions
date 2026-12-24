@@ -33,6 +33,9 @@ public final class ProactiveAssistanceTileService extends TileService {
         tile.setState(on ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         tile.setLabel(getString(R.string.proactive_tile_label));
         tile.setSubtitle(getString(on ? R.string.proactive_tile_on : R.string.proactive_tile_off));
+        try {
+            tile.setIcon(android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_proactive_tile));
+        } catch (Throwable ignored) {}
         tile.updateTile();
     }
 

@@ -199,6 +199,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
             case BETA:
                 page = (Config.K_PROACTIVE_ASSISTANCE.equals(hit.key)
                         || Config.K_BIXBY_WEB_AUTOMATION.equals(hit.key)
+                        || Config.K_BIXBY_BROWSER_BRIDGE.equals(hit.key)
                         || Config.K_PAC_GEMINI_PROVIDER.equals(hit.key))
                         ? new ProactiveAssistanceFragment() : new BetaFeaturesFragment();
                 break;

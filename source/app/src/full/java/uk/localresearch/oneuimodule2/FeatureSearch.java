@@ -106,6 +106,7 @@ final class FeatureSearch {
         new FeatureSearch(BETA,"Galaxy S27 wallpapers",null,"infinity dex");
         new FeatureSearch(BETA,"Proactive Assistance (OneUi Pro)",Config.K_PROACTIVE_ASSISTANCE,"on-device suggestions allowlist quick panel");
         new FeatureSearch(BETA,"Bixby web automation unlock",Config.K_BIXBY_WEB_AUTOMATION,"sbrowser automation");
+        new FeatureSearch(BETA,"Bixby browser bridge",Config.K_BIXBY_BROWSER_BRIDGE,"sdevicecontrol web automation 5.0.20.14");
         new FeatureSearch(BETA,"PAC Gemini provider unlock",Config.K_PAC_GEMINI_PROVIDER,"google openai personal agent");
         new FeatureSearch(SETTINGS,"Galaxy AI edge glow",Config.K_EDGE_GLOW,"sparkles effects");
         new FeatureSearch(SETTINGS,"Enable Galaxy AI version spoof",Config.K_AI_VERSION_ON,"target");

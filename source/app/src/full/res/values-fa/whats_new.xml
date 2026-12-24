@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">تازه‌های %1$s</string>
-    <string name="whats_new_body"><b>پشتیبان Gemini</b>\nپاسخ‌های هوشمند می‌توانند از کلید API جمنای که خودتان روی گوشی وارد می‌کنید استفاده کنند. کلید به‌طور پیش‌فرض خاموش است. Gemma 4 همچنان اول اجرا می‌شود. OneUi Pro هیچ کلیدی همراه ندارد.\n\n<b>آزمایش GUS</b>\nیک هوک آزمایشی اختیاری System UI می‌تواند تراشه‌های nudge_action_gus یا nudge_recall_gus را وصل کند. پیش‌فرض خاموش است. پیش‌نمایش نور Headline شبیه‌سازی Guiding Light و درخشش اعلان Google را اضافه می‌کند.\n\n<b>آمادگی PAC</b>\nمتن PAC اکنون وضعیت نصب، AI_VERSION 20271 و نیاز به کلید PAC را گزارش می‌کند.</string>
+    <string name="whats_new_body"><b>پشتیبان Gemini</b>\nپاسخ‌های هوشمند می‌توانند از کلید API جمنای که خودتان روی گوشی وارد می‌کنید استفاده کنند. کلید به‌طور پیش‌فرض خاموش است. Gemma 4 همچنان اول اجرا می‌شود. OneUi Pro هیچ کلیدی همراه ندارد.\n\n<b>آزمایش GUS</b>\nیک هوک آزمایشی اختیاری System UI می‌تواند تراشه‌های nudge_action_gus یا nudge_recall_gus را وصل کند. پیش‌فرض خاموش است. پیش‌نمایش نور Headline شبیه‌سازی Guiding Light و درخشش اعلان Google را اضافه می‌کند.\n\n<b>آمادگی PAC</b>\nمتن PAC اکنون وضعیت نصب، AI_VERSION 20271 و نیاز به کلید PAC را گزارش می‌کند.\n\n<b>پل مرورگر Bixby</b>\nیک پل اختیاری فقط داخل Bixby می‌ماند و به‌طور پیش‌فرض خاموش است. اگر sdevicecontrol سکو حاضر باشد دست نمی‌خورد. رضایت Samsung Internet صادق می‌ماند مگر جعل رضایت با هشدار روشن شود. برچسب کاشی پنل سریع کمک پیش‌دستانه است.</string>
     <string name="whats_new_close">بستن</string>
 </resources>

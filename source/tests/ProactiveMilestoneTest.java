@@ -70,7 +70,18 @@ public final class ProactiveMilestoneTest {
                 && sourceContains("app/src/main/java/uk/localresearch/oneuimodule2/Config.java",
                         "bixby_web_automation_unlock")
                 && sourceContains("app/src/main/java/uk/localresearch/oneuimodule2/Config.java",
-                        "pac_gemini_provider_unlock"));
+                        "pac_gemini_provider_unlock")
+                && sourceContains("app/src/main/java/uk/localresearch/oneuimodule2/Config.java",
+                        "D_BIXBY_BROWSER_BRIDGE = false")
+                && sourceContains("app/src/main/java/uk/localresearch/oneuimodule2/Config.java",
+                        "D_BIXBY_SBROWSER_CONSENT = false"));
+        check("tile label is sentence case and uses the custom icon",
+                sourceContains("app/res/values/strings_proactive.xml",
+                        "<string name=\"proactive_tile_label\">Proactive assistance</string>")
+                && sourceContains("app/src/full/AndroidManifest.xml",
+                        "android:icon=\"@drawable/ic_proactive_tile\"")
+                && sourceContains("app/src/full/AndroidManifest.xml",
+                        "ProactiveAssistanceTileService"));
         check("version is 4.8.15 / 70",
                 sourceContains("app/build.gradle.kts", "versionCode = 70")
                 && sourceContains("app/build.gradle.kts", "versionName = \"4.8.15\""));

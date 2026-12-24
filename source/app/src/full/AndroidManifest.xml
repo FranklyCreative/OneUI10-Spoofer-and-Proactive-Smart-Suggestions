@@ -144,7 +144,7 @@
         <service
             android:name=".ProactiveAssistanceTileService"
             android:exported="true"
-            android:icon="@drawable/sparkle_vec"
+            android:icon="@drawable/ic_proactive_tile"
             android:label="@string/proactive_tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

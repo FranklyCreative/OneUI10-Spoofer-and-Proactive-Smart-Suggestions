@@ -44,6 +44,12 @@ final class Config {
     static final String K_PROACTIVE_ASSISTANCE = "proactive_assistance_enabled";
     static final String K_PROACTIVE_ALLOWLIST = "proactive_assistance_allowlist";
     static final String K_BIXBY_WEB_AUTOMATION = "bixby_web_automation_unlock";
+    static final String K_BIXBY_BROWSER_BRIDGE = "bixby_browser_bridge";
+    static final String K_BIXBY_SDEVICE_PERMISSION = "bixby_sdevice_permission_spoof";
+    static final String K_BIXBY_ONEUI_95000 = "bixby_oneui_95000_spoof";
+    static final String K_BIXBY_S27_MARKET = "bixby_s27_market_spoof";
+    static final String K_BIXBY_SBROWSER_CONSENT = "bixby_sbrowser_consent_spoof";
+    static final String K_BIXBY_WEB_AUTO_TRIGGER = "bixby_web_auto_trigger";
     static final String K_PAC_GEMINI_PROVIDER = "pac_gemini_provider_unlock";
     static final String K_OBJECT_ERASER = "object_eraser";
     static final String K_AI_ASSIST_SUITE = "ai_assist_suite";
@@ -99,6 +105,12 @@ final class Config {
     static final boolean D_HEADLINE_GEMINI_LIVE = false; // opt-in System UI AI agent flag for Gemini Live Headline
     static final boolean D_PROACTIVE_ASSISTANCE = false; // opt-in OneUi Pro on-device suggestions
     static final boolean D_BIXBY_WEB_AUTOMATION = false; // opt-in Bixby client web-automation report
+    static final boolean D_BIXBY_BROWSER_BRIDGE = false; // opt-in Bixby browser bridge, Bixby only
+    static final boolean D_BIXBY_SDEVICE_PERMISSION = false; // opt-in ACCESS_SDEVICE_CONTROL spoof inside Bixby
+    static final boolean D_BIXBY_ONEUI_95000 = false; // opt-in One UI 9.5 report inside Bixby
+    static final boolean D_BIXBY_S27_MARKET = false; // opt-in Galaxy S27 Ultra market name inside Bixby
+    static final boolean D_BIXBY_SBROWSER_CONSENT = false; // opt-in Samsung Internet consent spoof; never silent
+    static final boolean D_BIXBY_WEB_AUTO_TRIGGER = false; // opt-in locked WEB_AUTO_TRIGGER receiver
     static final boolean D_PAC_GEMINI_PROVIDER = false; // opt-in PAC GOOGLE / GOOGLE_OPENAI policy
     static final boolean D_OBJECT_ERASER = false; // opt-in for Gallery, Photo Editor & Visual Cloud Core
     static final boolean D_AI_ASSIST_SUITE = false; // opt-in for Writing & Transcript Assist
