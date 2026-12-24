@@ -10,6 +10,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
@@ -28,6 +29,7 @@ final class TorchFixHelper {
     static final String ZIP_FILENAME = "camera_feature_flashlight-v2.1.zip";
     static final String CAMERA_FEATURE_PATH = "/system/cameradata/camera-feature.xml";
     static final String LIVE_PATCH_PATH = "/data/local/tmp/camera-feature-torchfix.xml";
+    static final String PREV_MOUNT_BACKUP_PATH = "/data/local/tmp/camera-feature-prev.xml";
     static final String FLAG_NAME = "SUPPORT_CAMERA_ASSISTANT_FLASHLIGHT";
     static final String OPEN_GATE_MAP_1920 = "BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_1920X1440";
     static final String OPEN_GATE_NORMAL_LENS = "BACK_CAMERA_OPEN_GATE_RESOLUTION_NORMAL_LENS";
@@ -181,6 +183,64 @@ final class TorchFixHelper {
         zos.closeEntry();
     }
 
+    /**
+     * Shell helpers shared by every live-mount step. restore() does nothing while a mount is active,
+     * so it is safe to call after any failure. A file bind-mounted over DST needs the system_file
+     * label or the Camera app may not be able to read it, and that includes the rollback copy.
+     */
+    private static final String MOUNT_HELPERS =
+            "DST='" + CAMERA_FEATURE_PATH + "'; SRC='" + LIVE_PATCH_PATH + "'; "
+                    + "TMP=\"$SRC.tmp\"; BAK='" + PREV_MOUNT_BACKUP_PATH + "'; "
+                    + "mounted() { grep -F \" $DST \" /proc/mounts >/dev/null 2>&1; }; "
+                    + "label() { chown 0:0 \"$1\"; chmod 0644 \"$1\"; chcon u:object_r:system_file:s0 \"$1\" 2>/dev/null; }; "
+                    + "backup() { cp \"$DST\" \"$BAK.new\" && mv -f \"$BAK.new\" \"$BAK\"; }; "
+                    + "unmount_all() { n=0; while mounted; do n=$((n+1)); [ $n -le 8 ] || return 1; "
+                    + "umount -l \"$DST\" || return 1; done; }; "
+                    + "restore() { mounted && return 0; [ -s \"$BAK\" ] || return 1; "
+                    + "label \"$BAK\"; mount --bind \"$BAK\" \"$DST\"; }; ";
+
+    /**
+     * Backs up the current mount, unmounts it, then prints the stock XML. Nothing is unmounted unless
+     * the backup succeeded. A retry after the unmount keeps the backup from the first attempt.
+     */
+    static String buildStockReadScript() {
+        return MOUNT_HELPERS
+                + "if mounted; then backup || exit 20; unmount_all || { restore; exit 21; }; fi; "
+                + "cat \"$DST\"";
+    }
+
+    /**
+     * Reads the patched XML from stdin and mounts it. Linux limits a single command-line argument to
+     * 128 KiB, which stdin avoids. The XML goes to a temporary file and is checked before it replaces
+     * SRC. Every failure path restores the previous mount.
+     */
+    static String buildLiveMountScript() {
+        return MOUNT_HELPERS
+                + "fail() { rm -f \"$TMP\"; restore; exit \"$1\"; }; "
+                + "cat > \"$TMP\" || fail 11; "
+                + "grep -F '</resources>' \"$TMP\" >/dev/null 2>&1 || fail 13; "
+                + "mv -f \"$TMP\" \"$SRC\" || fail 14; "
+                + "label \"$SRC\"; "
+                + "if mounted; then { [ -s \"$BAK\" ] || backup; } && unmount_all || fail 15; fi; "
+                + "mount --bind \"$SRC\" \"$DST\" || fail 12; "
+                + "rm -f \"$BAK\"; "
+                + "am force-stop com.sec.android.app.camera 2>/dev/null; "
+                + "am force-stop com.samsung.android.app.cameraassistant 2>/dev/null; "
+                + "echo LIVE_MOUNT_OK";
+    }
+
+    static String buildRestoreScript() {
+        return MOUNT_HELPERS + "restore && echo RESTORE_OK";
+    }
+
+    /** Covers failures the shell cannot handle itself, such as a timeout or su failing to start. */
+    private static String restorePreviousMount() {
+        SuResult r = runSuMountMaster(buildRestoreScript());
+        return r.exitCode == 0 && r.output.contains("RESTORE_OK")
+                ? " The previous mount is active."
+                : " The previous mount could not be restored, so the stock file is in use.";
+    }
+
     /** Read-only status probe using plain Java file I/O (never triggers a root prompt). */
     static TorchStatus probeReadOnly() {
         File xml = new File(CAMERA_FEATURE_PATH);
@@ -233,18 +293,15 @@ final class TorchFixHelper {
         }
         String mountsBefore = readFileUtf8(new File("/proc/mounts"), 256 * 1024);
         boolean wasMounted = isCameraFeatureBindMounted(mountsBefore);
+        // A backup left by an earlier run must never be used for this rollback.
+        runSuFull("rm -f '" + PREV_MOUNT_BACKUP_PATH + "'");
         String orig;
         if (wasMounted) {
-            SuResult stockRead = runSuMountMaster(
-                    "DST='" + CAMERA_FEATURE_PATH + "'; BAK='/data/local/tmp/camera-feature-prev.xml'; "
-                            + "cp \"$DST\" \"$BAK\" 2>/dev/null; "
-                            + "umount -l \"$DST\" 2>/dev/null; "
-                            + "cat \"$DST\"");
+            SuResult stockRead = runSuMountMaster(buildStockReadScript());
             if (stockRead.exitCode != 0 || stockRead.output == null || !stockRead.output.contains("</resources>")) {
-                runSuMountMaster("DST='" + CAMERA_FEATURE_PATH + "'; BAK='/data/local/tmp/camera-feature-prev.xml'; "
-                        + "if [ -f \"$BAK\" ] && ! grep -F \" $DST \" /proc/mounts >/dev/null 2>&1; then mount --bind \"$BAK\" \"$DST\"; fi");
                 return new ActionResult(false, true, "live",
-                        "Could not read underlying stock camera-feature.xml cleanly (restored previous mount if needed).");
+                        "Could not read the stock camera-feature.xml (exit " + stockRead.exitCode + ")."
+                                + restorePreviousMount());
             }
             orig = stockRead.output;
         } else {
@@ -262,26 +319,11 @@ final class TorchFixHelper {
         }
         String patched = patchCameraFeatureXml(orig, includeOpenGate);
         if (patched == null) {
-            if (wasMounted) {
-                runSuMountMaster("DST='" + CAMERA_FEATURE_PATH + "'; BAK='/data/local/tmp/camera-feature-prev.xml'; "
-                        + "if [ -f \"$BAK\" ] && ! grep -F \" $DST \" /proc/mounts >/dev/null 2>&1; then mount --bind \"$BAK\" \"$DST\"; fi");
-            }
             return new ActionResult(false, true, "live",
-                    "Could not patch camera-feature.xml (missing </resources> closing tag).");
+                    "Could not patch camera-feature.xml (missing </resources> closing tag)."
+                            + (wasMounted ? restorePreviousMount() : ""));
         }
-        String b64 = android.util.Base64.encodeToString(
-                patched.getBytes(StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);
-        String cmd = "DST='" + CAMERA_FEATURE_PATH + "'; SRC='" + LIVE_PATCH_PATH + "'; "
-                + "BAK='/data/local/tmp/camera-feature-prev.xml'; "
-                + "echo '" + b64 + "' | base64 -d > \"$SRC\" || exit 11; "
-                + "chown 0:0 \"$SRC\"; chmod 0644 \"$SRC\"; chcon u:object_r:system_file:s0 \"$SRC\" 2>/dev/null; "
-                + "if grep -F \" $DST \" /proc/mounts >/dev/null 2>&1; then umount -l \"$DST\" 2>/dev/null; fi; "
-                + "mount --bind \"$SRC\" \"$DST\" || { [ -f \"$BAK\" ] && mount --bind \"$BAK\" \"$DST\"; exit 12; }; "
-                + "rm -f \"$BAK\" 2>/dev/null; "
-                + "am force-stop com.sec.android.app.camera 2>/dev/null; "
-                + "am force-stop com.samsung.android.app.cameraassistant 2>/dev/null; "
-                + "echo LIVE_MOUNT_OK";
-        SuResult r = runSuMountMaster(cmd);
+        SuResult r = runSuMountMasterWithInput(buildLiveMountScript(), patched.getBytes(StandardCharsets.UTF_8));
         if (r.exitCode == 0 && r.output.contains("LIVE_MOUNT_OK")) {
             String msg = includeOpenGate
                     ? "Torch Fix + Open Gate (1920x1440) applied in one live bind-mount with no reboot needed.\n\nCamera and Camera Assistant were refreshed. Keep Samsung Camera scoped in LSPosed/Vector for the SUPPORT_OPEN_GATE hook."
@@ -289,7 +331,8 @@ final class TorchFixHelper {
             return new ActionResult(true, true, "live", msg);
         }
         return new ActionResult(false, true, "live",
-                "Live bind-mount failed (exit " + r.exitCode + ").\n\n" + trimOutput(r.output));
+                "Live bind-mount failed (exit " + r.exitCode + ")."
+                        + (wasMounted ? restorePreviousMount() : "") + "\n\n" + trimOutput(r.output));
     }
 
     /** Installs the persistent KernelSU/Magisk boot module AND applies the bind-mount live right now. */
@@ -345,7 +388,8 @@ final class TorchFixHelper {
         }
         String cmd = "DST='" + CAMERA_FEATURE_PATH + "'; "
                 + "if grep -F \" $DST \" /proc/mounts >/dev/null 2>&1; then umount -l \"$DST\" 2>/dev/null; echo UNMOUNTED; fi; "
-                + "rm -f '" + LIVE_PATCH_PATH + "' 2>/dev/null; "
+                + "rm -f '" + LIVE_PATCH_PATH + "' '" + LIVE_PATCH_PATH + ".tmp' '"
+                + PREV_MOUNT_BACKUP_PATH + "' 2>/dev/null; "
                 + "if [ -x /data/adb/ksud ]; then /data/adb/ksud module uninstall " + MODULE_ID + " 2>/dev/null; "
                 + "elif command -v ksud >/dev/null 2>&1; then ksud module uninstall " + MODULE_ID + " 2>/dev/null; "
                 + "elif [ -d /data/adb/modules/" + MODULE_ID + " ]; then touch /data/adb/modules/" + MODULE_ID + "/remove; fi; "
@@ -406,11 +450,15 @@ final class TorchFixHelper {
     }
 
     private static SuResult runSuMountMaster(String cmd) {
-        SuResult r = runExec(new String[]{"su", "--mount-master", "-c", cmd});
+        return runSuMountMasterWithInput(cmd, null);
+    }
+
+    private static SuResult runSuMountMasterWithInput(String cmd, byte[] stdinBytes) {
+        SuResult r = runExec(new String[]{"su", "--mount-master", "-c", cmd}, stdinBytes);
         if (r.exitCode == 0 || r.exitCode == -2) return r;
         // Fallback for su implementations without --mount-master
         String wrapped = "if command -v nsenter >/dev/null 2>&1; then nsenter -t 1 -m -- sh -c " + shellQuote(cmd) + "; else " + cmd + "; fi";
-        return runExec(new String[]{"su", "-c", wrapped});
+        return runExec(new String[]{"su", "-c", wrapped}, stdinBytes);
     }
 
     private static String shellQuote(String s) {
@@ -418,15 +466,22 @@ final class TorchFixHelper {
     }
 
     private static SuResult runSuFull(String cmd) {
-        return runExec(new String[]{"su", "-c", cmd});
+        return runExec(new String[]{"su", "-c", cmd}, null);
     }
 
-    private static SuResult runExec(String[] argv) {
+    private static SuResult runExec(String[] argv, final byte[] stdinBytes) {
         Process p = null;
         try {
             p = new ProcessBuilder(argv).redirectErrorStream(true).start();
             final Process proc = p;
-            try { proc.getOutputStream().close(); } catch (Throwable ignored) {}
+            // Written on its own thread so a full pipe cannot hold up the timeout below.
+            Thread writer = new Thread(() -> {
+                try (OutputStream os = proc.getOutputStream()) {
+                    if (stdinBytes != null) os.write(stdinBytes);
+                } catch (Throwable ignored) {}
+            }, "torch-exec-write");
+            writer.setDaemon(true);
+            writer.start();
             final StringBuilder sb = new StringBuilder();
             Thread reader = new Thread(() -> {
                 try (BufferedReader br = new BufferedReader(

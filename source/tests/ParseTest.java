@@ -1221,6 +1221,24 @@ public class ParseTest {
     String patchedXml = TorchFixHelper.patchCameraFeatureXml("<resources>\n    <local name=\"FOO\" value=\"1\"/>\n</resources>\n");
     check("torch: patchCameraFeatureXml inserts flag before </resources>", patchedXml != null && TorchFixHelper.hasFlashlightFlag(patchedXml) && patchedXml.contains("</resources>"));
     check("torch: isCameraFeatureBindMounted detects mount", TorchFixHelper.isCameraFeatureBindMounted("/dev/block/dm-0 /system/cameradata/camera-feature.xml ext4 ro 0 0\n") && !TorchFixHelper.isCameraFeatureBindMounted("/dev/block/dm-0 /system ext4 ro 0 0\n"));
+    String torchRead = TorchFixHelper.buildStockReadScript();
+    String torchMount = TorchFixHelper.buildLiveMountScript();
+    check("torch: stock read backs up the current mount before unmounting it",
+        torchRead.contains("if mounted; then backup || exit 20; unmount_all ||")
+        && torchRead.endsWith("cat \"$DST\""));
+    int torchTmp = torchMount.indexOf("cat > \"$TMP\" || fail 11");
+    int torchVerify = torchMount.indexOf("grep -F '</resources>' \"$TMP\"");
+    int torchMove = torchMount.indexOf("mv -f \"$TMP\" \"$SRC\" || fail 14");
+    int torchUnmount = torchMount.indexOf("&& unmount_all || fail 15");
+    int torchBind = torchMount.indexOf("mount --bind \"$SRC\" \"$DST\" || fail 12");
+    int torchDrop = torchMount.indexOf("rm -f \"$BAK\"; ");
+    check("torch: live mount verifies stdin XML before replacing SRC and drops the backup last",
+        torchTmp > 0 && torchTmp < torchVerify && torchVerify < torchMove && torchMove < torchUnmount
+        && torchUnmount < torchBind && torchBind < torchDrop
+        && torchDrop < torchMount.indexOf("echo LIVE_MOUNT_OK"));
+    check("torch: every live mount failure restores the previous mount, and XML never goes on the command line",
+        torchMount.contains("fail() { rm -f \"$TMP\"; restore; exit \"$1\"; }")
+        && !torchMount.contains("base64") && torchMount.length() < 4096);
     boolean zipOk = false;
     try {
       byte[] zb = TorchFixHelper.buildModuleZipBytes("id=camera_feature_flashlight\n".getBytes("UTF-8"), "#!/system/bin/sh\n".getBytes("UTF-8"), "#!/system/bin/sh\nFLAG='SUPPORT_CAMERA_ASSISTANT_FLASHLIGHT'\n".getBytes("UTF-8"));
@@ -3997,6 +4015,103 @@ public class ParseTest {
     } catch (Exception xmlFail) {
         check("values-fa/strings.xml is well-formed XML", false);
     }
+
+    // 12 Dec 2026 Samsung app versions. Hooks are framework classes (Build, SemFloatingFeature,
+    // SystemProperties), not app-internal classes, and there is no versionCode allowlist.
+    // Newer or unparseable version strings must not throw. Minimum gates stay minimums.
+    check("dec12: Samsung Account 15.8.01.1 stays blocked and is not a preset",
+        Config.isBlocked("com.osp.app.signin", "com.osp.app.signin")
+        && Config.presetFor("com.osp.app.signin") == null
+        && CompatChecker.compareDottedVersion("15.8.01.1", "15.8.00.27") > 0);
+
+    check("dec12: Samsung Notes 4.4.51.5 stays in the Samsung apps preset with version spoof",
+        "samsungapps".equals(Config.presetFor("com.samsung.android.app.notes"))
+        && !Config.isBlocked("com.samsung.android.app.notes", "com.samsung.android.app.notes")
+        && !Config.shouldSkipVersionSpoof("com.samsung.android.app.notes")
+        && !Config.isHealthAssistTarget("com.samsung.android.app.notes")
+        && !Config.isMoreAiTarget("com.samsung.android.app.notes")
+        && CompatChecker.compareDottedVersion("4.4.51.5", "4.4.49.78") > 0);
+
+    check("dec12: Samsung Health 7.2.0.061 stays above 6.30 and keeps Health Assist flags",
+        CompatChecker.compareDottedVersion("7.2.0.061", "6.30") > 0
+        && CompatChecker.compareDottedVersion("7.2.0.061", "7.1.3.005") > 0
+        && "health_assist".equals(Config.presetFor("com.sec.android.app.shealth"))
+        && Config.isHealthAssistTarget("com.sec.android.app.shealth")
+        && Config.shouldSkipVersionSpoof("com.sec.android.app.shealth")
+        && "0.81".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_LLM_VERSION, 20271, true, false, false, true, false, "com.sec.android.app.shealth"))
+        && "3B".equals(Config.resolveFloatingFeature("getString", Config.FF_GENAI_FOUNDATION_MODEL, 20271, true, false, false, true, false, "com.sec.android.app.shealth"))
+        && Boolean.TRUE.equals(Config.resolveFloatingFeature("getBoolean", Config.FF_FRAMEWORK_PDC, 20271, true, false, false, true, false, "com.sec.android.app.shealth"))
+        && Integer.valueOf(0).equals(Config.resolveFloatingFeature("getInt", Config.FF_COMMON_AWESOME_INTEL, 20271, true, false, false, true, false, "com.sec.android.app.shealth")));
+
+    check("dec12: Samsung Studio 7.6.00.47 stays an AI-safe Video AI target",
+        CompatChecker.compareDottedVersion("7.6.00.47", "7.6.00.44") > 0
+        && "galaxy_ai_more".equals(Config.presetFor("com.sec.android.app.vepreload"))
+        && Config.isMoreAiTarget("com.sec.android.app.vepreload")
+        && Config.shouldSkipVersionSpoof("com.sec.android.app.vepreload")
+        && "NPU,unifiedclipper,foundational_segmentation".equals(Config.resolveFloatingFeature("getString", Config.FF_VIDEO_CLIPPING_MODE, 20271, true, false, false, false, false, "com.sec.android.app.vepreload"))
+        && Integer.valueOf(0).equals(Config.resolveFloatingFeature("getInt", Config.FF_COMMON_AWESOME_INTEL, 20271, true, false, false, false, false, "com.sec.android.app.vepreload")));
+
+    CompatChecker.DeviceSnapshot dec12Ready = new CompatChecker.DeviceSnapshot(
+        37, 90500, 20263, "6.3.50", "5.0.20.6", "1.0.00.62", false, "3.9.10.15",
+        true, false, false, true, true,
+        "5.9.50.10", "21.5.96.15", "1.3.10.25", "3.0.02.16", "2.1.09.57",
+        "7.2.0.061", "4.1.0", "2.3.10", "1.2.0", "7.4.02.9", null,
+        null, 37, "17", true, false, false);
+    CompatChecker.DeviceSnapshot dec12Unknown = new CompatChecker.DeviceSnapshot(
+        37, 90500, 20263, "not-a-version", "???", null, false, null,
+        true, false, false, true, true,
+        null, "future-build", null, null, null,
+        "not-a-version", null, null, null, "not-a-version", null,
+        null, 37, "17", true, false, false);
+    java.util.Map<String, CompatChecker.FeatureStatus> dec12ReadyStatus = CompatChecker.evaluate(dec12Ready);
+    java.util.Map<String, CompatChecker.FeatureStatus> dec12UnknownStatus = CompatChecker.evaluate(dec12Unknown);
+    check("dec12: known newer versions stay available and unknown strings do not throw",
+        dec12ReadyStatus.get(CompatChecker.CAT_AI_SELECT).available
+        && dec12ReadyStatus.get(CompatChecker.CAT_HEALTH_ASSIST).available
+        && dec12ReadyStatus.get(CompatChecker.CAT_HEALTH_ASSIST).badge.contains("7.2.0.061")
+        && dec12ReadyStatus.get(CompatChecker.CAT_NOW_SUITE).available
+        && dec12ReadyStatus.get(CompatChecker.CAT_NOW_SUITE).badge.contains("7.4.02.9")
+        && dec12ReadyStatus.get(CompatChecker.CAT_WRITING_TRANSCRIPT).available
+        && !dec12UnknownStatus.get(CompatChecker.CAT_AI_SELECT).available
+        && dec12UnknownStatus.get(CompatChecker.CAT_HEALTH_ASSIST).available
+        && dec12UnknownStatus.get(CompatChecker.CAT_NOW_SUITE).available
+        && CompatChecker.compareDottedVersion("7.2.0.061-beta", "6.30") > 0
+        && CompatChecker.compareDottedVersion("", "1.0") < 0
+        && CompatChecker.compareDottedVersion(null, "6.30") < 0);
+
+    check("dec12: unchanged Clock, Calendar, Browser, and Bixby gates still hold",
+        "camera".equals(Config.presetFor("com.sec.android.app.clockpackage"))
+        && CalendarGate.isCalendarSource("com.samsung.android.calendar", null)
+        && CalendarGate.isCalendarSource("com.sec.android.app.clockpackage", null)
+        && !CalendarGate.isCalendarSource("com.samsung.android.dialer", null)
+        && !CalendarGate.isCalendarSource("com.samsung.android.app.contacts", null)
+        && !CalendarGate.isCalendarSource("com.samsung.android.app.notes", null)
+        && "galaxy_ai_more".equals(Config.presetFor("com.sec.android.app.sbrowser"))
+        && Config.shouldSkipVersionSpoof("com.sec.android.app.sbrowser")
+        && Config.shouldSkipVersionSpoof("com.sec.android.app.voicenote")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.bixby.agent")
+        && Config.shouldSkipVersionSpoof("com.samsung.android.smartsuggestions")
+        && CompatChecker.compareDottedVersion("5.0.20.6", CompatChecker.MIN_BIXBY_VER) > 0
+        && CompatChecker.compareDottedVersion("21.5.96.15", "21.5.91.33") > 0
+        && CompatChecker.compareDottedVersion("7.4.02.9", "7.4.02.1") > 0
+        && CompatChecker.compareDottedVersion("12.8.05.36", "12.0") > 0
+        && CompatChecker.compareDottedVersion("12.6.50.51", "12.0") > 0
+        && CompatChecker.compareDottedVersion("31.0.2.58", "30.0") > 0);
+
+    java.util.List<Suggestion> dialBack = SuggestionRules.fromNotification(
+        "com.samsung.android.dialer", "Missed call", "Sam called you 07700900123");
+    boolean dialAction = false;
+    for (Suggestion s : dialBack) if ("dial".equals(s.actionKind)) dialAction = true;
+    Object extraArgs = SpoofHooks.resolveFloatingFeatureArgs("getInt",
+        new Object[]{Config.FF_COMMON_AWESOME_INTEL, Integer.valueOf(0), Integer.valueOf(0)},
+        20271, true, false, false, true, false, "com.sec.android.app.shealth");
+    Object twoArgs = SpoofHooks.resolveFloatingFeatureArgs("getString",
+        new Object[]{Config.FF_VIDEO_CLIPPING_MODE, "real"},
+        20271, true, false, false, false, false, "com.sec.android.app.vepreload");
+    check("dec12: Phone dial suggestions stay generic and unknown floating-feature arity is ignored",
+        dialAction
+        && extraArgs == null
+        && "NPU,unifiedclipper,foundational_segmentation".equals(twoArgs));
 
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }
