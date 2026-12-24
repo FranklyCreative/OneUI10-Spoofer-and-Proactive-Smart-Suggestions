@@ -141,6 +141,13 @@ final class Config {
     static final String PKG_SYSTEMUI = "com.android.systemui";
     static final int GEMINI_LIVE_NOTIFICATION_ID = 100;
     static final String GEMINI_LIVE_CHANNEL_ID = "convmode_notification_channel_id";
+    static final String GEMINI_MOBILE_CONTROL_CHANNEL_ID = "mobile_control_channel_id";
+    static final String SYSUI_NOTI_RUNE = "com.android.systemui.NotiRune";
+    static final String SYSUI_NOTI_ONGOING_GEMINI_DEMO = "NOTI_ONGOING_GEMINI_DEMO";
+    static final String SYSUI_NOTI_ONGOING_ACTIVITY_20271_LOOK = "NOTI_ONGOING_ACTIVITY_20271_LOOK";
+    static final String SYSUI_ONGOING_ACTIVITY_DATA_HELPER =
+            "com.android.systemui.statusbar.phone.ongoingactivity.OngoingActivityDataHelper";
+    static final String SYSUI_IS_EXCEPTIONAL_ONGOING_ACTIVITY = "isExceptionalOngoingActivity";
     static final String FF_COMMON_AWESOME_INTEL = "SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE";
     static final String FF_COMMON_SEP_CATEGORY = "SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY";
     static final String FF_BIXBY_LONG_KEY = "SEC_FLOATING_FEATURE_BIXBY_SUPPORT_LONG_KEY_SERVICE";
@@ -1346,6 +1353,29 @@ final class Config {
     }
 
     /**
+     * Pure-Java matcher for System UI {@code isExceptionalOngoingActivity}. Every field must be
+     * present. Other notifications stay unmatched so the original method can run.
+     */
+    static boolean isGeminiLiveExceptionalOngoing(boolean sbnPresent, String pkg, int id,
+                                                  boolean rankingPresent, boolean channelPresent,
+                                                  String channelId) {
+        return sbnPresent && rankingPresent && channelPresent
+                && isGeminiLiveHeadlineNotification(pkg, id, channelId);
+    }
+
+    /**
+     * Google {@code mobile_control_channel_id} is listed in System UI Gemini channel IDs, but it
+     * does not drive the Headline pill. Only {@code convmode_notification_channel_id} with id 100 does.
+     */
+    static boolean isGeminiMobileControlNotification(String pkg, String channelId) {
+        return PKG_GOOGLE_APP.equals(pkg) && GEMINI_MOBILE_CONTROL_CHANNEL_ID.equals(channelId);
+    }
+
+    static boolean shouldForceSysUiGeminiDemo(boolean headlineEnabled, boolean geminiLiveEnabled) {
+        return shouldOverrideSysUiAiAgent(headlineEnabled, geminiLiveEnabled);
+    }
+
+    /**
      * True when the System UI Gemini Live flag override should be requested.
      * Both the Headline hook and the opt-in Gemini Live switch must be on.
      */
@@ -1359,7 +1389,8 @@ final class Config {
         StringBuilder sb = new StringBuilder();
         if (shouldOverrideSysUiAiAgent(headlineHookOn, geminiLiveOn)) {
             sb.append("The Headline hook and Gemini Live switch are both on, so System UI will be asked for ")
-                    .append(FF_COMMON_AI_AGENT).append(". ");
+                    .append(FF_COMMON_AI_AGENT)
+                    .append(", NotiRune.NOTI_ONGOING_GEMINI_DEMO, and the Google Live ongoing-activity match. ");
         } else if (geminiLiveOn) {
             sb.append("The Gemini Live switch is on, but the Headline hook is off, so the System UI flag stays unchanged. ");
         } else {
@@ -1380,6 +1411,24 @@ final class Config {
         sb.append("The separate gemini_agent Google app model spoof is for Gemini Understander prep and does not control the Headline pill. ");
         sb.append("com.samsung.android.pac has no Headline or Now Bar hooks and is not used here.");
         return sb.toString();
+    }
+
+    /** Separate read-only diagnostic. This channel does not drive the Headline pill. */
+    static String describeGeminiMobileControlDiagnostic(boolean listenerGranted, Boolean mobileControlPresent) {
+        if (!listenerGranted) {
+            return "Notification access is not granted, so mobile_control_channel_id cannot be checked. "
+                    + "This channel does not drive the Headline pill.";
+        }
+        if (mobileControlPresent == null) {
+            return "Notification access is granted, but the listener is not connected yet. "
+                    + "mobile_control_channel_id does not drive the Headline pill.";
+        }
+        if (Boolean.TRUE.equals(mobileControlPresent)) {
+            return "Google currently has an active notification on mobile_control_channel_id. "
+                    + "This channel does not drive the Headline pill. Only id 100 on convmode_notification_channel_id does.";
+        }
+        return "No active Google notification on mobile_control_channel_id was found. "
+                + "This channel does not drive the Headline pill.";
     }
 
     // Independently opted in. The "any scoped app" fallback cannot activate these.

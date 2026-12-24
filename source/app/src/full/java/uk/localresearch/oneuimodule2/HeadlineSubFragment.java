@@ -27,6 +27,7 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
     private Boolean saved;
     private boolean checking;
     private Boolean liveNotificationPresent;
+    private Boolean mobileControlPresent;
     private boolean listenerGranted;
 
     @Override public void onResume() {
@@ -39,24 +40,29 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
             boolean enabled = PermanentSettings.headlineSaved();
             boolean granted = false;
             Boolean livePresent = null;
+            Boolean mobilePresent = null;
             try {
                 granted = requireContext().getSystemService(android.app.NotificationManager.class)
                         .isNotificationListenerAccessGranted(
                                 new ComponentName(requireContext(), SuggestionsListenerService.class));
                 if (granted) {
                     livePresent = SuggestionsListenerService.geminiLiveHeadlineNotificationPresent();
+                    mobilePresent = SuggestionsListenerService.geminiMobileControlNotificationPresent();
                 }
             } catch (Throwable ignored) {
                 granted = false;
                 livePresent = null;
+                mobilePresent = null;
             }
             final boolean finalGranted = granted;
             final Boolean finalLive = livePresent;
+            final Boolean finalMobile = mobilePresent;
             ui.post(() -> {
                 checking = false;
                 saved = enabled;
                 listenerGranted = finalGranted;
                 liveNotificationPresent = finalLive;
+                mobileControlPresent = finalMobile;
                 if (isAdded() && getView() != null) reloadScreen();
             });
         });
@@ -143,7 +149,7 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
         }
         addSwitchPref(live,
                 "Gemini Live in Headline",
-                "Off by default. When this and the Headline hook are both on, System UI is asked for SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT. Restart System UI after changing it. This does not draw a custom pill.",
+                "Off by default. When this and the Headline hook are both on, System UI is asked for SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT, NotiRune Gemini demo flags, and the Google Live ongoing-activity match. Restart System UI after changing it. This does not draw a custom pill.",
                 geminiLiveOn,
                 unlocked,
                 checked -> {
@@ -154,6 +160,11 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
         addActionPref(live,
                 "Gemini Live in Headline readiness",
                 Config.describeGeminiLiveHeadlineReadiness(selected, geminiLiveOn, listenerGranted, liveNotificationPresent),
+                null,
+                null);
+        addActionPref(live,
+                "Google mobile control channel",
+                Config.describeGeminiMobileControlDiagnostic(listenerGranted, mobileControlPresent),
                 null,
                 null);
         if (!listenerGranted) {

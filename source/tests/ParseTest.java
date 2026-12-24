@@ -3723,7 +3723,31 @@ public class ParseTest {
         && Config.describeGeminiLiveHeadlineReadiness(true, true, true, Boolean.TRUE).contains("gemini_agent")
         && Config.describeGeminiLiveHeadlineReadiness(true, true, true, Boolean.TRUE).contains("does not control the Headline pill")
         && Config.describeGeminiLiveHeadlineReadiness(false, true, false, null).contains("com.samsung.android.pac")
-        && Config.describeGeminiLiveHeadlineReadiness(false, false, false, null).contains("is not requested"));
+        && Config.describeGeminiLiveHeadlineReadiness(false, false, false, null).contains("is not requested")
+        && Config.describeGeminiLiveHeadlineReadiness(true, true, true, Boolean.TRUE).contains("NOTI_ONGOING_GEMINI_DEMO"));
+    check("headline gemini live: exceptional ongoing matcher and NotiRune constants",
+        Config.shouldForceSysUiGeminiDemo(true, true)
+        && !Config.shouldForceSysUiGeminiDemo(true, false)
+        && "com.android.systemui.NotiRune".equals(Config.SYSUI_NOTI_RUNE)
+        && "NOTI_ONGOING_GEMINI_DEMO".equals(Config.SYSUI_NOTI_ONGOING_GEMINI_DEMO)
+        && "NOTI_ONGOING_ACTIVITY_20271_LOOK".equals(Config.SYSUI_NOTI_ONGOING_ACTIVITY_20271_LOOK)
+        && "com.android.systemui.statusbar.phone.ongoingactivity.OngoingActivityDataHelper".equals(Config.SYSUI_ONGOING_ACTIVITY_DATA_HELPER)
+        && "isExceptionalOngoingActivity".equals(Config.SYSUI_IS_EXCEPTIONAL_ONGOING_ACTIVITY)
+        && Config.isGeminiLiveExceptionalOngoing(true, Config.PKG_GOOGLE_APP, 100, true, true, Config.GEMINI_LIVE_CHANNEL_ID)
+        && !Config.isGeminiLiveExceptionalOngoing(false, Config.PKG_GOOGLE_APP, 100, true, true, Config.GEMINI_LIVE_CHANNEL_ID)
+        && !Config.isGeminiLiveExceptionalOngoing(true, Config.PKG_GOOGLE_APP, 100, false, true, Config.GEMINI_LIVE_CHANNEL_ID)
+        && !Config.isGeminiLiveExceptionalOngoing(true, Config.PKG_GOOGLE_APP, 100, true, false, Config.GEMINI_LIVE_CHANNEL_ID)
+        && !Config.isGeminiLiveExceptionalOngoing(true, Config.PKG_GOOGLE_APP, 100, true, true, Config.GEMINI_MOBILE_CONTROL_CHANNEL_ID)
+        && !Config.isGeminiLiveExceptionalOngoing(true, "com.samsung.android.pac", 100, true, true, Config.GEMINI_LIVE_CHANNEL_ID)
+        && !SysUiReplyHooks.matchesGeminiLiveEntry(null));
+    check("headline gemini live: mobile_control_channel_id stays a separate diagnostic",
+        "mobile_control_channel_id".equals(Config.GEMINI_MOBILE_CONTROL_CHANNEL_ID)
+        && Config.isGeminiMobileControlNotification(Config.PKG_GOOGLE_APP, Config.GEMINI_MOBILE_CONTROL_CHANNEL_ID)
+        && !Config.isGeminiMobileControlNotification(Config.PKG_GOOGLE_APP, Config.GEMINI_LIVE_CHANNEL_ID)
+        && !Config.isGeminiLiveHeadlineNotification(Config.PKG_GOOGLE_APP, 100, Config.GEMINI_MOBILE_CONTROL_CHANNEL_ID)
+        && Config.describeGeminiMobileControlDiagnostic(true, Boolean.TRUE).contains("does not drive the Headline pill")
+        && Config.describeGeminiMobileControlDiagnostic(false, null).contains("mobile_control_channel_id")
+        && !Config.describeGeminiMobileControlDiagnostic(true, Boolean.FALSE).contains("id 100 on convmode_notification_channel_id was found"));
     java.util.Map<String, Object> lightingBk = new java.util.LinkedHashMap<>();
     lightingBk.put(Config.K_HEADLINE_LIGHTING_PRESET, "nowbar");
     lightingBk.put(Config.K_HEADLINE_GEMINI_LIVE, Boolean.TRUE);

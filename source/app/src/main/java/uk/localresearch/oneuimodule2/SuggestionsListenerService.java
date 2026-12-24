@@ -67,6 +67,30 @@ public final class SuggestionsListenerService extends NotificationListenerServic
         }
     }
 
+    /**
+     * Read-only probe for Google {@code mobile_control_channel_id}. Returns null when the listener
+     * is disconnected. This channel does not drive the Headline pill.
+     */
+    static Boolean geminiMobileControlNotificationPresent() {
+        StatusBarNotification[] active = currentForBrief();
+        if (active == null) return null;
+        try {
+            for (StatusBarNotification sbn : active) {
+                if (sbn == null) continue;
+                String channel = null;
+                if (sbn.getNotification() != null) {
+                    channel = sbn.getNotification().getChannelId();
+                }
+                if (Config.isGeminiMobileControlNotification(sbn.getPackageName(), channel)) {
+                    return Boolean.TRUE;
+                }
+            }
+            return Boolean.FALSE;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     static Long lastChange(String key) { return key == null ? null : LAST_CHANGE.get(key); }
 
     static android.content.Context instanceOr(android.content.Context c) {
