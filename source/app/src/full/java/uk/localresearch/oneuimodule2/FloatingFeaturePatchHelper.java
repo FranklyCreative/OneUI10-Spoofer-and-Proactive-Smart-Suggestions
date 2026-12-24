@@ -111,7 +111,9 @@ final class FloatingFeaturePatchHelper {
         SAFE_AI_TAGS = Collections.unmodifiableMap(m);
     }
 
-    private static final String[] REFRESH_PACKAGES = {
+    static final String[] REFRESH_PACKAGES = {
+            "com.android.settings",
+            "com.samsung.android.settings.intelligence",
             "com.samsung.android.visual.cloudcore",
             "com.samsung.android.aicore",
             "com.samsung.android.honeyboard",
@@ -365,6 +367,14 @@ final class FloatingFeaturePatchHelper {
         return procMounts.contains(" " + FLOATING_FEATURE_PATH + " ");
     }
 
+    /**
+     * Pure-Java check whether floating_feature.xml is patched and live bind-mounted on disk
+     * while Zygote's pre-boot SemFloatingFeature singleton in memory still reports AI_VERSION < 20271.
+     */
+    static boolean needsRebootForZygoteCache(boolean xmlPatched, boolean bindMounted, int liveRealAiVersion) {
+        return xmlPatched && bindMounted && liveRealAiVersion < 20271;
+    }
+
     /** Pure-Java deterministic ZIP builder for the 3-file KernelSU / Magisk module. */
     static byte[] buildModuleZipBytes(byte[] prop, byte[] cust, byte[] postFs) throws IOException {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -500,7 +510,8 @@ final class FloatingFeaturePatchHelper {
             return new ActionResult(true, true, "live",
                     "Galaxy AI floating_feature.xml patch applied LIVE" + modeNote
                             + " with no reboot needed. Your root stays intact.\n\n"
-                            + "Samsung AI companion apps were refreshed. Reopen Settings > Galaxy AI to see unlocked options.");
+                            + "Settings and Samsung AI companion apps were refreshed. Reopen Settings > Galaxy AI to check.\n\n"
+                            + "Note: On One UI builds where Zygote preloads SemFloatingFeature at boot, unhooked Settings still reads the pre-boot cache until you install the persistent boot module and do a full reboot (permanent root only). Scoped apps still get AI 20271 via Vector.");
         }
         return new ActionResult(false, true, "live",
                 "Live bind-mount failed (exit " + r.exitCode + ").\n\n" + trimOutput(r.output));

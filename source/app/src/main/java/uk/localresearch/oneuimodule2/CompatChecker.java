@@ -788,6 +788,26 @@ final class CompatChecker {
                     null));
         }
 
+        // 5c. Live AI XML bind-mounted on disk while Zygote still caches pre-boot SemFloatingFeature
+        if (d.floatingXmlMounted && d.floatingXmlPatched && d.realAiInt < 20271) {
+            tips.add(new DiagnosticTip(
+                    "warn",
+                    "Live AI XML active on disk, waiting for boot preload",
+                    "Zygote preloads SemFloatingFeature at boot, so Settings > Galaxy AI cannot see a live bind-mount applied after boot. Scoped apps still get AI 20271 via Vector. On permanent root, install the persistent boot module under System \u2192 Live AI XML Patcher and do a full reboot.",
+                    null));
+        }
+
+        // 5d. One UI 9.5 Photo Editor (4.0.x) sideloaded on One UI 9.0 or older
+        if (isOneUi95PhotoEditorOnOlderOneUi(d)) {
+            tips.add(new DiagnosticTip(
+                    "warn",
+                    "One UI 9.5 Photo Editor on One UI " + Config.pretty(d.realOneUiInt),
+                    "Photo Editor v" + d.photoEditorVer + " requires One UI 9.5 native image libraries and shows \"This image isn\u2019t supported\" on One UI "
+                            + Config.pretty(d.realOneUiInt)
+                            + ". Uninstall updates on Samsung Photo Editor (Settings \u2192 Apps \u2192 Photo Editor \u2192 \u22ee \u2192 Uninstall updates) to return to the stock build.",
+                    null));
+        }
+
         // 6. Helpful informational checks for enabled features whose target app is missing
         if (!enabled) {
             tips.add(new DiagnosticTip(
@@ -1002,6 +1022,13 @@ final class CompatChecker {
                 avail, unavail, false, androidLabel);
     }
 
+    /** True when One UI 9.5 Photo Editor (4.0.x+) is installed on One UI 9.0 or earlier (< 90500). */
+    static boolean isOneUi95PhotoEditorOnOlderOneUi(DeviceSnapshot d) {
+        return d != null && d.photoEditorVer != null && !d.photoEditorVer.trim().isEmpty()
+                && compareDottedVersion(d.photoEditorVer, "4.0") >= 0
+                && d.realOneUiInt > 0 && d.realOneUiInt < 90500;
+    }
+
     /**
      * Pure-Java companion APK compatibility matrix tailored to d.sdkInt.
      * Covers the 14 verified Samsung companion APKs used by Galaxy AI features.
@@ -1013,6 +1040,7 @@ final class CompatChecker {
     static List<CompanionRequirement> companionRequirements(DeviceSnapshot d, String betaVersion) {
         int sdk = d != null ? d.sdkInt : 0;
         boolean sdk37 = sdk >= 37;
+        boolean oneUi95 = sdk37 && (d == null || d.realOneUiInt <= 0 || d.realOneUiInt >= 90500);
         List<CompanionRequirement> list = new ArrayList<>();
 
         addCompanion(list, "AI Select & Ask Bixby", "com.samsung.android.app.smartcapture",
@@ -1048,9 +1076,12 @@ final class CompatChecker {
                 "Speech and language engine for Writing Assist and Transcript Assist.");
 
         addCompanion(list, "Samsung Photo Editor (Photo Assist)", "com.sec.android.mimage.photoretouching",
-                sdk37 ? "4.0.12.0" : "3.6.23.22+", d != null ? d.photoEditorVer : null, 30, sdk,
-                sdk37 ? "Android 17 / One UI 9.5 Photo Editor for Object Eraser, Generative Edit, and Recompose."
-                        : "Use 3.6.23.22+ on Android 15-16 or your stock Photo Editor on older One UI (AI-safe mode).");
+                oneUi95 ? "4.0.12.0" : (sdk37 ? "3.9.x (stock One UI 9.0)" : "3.6.23.22+"),
+                d != null ? d.photoEditorVer : null, 30, sdk,
+                oneUi95 ? "Android 17 / One UI 9.5 Photo Editor for Object Eraser, Generative Edit, and Recompose."
+                        : (sdk37
+                        ? "Keep your ROM's stock One UI 9.0 Photo Editor (3.9.x). Sideloading One UI 9.5 Photo Editor 4.0.x on One UI 9.0 shows 'This image isn't supported' due to missing One UI 9.5 native libraries."
+                        : "Use 3.6.23.22+ on Android 15-16 or your stock Photo Editor on older One UI (AI-safe mode)."));
 
         addCompanion(list, "Visual Cloud Core (Photo Assist)", "com.samsung.android.visual.cloudcore",
                 sdk37 ? "3.0.02.16" : "2.1.09.19+", d != null ? d.visualCloudCoreVer : null, 30, sdk,

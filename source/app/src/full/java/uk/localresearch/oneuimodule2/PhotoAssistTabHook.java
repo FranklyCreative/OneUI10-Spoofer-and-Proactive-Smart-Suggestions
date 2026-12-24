@@ -44,7 +44,7 @@ final class PhotoAssistTabHook {
                         // The editor excludes collage sessions even when the feature is native.
                         if (GalleryMenuPolicy.showVideoTab((Integer) param.args[0],
                                 intent.getStringExtra("service"))) param.setResult(false);
-                    } catch (Exception ignored) {
+                    } catch (Throwable ignored) {
                         // Unknown editor contexts retain Samsung's original result.
                     }
                 }

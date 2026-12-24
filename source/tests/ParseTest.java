@@ -3542,6 +3542,51 @@ public class ParseTest {
         && CompatChecker.buildScopeChecklist(java.util.Set.of(browserBeta), java.util.Set.of("galaxy_ai_more"),
                false, false, false, false, true, false, false, false, false, false, false)
              .stream().anyMatch(entry -> browserBeta.equals(entry.packageName) && entry.installed));
+
+    check("Gallery stays in AI-safe mode without One UI 10 version spoofing",
+        Config.shouldSkipVersionSpoof("com.sec.android.gallery3d")
+        && Config.shouldSkipVersionSpoof("com.sec.android.gallery3d", 37)
+        && Config.shouldSkipVersionSpoof("com.sec.android.mimage.photoretouching"));
+
+    java.util.List<String> refreshPkgs = java.util.Arrays.asList(FloatingFeaturePatchHelper.REFRESH_PACKAGES);
+    check("Live XML refresh includes Settings and detects Zygote pre-boot cache mismatch",
+        refreshPkgs.contains("com.android.settings")
+        && refreshPkgs.contains("com.samsung.android.settings.intelligence")
+        && FloatingFeaturePatchHelper.needsRebootForZygoteCache(true, true, 0)
+        && FloatingFeaturePatchHelper.needsRebootForZygoteCache(true, true, 20263)
+        && !FloatingFeaturePatchHelper.needsRebootForZygoteCache(true, true, 20271)
+        && !FloatingFeaturePatchHelper.needsRebootForZygoteCache(true, false, 0));
+
+    CompatChecker.DeviceSnapshot s26uOneUi90BadEditor = new CompatChecker.DeviceSnapshot(
+        37, 90000, 0, "6.3.50", "5.0.10.86", "1.0.00.60", false, "4.0.12.0",
+        true, true, false, true, true,
+        "5.9.50.10", "21.5.96.15", "1.3.10.25", "3.0.02.16", "2.1.09.57",
+        "7.2.0.061", "4.0", "2.3", "1.0", "7.4.02.9", "1.0",
+        null, 37, "17", true, true, true, "sep_basic", false, "1.0.00.75",
+        "1.0", "1.0", "8.0", true, "panel");
+    java.util.List<CompatChecker.DiagnosticTip> tips90 = CompatChecker.diagnoseIssues(
+        s26uOneUi90BadEditor, true, false, true, false, false, pBase, false, false);
+    boolean hasZygoteTip = tips90.stream().anyMatch(t -> "warn".equals(t.severity)
+        && t.title.contains("waiting for boot preload"));
+    boolean hasEditorTip = tips90.stream().anyMatch(t -> "warn".equals(t.severity)
+        && t.title.contains("One UI 9.5 Photo Editor") && t.detail.contains("This image isn"));
+    boolean noZygoteOrEditorOn95 = zoomOffTips.stream().noneMatch(t ->
+        t.title.contains("waiting for boot preload") || t.title.contains("One UI 9.5 Photo Editor"));
+    String recPe90 = null;
+    String recPe95 = null;
+    for (CompatChecker.CompanionRequirement cr : CompatChecker.companionRequirements(s26uOneUi90BadEditor)) {
+      if ("com.sec.android.mimage.photoretouching".equals(cr.packageName)) recPe90 = cr.recommendedVersion;
+    }
+    for (CompatChecker.CompanionRequirement cr : CompatChecker.companionRequirements(s26uBeta3)) {
+      if ("com.sec.android.mimage.photoretouching".equals(cr.packageName)) recPe95 = cr.recommendedVersion;
+    }
+    check("One UI 9.0 detects sideloaded 9.5 Photo Editor and Zygote cache mismatch without false positives on 9.5",
+        CompatChecker.isOneUi95PhotoEditorOnOlderOneUi(s26uOneUi90BadEditor)
+        && !CompatChecker.isOneUi95PhotoEditorOnOlderOneUi(s26uBeta3)
+        && hasZygoteTip && hasEditorTip && noZygoteOrEditorOn95
+        && recPe90 != null && recPe90.contains("3.9")
+        && "4.0.12.0".equals(recPe95));
+
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }
 }

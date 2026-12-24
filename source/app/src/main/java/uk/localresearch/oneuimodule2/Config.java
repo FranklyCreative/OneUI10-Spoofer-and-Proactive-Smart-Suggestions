@@ -321,6 +321,7 @@ final class Config {
                 || "com.samsung.android.scs".equals(pkg)
                 || "com.samsung.android.visual.cloudcore".equals(pkg)
                 || "com.samsung.android.aicore".equals(pkg)
+                || "com.sec.android.gallery3d".equals(pkg)
                 || "com.sec.android.mimage.photoretouching".equals(pkg)
                 || "com.samsung.android.photoremasterservice".equals(pkg)
                 || "com.samsung.android.app.sketchbook".equals(pkg)

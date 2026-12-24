@@ -42,6 +42,14 @@ public final class AiXmlPatchSubFragment extends BaseSeslPrefsFragment {
                 ps.bootModuleInstalled ? "Boot module installed" : "Live-only until installed (optional)",
                 ps.bootModuleInstalled ? R.color.oneui_success : null,
                 null);
+        if (device != null && FloatingFeaturePatchHelper.needsRebootForZygoteCache(
+                ps.aiPatched, ps.bindMounted, device.realAiInt)) {
+            addActionPref(statusCat,
+                    "Zygote cache still holds pre-boot XML",
+                    "Patched XML is live on disk, but Zygote preloaded stock values at boot. Scoped apps still get AI 20271 via Vector; Settings > Galaxy AI needs the persistent boot module + a full reboot (permanent root only).",
+                    R.color.oneui_warning,
+                    null);
+        }
 
         // Options
         PreferenceCategory optCat = addCategory(screen, "Patch Options");
