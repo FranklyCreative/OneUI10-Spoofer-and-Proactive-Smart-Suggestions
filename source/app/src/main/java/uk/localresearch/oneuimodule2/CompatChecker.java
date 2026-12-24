@@ -106,6 +106,12 @@ final class CompatChecker {
         final String galaxyPremiumVer;
         final String budsUniteMgrVer;
         final List<String> signatureWallpaperPacks;
+        final int sdkIntFull;
+        final String agentUnderstanderVer;
+        final String agentUnderstanderPath;
+        final boolean agentUnderstanderStub;
+        final String googleAppVer;
+        final boolean personalContextPresent;
 
         DeviceSnapshot(int sdkInt, int realOneUiInt, int realAiInt,
                        String smartCaptureVer, String bixbyVer, String memoryVer,
@@ -259,6 +265,40 @@ final class CompatChecker {
                        String galaxyRawVer, String imageEnhancerVer, String fit4PluginVer,
                        String galaxyPremiumVer, String budsUniteMgrVer,
                        List<String> signatureWallpaperPacks) {
+            this(sdkInt, realOneUiInt, realAiInt, smartCaptureVer, bixbyVer, memoryVer,
+                    memoryGeminiInstalled, photoEditorVer, cameraXmlExists, torchFlagPresent, torchBindMounted,
+                    worldReadable, moduleActive, honeyboardVer, voiceNoteVer, intelliVoiceVer,
+                    visualCloudCoreVer, aiCoreVer, shealthVer, scsVer, bixbyWakeupVer,
+                    sketchbookVer, smartSuggestionsVer, dressroomVer, galaxyLabsVer,
+                    systemUiTargetSdk, androidRelease, floatingXmlExists, floatingXmlPatched,
+                    floatingXmlMounted, sepCategory, apkOnIncrementalFs, pacVer,
+                    liveEffectVer, spriteWallpaperVer, smartMirroringVer, wifiDirectSupported,
+                    edgeConfig, sbrowserVer, calendarVer, contactsVer, galaxyRawVer, imageEnhancerVer,
+                    fit4PluginVer, galaxyPremiumVer, budsUniteMgrVer, signatureWallpaperPacks,
+                    0, null, null, false, null, false);
+        }
+
+        DeviceSnapshot(int sdkInt, int realOneUiInt, int realAiInt,
+                       String smartCaptureVer, String bixbyVer, String memoryVer,
+                       boolean memoryGeminiInstalled, String photoEditorVer,
+                       boolean cameraXmlExists, boolean torchFlagPresent, boolean torchBindMounted,
+                       boolean worldReadable, boolean moduleActive,
+                       String honeyboardVer, String voiceNoteVer, String intelliVoiceVer,
+                       String visualCloudCoreVer, String aiCoreVer,
+                       String shealthVer, String scsVer, String bixbyWakeupVer,
+                       String sketchbookVer, String smartSuggestionsVer, String dressroomVer,
+                       String galaxyLabsVer, int systemUiTargetSdk, String androidRelease,
+                       boolean floatingXmlExists, boolean floatingXmlPatched, boolean floatingXmlMounted,
+                       String sepCategory, boolean apkOnIncrementalFs, String pacVer,
+                       String liveEffectVer, String spriteWallpaperVer, String smartMirroringVer,
+                       boolean wifiDirectSupported, String edgeConfig,
+                       String sbrowserVer, String calendarVer, String contactsVer,
+                       String galaxyRawVer, String imageEnhancerVer, String fit4PluginVer,
+                       String galaxyPremiumVer, String budsUniteMgrVer,
+                       List<String> signatureWallpaperPacks,
+                       int sdkIntFull, String agentUnderstanderVer, String agentUnderstanderPath,
+                       boolean agentUnderstanderStub, String googleAppVer,
+                       boolean personalContextPresent) {
             this.sdkInt = sdkInt;
             this.realOneUiInt = realOneUiInt;
             this.realAiInt = realAiInt;
@@ -308,6 +348,12 @@ final class CompatChecker {
             this.signatureWallpaperPacks = signatureWallpaperPacks == null
                     ? Collections.emptyList()
                     : Collections.unmodifiableList(new ArrayList<>(signatureWallpaperPacks));
+            this.sdkIntFull = sdkIntFull;
+            this.agentUnderstanderVer = agentUnderstanderVer;
+            this.agentUnderstanderPath = agentUnderstanderPath;
+            this.agentUnderstanderStub = agentUnderstanderStub;
+            this.googleAppVer = googleAppVer;
+            this.personalContextPresent = personalContextPresent;
         }
 
         boolean isOneUi95OrNewer() {
@@ -838,7 +884,113 @@ final class CompatChecker {
                     null));
         }
 
+        addAgentUnderstanderTips(tips, d, isPresetTrue(presets, Config.PRESET_GEMINI_AGENT));
+
         return tips;
+    }
+
+    static final int SDK_FULL_37_2 = 37 * 100000 + 2;
+
+    static int effectiveSdkIntFull(int sdkInt, int sdkIntFull) {
+        if (sdkIntFull > 0) return sdkIntFull;
+        if (sdkInt > 0) return sdkInt * 100000;
+        return 0;
+    }
+
+    static boolean isSdkAtLeast37_2(int sdkInt, int sdkIntFull) {
+        return effectiveSdkIntFull(sdkInt, sdkIntFull) >= SDK_FULL_37_2;
+    }
+
+    /** True when the installed Understander APK is the Google no-op stub. */
+    static boolean isAgentUnderstanderStub(String versionName, boolean stubMeta) {
+        if (stubMeta) return true;
+        if (versionName == null) return false;
+        String v = versionName.trim().toLowerCase(Locale.ROOT);
+        return v.contains(".stub") || v.startsWith("stub.") || v.endsWith(".stub");
+    }
+
+    static boolean isPrivAppInstallPath(String path) {
+        if (path == null) return false;
+        String p = path.trim();
+        return p.startsWith("/system/priv-app/")
+                || p.startsWith("/system_ext/priv-app/")
+                || p.startsWith("/product/priv-app/")
+                || p.startsWith("/vendor/priv-app/");
+    }
+
+    /**
+     * Honest Gemini Understander readiness text. Never claims that spoofing makes the stub work.
+     */
+    static String describeAgentUnderstander(DeviceSnapshot d) {
+        if (d == null) {
+            return "Gemini Understander status is unavailable.";
+        }
+        StringBuilder sb = new StringBuilder();
+        if (d.agentUnderstanderVer == null) {
+            sb.append("Gemini Understander is not installed.");
+        } else if (d.agentUnderstanderStub) {
+            sb.append("Gemini Understander is stub-only (")
+                    .append(d.agentUnderstanderVer)
+                    .append("). The 20 KB no-op stub cannot run Gemini. Spoofing does not make the stub work.");
+        } else {
+            sb.append("Gemini Understander ")
+                    .append(d.agentUnderstanderVer)
+                    .append(" is installed and is not marked as a stub.");
+        }
+        if (d.agentUnderstanderPath != null && !d.agentUnderstanderPath.trim().isEmpty()) {
+            sb.append(" Path: ").append(d.agentUnderstanderPath.trim()).append('.');
+            if (!isPrivAppInstallPath(d.agentUnderstanderPath)) {
+                sb.append(" A user install cannot hold the privileged on-device intelligence permission.");
+            }
+        }
+        if (!isSdkAtLeast37_2(d.sdkInt, d.sdkIntFull)) {
+            sb.append(" This phone is below Android SDK 37.2, so Personal Context delegation is unavailable.");
+        } else if (!d.personalContextPresent) {
+            sb.append(" The Personal Context framework service was not detected.");
+        }
+        if (d.googleAppVer == null) {
+            sb.append(" The Google app is not installed.");
+        } else {
+            sb.append(" Google app ").append(d.googleAppVer).append(" is installed.");
+        }
+        sb.append(" Google server-side gates, the default assistant role, and a Google-signed priv-app install still apply.");
+        return sb.toString();
+    }
+
+    private static void addAgentUnderstanderTips(List<DiagnosticTip> tips, DeviceSnapshot d, boolean geminiAgentOn) {
+        if (d == null) return;
+        boolean understanderPresent = d.agentUnderstanderVer != null;
+        if (!understanderPresent && !geminiAgentOn) return;
+
+        if (d.agentUnderstanderStub) {
+            tips.add(new DiagnosticTip(
+                    "info",
+                    "Gemini Understander is stub-only",
+                    describeAgentUnderstander(d),
+                    null));
+        } else if (!understanderPresent && geminiAgentOn) {
+            tips.add(new DiagnosticTip(
+                    "info",
+                    "Gemini Understander is not installed",
+                    describeAgentUnderstander(d),
+                    null));
+        } else if (understanderPresent && (!isSdkAtLeast37_2(d.sdkInt, d.sdkIntFull) || !d.personalContextPresent
+                || d.googleAppVer == null)) {
+            tips.add(new DiagnosticTip(
+                    "info",
+                    "Gemini Understander is not ready on this phone",
+                    describeAgentUnderstander(d),
+                    null));
+        }
+
+        if (geminiAgentOn && d.googleAppVer == null && understanderPresent) {
+            tips.add(new DiagnosticTip(
+                    "info",
+                    "Google app model spoof is on without the Google app",
+                    "Install or enable the Google app (com.google.android.googlequicksearchbox). "
+                            + "The opt-in preset only spoofs the model for that app when identity spoof is also on.",
+                    null));
+        }
     }
 
     private static boolean isPresetTrue(Map<String, Boolean> presets, String key) {
@@ -865,6 +1017,7 @@ final class CompatChecker {
         out.put(Config.K_PRESET_PREFIX + "samsung_camera", Boolean.FALSE);
         out.put(Config.K_PRESET_PREFIX + "store", Boolean.FALSE);
         out.put(Config.K_PRESET_PREFIX + "settings", Boolean.FALSE);
+        out.put(Config.K_PRESET_PREFIX + Config.PRESET_GEMINI_AGENT, Boolean.FALSE);
 
         if (d == null) {
             out.put(Config.K_SYSUI_HEADLINE, Boolean.FALSE);
@@ -1480,6 +1633,10 @@ final class CompatChecker {
             addScope(collected, "Galaxy Premium", "com.samsung.android.galaxypremium", "Samsung apps preset (AI-safe mode)");
             addScope(collected, "Galaxy Buds Manager", "com.samsung.accessory.budsunitemgr", "Samsung apps preset (AI-safe mode)");
         }
+        if (hasPreset(enabledPresets, Config.PRESET_GEMINI_AGENT)) {
+            addScope(collected, "Google app", Config.PKG_GOOGLE_APP,
+                    "Opt-in SM-S958B model spoof only; One UI / SEP version spoof skipped");
+        }
 
         List<ScopeEntry> installedList = new ArrayList<>();
         List<ScopeEntry> missingList = new ArrayList<>();
@@ -1599,6 +1756,8 @@ final class CompatChecker {
         String sepCat = readRealFloatingFeatureString(Config.FF_COMMON_SEP_CATEGORY);
         String edgeCfg = readRealFloatingFeatureString(Config.FF_COMMON_CONFIG_EDGE);
         boolean apkIncFs = probeApkIncrementalFs(ctx);
+        UnderstanderProbe understander = probeAgentUnderstander(ctx);
+        String googleApp = pkgVersion(ctx, Config.PKG_GOOGLE_APP);
         return new DeviceSnapshot(
                 Build.VERSION.SDK_INT, realOneUi, realAi,
                 cap, bix, mem, memGem, pe,
@@ -1610,7 +1769,88 @@ final class CompatChecker {
                 ff.xmlExists, ff.aiPatched, ff.bindMounted, sepCat, apkIncFs, pac,
                 liveEff, spriteWp, smartMir, wifiDirect, edgeCfg,
                 sbrowser, calendar, contacts, galaxyRaw, imageEnhancer,
-                fit4, premium, buds, sigWp);
+                fit4, premium, buds, sigWp,
+                readSdkIntFull(), understander.version, understander.path, understander.stub,
+                googleApp, probePersonalContext(ctx));
+    }
+
+    static final class UnderstanderProbe {
+        final String version;
+        final String path;
+        final boolean stub;
+
+        UnderstanderProbe(String version, String path, boolean stub) {
+            this.version = version;
+            this.path = path;
+            this.stub = stub;
+        }
+    }
+
+    /** Read-only PackageManager probe. Never invokes su. */
+    static UnderstanderProbe probeAgentUnderstander(Context ctx) {
+        if (ctx == null) return new UnderstanderProbe(null, null, false);
+        try {
+            PackageManager pm = ctx.getPackageManager();
+            PackageInfo pi = pm.getPackageInfo(Config.PKG_AGENT_UNDERSTANDER, PackageManager.GET_META_DATA);
+            if (pi == null || pi.applicationInfo == null || !pi.applicationInfo.enabled) {
+                return new UnderstanderProbe(null, null, false);
+            }
+            String ver = pi.versionName != null ? pi.versionName : String.valueOf(pi.getLongVersionCode());
+            String path = pi.applicationInfo.sourceDir;
+            boolean stubMeta = false;
+            if (pi.applicationInfo.metaData != null
+                    && pi.applicationInfo.metaData.containsKey(Config.META_AGENT_UNDERSTANDER_STUB)) {
+                Object raw = pi.applicationInfo.metaData.get(Config.META_AGENT_UNDERSTANDER_STUB);
+                stubMeta = Boolean.TRUE.equals(raw) || "true".equalsIgnoreCase(String.valueOf(raw));
+            }
+            return new UnderstanderProbe(ver, path, isAgentUnderstanderStub(ver, stubMeta));
+        } catch (PackageManager.NameNotFoundException e) {
+            return new UnderstanderProbe(null, null, false);
+        } catch (Throwable t) {
+            return new UnderstanderProbe(null, null, false);
+        }
+    }
+
+    static int readSdkIntFull() {
+        if (Build.VERSION.SDK_INT >= 36) {
+            try {
+                int full = Build.VERSION.SDK_INT_FULL;
+                if (full > 0) return full;
+            } catch (Throwable ignored) {}
+        }
+        String prop = readProp("ro.build.version.sdk_full");
+        if (prop != null && !prop.trim().isEmpty()) {
+            try {
+                String t = prop.trim();
+                if (t.contains(".")) {
+                    String[] parts = t.split("\\.");
+                    int major = Integer.parseInt(parts[0]);
+                    int minor = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
+                    return major * 100000 + minor;
+                }
+                return Integer.parseInt(t);
+            } catch (NumberFormatException ignored) {}
+        }
+        return Build.VERSION.SDK_INT > 0 ? Build.VERSION.SDK_INT * 100000 : 0;
+    }
+
+    /** Read-only Personal Context presence check. Never invokes su. */
+    static boolean probePersonalContext(Context ctx) {
+        try {
+            Class.forName("android.service.personalcontext.understander.ContextUnderstanderService");
+            return true;
+        } catch (Throwable ignored) {}
+        try {
+            Class.forName("android.app.personalcontext.PersonalContextManager");
+            return true;
+        } catch (Throwable ignored) {}
+        if (ctx == null) return false;
+        try {
+            android.content.Intent i = new android.content.Intent("android.settings.PERSONAL_CONTEXT_SETTINGS");
+            return i.resolveActivity(ctx.getPackageManager()) != null;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /**

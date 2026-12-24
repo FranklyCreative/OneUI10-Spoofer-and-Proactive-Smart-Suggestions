@@ -175,6 +175,7 @@ final class HomeUiState {
         m.put("com.samsung.wearable.fit4plugin", "Galaxy Fit4 Plugin");
         m.put("com.samsung.android.galaxypremium", "Galaxy Premium");
         m.put("com.samsung.accessory.budsunitemgr", "Galaxy Buds Manager");
+        m.put(Config.PKG_GOOGLE_APP, "Google app");
         m.put("com.samsung.android.wallpaper.content.signature.infinity1", "Signature Infinity Wallpapers");
         m.put("com.samsung.android.wallpaper.content.signature.dex_image1", "Signature DeX Wallpapers");
         m.put("uk.localresearch.oneuicheck", "One UI Check");

@@ -1124,8 +1124,10 @@ public class ParseTest {
     check("payment apps on the exclusion list stay out of hooks and restart plans",
         Config.isBlocked("com.samsung.android.spay", null)
         && Config.isBlocked("com.samsung.android.wallet", null)
+        && Config.isBlocked("com.samsung.android.samsungpass", null)
         && !RestartHelper.isSafePackageToStop("com.samsung.android.spay")
-        && !RestartHelper.isSafePackageToStop("com.samsung.android.wallet"));
+        && !RestartHelper.isSafePackageToStop("com.samsung.android.wallet")
+        && !RestartHelper.isSafePackageToStop("com.samsung.android.samsungpass"));
     check("other scoped apps are opt-in",
         !Config.D_ANY_SCOPED && Config.presetFor("org.example.unlisted") == null);
     for (Config.AppGate gate : Config.AppGate.values()) {
@@ -3586,6 +3588,74 @@ public class ParseTest {
         && hasZygoteTip && hasEditorTip && noZygoteOrEditorOn95
         && recPe90 != null && recPe90.contains("3.9")
         && "4.0.12.0".equals(recPe95));
+
+    check("gemini agent: opt-in Google app preset defaults off and skips version spoof",
+        Boolean.FALSE.equals(Config.PRESET_DEFAULTS.get("gemini_agent"))
+        && "gemini_agent".equals(Config.presetFor(Config.PKG_GOOGLE_APP))
+        && Config.PRESETS.get("gemini_agent") != null
+        && Config.PRESETS.get("gemini_agent").length == 1
+        && Config.PKG_GOOGLE_APP.equals(Config.PRESETS.get("gemini_agent")[0])
+        && Config.presetFor(Config.PKG_AGENT_UNDERSTANDER) == null
+        && Config.isGeminiAgentTarget(Config.PKG_GOOGLE_APP)
+        && !Config.isGeminiAgentTarget(Config.PKG_AGENT_UNDERSTANDER)
+        && Config.shouldSkipVersionSpoof(Config.PKG_GOOGLE_APP)
+        && Config.shouldSkipVersionSpoof(Config.PKG_GOOGLE_APP, 37)
+        && Config.shouldSkipVersionSpoof(Config.PKG_AGENT_UNDERSTANDER)
+        && Config.isAgentUnderstanderPackage(Config.PKG_AGENT_UNDERSTANDER)
+        && Config.shouldSkipVersionSpoof("com.sec.android.gallery3d")
+        && !Config.isBlocked(Config.PKG_GOOGLE_APP, null)
+        && Config.isBlocked("com.samsung.android.samsungpass", null));
+    check("gemini agent: stub detection, SDK 37.2 gate, and priv-app path",
+        CompatChecker.isAgentUnderstanderStub("1.0.3.stub.arm64", false)
+        && CompatChecker.isAgentUnderstanderStub("1.0.3", true)
+        && !CompatChecker.isAgentUnderstanderStub("1.1.0", false)
+        && !CompatChecker.isSdkAtLeast37_2(37, 0)
+        && !CompatChecker.isSdkAtLeast37_2(37, 3700000)
+        && CompatChecker.isSdkAtLeast37_2(37, 3700002)
+        && CompatChecker.isSdkAtLeast37_2(37, 3700003)
+        && CompatChecker.isPrivAppInstallPath("/product/priv-app/AgentUnderstander/AgentUnderstander.apk")
+        && !CompatChecker.isPrivAppInstallPath("/data/app/~~x/com.google.android.apps.agentunderstander-1/base.apk"));
+    CompatChecker.DeviceSnapshot stubSnap = new CompatChecker.DeviceSnapshot(
+        37, 90500, 20263, "6.3.50", "5.0.10.86", "1.0", true, "3.9.10.15",
+        true, false, false, true, true,
+        "5.9.50.10", "21.5.91.33", "1.3.10.25", "3.0.02.16", "2.1.09.57",
+        "6.30.0", "4.1.0", "2.3.10", "1.2.0", "7.4.02.1", "1.5.0",
+        null, 37, "17", true, false, false,
+        null, false, "1.0.00.75",
+        null, null, null, false, "",
+        null, null, null, null, null, null, null, null,
+        java.util.Collections.emptyList(),
+        3700000, "1.0.3.stub.arm64",
+        "/product/priv-app/AgentUnderstander/AgentUnderstander.apk",
+        true, "16.0.0", false);
+    String stubText = CompatChecker.describeAgentUnderstander(stubSnap);
+    java.util.Map<String, Boolean> geminiOn = new java.util.LinkedHashMap<>();
+    geminiOn.put("gemini_agent", true);
+    java.util.List<CompatChecker.DiagnosticTip> stubTips = CompatChecker.diagnoseIssues(
+        stubSnap, true, false, false, false, false, geminiOn, false);
+    boolean hasStubTip = false;
+    for (CompatChecker.DiagnosticTip tip : stubTips) {
+      if (tip.title.contains("stub-only") && tip.detail.contains("does not make the stub work")
+          && tip.detail.contains("SDK 37.2")) hasStubTip = true;
+    }
+    java.util.Map<String, Object> autoGemini = CompatChecker.computeAutoSetupPrefs(stubSnap);
+    java.util.List<CompatChecker.ScopeEntry> geminiScope = CompatChecker.buildScopeChecklist(
+        java.util.Set.of(Config.PKG, Config.PKG_GOOGLE_APP),
+        java.util.Set.of("gemini_agent"), false, false, false, false, false, false);
+    boolean scopedGoogle = false, scopedUnderstander = false;
+    for (CompatChecker.ScopeEntry se : geminiScope) {
+      if (Config.PKG_GOOGLE_APP.equals(se.packageName)) scopedGoogle = true;
+      if (Config.PKG_AGENT_UNDERSTANDER.equals(se.packageName)) scopedUnderstander = true;
+    }
+    check("gemini agent: diagnostics stay honest, auto-setup stays off, and scope never includes Understander",
+        stubText.contains("stub-only")
+        && stubText.contains("cannot run Gemini")
+        && stubText.contains("Spoofing does not make the stub work")
+        && stubText.contains("SDK 37.2")
+        && stubText.contains("Google app 16.0.0")
+        && hasStubTip
+        && Boolean.FALSE.equals(autoGemini.get(Config.K_PRESET_PREFIX + "gemini_agent"))
+        && scopedGoogle && !scopedUnderstander);
 
     System.out.println(fails==0 ? "ALL PASS" : fails+" FAILED"); System.exit(fails);
   }

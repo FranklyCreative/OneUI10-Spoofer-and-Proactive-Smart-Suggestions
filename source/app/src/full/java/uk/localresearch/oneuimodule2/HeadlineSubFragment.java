@@ -103,6 +103,29 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                         ? "On · No extra hook needed" : "Review the phone setting",
                 null, () -> h.navigateToSubPage(new PermanentUnlocksFragment(), "Permanent unlocks", "Samsung Headline"));
 
+        CompatChecker.DeviceSnapshot snap = h.getDeviceSnapshot();
+        PreferenceCategory understander = addCategory(screen, "Gemini Understander");
+        addActionPref(understander,
+                snap != null && snap.agentUnderstanderStub ? "Stub-only install"
+                        : (snap != null && snap.agentUnderstanderVer != null ? "Installed package" : "Readiness check"),
+                CompatChecker.describeAgentUnderstander(snap),
+                null,
+                null);
+        addSwitchPref(understander,
+                "Google app model spoof",
+                "Off by default. When on, the Google app can receive the SM-S958B model spoof if identity spoof is also on. One UI 10 and SEP version spoofing stay skipped. This does not make a stub Understander run Gemini.",
+                h.isPresetOn(Config.PRESET_GEMINI_AGENT),
+                google,
+                checked -> {
+                    h.togglePresetWithFeatureSync(Config.PRESET_GEMINI_AGENT, checked);
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addActionPref(understander,
+                "Scope the Google app only",
+                "Tick com.google.android.googlequicksearchbox in Vector if you enable the switch. Do not scope Gemini Understander for Samsung floating features. Samsung Pass stays unhooked.",
+                null,
+                null);
+
         PreferenceCategory ctl = addCategory(screen, "Advanced");
         addSwitchPref(ctl,
                 "Enable Samsung Headline hook",

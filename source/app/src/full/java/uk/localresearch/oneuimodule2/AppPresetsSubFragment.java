@@ -53,7 +53,7 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
         PreferenceCategory noteCat = addCategory(screen, "Built-in Safety Blocklist");
         addActionPref(noteCat,
                 "Apps excluded from version changes",
-                "The list includes Android Settings, Galaxy Store, Samsung Pay, Samsung Wallet and Google Play services. It does not cover every banking app. Keep banking and authentication apps out of the module scope.",
+                "The list includes Android Settings, Galaxy Store, Samsung Pay, Samsung Wallet, Samsung Pass and Google Play services. It does not cover every banking app. Keep banking and authentication apps out of the module scope.",
                 null,
                 null);
     }

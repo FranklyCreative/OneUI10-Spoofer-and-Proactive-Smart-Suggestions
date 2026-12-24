@@ -24,6 +24,8 @@
         <package android:name="com.samsung.android.smartsuggestions" />
         <package android:name="com.samsung.android.pac" />
         <package android:name="com.samsung.android.app.memory" />
+        <package android:name="com.google.android.googlequicksearchbox" />
+        <package android:name="com.google.android.apps.agentunderstander" />
         <package android:name="com.samsung.android.aicore" />
         <intent>
             <action android:name="android.intent.action.INSERT" />
