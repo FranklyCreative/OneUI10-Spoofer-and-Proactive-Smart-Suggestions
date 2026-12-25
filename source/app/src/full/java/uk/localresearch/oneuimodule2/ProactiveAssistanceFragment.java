@@ -56,6 +56,19 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
                 () -> h.navigateToSubPage(new AllowlistSubFragment(),
                         getString(R.string.proactive_allowlist_title),
                         getString(R.string.proactive_allowlist_subtitle)));
+        boolean aiReady = AiRouter.canUseAi(ctx);
+        assist.addPreference(new GlowActionButtonPreference(
+                ctx,
+                AiGlowButtonFrame.Style.GEMINI,
+                aiReady ? "Manage Gemini AI key" : "Connect Gemini API key",
+                aiReady ? AiRouter.activeRouteSummary(ctx)
+                        : "Save your Gemini API key so allowlisted chats get glowing Gemini chips",
+                true,
+                () -> {
+                    Intent i = new Intent(ctx, SuggestionsSettingsActivity.class)
+                            .putExtra("show_gemini_fallback", true);
+                    startActivity(i);
+                }));
         addValuePref(assist, R.drawable.ic_oui_info_outline,
                 getString(R.string.proactive_tile_hint_title),
                 getString(R.string.proactive_tile_hint_summary),

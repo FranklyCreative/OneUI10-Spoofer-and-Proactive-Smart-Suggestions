@@ -82,9 +82,9 @@ public final class ProactiveMilestoneTest {
                         "android:icon=\"@drawable/ic_proactive_tile\"")
                 && sourceContains("app/src/full/AndroidManifest.xml",
                         "ProactiveAssistanceTileService"));
-        check("version is 4.8.18 / 73",
-                sourceContains("app/build.gradle.kts", "versionCode = 73")
-                && sourceContains("app/build.gradle.kts", "versionName = \"4.8.18\""));
+        check("version is 4.8.19 / 74",
+                sourceContains("app/build.gradle.kts", "versionCode = 74")
+                && sourceContains("app/build.gradle.kts", "versionName = \"4.8.19\""));
         check("v4.8.18 proactive bridge keeps keys and network out of System UI hooks",
                 !sourceContains("app/src/full/java/uk/localresearch/oneuimodule2/SysUiReplyHooks.java", "GeminiAuthStore")
                 && !sourceContains("app/src/full/java/uk/localresearch/oneuimodule2/SysUiReplyHooks.java", "GeminiFallbackClient")

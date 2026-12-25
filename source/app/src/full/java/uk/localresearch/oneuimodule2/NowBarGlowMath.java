@@ -17,8 +17,10 @@ final class NowBarGlowMath {
 
     static final float PAD_DP = 24f;
     static final float HEADLINE_INSET_DP = 1.5f;
+    static final float HEADLINE_OUTER_PAD_DP = 3.8f;
     static final float THICKNESS = 0.045f;
     static final float HEADLINE_THICKNESS = 0.038f;
+    static final float HEADLINE_OUTER_THICKNESS = 0.042f;
     static final float SAMSUNG_BLUR_SCALE = 500f;
     /** Crisp Pass 2 9x9 Gaussian blur uniform radius from Samsung Music 16.2.47.3 JSONs. */
     static final float PASS2_UNIFORM_RADIUS = 0.015f;
@@ -26,8 +28,11 @@ final class NowBarGlowMath {
     static final float MIN_BLUR_PX = 0.5f;
     /** Caps Lock Screen Now Bar blur well below Samsung's 0.09*500=45px washed-out blob. */
     static final float MAX_NOW_BAR_BLUR_PX = 16f;
-    /** Tight inner-rim halo cap for 24dp status-bar Headline pills inside Compose clip(shape). */
+    /** Tight inner-rim halo cap for clipped fallback Headline draw. */
     static final float MAX_HEADLINE_BLUR_PX = 3.5f;
+    /** Crisp unclipped outer-halo blur for 32dp Status-Bar Headline pills inside 149px StatusBar window. */
+    static final float MIN_HEADLINE_OUTER_BLUR_PX = 3.0f;
+    static final float MAX_HEADLINE_OUTER_BLUR_PX = 5.5f;
     static final float MAX_FRAME_DT_SEC = 0.25f;
     static final int TARGET_FPS = 60;
     static final long MIN_FRAME_NS = 1_000_000_000L / TARGET_FPS;
@@ -242,7 +247,7 @@ final class NowBarGlowMath {
         return px;
     }
 
-    /** Compact crisp inner-rim blur for 24dp status-bar Headline pills (clamped 1.0..3.5 px). */
+    /** Compact crisp inner-rim blur for fallback clipped Headline draw (clamped 1.0..3.5 px). */
     static float headlineBlurPx(float radius, float density) {
         if (!Float.isFinite(radius) || radius <= 0f) return 0f;
         float d = (Float.isFinite(density) && density > 0f) ? density : 2.5f;
@@ -250,6 +255,17 @@ final class NowBarGlowMath {
         float px = 0.75f * d * ratio;
         if (px < 1.0f) return 1.0f;
         if (px > MAX_HEADLINE_BLUR_PX) return MAX_HEADLINE_BLUR_PX;
+        return px;
+    }
+
+    /** Crisp outer-halo blur for unclipped Status-Bar Headline overlay behind ComposeView (2.5..5.0 px). */
+    static float headlineOuterBlurPx(float radius, float density) {
+        if (!Float.isFinite(radius) || radius <= 0f) return 0f;
+        float d = (Float.isFinite(density) && density > 0f) ? density : 2.5f;
+        float ratio = Math.max(0.25f, Math.min(1.5f, radius / PASS2_UNIFORM_RADIUS));
+        float px = 1.2f * d * ratio;
+        if (px < MIN_HEADLINE_OUTER_BLUR_PX) return MIN_HEADLINE_OUTER_BLUR_PX;
+        if (px > MAX_HEADLINE_OUTER_BLUR_PX) return MAX_HEADLINE_OUTER_BLUR_PX;
         return px;
     }
 

@@ -201,6 +201,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         }
         if (pendingBarAction != null) {
             SeslDesignHelper.applyPrimaryPill(pendingBarAction);
+            AiGlowButtonFrame.wrap(pendingBarAction, AiGlowButtonFrame.Style.MUSIC,
+                    AiGlowButtonFrame.COMPACT_GLOW_PAD_DP);
             pendingBarAction.setOnClickListener(v -> {
                 OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
                 applyPendingRestartsDirect();

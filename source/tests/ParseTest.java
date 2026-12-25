@@ -15,11 +15,11 @@ public class ParseTest {
   }
   static void testCreationTools() throws Exception {
     check("Release notes appear on upgrade and stay closed after dismissal",
-        WhatsNew.Policy.shouldShow(73, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(73, 72, 100L, 200L)
-        && !WhatsNew.Policy.shouldShow(73, 73, 100L, 200L) && !WhatsNew.Policy.shouldShow(73, 74, 100L, 200L));
+        WhatsNew.Policy.shouldShow(74, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(74, 73, 100L, 200L)
+        && !WhatsNew.Policy.shouldShow(74, 74, 100L, 200L) && !WhatsNew.Policy.shouldShow(74, 75, 100L, 200L));
     check("Fresh installs, invalid dates and other releases skip these notes",
-        !WhatsNew.Policy.shouldShow(73, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(73, 0, 0L, 100L)
-        && !WhatsNew.Policy.shouldShow(73, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(74, 0, 100L, 200L));
+        !WhatsNew.Policy.shouldShow(74, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(74, 0, 0L, 100L)
+        && !WhatsNew.Policy.shouldShow(74, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(75, 0, 100L, 200L));
     SnowDrift drift = new SnowDrift();
     drift.fit(240f);
     drift.deposit(.5f, 1f);
@@ -4431,6 +4431,54 @@ public class ParseTest {
         && sysUiHooksSrc.contains("sendDirectReplyOrCopy")
         && sysUiHooksSrc.contains("SysUiPayload.hasReplyChip(")
         && listenerSrc.contains("pushProactiveForMessage("));
+    check("v4.8.19 Headline outer halo: unclipped overlay behind ComposeView, 149px status bar fit, and SecHeadlineAccentStrokeKt hook",
+        "com.android.systemui.headline.ui.composable.SecHeadlineAccentStrokeKt".equals(Config.SYSUI_HEADLINE_ACCENT_STROKE)
+        && Math.abs(NowBarGlowMath.HEADLINE_OUTER_PAD_DP - 3.8f) < 0.001f
+        && Math.abs(NowBarGlowMath.HEADLINE_OUTER_THICKNESS - 0.042f) < 0.001f
+        && Math.abs(NowBarGlowMath.MIN_HEADLINE_OUTER_BLUR_PX - 3.0f) < 0.001f
+        && Math.abs(NowBarGlowMath.MAX_HEADLINE_OUTER_BLUR_PX - 5.5f) < 0.001f
+        && Math.abs(NowBarGlowMath.headlineOuterBlurPx(0.015f, 3.75f) - 4.5f) < 0.01f
+        && NowBarGlowMath.headlineOuterBlurPx(0f, 3.75f) == 0f
+        && NowBarGlowMath.overlayHeight(120f, 3.8f * 3.75f) <= 149f
+        && nowBarHooksSrc.contains("Config.SYSUI_HEADLINE_ACCENT_STROKE")
+        && nowBarHooksSrc.contains("\"headlineAccentWeight\"")
+        && nowBarHooksSrc.contains("HeadlineOuterGlowOverlayView")
+        && nowBarHooksSrc.contains("findHeadlineOuterHost")
+        && nowBarHooksSrc.contains("detachFromHost()")
+        && nowBarHooksSrc.contains("getLocationInWindow(")
+        && nowBarHooksSrc.contains("LinearLayout"));
+    String fullBtnProviderSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/InAppButtonGlowProvider.java"));
+    String playBtnProviderSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/play/java/uk/localresearch/oneuimodule2/InAppButtonGlowProvider.java"));
+    String glowFrameSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/main/java/uk/localresearch/oneuimodule2/AiGlowButtonFrame.java"));
+    check("v4.8.19 in-app glowing buttons: K_EDGE_GLOW/Reduce-Motion/Battery-Saver gating, Ask Gemini blue/cyan/lavender aura, and Play isolation",
+        AiGlowButtonFrame.shouldAnimateGlow(true, true, true, true, true, false, false)
+        && !AiGlowButtonFrame.shouldAnimateGlow(false, true, true, true, true, false, false)
+        && !AiGlowButtonFrame.shouldAnimateGlow(true, false, true, true, true, false, false)
+        && !AiGlowButtonFrame.shouldAnimateGlow(true, true, false, true, true, false, false)
+        && !AiGlowButtonFrame.shouldAnimateGlow(true, true, true, false, true, false, false)
+        && !AiGlowButtonFrame.shouldAnimateGlow(true, true, true, true, false, false, false)
+        && !AiGlowButtonFrame.shouldAnimateGlow(true, true, true, true, true, true, false)
+        && !AiGlowButtonFrame.shouldAnimateGlow(true, true, true, true, true, false, true)
+        && AiGlowButtonFrame.shouldShowGlow(true, true, true)
+        && !AiGlowButtonFrame.shouldShowGlow(false, true, true)
+        && AiGlowButtonFrame.GEMINI_AURA_PALETTE.length == 6
+        && AiGlowButtonFrame.GEMINI_AURA_PALETTE[0] == 0xFF4285F4
+        && AiGlowButtonFrame.GEMINI_AURA_PALETTE[2] == 0xFF4DDBF0
+        && AiGlowButtonFrame.GEMINI_AURA_PALETTE[4] == 0xFF9378FF
+        && AiGlowButtonFrame.geminiBlurPx(3.75f) >= 8f && AiGlowButtonFrame.geminiBlurPx(3.75f) <= 13f
+        && InAppButtonGlowProvider.usesSamsungMusicAsset()
+        && fullBtnProviderSrc.contains("NowBarShaderSource.pass1CanvasAgsl")
+        && fullBtnProviderSrc.contains("NowBarGlowMath.hasComposableUniform")
+        && fullBtnProviderSrc.contains("RenderEffect.createBlurEffect")
+        && glowFrameSrc.contains("Config.K_EDGE_GLOW")
+        && glowFrameSrc.contains("isPowerSaveMode")
+        && playBtnProviderSrc.contains("return false;")
+        && !playBtnProviderSrc.contains("NowBar")
+        && !playBtnProviderSrc.contains("agsl_now_bar")
+        && !playBtnProviderSrc.contains("xposed"));
         check("Persian resources include proactive strings and keep technical identifiers",
             faAll.contains("proactive_toggle_title")
             && faAll.contains("GOOGLE_OPENAI")

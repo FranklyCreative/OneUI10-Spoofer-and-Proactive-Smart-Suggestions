@@ -758,6 +758,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                         hostRef.pickModelFile();
                     }
                 });
+                AiGlowButtonFrame.wrap(actionBtn, AiGlowButtonFrame.Style.GEMINI);
             }
 
             ProgressBar bar = (ProgressBar) holder.findViewById(R.id.gemma_card_progress);
@@ -1679,6 +1680,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
         private Preference apiKeyPref;
         private Preference modelPref;
         private Preference testPref;
+        private GlowActionButtonPreference heroCtaPref;
         private DestructivePref clearPref;
 
         @Override
@@ -1757,6 +1759,15 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                 return true;
             });
             connCat.addPreference(testPref);
+
+            heroCtaPref = new GlowActionButtonPreference(
+                    ctx,
+                    AiGlowButtonFrame.Style.GEMINI,
+                    "Save Gemini API key",
+                    null,
+                    true,
+                    () -> showApiKeyDialog(ctx));
+            connCat.addPreference(heroCtaPref);
 
             clearPref = new DestructivePref(ctx);
             clearPref.setPersistent(false);
@@ -1915,6 +1926,22 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                 String st = GeminiAuthStore.getLastStatus(ctx);
                 testPref.setSummary(testing ? "Checking connection..."
                         : (st.isEmpty() ? "Checks the key without sending chat text" : st));
+            }
+            if (heroCtaPref != null) {
+                if (hasKey) {
+                    String st = GeminiAuthStore.getLastStatus(ctx);
+                    heroCtaPref.updateButton(
+                            testing ? "Testing Gemini connection..." : "Test Gemini connection",
+                            st.isEmpty() ? "Verifies your saved Gemini API key" : st,
+                            !testing,
+                            () -> runTestConnection(ctx));
+                } else {
+                    heroCtaPref.updateButton(
+                            "Save Gemini API key",
+                            "Stored encrypted in Android Keystore (never leaves this phone)",
+                            true,
+                            () -> showApiKeyDialog(ctx));
+                }
             }
             if (clearPref != null) clearPref.setEnabled(hasKey);
         }

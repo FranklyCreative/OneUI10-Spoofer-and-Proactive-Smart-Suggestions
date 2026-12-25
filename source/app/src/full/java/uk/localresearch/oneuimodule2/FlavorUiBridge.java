@@ -511,6 +511,11 @@ final class FlavorUiBridge {
         int pad = Math.round(8 * ctx.getResources().getDisplayMetrics().density);
         btnPrimary.setPaddingRelative(pad,btnPrimary.getPaddingTop(),pad,btnPrimary.getPaddingBottom());
         btnSecondary.setPaddingRelative(pad,btnSecondary.getPaddingTop(),pad,btnSecondary.getPaddingBottom());
+        if (uiState.mode != HomeUiState.Mode.BLOCKED_INCFS) {
+            AiGlowButtonFrame.wrap(btnPrimary, AiGlowButtonFrame.Style.MUSIC);
+        } else if (btnPrimary.getParent() instanceof AiGlowButtonFrame) {
+            ((AiGlowButtonFrame) btnPrimary.getParent()).syncWithButtonState();
+        }
         if (scopeCountView != null) {
             scopeCountView.setText(summary.availableCount + " groups");
         }
@@ -556,6 +561,7 @@ final class FlavorUiBridge {
                 OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
                 host.applyPendingRestartsDirect();
             });
+            AiGlowButtonFrame.wrap(btnReview, AiGlowButtonFrame.Style.MUSIC);
             if (btnReviewApps != null) {
                 SeslDesignHelper.applySecondaryPill(btnReviewApps);
                 btnReviewApps.setOnClickListener(v -> {

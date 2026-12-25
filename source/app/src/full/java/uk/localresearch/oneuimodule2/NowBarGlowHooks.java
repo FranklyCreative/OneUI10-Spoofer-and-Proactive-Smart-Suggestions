@@ -259,6 +259,25 @@ final class NowBarGlowHooks {
             }
 
             final boolean allowAgsl = headlineAgslOn && NowBarGlowMath.shaderSupported(Build.VERSION.SDK_INT);
+            if (allowAgsl) {
+                // Suppress Samsung's competing dark-red HeadlineAccentRing outside the pill so our
+                // unclipped coral/lavender/cyan/blue Music AGSL outer halo owns the perimeter cleanly.
+                safe("SecHeadlineAccentStrokeKt.headlineAccentWeight", () -> {
+                    Class<?> strokeCls = XposedHelpers.findClassIfExists(Config.SYSUI_HEADLINE_ACCENT_STROKE, cl);
+                    if (strokeCls == null) return;
+                    XposedBridge.hookAllMethods(strokeCls, "headlineAccentWeight", new XC_MethodHook() {
+                        @Override
+                        protected void afterHookedMethod(MethodHookParam param) {
+                            try {
+                                if (FATAL.get() || param == null || param.hasThrowable()) return;
+                                if (param.getResult() instanceof Float) {
+                                    param.setResult(0f);
+                                }
+                            } catch (Throwable ignored) {}
+                        }
+                    });
+                });
+            }
             safe("HeadlineChipItemViewModelCtor", () -> XposedBridge.hookAllConstructors(chipVmClass,
                     new XC_MethodHook() {
                         @Override
@@ -1326,9 +1345,421 @@ final class NowBarGlowHooks {
     }
 
     /**
-     * Compose-hosted Status-bar Headline pill glow view created by ZZLF's {@code HeadlineEffect}
-     * inside {@code HeadlineImplKt.AutomationEffect} ({@code BoxScope.matchParentSize()}).
-     * Touch-through, crisp low-radius blur, pauses on stop/detach/hidden/screen-off/doze/Reduce Motion.
+     * Walks up from a Compose-hosted tracker view past AndroidComposeView / ComposeView to find
+     * the nearest safe enclosing FrameLayout / RelativeLayout / ConstraintLayout where an outer
+     * overlay can be mounted at index 0 behind the pill without shifting LinearLayout siblings.
+     */
+    private static ViewGroup findHeadlineOuterHost(View tracker) {
+        if (tracker == null) return null;
+        boolean passedCompose = false;
+        ViewGroup fallback = null;
+        Object cur = tracker.getParent();
+        for (int depth = 0; depth < 24 && cur instanceof View; depth++) {
+            View v = (View) cur;
+            String name = v.getClass().getName();
+            boolean isCompose = name.contains("ComposeView")
+                    || name.contains("AndroidComposeView")
+                    || name.contains("AbstractComposeView");
+            if (isCompose) {
+                passedCompose = true;
+            } else if (passedCompose && v instanceof ViewGroup) {
+                if (v instanceof FrameLayout
+                        || v instanceof android.widget.RelativeLayout
+                        || name.contains("ConstraintLayout")) {
+                    return (ViewGroup) v;
+                }
+                if (fallback == null && !(v instanceof android.widget.LinearLayout)) {
+                    fallback = (ViewGroup) v;
+                }
+            }
+            cur = v.getParent();
+        }
+        return fallback;
+    }
+
+    /**
+     * Unclipped Status-Bar Headline outer-halo overlay mounted at index 0 (BEHIND ComposeView)
+     * in the enclosing status-bar FrameLayout. Tracks the live pill rect via getLocationInWindow()
+     * so the coral/lavender/cyan/blue Music AGSL halo wraps cleanly OUTSIDE all 4 sides of the
+     * 32dp black pill (including outside left album art) within the 149px Status Bar window.
+     */
+    static final class HeadlineOuterGlowOverlayView extends View implements Choreographer.FrameCallback {
+        private final WeakReference<HeadlinePillGlowView> mTrackerRef;
+        private final ViewGroup mHost;
+        private final PowerManager mPowerManager;
+        private final DisplayManager mDisplayManager;
+        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final boolean mSquircle;
+        private final boolean mBlur;
+        private final float mDensity;
+        private final float mPadPx;
+        private final int[] mPillWin = new int[2];
+        private final int[] mHostWin = new int[2];
+
+        private RuntimeShader mShader;
+        private boolean mRunning;
+        private boolean mFatal;
+        private boolean mDetachedByOwner;
+        private long mLastFrameNs;
+        private float mTimeSec;
+        private float mPillW = -1f;
+        private float mPillH = -1f;
+        private float mRelX = Float.NaN;
+        private float mRelY = Float.NaN;
+        private int mLastLeft = Integer.MIN_VALUE;
+        private int mLastTop = Integer.MIN_VALUE;
+        private boolean mGeometryDirty = true;
+        private boolean mSyncPosted;
+        private boolean mReceiverRegistered;
+        private boolean mDisplayListenerRegistered;
+
+        private final BroadcastReceiver mScreenReceiver = new BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) {
+                try { postSync(); } catch (Throwable t) { failSafeHide(); }
+            }
+        };
+
+        private final DisplayManager.DisplayListener mDisplayListener = new DisplayManager.DisplayListener() {
+            @Override public void onDisplayAdded(int displayId) {}
+            @Override public void onDisplayRemoved(int displayId) {}
+            @Override public void onDisplayChanged(int displayId) {
+                try { postSync(); } catch (Throwable t) { failSafeHide(); }
+            }
+        };
+
+        private final Runnable mSyncRunnable = () -> {
+            mSyncPosted = false;
+            try { syncRunningState(); } catch (Throwable t) { disableFatal("headlineOuter sync", t); }
+        };
+
+        HeadlineOuterGlowOverlayView(Context context, ViewGroup host, HeadlinePillGlowView tracker,
+                                     boolean squircle, boolean blur) {
+            super(context);
+            mHost = host;
+            mTrackerRef = new WeakReference<>(tracker);
+            mSquircle = squircle;
+            mBlur = blur;
+            mDensity = context.getResources().getDisplayMetrics().density;
+            mPadPx = NowBarGlowMath.HEADLINE_OUTER_PAD_DP * mDensity;
+            PowerManager pm = null;
+            try { pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE); } catch (Throwable ignored) {}
+            mPowerManager = pm;
+            DisplayManager dm = null;
+            try { dm = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE); } catch (Throwable ignored) {}
+            mDisplayManager = dm;
+
+            setTag(NowBarGlowMath.HEADLINE_OVERLAY_TAG + "_outer");
+            setClickable(false);
+            setLongClickable(false);
+            setFocusable(false);
+            setFocusableInTouchMode(false);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            setWillNotDraw(false);
+            setVisibility(INVISIBLE);
+
+            try {
+                String[] jsonHolder = new String[1];
+                mShader = compilePass1Shader(context, mSquircle, jsonHolder);
+                mPaint.setShader(mShader);
+                String json = jsonHolder[0];
+                float rx = NowBarShaderSource.pass2RadiusX(json);
+                float ry = NowBarShaderSource.pass2RadiusY(json);
+                if (NowBarGlowMath.shouldApplyBlur(mBlur, rx, ry)) {
+                    float bx = NowBarGlowMath.headlineOuterBlurPx(rx, mDensity);
+                    float by = NowBarGlowMath.headlineOuterBlurPx(ry, mDensity);
+                    applySafeHardwareBlur(this, true, bx, by);
+                } else {
+                    applySafeHardwareBlur(this, false, 0f, 0f);
+                }
+            } catch (Throwable t) {
+                mFatal = true;
+                setVisibility(GONE);
+                disableFatal("headlineOuter shader compile", t);
+            }
+        }
+
+        boolean isMounted() {
+            return !mFatal && !mDetachedByOwner && getParent() == mHost;
+        }
+
+        void detachFromHost() {
+            mDetachedByOwner = true;
+            stopLoop();
+            try {
+                if (getVisibility() == VISIBLE) setVisibility(INVISIBLE);
+            } catch (Throwable ignored) {}
+            try {
+                if (getParent() instanceof ViewGroup) {
+                    ((ViewGroup) getParent()).removeView(this);
+                }
+            } catch (Throwable ignored) {}
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent event) { return false; }
+        @Override public boolean dispatchTouchEvent(MotionEvent event) { return false; }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            try {
+                IntentFilter f = new IntentFilter();
+                f.addAction(Intent.ACTION_SCREEN_ON);
+                f.addAction(Intent.ACTION_SCREEN_OFF);
+                f.addAction(Intent.ACTION_USER_PRESENT);
+                if (Build.VERSION.SDK_INT >= 33) {
+                    getContext().registerReceiver(mScreenReceiver, f, Context.RECEIVER_NOT_EXPORTED);
+                } else {
+                    getContext().registerReceiver(mScreenReceiver, f);
+                }
+                mReceiverRegistered = true;
+            } catch (Throwable ignored) {}
+            if (mDisplayManager != null && !mDisplayListenerRegistered) {
+                try {
+                    mDisplayManager.registerDisplayListener(mDisplayListener, new Handler(Looper.getMainLooper()));
+                    mDisplayListenerRegistered = true;
+                } catch (Throwable ignored) {}
+            }
+            postSync();
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            stopLoop();
+            if (mDisplayListenerRegistered && mDisplayManager != null) {
+                try { mDisplayManager.unregisterDisplayListener(mDisplayListener); } catch (Throwable ignored) {}
+                mDisplayListenerRegistered = false;
+            }
+            if (mReceiverRegistered) {
+                try { getContext().unregisterReceiver(mScreenReceiver); } catch (Throwable ignored) {}
+                mReceiverRegistered = false;
+            }
+            super.onDetachedFromWindow();
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            super.onLayout(changed, l, t, r, b);
+            mGeometryDirty = true;
+            if (mPillW > 0f && Float.isFinite(mRelX) && Float.isFinite(mRelY)) {
+                setTranslationX(mRelX - mPadPx - l);
+                setTranslationY(mRelY - mPadPx - t);
+                mLastLeft = l;
+                mLastTop = t;
+            }
+        }
+
+        void postSync() {
+            if (mSyncPosted || mFatal || mDetachedByOwner || FATAL.get()) return;
+            mSyncPosted = true;
+            post(mSyncRunnable);
+        }
+
+        private static void applyNegativeMargins(ViewGroup.LayoutParams lp, float pad) {
+            if (lp instanceof ViewGroup.MarginLayoutParams) {
+                int m = -Math.round(pad);
+                ViewGroup.MarginLayoutParams mp = (ViewGroup.MarginLayoutParams) lp;
+                mp.leftMargin = m;
+                mp.topMargin = m;
+                mp.rightMargin = m;
+                mp.bottomMargin = m;
+            }
+        }
+
+        private static boolean marginsNeedUpdate(ViewGroup.LayoutParams lp, float pad) {
+            if (!(lp instanceof ViewGroup.MarginLayoutParams)) return false;
+            return ((ViewGroup.MarginLayoutParams) lp).topMargin != -Math.round(pad);
+        }
+
+        private boolean updateGeometryFromTracker(HeadlinePillGlowView tracker) {
+            if (tracker == null || !tracker.isAttachedToWindow()) return false;
+            float pw = tracker.getWidth();
+            float ph = tracker.getHeight();
+            if (pw <= 1f || ph <= 1f) return false;
+            tracker.getLocationInWindow(mPillWin);
+            mHost.getLocationInWindow(mHostWin);
+            float rx = mPillWin[0] - mHostWin[0];
+            float ry = mPillWin[1] - mHostWin[1];
+            int curLeft = getLeft();
+            int curTop = getTop();
+            if (!mGeometryDirty && pw == mPillW && ph == mPillH
+                    && rx == mRelX && ry == mRelY && curLeft == mLastLeft && curTop == mLastTop) {
+                return true;
+            }
+            mGeometryDirty = false;
+            mPillW = pw;
+            mPillH = ph;
+            mRelX = rx;
+            mRelY = ry;
+            mLastLeft = curLeft;
+            mLastTop = curTop;
+
+            int wantW = Math.max(1, Math.round(NowBarGlowMath.overlayWidth(pw, mPadPx)));
+            int wantH = Math.max(1, Math.round(NowBarGlowMath.overlayHeight(ph, mPadPx)));
+            ViewGroup.LayoutParams lp = getLayoutParams();
+            if (lp == null) {
+                FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(wantW, wantH, Gravity.TOP | Gravity.START);
+                applyNegativeMargins(flp, mPadPx);
+                setLayoutParams(flp);
+            } else if (lp.width != wantW || lp.height != wantH || marginsNeedUpdate(lp, mPadPx)) {
+                lp.width = wantW;
+                lp.height = wantH;
+                applyNegativeMargins(lp, mPadPx);
+                setLayoutParams(lp);
+            }
+            setTranslationX(rx - mPadPx - curLeft);
+            setTranslationY(ry - mPadPx - curTop);
+
+            RuntimeShader s = mShader;
+            if (s == null || wantW <= 1 || wantH <= 1) return true;
+            try {
+                float vw = wantW;
+                float vh = wantH;
+                float normW = NowBarGlowMath.normSize(pw, vw);
+                float normH = NowBarGlowMath.normSize(ph, vh);
+                s.setFloatUniform("iResolution", vw, vh);
+                s.setFloatUniform("uRectWidth", normW);
+                s.setFloatUniform("uRectHeight", normH);
+                s.setFloatUniform("uThickness", NowBarGlowMath.HEADLINE_OUTER_THICKNESS);
+                if (mSquircle) {
+                    s.setFloatUniform("uSquirclePower", 5.2f);
+                } else {
+                    s.setFloatUniform("uCornerRadius", NowBarGlowMath.cornerRadius(normH));
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "headlineOuter uniform update: " + t.getClass().getSimpleName());
+            }
+            return true;
+        }
+
+        void syncRunningState() {
+            if (mFatal || mDetachedByOwner || FATAL.get() || mShader == null) {
+                failSafeHide();
+                return;
+            }
+            HeadlinePillGlowView tracker = mTrackerRef.get();
+            if (tracker == null || !tracker.isAttachedToWindow()) {
+                detachFromHost();
+                return;
+            }
+            boolean interactive = (mPowerManager == null || mPowerManager.isInteractive())
+                    && isDisplayStateOn(this);
+            Object trackerParent = tracker.getParent();
+            boolean hostVis = trackerParent instanceof View
+                    && hostChainVisible((View) trackerParent)
+                    && tracker.getWindowVisibility() == VISIBLE
+                    && getWindowVisibility() == VISIBLE;
+            boolean playing = tracker.isEffectPlaying();
+            boolean hasSize = tracker.getWidth() > 1 && tracker.getHeight() > 1;
+            boolean reduceMotion = isReduceMotion(getContext());
+
+            boolean canDisplay = isAttachedToWindow() && playing && interactive && !sDozing
+                    && hostVis && hasSize && NowBarGlowMath.shaderSupported(Build.VERSION.SDK_INT);
+            boolean shouldRun = NowBarGlowMath.shouldAnimateHeadline(
+                    true, mFatal || FATAL.get(), isAttachedToWindow(), playing, interactive,
+                    sDozing, hostVis && hasSize, reduceMotion, Build.VERSION.SDK_INT);
+
+            if (shouldRun) {
+                if (updateGeometryFromTracker(tracker)) {
+                    if (getVisibility() != VISIBLE) setVisibility(VISIBLE);
+                    if (!mRunning) {
+                        mRunning = true;
+                        mLastFrameNs = 0L;
+                        Choreographer.getInstance().postFrameCallback(this);
+                    }
+                }
+            } else if (canDisplay && reduceMotion) {
+                stopLoop();
+                if (updateGeometryFromTracker(tracker)) {
+                    if (mTimeSec == 0f) mTimeSec = 0.25f;
+                    if (getVisibility() != VISIBLE) setVisibility(VISIBLE);
+                    invalidate();
+                }
+            } else {
+                stopLoop();
+                if (getVisibility() == VISIBLE) setVisibility(INVISIBLE);
+            }
+        }
+
+        void failSafeHide() {
+            mFatal = true;
+            stopLoop();
+            try { setVisibility(GONE); } catch (Throwable ignored) {}
+        }
+
+        private void stopLoop() {
+            if (mRunning) {
+                mRunning = false;
+                try { Choreographer.getInstance().removeFrameCallback(this); } catch (Throwable ignored) {}
+            }
+        }
+
+        @Override
+        public void doFrame(long frameTimeNanos) {
+            if (!mRunning || mFatal || mDetachedByOwner || FATAL.get()) return;
+            try {
+                HeadlinePillGlowView tracker = mTrackerRef.get();
+                if (tracker == null || !tracker.isAttachedToWindow()) {
+                    detachFromHost();
+                    return;
+                }
+                boolean interactive = (mPowerManager == null || mPowerManager.isInteractive())
+                        && isDisplayStateOn(this);
+                Object trackerParent = tracker.getParent();
+                boolean hostVis = trackerParent instanceof View
+                        && hostChainVisible((View) trackerParent)
+                        && tracker.getWindowVisibility() == VISIBLE
+                        && getWindowVisibility() == VISIBLE;
+                boolean hasSize = tracker.getWidth() > 1 && tracker.getHeight() > 1;
+                boolean reduceMotion = isReduceMotion(getContext());
+                if (!NowBarGlowMath.shouldAnimateHeadline(true, mFatal || FATAL.get(),
+                        isAttachedToWindow(), tracker.isEffectPlaying(), interactive, sDozing,
+                        hostVis && hasSize, reduceMotion, Build.VERSION.SDK_INT)) {
+                    syncRunningState();
+                    return;
+                }
+                if (!NowBarGlowMath.shouldSkipFrame(mLastFrameNs, frameTimeNanos)) {
+                    mTimeSec = NowBarGlowMath.advanceTimeSec(mTimeSec, mLastFrameNs, frameTimeNanos);
+                    mLastFrameNs = frameTimeNanos;
+                    updateGeometryFromTracker(tracker);
+                    invalidate();
+                }
+                if (mRunning) Choreographer.getInstance().postFrameCallback(this);
+            } catch (Throwable t) {
+                disableFatal("headlineOuter doFrame", t);
+            }
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            if (mFatal || mDetachedByOwner || FATAL.get() || mShader == null) return;
+            try {
+                if (sDozing || !isDisplayStateOn(this)) {
+                    stopLoop();
+                    setVisibility(INVISIBLE);
+                    return;
+                }
+                HeadlinePillGlowView tracker = mTrackerRef.get();
+                if (tracker == null || !tracker.isEffectPlaying() || !tracker.isAttachedToWindow()) {
+                    stopLoop();
+                    setVisibility(INVISIBLE);
+                    return;
+                }
+                int w = getWidth();
+                int h = getHeight();
+                if (w <= 1 || h <= 1) return;
+                mShader.setFloatUniform("iTime", mTimeSec);
+                canvas.drawRect(0f, 0f, w, h, mPaint);
+            } catch (Throwable t) {
+                disableFatal("headlineOuter onDraw", t);
+            }
+        }
+    }
+
+    /**
+     * Compose-hosted Status-bar Headline pill lifecycle & geometry tracker created by ZZLF's
+     * {@code HeadlineEffect} ({@code overContents = false}). Mounts an unclipped
+     * {@link HeadlineOuterGlowOverlayView} BEHIND ComposeView in the enclosing status-bar
+     * FrameLayout; falls back cleanly to inner-rim draw only if no outer host exists.
      */
     static final class HeadlinePillGlowView extends View implements Choreographer.FrameCallback {
         private final PowerManager mPowerManager;
@@ -1339,6 +1770,7 @@ final class NowBarGlowHooks {
         private final boolean mBlur;
         private final float mDensity;
 
+        private HeadlineOuterGlowOverlayView mOuterOverlay;
         private RuntimeShader mShader;
         private boolean mPlaying = true;
         private boolean mRunning;
@@ -1423,6 +1855,46 @@ final class NowBarGlowHooks {
             return false;
         }
 
+        boolean isEffectPlaying() {
+            return mPlaying && !mFatal && !FATAL.get();
+        }
+
+        private boolean ensureOuterOverlayAttached() {
+            if (mFatal || FATAL.get() || !isAttachedToWindow()) return false;
+            if (mOuterOverlay != null && mOuterOverlay.isMounted()) {
+                return true;
+            }
+            if (mOuterOverlay != null) {
+                mOuterOverlay.detachFromHost();
+                mOuterOverlay = null;
+            }
+            try {
+                ViewGroup host = findHeadlineOuterHost(this);
+                if (host == null) return false;
+                host.setClipChildren(false);
+                host.setClipToPadding(false);
+                unclipParentChain(host, 6);
+                HeadlineOuterGlowOverlayView overlay = new HeadlineOuterGlowOverlayView(
+                        host.getContext(), host, this, mSquircle, mBlur);
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(1, 1, Gravity.TOP | Gravity.START);
+                host.addView(overlay, 0, lp);
+                mOuterOverlay = overlay;
+                overlay.postSync();
+                return true;
+            } catch (Throwable t) {
+                Log.w(TAG, "headlineOuter attach fallback to inner: " + t.getClass().getSimpleName());
+                return false;
+            }
+        }
+
+        private void detachOuterOverlay() {
+            HeadlineOuterGlowOverlayView o = mOuterOverlay;
+            mOuterOverlay = null;
+            if (o != null) {
+                o.detachFromHost();
+            }
+        }
+
         void startEffect() {
             if (mFatal || FATAL.get()) return;
             mPlaying = true;
@@ -1432,6 +1904,7 @@ final class NowBarGlowHooks {
         void stopEffect() {
             mPlaying = false;
             stopLoop();
+            detachOuterOverlay();
             try {
                 if (getVisibility() == VISIBLE) setVisibility(INVISIBLE);
             } catch (Throwable ignored) {}
@@ -1464,6 +1937,7 @@ final class NowBarGlowHooks {
         @Override
         protected void onDetachedFromWindow() {
             stopLoop();
+            detachOuterOverlay();
             if (mDisplayListenerRegistered && mDisplayManager != null) {
                 try { mDisplayManager.unregisterDisplayListener(mDisplayListener); } catch (Throwable ignored) {}
                 mDisplayListenerRegistered = false;
@@ -1559,6 +2033,17 @@ final class NowBarGlowHooks {
                 failSafeHide();
                 return;
             }
+            // Prefer true unclipped outer halo BEHIND ComposeView; tracker draws nothing when active.
+            if (mPlaying && ensureOuterOverlayAttached()) {
+                stopLoop();
+                if (getVisibility() == VISIBLE) setVisibility(INVISIBLE);
+                if (mOuterOverlay != null) mOuterOverlay.postSync();
+                return;
+            }
+            if (mOuterOverlay != null) {
+                mOuterOverlay.postSync();
+            }
+
             boolean interactive = (mPowerManager == null || mPowerManager.isInteractive())
                     && isDisplayStateOn(this);
             Object parent = getParent();
@@ -1597,6 +2082,7 @@ final class NowBarGlowHooks {
             mFatal = true;
             mPlaying = false;
             stopLoop();
+            detachOuterOverlay();
             try { setVisibility(GONE); } catch (Throwable ignored) {}
         }
 
@@ -1638,6 +2124,7 @@ final class NowBarGlowHooks {
         @Override
         protected void onDraw(Canvas canvas) {
             if (mFatal || FATAL.get() || mShader == null || !mPlaying) return;
+            if (mOuterOverlay != null && mOuterOverlay.isMounted()) return;
             try {
                 if (sDozing || !isDisplayStateOn(this)) {
                     stopLoop();

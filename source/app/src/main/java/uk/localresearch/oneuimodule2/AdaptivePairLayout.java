@@ -21,7 +21,7 @@ public final class AdaptivePairLayout extends LinearLayout {
         if (getChildCount() == 2 && MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED) {
             View first = getChildAt(0);
             View second = getChildAt(1);
-            boolean buttons = first instanceof Button;
+            boolean buttons = first instanceof Button || first instanceof AiGlowButtonFrame;
             boolean both = first.getVisibility() != GONE && second.getVisibility() != GONE;
             float density = getResources().getDisplayMetrics().density;
             int gap = Math.round(8 * density);

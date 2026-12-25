@@ -164,6 +164,17 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                 "Start Live in Gemini, then switch apps. Samsung needs an ongoing Live notification to show a pill. "
                         + "The small assistant panel alone does not confirm a Live session.",
                 null, launch == null ? null : () -> open(launch));
+        live.addPreference(new GlowActionButtonPreference(
+                requireContext(),
+                AiGlowButtonFrame.Style.GEMINI,
+                launch != null ? "Open Gemini Live" : "Set up Gemini API key",
+                launch != null ? "Launch Gemini to start a live session"
+                        : "Connect your Gemini API key for Proactive Assistance pills",
+                true,
+                launch != null
+                        ? () -> open(launch)
+                        : () -> startActivity(new Intent(requireContext(), SuggestionsSettingsActivity.class)
+                                .putExtra("show_gemini_fallback", true))));
         if (lightingPreset != AiPresenceEffectView.Preset.OFF) {
             live.addPreference(new HeadlineLightingPreviewPreference(requireContext(), lightingPreset, true));
         }
@@ -291,12 +302,13 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
 
         PreferenceCategory lighting = addCategory(screen, "Headline lighting preview");
         lighting.addPreference(new HeadlineLightingPreviewPreference(requireContext(), lightingPreset, false));
-        addActionPref(lighting,
-                "Lighting preset",
-                AiPresenceEffectView.labelOf(lightingPreset)
-                        + ". Default is Off. This preview stays inside OneUi Pro.",
-                null,
-                () -> promptLightingPreset(prefs, h));
+        lighting.addPreference(new GlowActionButtonPreference(
+                requireContext(),
+                AiGlowButtonFrame.Style.MUSIC,
+                "Preview glow: " + AiPresenceEffectView.labelOf(lightingPreset),
+                "Tap to switch the in-app lighting preview preset",
+                false,
+                () -> promptLightingPreset(prefs, h)));
         addActionPref(lighting,
                 "About this preview",
                 "These previews simulate the shader look inside OneUi Pro. They are not a capture of stock System UI or PDI. Now Nudge uses travelling colour blobs. Now Bar uses a sweeping border trail. Google Headline (approx.) approximates the Gemini Live pill glow. Guiding Light (in-app) approximates PDI tint and radial glow. Native Guiding Light needs SDK 35. Google nudge glow (approx.) approximates GUS energy dots. RuntimeShader needs SDK 33. Older phones use a painted fallback.",
@@ -374,11 +386,13 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                 });
 
         PreferenceCategory act = addCategory(screen, "Actions & Requirements");
-        addActionPref(act,
+        act.addPreference(new GlowActionButtonPreference(
+                requireContext(),
+                AiGlowButtonFrame.Style.MUSIC,
                 "Restart System UI now",
                 "Reloads System UI once (status bar flashes ~2 seconds; never soft-reboots)",
-                R.color.oneui_primary,
-                () -> h.promptRestartPackages(Collections.emptyList(), true));
+                true,
+                () -> h.promptRestartPackages(Collections.emptyList(), true)));
         addActionPref(act,
                 "If a pill is missing",
                 "Check that Google shows a Live notification and QuickStar allows ongoing status chips. "

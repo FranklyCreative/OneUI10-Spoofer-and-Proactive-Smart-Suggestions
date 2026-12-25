@@ -174,6 +174,9 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
             if (getIntent().getBooleanExtra("show_allowed_apps", false)) {
                 pushSubPage(new SuggestionsPrefsFragment.AllowedAppsSubFragment(),
                         "Allowed apps", "Notifications eligible for replies");
+            } else if (getIntent().getBooleanExtra("show_gemini_fallback", false)) {
+                pushSubPage(new SuggestionsPrefsFragment.GeminiFallbackSubFragment(),
+                        "Gemini fallback", "Gemma 4 first \u00b7 Optional Gemini");
             }
         }
         syncHeaderForCurrentPage();

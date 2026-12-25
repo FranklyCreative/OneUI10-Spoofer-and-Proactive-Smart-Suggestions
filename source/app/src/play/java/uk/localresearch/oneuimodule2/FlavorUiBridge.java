@@ -240,6 +240,7 @@ final class FlavorUiBridge {
                 OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
                 host.selectTab(R.id.nav_smart_replies);
             });
+            AiGlowButtonFrame.wrap(btnPrimary, AiGlowButtonFrame.Style.MUSIC);
             btnSecondary.setVisibility(View.GONE);
             compatDivider.setVisibility(View.VISIBLE);
             compatRow.setVisibility(View.VISIBLE);
