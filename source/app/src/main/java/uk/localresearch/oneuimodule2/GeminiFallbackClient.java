@@ -130,7 +130,7 @@ final class GeminiFallbackClient {
             conn.setUseCaches(false);
             conn.setRequestProperty("Accept", "application/json");
             conn.setRequestProperty("x-goog-api-key", key);
-            conn.setRequestProperty("User-Agent", "FeaturesUnlocker/4.8.15");
+            conn.setRequestProperty("User-Agent", "FeaturesUnlocker/4.8.16");
             int code = conn.getResponseCode();
             if (code >= 200 && code < 300) {
                 GeminiAuthStore.setLastStatus(ctx, "Verified OK (" + model + ")");
@@ -163,7 +163,7 @@ final class GeminiFallbackClient {
             conn.setRequestProperty("Content-Type", "application/json");
             conn.setRequestProperty("Accept", "application/json");
             conn.setRequestProperty("x-goog-api-key", apiKey);
-            conn.setRequestProperty("User-Agent", "FeaturesUnlocker/4.8.15");
+            conn.setRequestProperty("User-Agent", "FeaturesUnlocker/4.8.16");
             byte[] bytes = buildPayload(system, prompt).getBytes(StandardCharsets.UTF_8);
             try (OutputStream os = conn.getOutputStream()) {
                 os.write(bytes);

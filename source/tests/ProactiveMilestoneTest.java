@@ -82,9 +82,9 @@ public final class ProactiveMilestoneTest {
                         "android:icon=\"@drawable/ic_proactive_tile\"")
                 && sourceContains("app/src/full/AndroidManifest.xml",
                         "ProactiveAssistanceTileService"));
-        check("version is 4.8.15 / 70",
-                sourceContains("app/build.gradle.kts", "versionCode = 70")
-                && sourceContains("app/build.gradle.kts", "versionName = \"4.8.15\""));
+        check("version is 4.8.16 / 71",
+                sourceContains("app/build.gradle.kts", "versionCode = 71")
+                && sourceContains("app/build.gradle.kts", "versionName = \"4.8.16\""));
         check("manifest adds QS tile without uses-permission",
                 sourceContains("app/src/full/AndroidManifest.xml", "ProactiveAssistanceTileService")
                 && sourceContains("app/src/full/AndroidManifest.xml",

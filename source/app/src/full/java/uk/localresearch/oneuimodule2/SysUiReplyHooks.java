@@ -110,10 +110,12 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
         String gusType = Config.normalizeGusNudgeType(
                 p.getString(Config.K_SYSUI_NUDGE_GUS_TYPE, Config.D_SYSUI_NUDGE_GUS_TYPE));
         boolean geminiLiveOn = p.getBoolean(Config.K_HEADLINE_GEMINI_LIVE, Config.D_HEADLINE_GEMINI_LIVE);
+        boolean nowBarGlowOn = p.getBoolean(Config.K_NOW_BAR_AGSL_GLOW, Config.D_NOW_BAR_AGSL_GLOW);
         boolean proactiveOn = p.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE);
         boolean verbose = p.getBoolean(Config.K_VERBOSE, Config.D_VERBOSE);
 
-        if (!headlineOn && !nowSuiteOn && !edgePanelOn && !inlineRepliesOn && !proactiveOn && !gusTestOn) {
+        if (!headlineOn && !nowSuiteOn && !edgePanelOn && !inlineRepliesOn && !proactiveOn && !gusTestOn
+                && !nowBarGlowOn) {
             Log.i(TAG, "no System UI features enabled; installing zero System UI hooks.");
             return;
         }
@@ -127,6 +129,7 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
                 + ", edgePanel=" + edgePanelOn + ", geminiLive=" + geminiLiveOn
                 + ", inlineReplies=" + inlineRepliesOn
                 + ", gusTest=" + gusTestOn
+                + ", nowBarGlow=" + nowBarGlowOn
                 + ", proactive=" + proactiveOn + ")");
 
         if (headlineOn || nowSuiteOn || edgePanelOn) {
@@ -135,6 +138,12 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
 
         if (gusTestOn) {
             installGusNudgeTestHooks(gusType);
+        }
+
+        if (nowBarGlowOn) {
+            try { NowBarGlowHooks.install(cl, p); } catch (Throwable t) {
+                Log.w(TAG, "Now Bar glow skipped: " + t.getClass().getSimpleName());
+            }
         }
 
         if (!inlineRepliesOn && !proactiveOn) return;
