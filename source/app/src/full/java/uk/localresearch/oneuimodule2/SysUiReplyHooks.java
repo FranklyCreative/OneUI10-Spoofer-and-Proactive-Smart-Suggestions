@@ -437,6 +437,7 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
                         XposedBridge.hookAllMethods(sbh, "isEnabled", new XC_MethodHook() {
                             @Override
                             protected void afterHookedMethod(MethodHookParam param) {
+                                if (param.hasThrowable()) return;
                                 param.setResult(Boolean.TRUE);
                             }
                         });

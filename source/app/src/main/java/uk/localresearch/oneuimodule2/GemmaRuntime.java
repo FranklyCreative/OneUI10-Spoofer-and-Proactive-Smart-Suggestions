@@ -33,6 +33,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * On-device Gemma 4 via LiteRT-LM (com.google.ai.edge.litertlm:litertlm-android 0.20.0).
@@ -477,7 +478,7 @@ final class GemmaRuntime {
             CLOSE_GUARD.clearDeferred();
             touch();
         }
-        final Conversation[] holder = new Conversation[1];
+        final AtomicReference<Conversation> holder = new AtomicReference<>();
         Future<String> f = ENGINE_EXEC.submit(() -> {
             final Engine e;
             synchronized (LOCK) {
@@ -495,11 +496,11 @@ final class GemmaRuntime {
                         temperature <= 0.15 ? new SamplerConfig(1, 0.95, temperature, 0)
                                 : new SamplerConfig(40, 0.95, temperature, (int) (System.nanoTime() & 0x7fffffff)));
                 conv = e.createConversation(cfg);
-                holder[0] = conv;
+                holder.set(conv);
                 Message m = conv.sendMessage(prompt);
                 return textOf(m);
             } finally {
-                holder[0] = null;
+                holder.set(null);
                 if (conv != null && CloseGuard.closeOnce(convClosed)) {
                     try { conv.close(); } catch (Throwable ignored) {}
                 }
@@ -512,7 +513,7 @@ final class GemmaRuntime {
         try {
             return f.get(timeoutMs, TimeUnit.MILLISECONDS);
         } catch (TimeoutException te) {
-            Conversation conv = holder[0];
+            Conversation conv = holder.get();
             if (conv != null) { try { conv.cancelProcess(); } catch (Throwable ignored) {} }
             synchronized (LOCK) {
                 if ("GPU".equals(engineBackend)) {

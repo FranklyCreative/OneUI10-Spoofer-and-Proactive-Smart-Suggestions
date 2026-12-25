@@ -30,7 +30,7 @@ sdk.dir=/path/to/android-sdk
 
 ## Build steps
 
-Use the Gradle wrapper for 4.x. The legacy build.sh script predates the current source layout. The full variant contains the Vector module. The Play variant is standalone.
+Use `./build.sh` from `source/` (Gradle wrapper). `./build.sh` or `./build.sh full` builds the Vector module release. `./build.sh play` builds the Play release. `./build.sh all` builds both. The full variant contains the Vector module. The Play variant is standalone.
 
 All Gradle commands run from the `source/` directory with `JAVA_HOME` set to JDK 25:
 

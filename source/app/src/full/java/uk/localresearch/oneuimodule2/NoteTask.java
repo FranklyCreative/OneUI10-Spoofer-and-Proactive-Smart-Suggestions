@@ -26,8 +26,12 @@ final class NoteTask {
     static String parse(String raw, boolean mood) {
         if (raw == null || raw.length() > 1000) return null;
         String s = raw.trim();
-        if (s.startsWith("```json") && s.endsWith("```") && s.length() >= 10)
-            s = s.substring(7, s.length() - 3).trim();
+        if (s.startsWith("```") && s.endsWith("```") && s.length() >= 6) {
+            int start = s.regionMatches(true, 3, "json", 0, 4) ? 7 : 3;
+            if (start <= s.length() - 3) {
+                s = s.substring(start, s.length() - 3).trim();
+            }
+        }
         String key = mood ? "mood" : "summary";
         if (!s.matches("(?s)\\{\\s*\"" + key + "\"\\s*:\\s*\"(?:[^\"\\\\\\p{Cntrl}]|\\\\.)*+\"\\s*\\}")) return null;
         try {

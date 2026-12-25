@@ -9,7 +9,7 @@ import androidx.preference.PreferenceScreen;
 
 /**
  * Dedicated SESL9 sub-page separating Safe App Presets (test, camera, goodlock, samsungapps)
- * from Caution / Experimental Presets (samsung_camera, store, settings, any_scoped).
+ * from Caution / Experimental Presets (samsung_camera, any_scoped).
  */
 public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
 

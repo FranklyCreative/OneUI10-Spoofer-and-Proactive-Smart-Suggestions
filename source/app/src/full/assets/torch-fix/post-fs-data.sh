@@ -26,41 +26,55 @@ if [ ! -e "$DST" ]; then
   exit 0
 fi
 
+has_enabled_flag() {
+  grep -E "name=\"$FLAG\"[^>]*value=\"true\"|value=\"true\"[^>]*name=\"$FLAG\"" "$1" >/dev/null 2>&1
+}
+
 need_patch=0
 if [ ! -f "$SRC" ]; then
   need_patch=1
-elif ! grep -F "name=\"$FLAG\"" "$SRC" >/dev/null 2>&1; then
+elif ! has_enabled_flag "$SRC"; then
   need_patch=1
 fi
 
 if [ "$need_patch" -eq 1 ]; then
   TMP="$MODDIR/camera-feature.xml.tmp"
+  OUT="$MODDIR/camera-feature.xml.out"
   cat "$DST" > "$TMP" || { log "copy failed"; exit 1; }
-  if grep -F "name=\"$FLAG\"" "$TMP" >/dev/null 2>&1; then
-    mv "$TMP" "$SRC"
-    log "live file already has $FLAG"
+  if has_enabled_flag "$TMP"; then
+    mv -f "$TMP" "$SRC"
+    log "live file already has $FLAG=true"
   else
-    : > "$SRC"
+    : > "$OUT"
     inserted=0
     while IFS= read -r line || [ -n "$line" ]; do
       case "$line" in
+        *"name=\"$FLAG\""*)
+          if [ "$inserted" -eq 0 ]; then
+            printf '    <local name="%s" value="true"/>\n' "$FLAG" >> "$OUT"
+            inserted=1
+          fi
+          ;;
         *"</resources>"*)
-          printf '    <local name="%s" value="true"/>\n' "$FLAG" >> "$SRC"
-          printf '%s\n' "$line" >> "$SRC"
-          inserted=1
+          if [ "$inserted" -eq 0 ]; then
+            printf '    <local name="%s" value="true"/>\n' "$FLAG" >> "$OUT"
+            inserted=1
+          fi
+          printf '%s\n' "$line" >> "$OUT"
           ;;
         *)
-          printf '%s\n' "$line" >> "$SRC"
+          printf '%s\n' "$line" >> "$OUT"
           ;;
       esac
     done < "$TMP"
     rm -f "$TMP"
     if [ "$inserted" -ne 1 ]; then
       log "patch failed: no </resources> in $DST"
-      rm -f "$SRC"
+      rm -f "$OUT"
       exit 1
     fi
-    log "patched $FLAG into $SRC"
+    mv -f "$OUT" "$SRC" || { rm -f "$OUT"; log "atomic move failed"; exit 1; }
+    log "patched $FLAG=true into $SRC"
   fi
 fi
 
