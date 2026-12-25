@@ -192,7 +192,7 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                 });
         addSwitchPref(nowBarGlow,
                 "Glow blur",
-                "On by default when you enable the glow. Uses the extracted Pass 2 radius with a hardware blur. Turn off to skip blur; the Pass 2 AGSL is never run with a zero radius.",
+                "On by default when you enable the glow. Applies a crisp feathered hardware blur tuned from Pass 2's 0.015 uniform radius (never the raw 45 px blob). Turn off to skip blur; Pass 2 AGSL is never compiled with radius 0.",
                 nowBarBlur,
                 unlocked && nowBarGlowOn,
                 checked -> {
@@ -201,13 +201,57 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                 });
         addActionPref(nowBarGlow,
                 "How to test the Now Bar glow",
-                "1. Leave this off unless you are testing. 2. Tick com.android.systemui in Vector. 3. Restart System UI only. Never use a KernelSU soft reboot while Galaxy Labs Full folders is on. 4. Wake the lock screen with a Now Bar activity. The glow pauses on Always On Display, screen off, and when the Now Bar is hidden.",
+                "1. Leave this off unless you are testing. 2. Tick com.android.systemui in Vector. 3. Restart System UI only. Never use a KernelSU soft reboot while Galaxy Labs Full folders is on. 4. Wake the lock screen with a Now Bar activity. The glow pauses on Always On Display, screen off, Reduce Motion, and when the Now Bar is hidden.",
                 null,
                 null);
 
+        PreferenceCategory headlineGlow = addCategory(screen, "Headline pill glow");
+        boolean headlineAgslOn = prefs.getBoolean(Config.K_HEADLINE_AGSL_GLOW, Config.D_HEADLINE_AGSL_GLOW);
+        boolean headlineSquircle = prefs.getBoolean(Config.K_HEADLINE_AGSL_SQUIRCLE, Config.D_HEADLINE_AGSL_SQUIRCLE);
+        boolean headlineBlur = prefs.getBoolean(Config.K_HEADLINE_AGSL_BLUR, Config.D_HEADLINE_AGSL_BLUR);
+        boolean headlineGoogleEnergyOn = prefs.getBoolean(Config.K_HEADLINE_GOOGLE_ENERGY, Config.D_HEADLINE_GOOGLE_ENERGY);
+        addSwitchPref(headlineGlow,
+                "Headline pill AGSL glow",
+                "Off by default. Draws Samsung Music 16.2.47.3 AGSL glow around active status-bar Headline pills using System UI's Compose HeadlineEffect slot. Preserves native Gemini Live and Bixby effects on AI-agent pills, keeps touches pass-through, and pauses on screen off, AoD, Reduce Motion, and hidden pills. Tick com.android.systemui in Vector and restart System UI.",
+                headlineAgslOn,
+                unlocked,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_HEADLINE_AGSL_GLOW, checked).commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addSwitchPref(headlineGlow,
+                "Headline squircle path",
+                "Off uses agsl_now_bar_roundrect. On uses agsl_now_bar_squircle on Headline pills. Restart System UI after changing it.",
+                headlineSquircle,
+                unlocked && headlineAgslOn,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_HEADLINE_AGSL_SQUIRCLE, checked).commit();
+                    h.onPrefChanged();
+                });
+        addSwitchPref(headlineGlow,
+                "Headline glow blur",
+                "On by default when Headline AGSL glow is enabled. Uses a crisp tight hardware blur tailored for compact status-bar pills (never compiles Pass 2 AGSL with radius 0).",
+                headlineBlur,
+                unlocked && headlineAgslOn,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_HEADLINE_AGSL_BLUR, checked).commit();
+                    h.onPrefChanged();
+                });
+        addSwitchPref(headlineGlow,
+                "Google Energy glow on all Headline pills",
+                "Off by default. Attaches System UI's native Google Energy AutomationEnergyEffectView (GOOGLE_SHADER) to active status-bar Headline pills without waiting for a Gemini Live voice session. Music AGSL takes priority on standard pills if both are turned on. Restart System UI after changing it.",
+                headlineGoogleEnergyOn,
+                unlocked,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_HEADLINE_GOOGLE_ENERGY, checked).commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+
         addSwitchPref(live,
                 "Gemini Live in Headline",
-                "Off by default. When this and the Headline hook are both on, System UI is asked for SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT, NotiRune Gemini demo flags, and the Google Live ongoing-activity match. Restart System UI after changing it. This does not draw a custom pill.",
+                "Off by default. Works with native Headline or Permanent unlocks even when the Headline hook switch is off. Requests SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT, forces NotiRune Gemini demo / agent / presence flags and BarRune.STATUS_BAR_HEADLINE, enables AllowedOngoingActivityListManager.isRonAgentApp for Google and Gemini (GOOGLE_SHADER), and matches Google Live notifications (id 100/101). Restart System UI after changing it.",
                 geminiLiveOn,
                 unlocked,
                 checked -> {
@@ -354,7 +398,12 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                                 + Config.FF_AI_VERSION + " = 20271\n"
                                 + Config.FF_SYSUI_BRIEF_NOTIF + " = TRUE\n"
                                 + Config.FF_COMMON_AI_AGENT + " = "
-                                + (Config.shouldOverrideSysUiAiAgent(selected, geminiLiveOn) ? "TRUE (requested)" : "unchanged"),
+                                + (Config.shouldOverrideSysUiAiAgent(selected, geminiLiveOn) ? "TRUE (requested)" : "unchanged") + "\n"
+                                + "BarRune.STATUS_BAR_HEADLINE = "
+                                + (Config.shouldForceSysUiAgentEffects(selected, geminiLiveOn, headlineGoogleEnergyOn) ? "true" : "unchanged") + "\n"
+                                + "NotiRune.NOTI_ONGOING_ACTIVITY_AGENT_EFFECT = "
+                                + (Config.shouldForceSysUiAgentEffects(selected, geminiLiveOn, headlineGoogleEnergyOn) ? "true" : "unchanged") + "\n"
+                                + "Headline pill glow: agsl=" + headlineAgslOn + ", googleEnergy=" + headlineGoogleEnergyOn,
                         "Headline Flags"));
     }
 }

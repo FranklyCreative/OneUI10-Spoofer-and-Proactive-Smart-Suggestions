@@ -146,6 +146,10 @@ final class BugReportCollector {
                         .append(", nowBarAgslGlow=").append(prefs.getBoolean(Config.K_NOW_BAR_AGSL_GLOW, Config.D_NOW_BAR_AGSL_GLOW))
                         .append(", nowBarAgslSquircle=").append(prefs.getBoolean(Config.K_NOW_BAR_AGSL_SQUIRCLE, Config.D_NOW_BAR_AGSL_SQUIRCLE))
                         .append(", nowBarAgslBlur=").append(prefs.getBoolean(Config.K_NOW_BAR_AGSL_BLUR, Config.D_NOW_BAR_AGSL_BLUR))
+                        .append(", headlineAgslGlow=").append(prefs.getBoolean(Config.K_HEADLINE_AGSL_GLOW, Config.D_HEADLINE_AGSL_GLOW))
+                        .append(", headlineAgslSquircle=").append(prefs.getBoolean(Config.K_HEADLINE_AGSL_SQUIRCLE, Config.D_HEADLINE_AGSL_SQUIRCLE))
+                        .append(", headlineAgslBlur=").append(prefs.getBoolean(Config.K_HEADLINE_AGSL_BLUR, Config.D_HEADLINE_AGSL_BLUR))
+                        .append(", headlineGoogleEnergy=").append(prefs.getBoolean(Config.K_HEADLINE_GOOGLE_ENERGY, Config.D_HEADLINE_GOOGLE_ENERGY))
                         .append(", headlineLighting=").append(Config.normalizeHeadlineLightingPreset(
                                 prefs.getString(Config.K_HEADLINE_LIGHTING_PRESET, Config.D_HEADLINE_LIGHTING_PRESET)))
                         .append(", modelOn=").append(prefs.getBoolean(Config.K_MODEL_ON, Config.D_MODEL_ON))
@@ -235,6 +239,7 @@ final class BugReportCollector {
                     String lo = clean.toLowerCase(Locale.ROOT);
                     if (clean.contains("[FeaturesUnlocker]")
                             || clean.contains("OneUI10Spoof") || clean.contains("OneUI10SysUiReplies")
+                            || clean.contains("OneUI10NowBarGlow")
                             || lo.contains("spoof") || lo.contains("floatingfeature")
                             || clean.contains("Xposed") || clean.contains("LSPosed")) {
                         out.add(clean);
@@ -338,7 +343,7 @@ final class BugReportCollector {
         int cap = Math.max(1, Math.min(maxLines, MAX_FILTERED_LOG_LINES));
         return runBoundedLines(new String[]{
                 "logcat", "-d", "-t", String.valueOf(cap),
-                "-s", "OneUI10Spoof:V", "OneUI10SysUiReplies:V", "OneUI10Gemma:V", "OneUI10Suggest:V"
+                "-s", "OneUI10Spoof:V", "OneUI10SysUiReplies:V", "OneUI10NowBarGlow:V", "OneUI10Gemma:V", "OneUI10Suggest:V"
         }, cap, LOGCAT_TIMEOUT_SEC, true).lines;
     }
 

@@ -3713,25 +3713,31 @@ public class ParseTest {
         && "Google Headline (approx.)".equals(AiPresenceEffectView.labelOf(AiPresenceEffectView.Preset.GOOGLE_HEADLINE))
         && "Guiding Light (in-app)".equals(AiPresenceEffectView.labelOf(AiPresenceEffectView.Preset.GUIDING_LIGHT))
         && "Google nudge glow (approx.)".equals(AiPresenceEffectView.labelOf(AiPresenceEffectView.Preset.GOOGLE_NUDGE)));
-    check("headline gemini live: default off and System UI flag only when both switches are on",
+    check("headline gemini live: default off and works independently of optional Headline hook",
         !Config.D_HEADLINE_GEMINI_LIVE
         && "headline_gemini_live".equals(Config.K_HEADLINE_GEMINI_LIVE)
         && Config.shouldOverrideSysUiAiAgent(true, true)
         && !Config.shouldOverrideSysUiAiAgent(true, false)
-        && !Config.shouldOverrideSysUiAiAgent(false, true)
+        && Config.shouldOverrideSysUiAiAgent(false, true)
+        && !Config.shouldOverrideSysUiAiAgent(false, false)
         && Boolean.TRUE.equals(Config.resolveHeadlineFloatingFeature(
             "getBoolean", Config.FF_COMMON_AI_AGENT, true, false, false, 20271, null, true))
         && "TRUE".equals(Config.resolveHeadlineFloatingFeature(
             "getString", Config.FF_COMMON_AI_AGENT, true, false, false, 20271, null, true))
         && Config.resolveHeadlineFloatingFeature(
             "getBoolean", Config.FF_COMMON_AI_AGENT, true, false, false, 20271, null, false) == null
-        && Config.resolveHeadlineFloatingFeature(
-            "getBoolean", Config.FF_COMMON_AI_AGENT, false, false, false, 20271, null, true) == null
+        && Boolean.TRUE.equals(Config.resolveHeadlineFloatingFeature(
+            "getBoolean", Config.FF_COMMON_AI_AGENT, false, false, false, 20271, null, true))
+        && Integer.valueOf(20271).equals(Config.resolveHeadlineFloatingFeature(
+            "getInt", Config.FF_AI_VERSION, false, false, false, 20271, null, true))
         && Config.resolveHeadlineFloatingFeature(
             "getInt", Config.FF_COMMON_AI_AGENT, true, false, false, 20271, null, true) == null
         && Boolean.TRUE.equals(SysUiReplyHooks.resolveSysUiFloatingFeatureArgs(
             "getBoolean", new Object[]{Config.FF_COMMON_AI_AGENT, Boolean.FALSE},
             true, false, false, 20271, Boolean.FALSE, true))
+        && Boolean.TRUE.equals(SysUiReplyHooks.resolveSysUiFloatingFeatureArgs(
+            "getBoolean", new Object[]{Config.FF_COMMON_AI_AGENT, Boolean.FALSE},
+            false, false, false, 20271, Boolean.FALSE, true))
         && SysUiReplyHooks.resolveSysUiFloatingFeatureArgs(
             "getBoolean", new Object[]{Config.FF_COMMON_AI_AGENT},
             true, false, false, 20271, Boolean.FALSE, false) == null);
@@ -3750,13 +3756,31 @@ public class ParseTest {
         && Config.describeGeminiLiveHeadlineReadiness(false, true, false, null).contains("com.samsung.android.pac")
         && Config.describeGeminiLiveHeadlineReadiness(false, false, false, null).contains("is not requested")
         && Config.describeGeminiLiveHeadlineReadiness(true, true, true, Boolean.TRUE).contains("NOTI_ONGOING_GEMINI_DEMO"));
-    check("headline gemini live: exceptional ongoing matcher and NotiRune constants",
+    check("headline gemini live: exceptional ongoing matcher, ZZLF NotiRune/BarRune, and RON agent constants",
         Config.shouldForceSysUiGeminiDemo(true, true)
+        && Config.shouldForceSysUiGeminiDemo(false, true)
         && !Config.shouldForceSysUiGeminiDemo(true, false)
+        && Config.shouldForceSysUiAgentEffects(true, false, false)
+        && Config.shouldForceSysUiAgentEffects(false, true, false)
+        && Config.shouldForceSysUiAgentEffects(false, false, true)
+        && !Config.shouldForceSysUiAgentEffects(false, false, false)
+        && "com.android.systemui.BarRune".equals(Config.SYSUI_BAR_RUNE)
+        && "STATUS_BAR_HEADLINE".equals(Config.SYSUI_BAR_STATUS_BAR_HEADLINE)
         && "com.android.systemui.NotiRune".equals(Config.SYSUI_NOTI_RUNE)
         && "NOTI_ONGOING_GEMINI_DEMO".equals(Config.SYSUI_NOTI_ONGOING_GEMINI_DEMO)
         && "NOTI_ONGOING_ACTIVITY_20271_LOOK".equals(Config.SYSUI_NOTI_ONGOING_ACTIVITY_20271_LOOK)
         && "NOTI_ONGOING_ACTIVITY_BIXBY_AUTOMATION_EFFECT".equals(Config.SYSUI_NOTI_ONGOING_ACTIVITY_BIXBY_AUTOMATION_EFFECT)
+        && "NOTI_ONGOING_ACTIVITY_AGENT_EFFECT".equals(Config.SYSUI_NOTI_ONGOING_ACTIVITY_AGENT_EFFECT)
+        && "NOTI_ONGOING_ACTIVITY_AUTOMATION_USING_PRESENCE_EFFECT".equals(Config.SYSUI_NOTI_ONGOING_ACTIVITY_AUTOMATION_USING_PRESENCE_EFFECT)
+        && "com.android.systemui.statusbar.notification.AllowedOngoingActivityListManager".equals(Config.SYSUI_ALLOWED_ONGOING_LIST_MGR)
+        && "isRonAgentApp".equals(Config.SYSUI_IS_RON_AGENT_APP)
+        && "com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel$HeadlineChipItemViewModel".equals(Config.SYSUI_HEADLINE_CHIP_VM)
+        && "com.android.systemui.headline.ui.viewmodel.HeadlineEffect".equals(Config.SYSUI_HEADLINE_EFFECT)
+        && "com.android.systemui.statusbar.phone.ongoingactivity.AgentAutomationEffect$GoogleShader".equals(Config.SYSUI_GOOGLE_SHADER)
+        && Config.isGeminiRonAgentPackage(Config.PKG_GOOGLE_APP)
+        && Config.isGeminiRonAgentPackage(Config.PKG_GEMINI_APP)
+        && !Config.isGeminiRonAgentPackage("com.android.settings")
+        && !Config.isGeminiRonAgentPackage("com.samsung.android.samsungpass")
         && Config.shouldForceSysUiBixbyAutomationEffect(true)
         && !Config.shouldForceSysUiBixbyAutomationEffect(false)
         && Boolean.FALSE.equals(Config.resolveHeadlineProp("getBoolean", Config.PROP_BLOCK_BIXBY_EFFECT, true))
@@ -3764,6 +3788,7 @@ public class ParseTest {
         && "com.android.systemui.statusbar.phone.ongoingactivity.OngoingActivityDataHelper".equals(Config.SYSUI_ONGOING_ACTIVITY_DATA_HELPER)
         && "isExceptionalOngoingActivity".equals(Config.SYSUI_IS_EXCEPTIONAL_ONGOING_ACTIVITY)
         && Config.isGeminiLiveExceptionalOngoing(true, Config.PKG_GOOGLE_APP, 100, true, true, Config.GEMINI_LIVE_CHANNEL_ID)
+        && Config.isGeminiLiveExceptionalOngoing(true, Config.PKG_GOOGLE_APP, 101, true, true, Config.GEMINI_LIVE_CHANNEL_ID)
         && !Config.isGeminiLiveExceptionalOngoing(false, Config.PKG_GOOGLE_APP, 100, true, true, Config.GEMINI_LIVE_CHANNEL_ID)
         && !Config.isGeminiLiveExceptionalOngoing(true, Config.PKG_GOOGLE_APP, 100, false, true, Config.GEMINI_LIVE_CHANNEL_ID)
         && !Config.isGeminiLiveExceptionalOngoing(true, Config.PKG_GOOGLE_APP, 100, true, false, Config.GEMINI_LIVE_CHANNEL_ID)
@@ -3998,44 +4023,91 @@ public class ParseTest {
     String roundPass1 = NowBarShaderSource.pass1Agsl(roundJson);
     String squirPass1 = NowBarShaderSource.pass1Agsl(squirJson);
     String roundCanvas = NowBarShaderSource.pass1CanvasAgsl(roundJson);
-    check("now bar glow: defaults stay off so existing System UI behaviour is unchanged",
+    check("now bar & headline glow: defaults stay off and SysUi early-return gate covers all features",
         !Config.D_NOW_BAR_AGSL_GLOW
         && "now_bar_agsl_glow".equals(Config.K_NOW_BAR_AGSL_GLOW)
         && !Config.D_NOW_BAR_AGSL_SQUIRCLE
         && Config.D_NOW_BAR_AGSL_BLUR
         && "now_bar_agsl_squircle".equals(Config.K_NOW_BAR_AGSL_SQUIRCLE)
-        && "now_bar_agsl_blur".equals(Config.K_NOW_BAR_AGSL_BLUR));
-    check("now bar glow: extracted roundrect and squircle shaders stay intact",
+        && "now_bar_agsl_blur".equals(Config.K_NOW_BAR_AGSL_BLUR)
+        && !Config.D_HEADLINE_AGSL_GLOW
+        && "headline_agsl_glow".equals(Config.K_HEADLINE_AGSL_GLOW)
+        && !Config.D_HEADLINE_AGSL_SQUIRCLE
+        && Config.D_HEADLINE_AGSL_BLUR
+        && "headline_agsl_squircle".equals(Config.K_HEADLINE_AGSL_SQUIRCLE)
+        && "headline_agsl_blur".equals(Config.K_HEADLINE_AGSL_BLUR)
+        && !Config.D_HEADLINE_GOOGLE_ENERGY
+        && "headline_google_energy".equals(Config.K_HEADLINE_GOOGLE_ENERGY)
+        && !Config.anySysUiFeatureEnabled(false, false, false, false, false, false, false, false, false, false)
+        && Config.anySysUiFeatureEnabled(false, false, false, false, false, false, true, false, false, false)
+        && Config.anySysUiFeatureEnabled(false, false, false, false, false, false, false, false, true, false)
+        && Config.anySysUiFeatureEnabled(false, false, false, false, false, false, false, false, false, true));
+    check("now bar glow: extracted roundrect and squircle shaders stay intact and read Pass 2 0.015 uniform radius",
         NowBarShaderSource.looksLikeRoundRect(roundPass1)
         && NowBarShaderSource.looksLikeSquircle(squirPass1)
         && NowBarGlowMath.hasComposableUniform(roundPass1)
         && NowBarGlowMath.hasComposableUniform(squirPass1)
         && roundPass1.contains("#FF8D7A")
         && squirPass1.contains("uSquirclePower")
+        && NowBarShaderSource.pass1Uniforms(roundJson) != null
+        && NowBarShaderSource.pass1Uniforms(roundJson).length() >= 20
         && NowBarShaderSource.pass2IsBlur(roundJson)
-        && NowBarShaderSource.pass2RadiusX(roundJson) == 0.09f
-        && NowBarShaderSource.pass2RadiusY(squirJson) == 0.09f
+        && Math.abs(NowBarShaderSource.pass2UniformRadiusX(roundJson) - 0.015f) < 0.0001f
+        && Math.abs(NowBarShaderSource.pass2UniformRadiusY(squirJson) - 0.015f) < 0.0001f
+        && Math.abs(NowBarShaderSource.pass2RadiusX(roundJson) - 0.015f) < 0.0001f
+        && Math.abs(NowBarShaderSource.pass2RadiusY(squirJson) - 0.015f) < 0.0001f
+        && Math.abs(NowBarShaderSource.pass2OuterRadiusX(roundJson) - 0.09f) < 0.0001f
+        && NowBarShaderSource.pass2AgslSafe(roundJson, 0f, 0f).isEmpty()
+        && NowBarShaderSource.pass2AgslSafe(roundJson, 0.015f, 0f).isEmpty()
+        && NowBarShaderSource.pass2AgslSafe(roundJson, Float.NaN, 0.015f).isEmpty()
+        && !NowBarShaderSource.pass2AgslSafe(roundJson, 0.015f, 0.015f).isEmpty()
         && NowBarShaderSource.frameRate(roundJson) == 60);
-    check("now bar glow: canvas shader strips unused composable uniform",
+    check("now bar glow: canvas shader strips unused composable uniform with whitespace tolerance",
         !NowBarGlowMath.hasComposableUniform(roundCanvas)
         && roundCanvas.contains("getRoundedRectPoint")
         && !NowBarGlowMath.hasComposableUniform(NowBarShaderSource.pass1CanvasAgsl(squirJson))
-        && NowBarGlowMath.stripComposableUniform("uniform shader composable;\nvec4 main(){}").equals("\nvec4 main(){}"));
-    check("now bar glow: pill uniforms, stadium corners, and zero-radius blur bypass",
+        && NowBarGlowMath.stripComposableUniform("uniform shader composable;\nvec4 main(){}").equals("\nvec4 main(){}")
+        && NowBarGlowMath.stripComposableUniform("uniform  shader\tcomposable ;\nvec4 main(){}").equals("\nvec4 main(){}")
+        && NowBarGlowMath.hasComposableUniform("uniform   shader   composable;"));
+    check("now bar & headline glow: crisp feathered blur tuning, zero/NaN bypass, and pill uniforms",
         NowBarGlowMath.overlayWidth(1000f, 24f) == 1048f
         && NowBarGlowMath.overlayHeight(160f, 24f) == 208f
         && NowBarGlowMath.normSize(160f, 208f) > 0.76f && NowBarGlowMath.normSize(160f, 208f) < 0.78f
         && Math.abs(NowBarGlowMath.cornerRadius(NowBarGlowMath.normSize(160f, 208f)) - 0.3846f) < 0.002f
         && NowBarGlowMath.cornerRadius(1.2f) == 0.5f
         && NowBarGlowMath.cornerRadius(0.04f) == 0.05f
-        && NowBarGlowMath.shouldApplyBlur(true, 0.09f, 0.09f)
-        && !NowBarGlowMath.shouldApplyBlur(false, 0.09f, 0.09f)
+        && NowBarGlowMath.headlineRectDim(84f, 7f) == 70f
+        && NowBarGlowMath.headlineCornerRadius(42f, 84f, 0.84f) <= 0.42f
+        && NowBarGlowMath.headlineCornerRadius(42f, 84f, 0.84f) >= 0.05f
+        && !NowBarGlowMath.canCompilePass2Agsl(0f, 0f)
+        && !NowBarGlowMath.canCompilePass2Agsl(0.015f, 0f)
+        && !NowBarGlowMath.canCompilePass2Agsl(Float.NaN, 0.015f)
+        && !NowBarGlowMath.canCompilePass2Agsl(Float.POSITIVE_INFINITY, 0.015f)
+        && NowBarGlowMath.canCompilePass2Agsl(0.015f, 0.015f)
+        && NowBarGlowMath.shouldApplyBlur(true, 0.015f, 0.015f)
+        && !NowBarGlowMath.shouldApplyBlur(false, 0.015f, 0.015f)
         && !NowBarGlowMath.shouldApplyBlur(true, 0f, 0f)
-        && !NowBarGlowMath.shouldApplyBlur(true, 0.09f, 0f)
-        && NowBarGlowMath.blurPx(0.09f) == 45f
-        && NowBarGlowMath.blurPx(0f) == 0f);
-    check("now bar glow: animation pauses for doze, screen off, hidden bar, and SDK < 33",
-        NowBarGlowMath.shouldAnimate(true, false, true, true, false, true, true, true, 37)
+        && !NowBarGlowMath.shouldApplyBlur(true, 0.015f, 0f)
+        && !NowBarGlowMath.shouldApplyBlur(true, Float.NaN, 0.015f)
+        && !NowBarGlowMath.shouldApplyBlur(true, Float.POSITIVE_INFINITY, 0.015f)
+        && NowBarGlowMath.shouldApplyBlurPx(true, 7.5f, 7.5f)
+        && !NowBarGlowMath.shouldApplyBlurPx(true, 0.4f, 0.4f)
+        && !NowBarGlowMath.shouldApplyBlurPx(true, 0f, 0f)
+        && Math.abs(NowBarGlowMath.blurPx(0.015f) - 7.5f) < 0.001f
+        && NowBarGlowMath.blurPx(0.09f) <= NowBarGlowMath.MAX_NOW_BAR_BLUR_PX
+        && NowBarGlowMath.blurPx(0.09f) < 20f
+        && NowBarGlowMath.blurPx(0f) == 0f
+        && NowBarGlowMath.nowBarBlurPx(0.015f, 3.5f) >= 7.5f
+        && NowBarGlowMath.nowBarBlurPx(0.015f, 3.5f) <= NowBarGlowMath.MAX_NOW_BAR_BLUR_PX
+        && NowBarGlowMath.headlineBlurPx(0.015f, 3.5f) >= 2f
+        && NowBarGlowMath.headlineBlurPx(0.015f, 3.5f) <= NowBarGlowMath.MAX_HEADLINE_BLUR_PX
+        && NowBarGlowMath.headlineBlurPx(0f, 3.5f) == 0f);
+    check("now bar & headline glow: dt phase integration, Reduce Motion, pause gates, and effect precedence",
+        Math.abs(NowBarGlowMath.advanceTimeSec(1.0f, 1_000_000_000L, 1_016_666_667L) - 1.0166667f) < 0.001f
+        && NowBarGlowMath.advanceTimeSec(2.5f, 1_000_000_000L, 5_000_000_000L) == 2.5f
+        && NowBarGlowMath.advanceTimeSec(2.5f, 0L, 1_000_000_000L) == 2.5f
+        && NowBarGlowMath.shouldAnimate(true, false, true, true, false, true, true, true, false, 37)
+        && !NowBarGlowMath.shouldAnimate(true, false, true, true, false, true, true, true, true, 37)
         && !NowBarGlowMath.shouldAnimate(false, false, true, true, false, true, true, true, 37)
         && !NowBarGlowMath.shouldAnimate(true, true, true, true, false, true, true, true, 37)
         && !NowBarGlowMath.shouldAnimate(true, false, true, false, false, true, true, true, 37)
@@ -4043,6 +4115,17 @@ public class ParseTest {
         && !NowBarGlowMath.shouldAnimate(true, false, true, true, false, false, true, true, 37)
         && !NowBarGlowMath.shouldAnimate(true, false, true, true, false, true, true, false, 37)
         && !NowBarGlowMath.shouldAnimate(true, false, true, true, false, true, true, true, 32)
+        && NowBarGlowMath.shouldAnimateHeadline(true, false, true, true, true, false, true, false, 37)
+        && !NowBarGlowMath.shouldAnimateHeadline(true, false, true, false, true, false, true, false, 37)
+        && !NowBarGlowMath.shouldAnimateHeadline(true, false, true, true, false, false, true, false, 37)
+        && !NowBarGlowMath.shouldAnimateHeadline(true, false, true, true, true, true, true, false, 37)
+        && !NowBarGlowMath.shouldAnimateHeadline(true, false, true, true, true, false, false, false, 37)
+        && !NowBarGlowMath.shouldAnimateHeadline(true, false, true, true, true, false, true, true, 37)
+        && !NowBarGlowMath.shouldAnimateHeadline(true, false, true, true, true, false, true, false, 32)
+        && NowBarGlowMath.chooseHeadlineEffectMode(true, false, true, true) == NowBarGlowMath.HeadlineEffectMode.KEEP_EXISTING
+        && NowBarGlowMath.chooseHeadlineEffectMode(true, true, false, true) == NowBarGlowMath.HeadlineEffectMode.MUSIC_AGSL
+        && NowBarGlowMath.chooseHeadlineEffectMode(false, true, false, false) == NowBarGlowMath.HeadlineEffectMode.GOOGLE_ENERGY
+        && NowBarGlowMath.chooseHeadlineEffectMode(false, false, false, false) == NowBarGlowMath.HeadlineEffectMode.NONE
         && NowBarGlowMath.shaderSupported(33)
         && !NowBarGlowMath.shaderSupported(32)
         && NowBarGlowMath.NOW_BAR_ROOT_ID == 0x7e0a0943);
@@ -4050,12 +4133,22 @@ public class ParseTest {
     glowBk.put(Config.K_NOW_BAR_AGSL_GLOW, Boolean.TRUE);
     glowBk.put(Config.K_NOW_BAR_AGSL_SQUIRCLE, Boolean.TRUE);
     glowBk.put(Config.K_NOW_BAR_AGSL_BLUR, Boolean.FALSE);
+    glowBk.put(Config.K_HEADLINE_AGSL_GLOW, Boolean.TRUE);
+    glowBk.put(Config.K_HEADLINE_AGSL_SQUIRCLE, Boolean.TRUE);
+    glowBk.put(Config.K_HEADLINE_AGSL_BLUR, Boolean.FALSE);
+    glowBk.put(Config.K_HEADLINE_GOOGLE_ENERGY, Boolean.TRUE);
     java.util.Map<String, Object> glowOut = SettingsBackupHelper.parseJson(SettingsBackupHelper.exportJson(glowBk));
-    check("now bar glow backup roundtrip",
+    check("now bar & headline glow backup roundtrip and search indexing",
         glowOut != null
         && Boolean.TRUE.equals(glowOut.get(Config.K_NOW_BAR_AGSL_GLOW))
         && Boolean.TRUE.equals(glowOut.get(Config.K_NOW_BAR_AGSL_SQUIRCLE))
-        && Boolean.FALSE.equals(glowOut.get(Config.K_NOW_BAR_AGSL_BLUR)));
+        && Boolean.FALSE.equals(glowOut.get(Config.K_NOW_BAR_AGSL_BLUR))
+        && Boolean.TRUE.equals(glowOut.get(Config.K_HEADLINE_AGSL_GLOW))
+        && Boolean.TRUE.equals(glowOut.get(Config.K_HEADLINE_AGSL_SQUIRCLE))
+        && Boolean.FALSE.equals(glowOut.get(Config.K_HEADLINE_AGSL_BLUR))
+        && Boolean.TRUE.equals(glowOut.get(Config.K_HEADLINE_GOOGLE_ENERGY))
+        && !FeatureSearch.find("headline pill agsl", false, java.util.Collections.emptyMap()).isEmpty()
+        && !FeatureSearch.find("google energy headline", false, java.util.Collections.emptyMap()).isEmpty());
         check("Persian resources include proactive strings and keep technical identifiers",
             faAll.contains("proactive_toggle_title")
             && faAll.contains("GOOGLE_OPENAI")

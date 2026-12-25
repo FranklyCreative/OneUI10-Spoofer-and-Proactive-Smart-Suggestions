@@ -1,5 +1,6 @@
 package uk.localresearch.oneuimodule2;
 
+import android.animation.ValueAnimator;
 import android.app.Application;
 import android.app.Instrumentation;
 import android.content.BroadcastReceiver;
@@ -14,7 +15,7 @@ import android.graphics.RuntimeShader;
 import android.graphics.Shader;
 import android.os.Build;
 import android.os.PowerManager;
-import android.os.SystemClock;
+import android.provider.Settings;
 import android.util.Log;
 import android.view.Choreographer;
 import android.view.Gravity;
@@ -23,11 +24,21 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XSharedPreferences;
@@ -35,27 +46,86 @@ import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
 
 /**
- * Opt-in lock-screen Now Bar AGSL glow. Off unless {@link Config#K_NOW_BAR_AGSL_GLOW} is on.
- * Draws the extracted Samsung {@code agsl_now_bar_roundrect} (or squircle) Pass 1 shader on a
- * touch-through overlay inside {@code now_bar_rootview}. Every hook and draw path is guarded.
+ * Opt-in System UI AGSL glow engine for BOTH:
+ * 1. Lock-screen Now Bar ({@link Config#K_NOW_BAR_AGSL_GLOW}, off by default) inside
+ *    {@code now_bar_rootview} ({@code 0x7e0a0943}).
+ * 2. Status-bar Headline pills ({@link Config#K_HEADLINE_AGSL_GLOW} /
+ *    {@link Config#K_HEADLINE_GOOGLE_ENERGY}, off by default) via One UI 10 ZZLF's native Compose
+ *    {@code HeadlineEffect} slot on {@code HeadlineItemViewModel$HeadlineChipItemViewModel}.
+ *
+ * Shares Pass 1 {@code uniform shader composable} stripping, crisp Pass 2 hardware blur
+ * (never compiling Pass 2 AGSL when radius is 0, never using the washed-out 45 px blob),
+ * screen-off / AoD / hidden-host / Reduce-Motion pausing, touch pass-through, and fatal auto-disable.
  */
 final class NowBarGlowHooks {
     private static final String TAG = "OneUI10NowBarGlow";
 
-    private static final AtomicBoolean INSTALLED = new AtomicBoolean(false);
+    private static final AtomicBoolean COMMON_INSTALLED = new AtomicBoolean(false);
+    private static final AtomicBoolean NOW_BAR_INSTALLED = new AtomicBoolean(false);
+    private static final AtomicBoolean HEADLINE_INSTALLED = new AtomicBoolean(false);
     private static final AtomicBoolean FATAL = new AtomicBoolean(false);
+
     private static volatile boolean sDozing;
     private static volatile boolean sNowBarVisible = true;
     private static volatile boolean sSquircle;
     private static volatile boolean sBlur = true;
-    private static volatile WeakReference<NowBarGlowOverlayView> sOverlayRef = new WeakReference<>(null);
+    private static volatile boolean sHeadlineSquircle;
+    private static volatile boolean sHeadlineBlur = true;
+
+    private static volatile String sModulePath;
     private static volatile Context sSysUiContext;
+    private static volatile WeakReference<NowBarGlowOverlayView> sOverlayRef = new WeakReference<>(null);
+    private static final CopyOnWriteArrayList<WeakReference<HeadlinePillGlowView>> sHeadlineViews =
+            new CopyOnWriteArrayList<>();
+    private static final ConcurrentHashMap<String, String> ASSET_CACHE = new ConcurrentHashMap<>();
+    private static volatile Object sCachedHeadlineAgslEffect;
+    private static volatile Object sCachedGoogleHeadlineEffect;
+    private static volatile boolean sGoogleHeadlineEffectResolved;
 
     private NowBarGlowHooks() {}
 
+    static void setModulePath(String path) {
+        if (path != null && !path.isEmpty()) sModulePath = path;
+    }
+
+    private static void ensureCommonHooks(ClassLoader cl) {
+        if (FATAL.get()) return;
+        if (!COMMON_INSTALLED.compareAndSet(false, true)) return;
+
+        safe("appOnCreate", () -> XposedHelpers.findAndHookMethod(Instrumentation.class,
+                "callApplicationOnCreate", Application.class, new XC_MethodHook() {
+                    @Override protected void afterHookedMethod(MethodHookParam p) {
+                        try {
+                            if (p.args != null && p.args.length > 0 && p.args[0] instanceof Application) {
+                                sSysUiContext = (Application) p.args[0];
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                }));
+
+        Class<?> npvc = XposedHelpers.findClassIfExists(
+                "com.android.systemui.shade.NotificationPanelViewController", cl);
+        if (npvc != null) {
+            safe("setDozing", () -> XposedHelpers.findAndHookMethod(npvc, "setDozing",
+                    boolean.class, boolean.class, new XC_MethodHook() {
+                        @Override protected void afterHookedMethod(MethodHookParam p) {
+                            try {
+                                if (p.args != null && p.args.length > 0) {
+                                    sDozing = Boolean.TRUE.equals(p.args[0]);
+                                }
+                                syncAllOverlays();
+                            } catch (Throwable t) {
+                                Log.w(TAG, "setDozing: " + t.getClass().getSimpleName());
+                            }
+                        }
+                    }));
+        }
+    }
+
+    /** Installs opt-in Lock-screen Now Bar AGSL glow hooks. */
     static void install(ClassLoader cl, XSharedPreferences prefs) {
         if (FATAL.get()) return;
-        if (!INSTALLED.compareAndSet(false, true)) return;
+        if (!NOW_BAR_INSTALLED.compareAndSet(false, true)) return;
         try {
             if (prefs != null) {
                 try { prefs.reload(); } catch (Throwable ignored) {}
@@ -67,12 +137,7 @@ final class NowBarGlowHooks {
                 return;
             }
 
-            safe("appOnCreate", () -> XposedHelpers.findAndHookMethod(Instrumentation.class,
-                    "callApplicationOnCreate", Application.class, new XC_MethodHook() {
-                        @Override protected void afterHookedMethod(MethodHookParam p) {
-                            try { sSysUiContext = (Application) p.args[0]; } catch (Throwable ignored) {}
-                        }
-                    }));
+            ensureCommonHooks(cl);
 
             Class<?> npvc = XposedHelpers.findClassIfExists(
                     "com.android.systemui.shade.NotificationPanelViewController", cl);
@@ -81,29 +146,31 @@ final class NowBarGlowHooks {
                 return;
             }
 
-            safe("setDozing", () -> XposedHelpers.findAndHookMethod(npvc, "setDozing",
-                    boolean.class, boolean.class, new XC_MethodHook() {
+            // Primary attach point: initDependencies() stores mNowBarContainer (0x7e0a0943).
+            safe("initDependencies", () -> XposedBridge.hookAllMethods(npvc, "initDependencies",
+                    new XC_MethodHook() {
                         @Override protected void afterHookedMethod(MethodHookParam p) {
                             try {
-                                sDozing = Boolean.TRUE.equals(p.args[0]);
-                                syncOverlay();
+                                tryAttachFromController(p.thisObject);
                             } catch (Throwable t) {
-                                Log.w(TAG, "setDozing: " + t.getClass().getSimpleName());
+                                Log.w(TAG, "initDependencies attach: " + t.getClass().getSimpleName());
                             }
                         }
                     }));
 
+            // Secondary attach point: FaceWidget asks for the Now Bar container.
             safe("provideFaceWidgetNowBarContainer", () -> XposedHelpers.findAndHookMethod(npvc,
                     "provideFaceWidgetNowBarContainer", new XC_MethodHook() {
                         @Override protected void afterHookedMethod(MethodHookParam p) {
                             try {
                                 attachFromResult(p.getResult());
                             } catch (Throwable t) {
-                                Log.w(TAG, "attach: " + t.getClass().getSimpleName());
+                                Log.w(TAG, "provideFaceWidgetNowBarContainer attach: " + t.getClass().getSimpleName());
                             }
                         }
                     }));
 
+            // Fallback attach point: controller construction.
             safe("npvcCtor", () -> XposedBridge.hookAllConstructors(npvc, new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam p) {
                     try {
@@ -121,8 +188,10 @@ final class NowBarGlowHooks {
                         "setNowBarVisibility", boolean.class, new XC_MethodHook() {
                             @Override protected void afterHookedMethod(MethodHookParam p) {
                                 try {
-                                    sNowBarVisible = Boolean.TRUE.equals(p.args[0]);
-                                    syncOverlay();
+                                    if (p.args != null && p.args.length > 0) {
+                                        sNowBarVisible = Boolean.TRUE.equals(p.args[0]);
+                                    }
+                                    syncAllOverlays();
                                 } catch (Throwable t) {
                                     Log.w(TAG, "setNowBarVisibility: " + t.getClass().getSimpleName());
                                 }
@@ -135,12 +204,240 @@ final class NowBarGlowHooks {
         }
     }
 
+    /**
+     * Installs opt-in Status-bar Headline pill hooks via ZZLF's native Compose {@code HeadlineEffect}
+     * slot on {@code HeadlineItemViewModel$HeadlineChipItemViewModel}.
+     * Preserves native Gemini Live / Bixby effects when already present on a chip.
+     */
+    static void installHeadlineEffects(ClassLoader cl, XSharedPreferences prefs,
+                                       final boolean geminiLiveOn,
+                                       final boolean headlineAgslOn,
+                                       final boolean headlineGoogleEnergyOn) {
+        if (FATAL.get()) return;
+        if (!headlineAgslOn && !headlineGoogleEnergyOn) return;
+        if (!HEADLINE_INSTALLED.compareAndSet(false, true)) return;
+        try {
+            if (prefs != null) {
+                try { prefs.reload(); } catch (Throwable ignored) {}
+                sHeadlineSquircle = prefs.getBoolean(Config.K_HEADLINE_AGSL_SQUIRCLE, Config.D_HEADLINE_AGSL_SQUIRCLE);
+                sHeadlineBlur = prefs.getBoolean(Config.K_HEADLINE_AGSL_BLUR, Config.D_HEADLINE_AGSL_BLUR);
+            }
+            if (headlineAgslOn && !NowBarGlowMath.shaderSupported(Build.VERSION.SDK_INT)) {
+                Log.w(TAG, "RuntimeShader needs SDK 33; Headline AGSL glow skipped.");
+                if (!headlineGoogleEnergyOn) return;
+            }
+
+            ensureCommonHooks(cl);
+
+            final Class<?> chipVmClass = XposedHelpers.findClassIfExists(Config.SYSUI_HEADLINE_CHIP_VM, cl);
+            final Class<?> headlineEffectClass = XposedHelpers.findClassIfExists(Config.SYSUI_HEADLINE_EFFECT, cl);
+            if (chipVmClass == null || headlineEffectClass == null) {
+                Log.w(TAG, "HeadlineChipItemViewModel or HeadlineEffect missing; Headline glow skipped.");
+                return;
+            }
+
+            final boolean allowAgsl = headlineAgslOn && NowBarGlowMath.shaderSupported(Build.VERSION.SDK_INT);
+            safe("HeadlineChipItemViewModelCtor", () -> XposedBridge.hookAllConstructors(chipVmClass,
+                    new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            try {
+                                if (FATAL.get() || param == null || param.args == null) return;
+                                if (!(param.method instanceof Constructor)) return;
+                                Class<?>[] pTypes = ((Constructor<?>) param.method).getParameterTypes();
+                                // Skip Kotlin synthetic default-argument constructors (delegate to canonical 19-arg ctor).
+                                if (pTypes.length > 0 && pTypes[pTypes.length - 1].getName().endsWith("DefaultConstructorMarker")) {
+                                    return;
+                                }
+                                int effectIdx = findEffectParamIndex(pTypes, headlineEffectClass);
+                                if (effectIdx < 0 || effectIdx >= param.args.length) return;
+
+                                boolean hasExisting = param.args[effectIdx] != null;
+                                NowBarGlowMath.HeadlineEffectMode mode = NowBarGlowMath.chooseHeadlineEffectMode(
+                                        allowAgsl, headlineGoogleEnergyOn, hasExisting, geminiLiveOn);
+                                if (mode == NowBarGlowMath.HeadlineEffectMode.KEEP_EXISTING
+                                        || mode == NowBarGlowMath.HeadlineEffectMode.NONE) {
+                                    return;
+                                }
+                                Object effect = null;
+                                if (mode == NowBarGlowMath.HeadlineEffectMode.MUSIC_AGSL) {
+                                    effect = getOrCreateHeadlineAgslEffect(
+                                            cl, headlineEffectClass, sHeadlineSquircle, sHeadlineBlur);
+                                } else if (mode == NowBarGlowMath.HeadlineEffectMode.GOOGLE_ENERGY) {
+                                    effect = getNativeGoogleHeadlineEffect(cl, headlineEffectClass);
+                                }
+                                if (effect != null && headlineEffectClass.isInstance(effect)) {
+                                    param.args[effectIdx] = effect;
+                                }
+                            } catch (Throwable t) {
+                                Log.w(TAG, "HeadlineChipItemViewModel hook err: " + t.getClass().getSimpleName());
+                            }
+                        }
+                    }));
+
+            Log.i(TAG, "Headline pill glow hooks installed (agsl=" + allowAgsl
+                    + ", squircle=" + sHeadlineSquircle + ", blur=" + sHeadlineBlur
+                    + ", googleEnergy=" + headlineGoogleEnergyOn + ")");
+        } catch (Throwable t) {
+            disableFatal("installHeadlineEffects", t);
+        }
+    }
+
+    private static int findEffectParamIndex(Class<?>[] pTypes, Class<?> headlineEffectClass) {
+        if (pTypes == null || headlineEffectClass == null) return -1;
+        for (int i = 0; i < pTypes.length; i++) {
+            if (headlineEffectClass.equals(pTypes[i])) return i;
+        }
+        return pTypes.length == 19 ? 14 : -1;
+    }
+
+    private static Object getNativeGoogleHeadlineEffect(ClassLoader cl, Class<?> headlineEffectClass) {
+        if (sGoogleHeadlineEffectResolved) return sCachedGoogleHeadlineEffect;
+        synchronized (NowBarGlowHooks.class) {
+            if (sGoogleHeadlineEffectResolved) return sCachedGoogleHeadlineEffect;
+            Object resolved = null;
+            try {
+                Class<?> gs = XposedHelpers.findClassIfExists(Config.SYSUI_GOOGLE_SHADER, cl);
+                if (gs != null) {
+                    try {
+                        Object raw = XposedHelpers.getStaticObjectField(gs, "headlineEffect");
+                        if (headlineEffectClass.isInstance(raw)) resolved = raw;
+                    } catch (Throwable ignored) {}
+                    if (resolved == null) {
+                        try {
+                            Object inst = XposedHelpers.getStaticObjectField(gs, "INSTANCE");
+                            if (inst != null) {
+                                Object raw = XposedHelpers.callMethod(inst, "getHeadlineEffect");
+                                if (headlineEffectClass.isInstance(raw)) resolved = raw;
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "GoogleShader headlineEffect lookup skipped: " + t.getClass().getSimpleName());
+            }
+            sCachedGoogleHeadlineEffect = resolved;
+            sGoogleHeadlineEffectResolved = true;
+            return resolved;
+        }
+    }
+
+    private static Object getOrCreateHeadlineAgslEffect(final ClassLoader cl,
+                                                        final Class<?> headlineEffectClass,
+                                                        final boolean squircle,
+                                                        final boolean blur) {
+        Object cached = sCachedHeadlineAgslEffect;
+        if (cached != null) return cached;
+        synchronized (NowBarGlowHooks.class) {
+            if (sCachedHeadlineAgslEffect != null) return sCachedHeadlineAgslEffect;
+            try {
+                Class<?> fn1 = XposedHelpers.findClass("kotlin.jvm.functions.Function1", cl);
+                Class<?> fn2 = XposedHelpers.findClass("kotlin.jvm.functions.Function2", cl);
+                Class<?> unitClass = XposedHelpers.findClass("kotlin.Unit", cl);
+                final Object unitInstance = XposedHelpers.getStaticObjectField(unitClass, "INSTANCE");
+
+                Object playFn = Proxy.newProxyInstance(cl, new Class<?>[]{fn1}, (proxy, method, args) -> {
+                    String name = method != null ? method.getName() : "";
+                    if ("toString".equals(name)) return "OneUI10HeadlineAgslPlay";
+                    if ("hashCode".equals(name)) return System.identityHashCode(proxy);
+                    if ("equals".equals(name)) return proxy == (args != null && args.length > 0 ? args[0] : null);
+                    try {
+                        if (args != null && args.length > 0 && args[0] instanceof HeadlinePillGlowView) {
+                            ((HeadlinePillGlowView) args[0]).startEffect();
+                        }
+                    } catch (Throwable t) {
+                        Log.w(TAG, "headline play err: " + t.getClass().getSimpleName());
+                    }
+                    return unitInstance;
+                });
+
+                Object stopFn = Proxy.newProxyInstance(cl, new Class<?>[]{fn1}, (proxy, method, args) -> {
+                    String name = method != null ? method.getName() : "";
+                    if ("toString".equals(name)) return "OneUI10HeadlineAgslStop";
+                    if ("hashCode".equals(name)) return System.identityHashCode(proxy);
+                    if ("equals".equals(name)) return proxy == (args != null && args.length > 0 ? args[0] : null);
+                    try {
+                        if (args != null && args.length > 0 && args[0] instanceof HeadlinePillGlowView) {
+                            ((HeadlinePillGlowView) args[0]).stopEffect();
+                        }
+                    } catch (Throwable t) {
+                        Log.w(TAG, "headline stop err: " + t.getClass().getSimpleName());
+                    }
+                    return unitInstance;
+                });
+
+                Object createViewFn = Proxy.newProxyInstance(cl, new Class<?>[]{fn2}, (proxy, method, args) -> {
+                    String name = method != null ? method.getName() : "";
+                    if ("toString".equals(name)) return "OneUI10HeadlineAgslCreateView";
+                    if ("hashCode".equals(name)) return System.identityHashCode(proxy);
+                    if ("equals".equals(name)) return proxy == (args != null && args.length > 0 ? args[0] : null);
+                    Context ctx = null;
+                    float cornerRadiusPx = 0f;
+                    try {
+                        if (args != null && args.length > 0 && args[0] instanceof Context) {
+                            ctx = (Context) args[0];
+                        }
+                        if (args != null && args.length > 1 && args[1] instanceof Number) {
+                            cornerRadiusPx = ((Number) args[1]).floatValue();
+                        }
+                    } catch (Throwable ignored) {}
+                    if (ctx == null) ctx = sSysUiContext;
+                    try {
+                        if (!FATAL.get() && ctx != null) {
+                            HeadlinePillGlowView view = new HeadlinePillGlowView(ctx, cornerRadiusPx, squircle, blur);
+                            registerHeadlineView(view);
+                            return view;
+                        }
+                    } catch (Throwable t) {
+                        disableFatal("headline createView", t);
+                    }
+                    return makeInertFallbackView(ctx);
+                });
+
+                Constructor<?> ctor = headlineEffectClass.getDeclaredConstructor(
+                        boolean.class, Object.class, fn1, fn1, fn2);
+                ctor.setAccessible(true);
+                String effectKey = "oneui10_headline_agsl_" + (squircle ? "squircle" : "roundrect")
+                        + (blur ? "_blur" : "_sharp");
+                // overContents=true: Pass 1 draws only the glowing perimeter with transparent center,
+                // so the ring hugs the opaque Compose pill without obstructing icon/text or touches.
+                Object instance = ctor.newInstance(Boolean.TRUE, effectKey, playFn, stopFn, createViewFn);
+                sCachedHeadlineAgslEffect = instance;
+                return instance;
+            } catch (Throwable t) {
+                Log.w(TAG, "HeadlineEffect construction failed: " + t.getClass().getSimpleName());
+                return null;
+            }
+        }
+    }
+
+    private static View makeInertFallbackView(Context ctx) {
+        View v = new View(ctx);
+        v.setClickable(false);
+        v.setFocusable(false);
+        v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        v.setVisibility(View.GONE);
+        return v;
+    }
+
+    private static void registerHeadlineView(HeadlinePillGlowView view) {
+        if (view == null) return;
+        pruneDeadHeadlineViews();
+        sHeadlineViews.add(new WeakReference<>(view));
+    }
+
+    private static void pruneDeadHeadlineViews() {
+        for (WeakReference<HeadlinePillGlowView> ref : sHeadlineViews) {
+            if (ref == null || ref.get() == null) sHeadlineViews.remove(ref);
+        }
+    }
+
     private static void tryAttachFromController(Object npvc) {
         if (npvc == null || FATAL.get()) return;
         Object container = null;
-        try { container = XposedHelpers.callMethod(npvc, "provideFaceWidgetNowBarContainer"); } catch (Throwable ignored) {}
+        try { container = XposedHelpers.getObjectField(npvc, "mNowBarContainer"); } catch (Throwable ignored) {}
         if (container == null) {
-            try { container = XposedHelpers.getObjectField(npvc, "mNowBarContainer"); } catch (Throwable ignored) {}
+            try { container = XposedHelpers.callMethod(npvc, "provideFaceWidgetNowBarContainer"); } catch (Throwable ignored) {}
         }
         if (container instanceof View) {
             attachFromResult(container);
@@ -158,9 +455,10 @@ final class NowBarGlowHooks {
             } catch (Throwable ignored) {}
         }
         if (panel == null) return;
-        View tagged = panel.findViewWithTag(NowBarGlowMath.NOW_BAR_ROOT_TAG);
+        View root = panel.getRootView() != null ? panel.getRootView() : panel;
+        View tagged = root.findViewWithTag(NowBarGlowMath.NOW_BAR_ROOT_TAG);
         if (tagged == null) {
-            try { tagged = panel.findViewById(NowBarGlowMath.NOW_BAR_ROOT_ID); } catch (Throwable ignored) {}
+            try { tagged = root.findViewById(NowBarGlowMath.NOW_BAR_ROOT_ID); } catch (Throwable ignored) {}
         }
         attachFromResult(tagged);
     }
@@ -178,27 +476,31 @@ final class NowBarGlowHooks {
         View existing = root.findViewWithTag(NowBarGlowMath.OVERLAY_TAG);
         if (existing instanceof NowBarGlowOverlayView) {
             sOverlayRef = new WeakReference<>((NowBarGlowOverlayView) existing);
-            ((NowBarGlowOverlayView) existing).syncRunningState();
+            ((NowBarGlowOverlayView) existing).postSync();
             return;
         }
-        if (root instanceof FrameLayout) {
-            ((FrameLayout) root).setClipChildren(false);
-            ((FrameLayout) root).setClipToPadding(false);
-        } else {
-            root.setClipChildren(false);
-            root.setClipToPadding(false);
-        }
+        root.setClipChildren(false);
+        root.setClipToPadding(false);
         NowBarGlowOverlayView overlay = new NowBarGlowOverlayView(root.getContext(), root, sSquircle, sBlur);
         overlay.setTag(NowBarGlowMath.OVERLAY_TAG);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(1, 1, Gravity.TOP | Gravity.START);
         root.addView(overlay, 0, lp);
         sOverlayRef = new WeakReference<>(overlay);
-        overlay.syncRunningState();
+        overlay.postSync();
     }
 
-    private static void syncOverlay() {
-        NowBarGlowOverlayView overlay = sOverlayRef.get();
-        if (overlay != null) overlay.syncRunningState();
+    private static void syncAllOverlays() {
+        try {
+            NowBarGlowOverlayView overlay = sOverlayRef.get();
+            if (overlay != null) overlay.postSync();
+        } catch (Throwable ignored) {}
+        try {
+            for (WeakReference<HeadlinePillGlowView> ref : sHeadlineViews) {
+                HeadlinePillGlowView v = ref != null ? ref.get() : null;
+                if (v != null) v.postSync();
+                else sHeadlineViews.remove(ref);
+            }
+        } catch (Throwable ignored) {}
     }
 
     static void disableFatal(String where, Throwable t) {
@@ -207,8 +509,16 @@ final class NowBarGlowHooks {
             Log.w(TAG, msg);
             try { XposedBridge.log(msg); } catch (Throwable ignored) {}
         }
-        NowBarGlowOverlayView overlay = sOverlayRef.get();
-        if (overlay != null) overlay.failSafeHide();
+        try {
+            NowBarGlowOverlayView overlay = sOverlayRef.get();
+            if (overlay != null) overlay.failSafeHide();
+        } catch (Throwable ignored) {}
+        try {
+            for (WeakReference<HeadlinePillGlowView> ref : sHeadlineViews) {
+                HeadlinePillGlowView v = ref != null ? ref.get() : null;
+                if (v != null) v.failSafeHide();
+            }
+        } catch (Throwable ignored) {}
     }
 
     private interface Hook { void run() throws Throwable; }
@@ -219,52 +529,286 @@ final class NowBarGlowHooks {
         }
     }
 
+    /**
+     * Loads a Full-edition JSON shader asset from inside System UI with layered fallbacks:
+     * 1) createPackageContext(Config.PKG / MODULE_NAMESPACE)
+     * 2) XModuleResources (reflection)
+     * 3) direct ZipFile read from module APK path (captured in initZygote or guessed from ClassLoader).
+     */
     static String loadModuleAsset(Context sysUi, String name) {
-        if (sysUi == null || name == null) return "";
-        Context module = null;
-        try {
-            module = sysUi.createPackageContext(Config.PKG, Context.CONTEXT_IGNORE_SECURITY);
-        } catch (Throwable ignored) {}
-        if (module == null) {
+        if (name == null || name.isEmpty()) return "";
+        String cached = ASSET_CACHE.get(name);
+        if (cached != null && !cached.isEmpty()) return cached;
+
+        String loaded = loadViaPackageContext(sysUi, name);
+        if (loaded.isEmpty()) {
+            String path = sModulePath;
+            if (path == null || path.isEmpty()) {
+                path = guessModulePath();
+                if (path != null && !path.isEmpty()) sModulePath = path;
+            }
+            if (path != null && !path.isEmpty()) {
+                loaded = loadViaXModuleResources(path, name);
+                if (loaded.isEmpty()) {
+                    loaded = loadViaZipFile(path, "assets/" + name);
+                }
+            }
+        }
+        if (!loaded.isEmpty()) {
+            ASSET_CACHE.put(name, loaded);
+        }
+        return loaded;
+    }
+
+    private static String loadViaPackageContext(Context sysUi, String name) {
+        if (sysUi == null) return "";
+        for (String pkg : new String[]{Config.PKG, Config.MODULE_NAMESPACE}) {
             try {
-                module = sysUi.createPackageContext(Config.MODULE_NAMESPACE, Context.CONTEXT_IGNORE_SECURITY);
+                Context module = sysUi.createPackageContext(pkg, Context.CONTEXT_IGNORE_SECURITY);
+                if (module == null) continue;
+                AssetManager am = module.getAssets();
+                if (am == null) continue;
+                try (InputStream in = am.open(name)) {
+                    return readAllUtf8(in);
+                }
             } catch (Throwable ignored) {}
         }
-        if (module == null) return "";
+        return "";
+    }
+
+    private static String loadViaXModuleResources(String path, String assetName) {
         try {
-            AssetManager am = module.getAssets();
-            try (InputStream in = am.open(name); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-                byte[] buf = new byte[4096];
-                int n;
-                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                return out.toString(StandardCharsets.UTF_8.name());
+            Class<?> cls = Class.forName("android.content.res.XModuleResources");
+            Class<?> xres = Class.forName("android.content.res.XResources");
+            Method create = cls.getMethod("createInstance", String.class, xres);
+            Object res = create.invoke(null, path, null);
+            if (res == null) return "";
+            AssetManager am = (AssetManager) res.getClass().getMethod("getAssets").invoke(res);
+            if (am == null) return "";
+            try (InputStream in = am.open(assetName)) {
+                return readAllUtf8(in);
             }
-        } catch (Throwable t) {
-            Log.w(TAG, "asset " + name + ": " + t.getClass().getSimpleName());
+        } catch (Throwable ignored) {
             return "";
         }
     }
 
+    private static String loadViaZipFile(String path, String entryName) {
+        try (ZipFile zip = new ZipFile(path)) {
+            ZipEntry entry = zip.getEntry(entryName);
+            if (entry == null) return "";
+            try (InputStream in = zip.getInputStream(entry)) {
+                return readAllUtf8(in);
+            }
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    private static String readAllUtf8(InputStream in) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream(32 * 1024);
+        byte[] buf = new byte[4096];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        return out.toString(StandardCharsets.UTF_8.name());
+    }
+
+    private static String guessModulePath() {
+        try {
+            java.security.CodeSource cs = NowBarGlowHooks.class.getProtectionDomain().getCodeSource();
+            if (cs != null && cs.getLocation() != null) {
+                String p = cs.getLocation().getPath();
+                if (p != null && p.endsWith(".apk")) return p;
+            }
+        } catch (Throwable ignored) {}
+        try {
+            String s = String.valueOf(NowBarGlowHooks.class.getClassLoader());
+            int i = s.indexOf("/data/app/");
+            if (i < 0) i = s.indexOf("/data/");
+            if (i >= 0) {
+                int j = s.indexOf(".apk", i);
+                if (j > 0) return s.substring(i, j + 4);
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    static boolean hostChainVisible(View v) {
+        if (v == null) return false;
+        try {
+            View cur = v;
+            int depth = 0;
+            while (cur != null && depth < 40) {
+                if (cur.getVisibility() != View.VISIBLE || cur.getAlpha() <= 0.01f) return false;
+                Object p = cur.getParent();
+                cur = (p instanceof View) ? (View) p : null;
+                depth++;
+            }
+            return v.getWindowVisibility() == View.VISIBLE;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    static boolean isReduceMotion(Context ctx) {
+        try {
+            if (!ValueAnimator.areAnimatorsEnabled()) return true;
+            if (ctx != null) {
+                PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+                if (pm != null && pm.isPowerSaveMode()) return true;
+                float scale = Settings.Global.getFloat(
+                        ctx.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+                if (scale == 0f) return true;
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    /** Applies Samsung's exported JSON Pass 1 uniform defaults, skipping iTime/iResolution. */
+    private static void applyJsonDefaults(RuntimeShader s, JSONArray uniforms, boolean squircle) {
+        boolean appliedAny = false;
+        if (uniforms != null) {
+            for (int i = 0; i < uniforms.length(); i++) {
+                try {
+                    JSONObject u = uniforms.optJSONObject(i);
+                    if (u == null) continue;
+                    String name = u.optString("name", "");
+                    if (name.isEmpty() || "iTime".equals(name) || "iResolution".equals(name)) continue;
+                    Object v = u.opt("value");
+                    if (v instanceof Number) {
+                        s.setFloatUniform(name, ((Number) v).floatValue());
+                        appliedAny = true;
+                    } else if (v instanceof JSONArray) {
+                        JSONArray a = (JSONArray) v;
+                        if (a.length() == 2) {
+                            s.setFloatUniform(name, (float) a.optDouble(0), (float) a.optDouble(1));
+                            appliedAny = true;
+                        } else if (a.length() == 3) {
+                            s.setFloatUniform(name, (float) a.optDouble(0), (float) a.optDouble(1),
+                                    (float) a.optDouble(2));
+                            appliedAny = true;
+                        } else if (a.length() == 4) {
+                            s.setFloatUniform(name, (float) a.optDouble(0), (float) a.optDouble(1),
+                                    (float) a.optDouble(2), (float) a.optDouble(3));
+                            appliedAny = true;
+                        }
+                    }
+                } catch (Throwable ignored) {}
+            }
+        }
+        if (!appliedAny) {
+            applyStaticFallbackUniforms(s, squircle);
+        }
+    }
+
+    private static void applyStaticFallbackUniforms(RuntimeShader s, boolean squircle) {
+        s.setFloatUniform("uSpeed", 0.4f);
+        s.setFloatUniform("uMarginHorizontal", 0.0f);
+        s.setFloatUniform("uMarginVertical", 0.0f);
+        s.setFloatUniform("uThickness", NowBarGlowMath.THICKNESS);
+        s.setFloatUniform("uTailLength", 0.5f);
+        s.setFloatUniform("uFeather", 0.2f);
+        s.setFloatUniform("uSegments", 30.0f);
+        s.setFloatUniform("uColor1", 1.0f, 0.55294f, 0.47843f);
+        s.setFloatUniform("uColor2", 0.76078f, 0.69804f, 1.0f);
+        s.setFloatUniform("uColor1Weight", 1.0f);
+        s.setFloatUniform("uColor2Weight", 1.0f);
+        s.setFloatUniform("uAlpha", 1.0f);
+        s.setFloatUniform("uColorBlend", 0.2f);
+        s.setFloatUniform("uBrightness", 0.0f);
+        s.setFloatUniform("uContrast", 1.0f);
+        s.setFloatUniform("uSaturation", 1.0f);
+        s.setFloatUniform("uHeadThin", 0.2f);
+        s.setFloatUniform("uTailThin", 0.0f);
+        s.setFloatUniform("uTailFadePow", 0.5f);
+        s.setFloatUniform("u2Color1", 0.54510f, 0.74118f, 1.0f);
+        s.setFloatUniform("u2Color2", 0.53333f, 0.90196f, 0.89020f);
+        s.setFloatUniform("u2Color1Weight", 1.0f);
+        s.setFloatUniform("u2Color2Weight", 1.0f);
+        s.setFloatUniform("u2Alpha", 1.2f);
+        if (squircle) s.setFloatUniform("uSquirclePower", 5.2f);
+    }
+
+    private static RuntimeShader compilePass1Shader(Context ctx, boolean squircle, String[] jsonOut) {
+        Context assetCtx = sSysUiContext != null ? sSysUiContext : ctx;
+        String json = loadModuleAsset(assetCtx, NowBarShaderSource.assetName(squircle));
+        if (jsonOut != null && jsonOut.length > 0) jsonOut[0] = json;
+        String agsl = NowBarShaderSource.pass1CanvasAgsl(json);
+        if (agsl.isEmpty() || NowBarGlowMath.hasComposableUniform(agsl)) {
+            throw new IllegalStateException("Now Bar AGSL missing or still declares composable");
+        }
+        if (squircle && !NowBarShaderSource.looksLikeSquircle(agsl)) {
+            throw new IllegalStateException("squircle AGSL mismatch");
+        }
+        if (!squircle && !NowBarShaderSource.looksLikeRoundRect(agsl)) {
+            throw new IllegalStateException("roundrect AGSL mismatch");
+        }
+        RuntimeShader shader = new RuntimeShader(agsl);
+        applyJsonDefaults(shader, NowBarShaderSource.pass1Uniforms(json), squircle);
+        return shader;
+    }
+
+    private static void applySafeHardwareBlur(View target, boolean blurEnabled, float bx, float by) {
+        try {
+            if (Build.VERSION.SDK_INT >= 31 && NowBarGlowMath.shouldApplyBlurPx(blurEnabled, bx, by)) {
+                target.setRenderEffect(RenderEffect.createBlurEffect(bx, by, Shader.TileMode.CLAMP));
+            } else {
+                target.setRenderEffect(null);
+            }
+        } catch (Throwable t) {
+            try {
+                if (Build.VERSION.SDK_INT >= 31) target.setRenderEffect(null);
+            } catch (Throwable ignored) {}
+            Log.w(TAG, "blur setup skipped: " + t.getClass().getSimpleName());
+        }
+    }
+
+    /**
+     * Lock-screen Now Bar touch-through overlay mounted at index 0 of {@code now_bar_rootview}.
+     * Uses negative margins + translation so wrap_content height is never shifted, updates
+     * geometry outside onDraw, and pauses cleanly on screen off / AoD / hidden pill / Reduce Motion.
+     */
     static final class NowBarGlowOverlayView extends View implements Choreographer.FrameCallback {
         private final ViewGroup mHost;
         private final PowerManager mPowerManager;
-        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final boolean mSquircle;
         private final boolean mBlur;
+        private final float mDensity;
+        private final float mPadPx;
+
         private RuntimeShader mShader;
         private boolean mRunning;
         private boolean mFatal;
-        private long mStartTimeMs = SystemClock.uptimeMillis();
         private long mLastFrameNs;
-        private final float mPadPx;
-        private float mPillW;
-        private float mPillH;
+        private float mTimeSec;
+
+        private float mPillW = -1f;
+        private float mPillH = -1f;
+        private float mPillX = Float.NaN;
+        private float mPillY = Float.NaN;
+        private boolean mGeometryDirty = true;
+        private boolean mSyncPosted;
         private boolean mReceiverRegistered;
 
         private final BroadcastReceiver mScreenReceiver = new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) {
-                try { syncRunningState(); } catch (Throwable t) { failSafeHide(); }
+                try { postSync(); } catch (Throwable t) { failSafeHide(); }
             }
+        };
+
+        private final OnLayoutChangeListener mHostLayout = (v, a, b, c, d, e, f, g, h) -> {
+            try {
+                mGeometryDirty = true;
+                postSync();
+            } catch (Throwable t) {
+                failSafeHide();
+            }
+        };
+
+        private final Runnable mSyncRunnable = () -> {
+            mSyncPosted = false;
+            try { syncRunningState(); } catch (Throwable t) { disableFatal("nowBar sync", t); }
         };
 
         NowBarGlowOverlayView(Context context, ViewGroup host, boolean squircle, boolean blur) {
@@ -272,75 +816,39 @@ final class NowBarGlowHooks {
             mHost = host;
             mSquircle = squircle;
             mBlur = blur;
-            mPowerManager = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
-            mPadPx = NowBarGlowMath.PAD_DP * context.getResources().getDisplayMetrics().density;
+            mDensity = context.getResources().getDisplayMetrics().density;
+            mPadPx = NowBarGlowMath.PAD_DP * mDensity;
+            PowerManager pm = null;
+            try { pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE); } catch (Throwable ignored) {}
+            mPowerManager = pm;
+
             setClickable(false);
+            setLongClickable(false);
             setFocusable(false);
             setFocusableInTouchMode(false);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             setWillNotDraw(false);
+            setVisibility(INVISIBLE);
+
             try {
-                Context assetCtx = sSysUiContext != null ? sSysUiContext : context;
-                String json = loadModuleAsset(assetCtx, NowBarShaderSource.assetName(mSquircle));
-                String agsl = NowBarShaderSource.pass1CanvasAgsl(json);
-                if (agsl.isEmpty() || NowBarGlowMath.hasComposableUniform(agsl)) {
-                    throw new IllegalStateException("Now Bar AGSL missing or still declares composable");
-                }
-                if (mSquircle && !NowBarShaderSource.looksLikeSquircle(agsl)) {
-                    throw new IllegalStateException("squircle AGSL mismatch");
-                }
-                if (!mSquircle && !NowBarShaderSource.looksLikeRoundRect(agsl)) {
-                    throw new IllegalStateException("roundrect AGSL mismatch");
-                }
-                mShader = new RuntimeShader(agsl);
-                applyStaticUniforms(mShader, mSquircle);
+                String[] jsonHolder = new String[1];
+                mShader = compilePass1Shader(context, mSquircle, jsonHolder);
                 mPaint.setShader(mShader);
-                applyBlur(json);
+                String json = jsonHolder[0];
+                float rx = NowBarShaderSource.pass2RadiusX(json);
+                float ry = NowBarShaderSource.pass2RadiusY(json);
+                if (NowBarGlowMath.shouldApplyBlur(mBlur, rx, ry)) {
+                    float bx = NowBarGlowMath.nowBarBlurPx(rx, mDensity);
+                    float by = NowBarGlowMath.nowBarBlurPx(ry, mDensity);
+                    applySafeHardwareBlur(this, true, bx, by);
+                } else {
+                    applySafeHardwareBlur(this, false, 0f, 0f);
+                }
             } catch (Throwable t) {
                 mFatal = true;
                 setVisibility(GONE);
-                disableFatal("shader compile", t);
+                disableFatal("nowBar shader compile", t);
             }
-        }
-
-        private void applyBlur(String json) {
-            float rx = NowBarShaderSource.pass2RadiusX(json);
-            float ry = NowBarShaderSource.pass2RadiusY(json);
-            if (NowBarGlowMath.shouldApplyBlur(mBlur, rx, ry) && Build.VERSION.SDK_INT >= 31) {
-                float bx = NowBarGlowMath.blurPx(rx);
-                float by = NowBarGlowMath.blurPx(ry);
-                setRenderEffect(RenderEffect.createBlurEffect(bx, by, Shader.TileMode.CLAMP));
-            } else {
-                setRenderEffect(null);
-            }
-        }
-
-        private static void applyStaticUniforms(RuntimeShader s, boolean squircle) {
-            s.setFloatUniform("uSpeed", 0.4f);
-            s.setFloatUniform("uMarginHorizontal", 0.0f);
-            s.setFloatUniform("uMarginVertical", 0.0f);
-            s.setFloatUniform("uThickness", NowBarGlowMath.THICKNESS);
-            s.setFloatUniform("uTailLength", 0.5f);
-            s.setFloatUniform("uFeather", 0.2f);
-            s.setFloatUniform("uSegments", 30.0f);
-            s.setFloatUniform("uColor1", 1.0f, 0.55294f, 0.47843f);
-            s.setFloatUniform("uColor2", 0.76078f, 0.69804f, 1.0f);
-            s.setFloatUniform("uColor1Weight", 1.0f);
-            s.setFloatUniform("uColor2Weight", 1.0f);
-            s.setFloatUniform("uAlpha", 1.0f);
-            s.setFloatUniform("uColorBlend", 0.2f);
-            s.setFloatUniform("uBrightness", 0.0f);
-            s.setFloatUniform("uContrast", 1.0f);
-            s.setFloatUniform("uSaturation", 1.0f);
-            s.setFloatUniform("uHeadThin", 0.2f);
-            s.setFloatUniform("uTailThin", 0.0f);
-            s.setFloatUniform("uTailFadePow", 0.5f);
-            s.setFloatUniform("u2Color1", 0.54510f, 0.74118f, 1.0f);
-            s.setFloatUniform("u2Color2", 0.53333f, 0.90196f, 0.89020f);
-            s.setFloatUniform("u2Color1Weight", 1.0f);
-            s.setFloatUniform("u2Color2Weight", 1.0f);
-            s.setFloatUniform("u2Alpha", 1.2f);
-            if (squircle) s.setFloatUniform("uSquirclePower", 5.2f);
         }
 
         @Override
@@ -371,12 +879,8 @@ final class NowBarGlowHooks {
             try {
                 mHost.addOnLayoutChangeListener(mHostLayout);
             } catch (Throwable ignored) {}
-            syncRunningState();
+            postSync();
         }
-
-        private final OnLayoutChangeListener mHostLayout = (v, a, b, c, d, e, f, g, h) -> {
-            try { syncRunningState(); } catch (Throwable t) { failSafeHide(); }
-        };
 
         @Override
         protected void onDetachedFromWindow() {
@@ -392,45 +896,173 @@ final class NowBarGlowHooks {
         @Override
         protected void onVisibilityChanged(View changedView, int visibility) {
             super.onVisibilityChanged(changedView, visibility);
-            try { syncRunningState(); } catch (Throwable t) { failSafeHide(); }
+            try {
+                if (visibility != VISIBLE) stopLoop();
+                postSync();
+            } catch (Throwable t) {
+                failSafeHide();
+            }
+        }
+
+        @Override
+        protected void onWindowVisibilityChanged(int visibility) {
+            super.onWindowVisibilityChanged(visibility);
+            try {
+                if (visibility != VISIBLE) stopLoop();
+                postSync();
+            } catch (Throwable t) {
+                failSafeHide();
+            }
+        }
+
+        @Override
+        public void onVisibilityAggregated(boolean isVisible) {
+            super.onVisibilityAggregated(isVisible);
+            try {
+                if (!isVisible) stopLoop();
+                postSync();
+            } catch (Throwable t) {
+                failSafeHide();
+            }
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            super.onLayout(changed, l, t, r, b);
+            mGeometryDirty = true;
+        }
+
+        void postSync() {
+            if (mSyncPosted || mFatal || FATAL.get()) return;
+            mSyncPosted = true;
+            post(mSyncRunnable);
         }
 
         private View findActivePillChild() {
+            View best = null;
+            float bestArea = 0f;
             try {
                 for (int i = 0; i < mHost.getChildCount(); i++) {
                     View c = mHost.getChildAt(i);
-                    if (c != this && c.getVisibility() == VISIBLE && c.getWidth() > 0 && c.getHeight() > 0
-                            && c.isShown()) {
-                        return c;
+                    if (c == null || c == this) continue;
+                    if (NowBarGlowMath.OVERLAY_TAG.equals(c.getTag())) continue;
+                    if (c.getVisibility() != VISIBLE || c.getAlpha() <= 0.01f) continue;
+                    float w = c.getWidth() * Math.abs(c.getScaleX());
+                    float h = c.getHeight() * Math.abs(c.getScaleY());
+                    if (w <= 0f || h <= 0f) continue;
+                    if (w * h > bestArea) {
+                        bestArea = w * h;
+                        best = c;
                     }
                 }
             } catch (Throwable ignored) {}
-            return null;
+            return best;
+        }
+
+        private static void applyNegativeMargins(ViewGroup.LayoutParams lp, float pad) {
+            if (lp instanceof ViewGroup.MarginLayoutParams) {
+                int m = -Math.round(pad);
+                ViewGroup.MarginLayoutParams mp = (ViewGroup.MarginLayoutParams) lp;
+                mp.leftMargin = m;
+                mp.topMargin = m;
+                mp.rightMargin = m;
+                mp.bottomMargin = m;
+            }
+        }
+
+        private static boolean marginsNeedUpdate(ViewGroup.LayoutParams lp, float pad) {
+            if (!(lp instanceof ViewGroup.MarginLayoutParams)) return false;
+            return ((ViewGroup.MarginLayoutParams) lp).topMargin != -Math.round(pad);
+        }
+
+        private void updateGeometry(View pill) {
+            if (pill == null) return;
+            float sx = Math.abs(pill.getScaleX());
+            float sy = Math.abs(pill.getScaleY());
+            float pw = pill.getWidth() * sx;
+            float ph = pill.getHeight() * sy;
+            float px = pill.getX() + pill.getWidth() * (1f - sx) * 0.5f;
+            float py = pill.getY() + pill.getHeight() * (1f - sy) * 0.5f;
+            if (!mGeometryDirty && pw == mPillW && ph == mPillH && px == mPillX && py == mPillY) {
+                return;
+            }
+            mGeometryDirty = false;
+            mPillW = pw;
+            mPillH = ph;
+            mPillX = px;
+            mPillY = py;
+
+            int wantW = Math.max(1, Math.round(NowBarGlowMath.overlayWidth(pw, mPadPx)));
+            int wantH = Math.max(1, Math.round(NowBarGlowMath.overlayHeight(ph, mPadPx)));
+            ViewGroup.LayoutParams lp = getLayoutParams();
+            if (lp == null) {
+                FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(wantW, wantH, Gravity.TOP | Gravity.START);
+                applyNegativeMargins(flp, mPadPx);
+                setLayoutParams(flp);
+            } else if (lp.width != wantW || lp.height != wantH || marginsNeedUpdate(lp, mPadPx)) {
+                lp.width = wantW;
+                lp.height = wantH;
+                applyNegativeMargins(lp, mPadPx);
+                setLayoutParams(lp);
+            }
+            setTranslationX(px - mPadPx - getLeft());
+            setTranslationY(py - mPadPx - getTop());
+
+            RuntimeShader s = mShader;
+            if (s == null || wantW <= 1 || wantH <= 1) return;
+            try {
+                float vw = wantW;
+                float vh = wantH;
+                float normW = NowBarGlowMath.normSize(pw, vw);
+                float normH = NowBarGlowMath.normSize(ph, vh);
+                s.setFloatUniform("iResolution", vw, vh);
+                s.setFloatUniform("uRectWidth", normW);
+                s.setFloatUniform("uRectHeight", normH);
+                s.setFloatUniform("uThickness", NowBarGlowMath.THICKNESS);
+                if (mSquircle) {
+                    s.setFloatUniform("uSquirclePower", 5.2f);
+                } else {
+                    s.setFloatUniform("uCornerRadius", NowBarGlowMath.cornerRadius(normH));
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "nowBar uniform update: " + t.getClass().getSimpleName());
+            }
         }
 
         void syncRunningState() {
-            if (mFatal || FATAL.get()) {
+            if (mFatal || FATAL.get() || mShader == null) {
                 failSafeHide();
                 return;
             }
             boolean interactive = mPowerManager == null || mPowerManager.isInteractive();
-            View pill = findActivePillChild();
+            boolean hostVis = hostChainVisible(mHost);
+            View pill = hostVis ? findActivePillChild() : null;
+            boolean reduceMotion = isReduceMotion(getContext());
+
+            boolean canDisplay = isAttachedToWindow() && interactive && !sDozing
+                    && sNowBarVisible && hostVis && pill != null
+                    && NowBarGlowMath.shaderSupported(Build.VERSION.SDK_INT);
             boolean shouldRun = NowBarGlowMath.shouldAnimate(
                     true, mFatal || FATAL.get(), isAttachedToWindow(), interactive, sDozing,
-                    sNowBarVisible, mHost.getVisibility() == VISIBLE && mHost.isShown(),
-                    pill != null, Build.VERSION.SDK_INT);
+                    sNowBarVisible, hostVis, pill != null, reduceMotion, Build.VERSION.SDK_INT);
+
             if (shouldRun) {
-                layoutToPill(pill);
-                setVisibility(VISIBLE);
+                updateGeometry(pill);
+                if (getVisibility() != VISIBLE) setVisibility(VISIBLE);
                 if (!mRunning) {
                     mRunning = true;
-                    mStartTimeMs = SystemClock.uptimeMillis();
                     mLastFrameNs = 0L;
                     Choreographer.getInstance().postFrameCallback(this);
                 }
+            } else if (canDisplay && reduceMotion) {
+                stopLoop();
+                updateGeometry(pill);
+                if (mTimeSec == 0f) mTimeSec = 0.25f;
+                if (getVisibility() != VISIBLE) setVisibility(VISIBLE);
+                invalidate();
             } else {
                 stopLoop();
-                setVisibility(GONE);
+                if (getVisibility() == VISIBLE) setVisibility(INVISIBLE);
             }
         }
 
@@ -440,41 +1072,36 @@ final class NowBarGlowHooks {
             try { setVisibility(GONE); } catch (Throwable ignored) {}
         }
 
-        private void layoutToPill(View pill) {
-            if (pill == null) return;
-            int w = Math.round(NowBarGlowMath.overlayWidth(pill.getWidth(), mPadPx));
-            int h = Math.round(NowBarGlowMath.overlayHeight(pill.getHeight(), mPadPx));
-            int left = Math.round(pill.getX() - mPadPx);
-            int top = Math.round(pill.getY() - mPadPx);
-            ViewGroup.LayoutParams raw = getLayoutParams();
-            if (!(raw instanceof FrameLayout.LayoutParams)) return;
-            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) raw;
-            if (lp.width != w || lp.height != h || lp.leftMargin != left || lp.topMargin != top) {
-                lp.width = Math.max(1, w);
-                lp.height = Math.max(1, h);
-                lp.leftMargin = left;
-                lp.topMargin = top;
-                lp.gravity = Gravity.TOP | Gravity.START;
-                setLayoutParams(lp);
-            }
-        }
-
         private void stopLoop() {
-            mRunning = false;
-            try { Choreographer.getInstance().removeFrameCallback(this); } catch (Throwable ignored) {}
+            if (mRunning) {
+                mRunning = false;
+                try { Choreographer.getInstance().removeFrameCallback(this); } catch (Throwable ignored) {}
+            }
         }
 
         @Override
         public void doFrame(long frameTimeNanos) {
             if (!mRunning || mFatal || FATAL.get()) return;
             try {
+                boolean interactive = mPowerManager == null || mPowerManager.isInteractive();
+                boolean hostVis = hostChainVisible(mHost);
+                View pill = hostVis ? findActivePillChild() : null;
+                boolean reduceMotion = isReduceMotion(getContext());
+                if (!NowBarGlowMath.shouldAnimate(true, mFatal || FATAL.get(), isAttachedToWindow(),
+                        interactive, sDozing, sNowBarVisible, hostVis, pill != null,
+                        reduceMotion, Build.VERSION.SDK_INT)) {
+                    syncRunningState();
+                    return;
+                }
                 if (!NowBarGlowMath.shouldSkipFrame(mLastFrameNs, frameTimeNanos)) {
+                    mTimeSec = NowBarGlowMath.advanceTimeSec(mTimeSec, mLastFrameNs, frameTimeNanos);
                     mLastFrameNs = frameTimeNanos;
+                    updateGeometry(pill);
                     invalidate();
                 }
                 if (mRunning) Choreographer.getInstance().postFrameCallback(this);
             } catch (Throwable t) {
-                disableFatal("doFrame", t);
+                disableFatal("nowBar doFrame", t);
             }
         }
 
@@ -485,31 +1112,317 @@ final class NowBarGlowHooks {
                 View pill = findActivePillChild();
                 if (pill == null) {
                     stopLoop();
+                    setVisibility(INVISIBLE);
                     return;
                 }
-                layoutToPill(pill);
                 float vw = getWidth();
                 float vh = getHeight();
                 if (vw <= 1f || vh <= 1f) return;
-                float pw = pill.getWidth();
-                float ph = pill.getHeight();
-                if (pw != mPillW || ph != mPillH) {
-                    mPillW = pw;
-                    mPillH = ph;
-                    mShader.setFloatUniform("iResolution", vw, vh);
-                    float normW = NowBarGlowMath.normSize(pw, vw);
-                    float normH = NowBarGlowMath.normSize(ph, vh);
-                    mShader.setFloatUniform("uRectWidth", normW);
-                    mShader.setFloatUniform("uRectHeight", normH);
-                    if (!mSquircle) {
-                        mShader.setFloatUniform("uCornerRadius", NowBarGlowMath.cornerRadius(normH));
-                    }
-                }
-                float tSec = (SystemClock.uptimeMillis() - mStartTimeMs) / 1000f;
-                mShader.setFloatUniform("iTime", tSec);
+                mShader.setFloatUniform("iTime", mTimeSec);
                 canvas.drawRect(0f, 0f, vw, vh, mPaint);
             } catch (Throwable t) {
-                disableFatal("onDraw", t);
+                disableFatal("nowBar onDraw", t);
+            }
+        }
+    }
+
+    /**
+     * Compose-hosted Status-bar Headline pill glow view created by ZZLF's {@code HeadlineEffect}
+     * inside {@code HeadlineImplKt.AutomationEffect} ({@code BoxScope.matchParentSize()}).
+     * Touch-through, crisp low-radius blur, pauses on stop/detach/hidden/screen-off/doze/Reduce Motion.
+     */
+    static final class HeadlinePillGlowView extends View implements Choreographer.FrameCallback {
+        private final PowerManager mPowerManager;
+        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final float mCornerRadiusPx;
+        private final boolean mSquircle;
+        private final boolean mBlur;
+        private final float mDensity;
+
+        private RuntimeShader mShader;
+        private boolean mPlaying = true;
+        private boolean mRunning;
+        private boolean mFatal;
+        private long mLastFrameNs;
+        private float mTimeSec;
+        private int mLastW = -1;
+        private int mLastH = -1;
+        private boolean mSyncPosted;
+        private boolean mReceiverRegistered;
+
+        private final BroadcastReceiver mScreenReceiver = new BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) {
+                try { postSync(); } catch (Throwable t) { failSafeHide(); }
+            }
+        };
+
+        private final Runnable mSyncRunnable = () -> {
+            mSyncPosted = false;
+            try { syncRunningState(); } catch (Throwable t) { disableFatal("headline sync", t); }
+        };
+
+        HeadlinePillGlowView(Context context, float cornerRadiusPx, boolean squircle, boolean blur) {
+            super(context);
+            mCornerRadiusPx = cornerRadiusPx;
+            mSquircle = squircle;
+            mBlur = blur;
+            mDensity = context.getResources().getDisplayMetrics().density;
+            PowerManager pm = null;
+            try { pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE); } catch (Throwable ignored) {}
+            mPowerManager = pm;
+
+            setTag(NowBarGlowMath.HEADLINE_OVERLAY_TAG);
+            setClickable(false);
+            setLongClickable(false);
+            setFocusable(false);
+            setFocusableInTouchMode(false);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            setWillNotDraw(false);
+            setVisibility(INVISIBLE);
+
+            try {
+                String[] jsonHolder = new String[1];
+                mShader = compilePass1Shader(context, mSquircle, jsonHolder);
+                mPaint.setShader(mShader);
+                String json = jsonHolder[0];
+                float rx = NowBarShaderSource.pass2RadiusX(json);
+                float ry = NowBarShaderSource.pass2RadiusY(json);
+                if (NowBarGlowMath.shouldApplyBlur(mBlur, rx, ry)) {
+                    float bx = NowBarGlowMath.headlineBlurPx(rx, mDensity);
+                    float by = NowBarGlowMath.headlineBlurPx(ry, mDensity);
+                    applySafeHardwareBlur(this, true, bx, by);
+                } else {
+                    applySafeHardwareBlur(this, false, 0f, 0f);
+                }
+            } catch (Throwable t) {
+                mFatal = true;
+                setVisibility(GONE);
+                disableFatal("headline shader compile", t);
+            }
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            return false;
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent event) {
+            return false;
+        }
+
+        void startEffect() {
+            if (mFatal || FATAL.get()) return;
+            mPlaying = true;
+            postSync();
+        }
+
+        void stopEffect() {
+            mPlaying = false;
+            stopLoop();
+            try {
+                if (getVisibility() == VISIBLE) setVisibility(INVISIBLE);
+            } catch (Throwable ignored) {}
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            try {
+                IntentFilter f = new IntentFilter();
+                f.addAction(Intent.ACTION_SCREEN_ON);
+                f.addAction(Intent.ACTION_SCREEN_OFF);
+                f.addAction(Intent.ACTION_USER_PRESENT);
+                if (Build.VERSION.SDK_INT >= 33) {
+                    getContext().registerReceiver(mScreenReceiver, f, Context.RECEIVER_NOT_EXPORTED);
+                } else {
+                    getContext().registerReceiver(mScreenReceiver, f);
+                }
+                mReceiverRegistered = true;
+            } catch (Throwable ignored) {}
+            postSync();
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            stopLoop();
+            if (mReceiverRegistered) {
+                try { getContext().unregisterReceiver(mScreenReceiver); } catch (Throwable ignored) {}
+                mReceiverRegistered = false;
+            }
+            super.onDetachedFromWindow();
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            super.onSizeChanged(w, h, oldw, oldh);
+            try {
+                updateUniformsForSize(w, h);
+                postSync();
+            } catch (Throwable t) {
+                failSafeHide();
+            }
+        }
+
+        @Override
+        protected void onVisibilityChanged(View changedView, int visibility) {
+            super.onVisibilityChanged(changedView, visibility);
+            try {
+                if (visibility != VISIBLE) stopLoop();
+                postSync();
+            } catch (Throwable t) {
+                failSafeHide();
+            }
+        }
+
+        @Override
+        protected void onWindowVisibilityChanged(int visibility) {
+            super.onWindowVisibilityChanged(visibility);
+            try {
+                if (visibility != VISIBLE) stopLoop();
+                postSync();
+            } catch (Throwable t) {
+                failSafeHide();
+            }
+        }
+
+        @Override
+        public void onVisibilityAggregated(boolean isVisible) {
+            super.onVisibilityAggregated(isVisible);
+            try {
+                if (!isVisible) stopLoop();
+                postSync();
+            } catch (Throwable t) {
+                failSafeHide();
+            }
+        }
+
+        void postSync() {
+            if (mSyncPosted || mFatal || FATAL.get()) return;
+            mSyncPosted = true;
+            post(mSyncRunnable);
+        }
+
+        private void updateUniformsForSize(int w, int h) {
+            RuntimeShader s = mShader;
+            if (s == null || w <= 1 || h <= 1) return;
+            if (w == mLastW && h == mLastH) return;
+            mLastW = w;
+            mLastH = h;
+            try {
+                float vw = w;
+                float vh = h;
+                float inset = NowBarGlowMath.HEADLINE_INSET_DP * mDensity;
+                float rw = NowBarGlowMath.headlineRectDim(vw, inset);
+                float rh = NowBarGlowMath.headlineRectDim(vh, inset);
+                float normW = NowBarGlowMath.normSize(rw, vw);
+                float normH = NowBarGlowMath.normSize(rh, vh);
+                s.setFloatUniform("iResolution", vw, vh);
+                s.setFloatUniform("uRectWidth", normW);
+                s.setFloatUniform("uRectHeight", normH);
+                s.setFloatUniform("uThickness", NowBarGlowMath.HEADLINE_THICKNESS);
+                if (mSquircle) {
+                    s.setFloatUniform("uSquirclePower", 5.2f);
+                } else {
+                    s.setFloatUniform("uCornerRadius",
+                            NowBarGlowMath.headlineCornerRadius(mCornerRadiusPx, vh, normH));
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "headline uniform update: " + t.getClass().getSimpleName());
+            }
+        }
+
+        void syncRunningState() {
+            if (mFatal || FATAL.get() || mShader == null) {
+                failSafeHide();
+                return;
+            }
+            boolean interactive = mPowerManager == null || mPowerManager.isInteractive();
+            Object parent = getParent();
+            boolean hostVis = parent instanceof View && hostChainVisible((View) parent)
+                    && getWindowVisibility() == VISIBLE;
+            boolean hasSize = getWidth() > 1 && getHeight() > 1;
+            boolean reduceMotion = isReduceMotion(getContext());
+
+            boolean canDisplay = isAttachedToWindow() && mPlaying && interactive && !sDozing
+                    && hostVis && hasSize && NowBarGlowMath.shaderSupported(Build.VERSION.SDK_INT);
+            boolean shouldRun = NowBarGlowMath.shouldAnimateHeadline(
+                    true, mFatal || FATAL.get(), isAttachedToWindow(), mPlaying, interactive,
+                    sDozing, hostVis && hasSize, reduceMotion, Build.VERSION.SDK_INT);
+
+            if (shouldRun) {
+                updateUniformsForSize(getWidth(), getHeight());
+                if (getVisibility() != VISIBLE) setVisibility(VISIBLE);
+                if (!mRunning) {
+                    mRunning = true;
+                    mLastFrameNs = 0L;
+                    Choreographer.getInstance().postFrameCallback(this);
+                }
+            } else if (canDisplay && reduceMotion) {
+                stopLoop();
+                updateUniformsForSize(getWidth(), getHeight());
+                if (mTimeSec == 0f) mTimeSec = 0.25f;
+                if (getVisibility() != VISIBLE) setVisibility(VISIBLE);
+                invalidate();
+            } else {
+                stopLoop();
+                if (getVisibility() == VISIBLE) setVisibility(INVISIBLE);
+            }
+        }
+
+        void failSafeHide() {
+            mFatal = true;
+            mPlaying = false;
+            stopLoop();
+            try { setVisibility(GONE); } catch (Throwable ignored) {}
+        }
+
+        private void stopLoop() {
+            if (mRunning) {
+                mRunning = false;
+                try { Choreographer.getInstance().removeFrameCallback(this); } catch (Throwable ignored) {}
+            }
+        }
+
+        @Override
+        public void doFrame(long frameTimeNanos) {
+            if (!mRunning || mFatal || FATAL.get()) return;
+            try {
+                boolean interactive = mPowerManager == null || mPowerManager.isInteractive();
+                Object parent = getParent();
+                boolean hostVis = parent instanceof View && hostChainVisible((View) parent)
+                        && getWindowVisibility() == VISIBLE;
+                boolean hasSize = getWidth() > 1 && getHeight() > 1;
+                boolean reduceMotion = isReduceMotion(getContext());
+                if (!NowBarGlowMath.shouldAnimateHeadline(true, mFatal || FATAL.get(),
+                        isAttachedToWindow(), mPlaying, interactive, sDozing, hostVis && hasSize,
+                        reduceMotion, Build.VERSION.SDK_INT)) {
+                    syncRunningState();
+                    return;
+                }
+                if (!NowBarGlowMath.shouldSkipFrame(mLastFrameNs, frameTimeNanos)) {
+                    mTimeSec = NowBarGlowMath.advanceTimeSec(mTimeSec, mLastFrameNs, frameTimeNanos);
+                    mLastFrameNs = frameTimeNanos;
+                    invalidate();
+                }
+                if (mRunning) Choreographer.getInstance().postFrameCallback(this);
+            } catch (Throwable t) {
+                disableFatal("headline doFrame", t);
+            }
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            if (mFatal || FATAL.get() || mShader == null || !mPlaying) return;
+            try {
+                int w = getWidth();
+                int h = getHeight();
+                if (w <= 1 || h <= 1) return;
+                updateUniformsForSize(w, h);
+                mShader.setFloatUniform("iTime", mTimeSec);
+                canvas.drawRect(0f, 0f, w, h, mPaint);
+            } catch (Throwable t) {
+                disableFatal("headline onDraw", t);
             }
         }
     }

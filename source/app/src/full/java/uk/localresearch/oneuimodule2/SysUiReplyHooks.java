@@ -38,6 +38,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 import de.robv.android.xposed.IXposedHookLoadPackage;
+import de.robv.android.xposed.IXposedHookZygoteInit;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XSharedPreferences;
 import de.robv.android.xposed.XposedBridge;
@@ -48,13 +49,15 @@ import de.robv.android.xposed.callbacks.XC_LoadPackage;
  * System UI side (needs com.android.systemui ticked in Vector).
  * 1. Optional Samsung Headline enablement: hooks persist.debug.sysui.headline and AI version 20271 inside System UI only,
  *    never modifying real system properties or spoofing One UI version / device model in System UI.
- * 2. Gemma's replies in the source app's own notification, in Samsung's smart reply pills (the Highlights / priority card uses the same SmartReplyView):
+ * 2. Optional Now Bar & Headline pill AGSL glow (Music 16.2.47.3 shaders) and native ZZLF Gemini/Google animations
+ *    (AutomationEnergyEffectView / GOOGLE_SHADER, NotiRune agent/presence flags, AllowedOngoingActivityListManager).
+ * 3. Gemma's replies in the source app's own notification, in Samsung's smart reply pills (the Highlights / priority card uses the same SmartReplyView):
  *    - thinking: Ranking nudge status 1, so Samsung shows its own Galaxy AI loading chip;
  *    - ready: Ranking smart replies become the Gemma replies, and each pill gets a sparkle that shimmers briefly.
  * System UI sends the reply itself through the app's RemoteInput, exactly as for Samsung's own chips.
  * Every hook is wrapped: on any error it leaves System UI's own values untouched.
  */
-public final class SysUiReplyHooks implements IXposedHookLoadPackage {
+public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHookLoadPackage {
     private static final String TAG = "OneUI10SysUiReplies";
     private static final String SYSUI = "com.android.systemui";
 
@@ -85,6 +88,15 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
     private static volatile int cachedAndroidTextId = Integer.MIN_VALUE;
 
     @Override
+    public void initZygote(StartupParam startupParam) {
+        try {
+            if (startupParam != null && startupParam.modulePath != null) {
+                NowBarGlowHooks.setModulePath(startupParam.modulePath);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    @Override
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lp) {
         // v2.8: Vector instantiates this class in every scoped process (Good Lock, Lockstar, ...). Do nothing there.
         if (!ConversationGate.isSystemUiProcess(lp.packageName, lp.processName)) return;
@@ -111,11 +123,13 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
                 p.getString(Config.K_SYSUI_NUDGE_GUS_TYPE, Config.D_SYSUI_NUDGE_GUS_TYPE));
         boolean geminiLiveOn = p.getBoolean(Config.K_HEADLINE_GEMINI_LIVE, Config.D_HEADLINE_GEMINI_LIVE);
         boolean nowBarGlowOn = p.getBoolean(Config.K_NOW_BAR_AGSL_GLOW, Config.D_NOW_BAR_AGSL_GLOW);
+        boolean headlineAgslOn = p.getBoolean(Config.K_HEADLINE_AGSL_GLOW, Config.D_HEADLINE_AGSL_GLOW);
+        boolean headlineGoogleEnergyOn = p.getBoolean(Config.K_HEADLINE_GOOGLE_ENERGY, Config.D_HEADLINE_GOOGLE_ENERGY);
         boolean proactiveOn = p.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE);
         boolean verbose = p.getBoolean(Config.K_VERBOSE, Config.D_VERBOSE);
 
-        if (!headlineOn && !nowSuiteOn && !edgePanelOn && !inlineRepliesOn && !proactiveOn && !gusTestOn
-                && !nowBarGlowOn) {
+        if (!Config.anySysUiFeatureEnabled(headlineOn, nowSuiteOn, edgePanelOn, inlineRepliesOn,
+                proactiveOn, gusTestOn, geminiLiveOn, nowBarGlowOn, headlineAgslOn, headlineGoogleEnergyOn)) {
             Log.i(TAG, "no System UI features enabled; installing zero System UI hooks.");
             return;
         }
@@ -130,10 +144,13 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
                 + ", inlineReplies=" + inlineRepliesOn
                 + ", gusTest=" + gusTestOn
                 + ", nowBarGlow=" + nowBarGlowOn
+                + ", headlineAgsl=" + headlineAgslOn
+                + ", headlineGoogleEnergy=" + headlineGoogleEnergyOn
                 + ", proactive=" + proactiveOn + ")");
 
-        if (headlineOn || nowSuiteOn || edgePanelOn) {
-            setupHeadline(cl, p, headlineOn, nowSuiteOn, edgePanelOn, geminiLiveOn, verbose);
+        if (headlineOn || nowSuiteOn || edgePanelOn || geminiLiveOn || headlineGoogleEnergyOn) {
+            setupHeadline(cl, p, headlineOn, nowSuiteOn, edgePanelOn, geminiLiveOn,
+                    headlineGoogleEnergyOn, verbose);
         }
 
         if (gusTestOn) {
@@ -143,6 +160,14 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
         if (nowBarGlowOn) {
             try { NowBarGlowHooks.install(cl, p); } catch (Throwable t) {
                 Log.w(TAG, "Now Bar glow skipped: " + t.getClass().getSimpleName());
+            }
+        }
+
+        if (headlineAgslOn || headlineGoogleEnergyOn) {
+            try {
+                NowBarGlowHooks.installHeadlineEffects(cl, p, geminiLiveOn, headlineAgslOn, headlineGoogleEnergyOn);
+            } catch (Throwable t) {
+                Log.w(TAG, "Headline glow skipped: " + t.getClass().getSimpleName());
             }
         }
 
@@ -365,7 +390,8 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
      */
     private static void setupHeadline(ClassLoader cl, XSharedPreferences p,
                                       boolean headlineOn, boolean nowSuiteOn,
-                                      boolean edgePanelOn, boolean geminiLiveOn, boolean verbose) {
+                                      boolean edgePanelOn, boolean geminiLiveOn,
+                                      boolean googleEnergyOn, boolean verbose) {
         try {
             int aiVersion = p.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION);
             if (!Config.validAiVersion(aiVersion) || aiVersion < Config.D_AI_VERSION) {
@@ -376,6 +402,7 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
             final boolean finalNowSuiteOn = nowSuiteOn;
             final boolean finalEdgePanelOn = edgePanelOn;
             final boolean finalGeminiLiveOn = geminiLiveOn;
+            final boolean finalGoogleEnergyOn = googleEnergyOn;
 
             int pn = 0;
             if (finalHeadlineOn) {
@@ -406,65 +433,81 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
             }
 
             int fn = 0;
-            XC_MethodHook ffHook = new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
-                    try {
-                        if (param == null || param.hasThrowable() || param.method == null) return;
-                        Object out = resolveSysUiFloatingFeatureArgs(
-                                param.method.getName(), param.args,
-                                finalHeadlineOn, finalNowSuiteOn, finalEdgePanelOn, finalAi, param.getResult(),
-                                finalGeminiLiveOn);
-                        if (out != null) param.setResult(out);
-                    } catch (Throwable ignored) {}
-                }
-            };
-            for (String clsName : new String[]{
-                    "com.samsung.android.feature.SemFloatingFeature",
-                    "com.samsung.android.feature.FloatingFeature"}) {
-                Class<?> cls = XposedHelpers.findClassIfExists(clsName, cl);
-                if (cls == null) continue;
-                for (String m : new String[]{"getInt", "getString", "getBoolean"}) {
-                    try { fn += XposedBridge.hookAllMethods(cls, m, ffHook).size(); } catch (Throwable ignored) {}
+            if (finalHeadlineOn || finalNowSuiteOn || finalEdgePanelOn || finalGeminiLiveOn) {
+                XC_MethodHook ffHook = new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        try {
+                            if (param == null || param.hasThrowable() || param.method == null) return;
+                            Object out = resolveSysUiFloatingFeatureArgs(
+                                    param.method.getName(), param.args,
+                                    finalHeadlineOn, finalNowSuiteOn, finalEdgePanelOn, finalAi, param.getResult(),
+                                    finalGeminiLiveOn);
+                            if (out != null) param.setResult(out);
+                        } catch (Throwable ignored) {}
+                    }
+                };
+                for (String clsName : new String[]{
+                        "com.samsung.android.feature.SemFloatingFeature",
+                        "com.samsung.android.feature.FloatingFeature"}) {
+                    Class<?> cls = XposedHelpers.findClassIfExists(clsName, cl);
+                    if (cls == null) continue;
+                    for (String m : new String[]{"getInt", "getString", "getBoolean"}) {
+                        try { fn += XposedBridge.hookAllMethods(cls, m, ffHook).size(); } catch (Throwable ignored) {}
+                    }
                 }
             }
 
-            if (finalHeadlineOn) {
+            boolean forceAgentEffects = Config.shouldForceSysUiAgentEffects(
+                    finalHeadlineOn, finalGeminiLiveOn, finalGoogleEnergyOn);
+            if (forceAgentEffects) {
                 safe("StatusBarHeadline", () -> {
                     Class<?> sbh = XposedHelpers.findClassIfExists("com.android.systemui.headline.shared.StatusBarHeadline", cl);
-                    if (sbh == null) return;
-                    try {
-                        XposedBridge.hookAllMethods(sbh, "isEnabled", new XC_MethodHook() {
-                            @Override
-                            protected void afterHookedMethod(MethodHookParam param) {
-                                if (param.hasThrowable()) return;
-                                param.setResult(Boolean.TRUE);
-                            }
-                        });
-                    } catch (Throwable ignored) {}
+                    if (sbh != null) {
+                        try {
+                            XposedBridge.hookAllMethods(sbh, "isEnabled", new XC_MethodHook() {
+                                @Override
+                                protected void afterHookedMethod(MethodHookParam param) {
+                                    if (param.hasThrowable()) return;
+                                    param.setResult(Boolean.TRUE);
+                                }
+                            });
+                        } catch (Throwable ignored) {}
+                        try { XposedHelpers.setStaticBooleanField(sbh, "STATUS_BAR_HEADLINE", true); } catch (Throwable ignored) {}
+                    }
+                    Class<?> barRune = XposedHelpers.findClassIfExists(Config.SYSUI_BAR_RUNE, cl);
+                    if (barRune != null) {
+                        try { XposedHelpers.setStaticBooleanField(barRune, Config.SYSUI_BAR_STATUS_BAR_HEADLINE, true); } catch (Throwable ignored) {}
+                    }
                     Class<?> factory = XposedHelpers.findClassIfExists("com.android.systemui.SystemUIAppComponentFactoryBase", cl);
                     if (factory != null) {
                         XposedBridge.hookAllMethods(factory, "instantiateApplicationCompat", new XC_MethodHook() {
                             @Override
                             protected void afterHookedMethod(MethodHookParam param) {
-                                try { XposedHelpers.setStaticBooleanField(sbh, "STATUS_BAR_HEADLINE", true); } catch (Throwable ignored) {}
+                                if (sbh != null) {
+                                    try { XposedHelpers.setStaticBooleanField(sbh, "STATUS_BAR_HEADLINE", true); } catch (Throwable ignored) {}
+                                }
+                                if (barRune != null) {
+                                    try { XposedHelpers.setStaticBooleanField(barRune, Config.SYSUI_BAR_STATUS_BAR_HEADLINE, true); } catch (Throwable ignored) {}
+                                }
+                                try {
+                                    applyNotiRuneFlags(cl, finalHeadlineOn, finalGeminiLiveOn, finalGoogleEnergyOn);
+                                } catch (Throwable ignored) {}
                             }
                         });
                     }
                 });
+                setupNotiRuneFlags(cl, finalHeadlineOn, finalGeminiLiveOn, finalGoogleEnergyOn);
             }
-
-            if (finalHeadlineOn) {
-                setupNotiRuneFlags(cl, finalHeadlineOn, finalGeminiLiveOn);
-            }
-            if (Config.shouldForceSysUiGeminiDemo(finalHeadlineOn, finalGeminiLiveOn)) {
-                setupGeminiLiveHeadline(cl);
+            if (Config.shouldForceSysUiGeminiDemo(finalHeadlineOn, finalGeminiLiveOn) || finalGoogleEnergyOn) {
+                setupGeminiLiveHeadline(cl, finalGeminiLiveOn, finalGoogleEnergyOn);
             }
 
             Log.w(TAG, "System UI AI hooks active (headline=" + finalHeadlineOn
                     + ", nowBrief=" + finalNowSuiteOn
                     + ", edgePanel=" + finalEdgePanelOn
                     + ", geminiLive=" + finalGeminiLiveOn
+                    + ", googleEnergy=" + finalGoogleEnergyOn
                     + ", AI=" + finalAi + ", propHooks=" + pn + ", ffHooks=" + fn + ")");
             if (verbose && !sysuiSummaryLogged) {
                 sysuiSummaryLogged = true;
@@ -472,6 +515,7 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
                         + " headline=" + finalHeadlineOn + " now_suite=" + finalNowSuiteOn
                         + " edgePanel=" + finalEdgePanelOn
                         + " geminiLive=" + finalGeminiLiveOn
+                        + " googleEnergy=" + finalGoogleEnergyOn
                         + " ai=" + finalAi + " propHooks=" + pn + " ffHooks=" + fn);
             }
         } catch (Throwable t) {
@@ -480,42 +524,75 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
     }
 
     /**
-     * Opt-in Gemini Live Headline path inside System UI only. Keeps the floating-feature override
-     * and also forces NotiRune flags that were already evaluated in {@code <clinit>}.
+     * Opt-in Gemini Live & agent-effect path inside System UI only. Keeps the floating-feature
+     * override and also forces NotiRune / BarRune flags that were already evaluated in {@code <clinit>}.
      */
-    private static void setupNotiRuneFlags(ClassLoader cl, boolean headlineOn, boolean geminiLiveOn) {
-        safe("NotiRuneFlags", () -> applyNotiRuneFlags(cl, headlineOn, geminiLiveOn));
+    private static void setupNotiRuneFlags(ClassLoader cl, boolean headlineOn,
+                                           boolean geminiLiveOn, boolean googleEnergyOn) {
+        safe("NotiRuneFlags", () -> applyNotiRuneFlags(cl, headlineOn, geminiLiveOn, googleEnergyOn));
         safe("NotiRuneAppCreate", () -> XposedHelpers.findAndHookMethod(Instrumentation.class,
                 "callApplicationOnCreate", Application.class, new XC_MethodHook() {
                     @Override
                     protected void afterHookedMethod(MethodHookParam param) {
-                        try { applyNotiRuneFlags(cl, headlineOn, geminiLiveOn); } catch (Throwable ignored) {}
+                        try { applyNotiRuneFlags(cl, headlineOn, geminiLiveOn, googleEnergyOn); } catch (Throwable ignored) {}
                     }
                 }));
     }
 
-    private static void setupGeminiLiveHeadline(ClassLoader cl) {
-        safe("isExceptionalOngoingActivity", () -> {
-            Class<?> helper = XposedHelpers.findClassIfExists(Config.SYSUI_ONGOING_ACTIVITY_DATA_HELPER, cl);
-            if (helper == null) return;
-            XposedBridge.hookAllMethods(helper, Config.SYSUI_IS_EXCEPTIONAL_ONGOING_ACTIVITY, new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
-                    try {
-                        if (param == null || param.hasThrowable()) return;
-                        if (Boolean.TRUE.equals(param.getResult())) return;
-                        Object entry = (param.args != null && param.args.length > 0) ? param.args[0] : null;
-                        if (matchesGeminiLiveEntry(entry)) {
-                            param.setResult(Boolean.TRUE);
-                            logGeminiLiveHit(entry);
-                        }
-                    } catch (Throwable ignored) {}
-                }
+    private static void setupGeminiLiveHeadline(ClassLoader cl, boolean geminiLiveOn, boolean googleEnergyOn) {
+        if (geminiLiveOn) {
+            safe("isExceptionalOngoingActivity", () -> {
+                Class<?> helper = XposedHelpers.findClassIfExists(Config.SYSUI_ONGOING_ACTIVITY_DATA_HELPER, cl);
+                if (helper == null) return;
+                XposedBridge.hookAllMethods(helper, Config.SYSUI_IS_EXCEPTIONAL_ONGOING_ACTIVITY, new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        try {
+                            if (param == null || param.hasThrowable()) return;
+                            if (Boolean.TRUE.equals(param.getResult())) return;
+                            Object entry = (param.args != null && param.args.length > 0) ? param.args[0] : null;
+                            if (matchesGeminiLiveEntry(entry)) {
+                                param.setResult(Boolean.TRUE);
+                                logGeminiLiveHit(entry);
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                });
             });
-        });
+        }
+
+        if (geminiLiveOn || googleEnergyOn) {
+            // Guarantees AgentAutomationEffect.typeOf resolves Google / Gemini packages to GOOGLE_SHADER
+            // (AutomationEnergyEffectView) even if a firmware lacks them in getRONAgentAppList().
+            safe("AllowedOngoingActivityListManager.isRonAgentApp", () -> {
+                Class<?> mgr = XposedHelpers.findClassIfExists(Config.SYSUI_ALLOWED_ONGOING_LIST_MGR, cl);
+                if (mgr == null) return;
+                XposedHelpers.findAndHookMethod(mgr, Config.SYSUI_IS_RON_AGENT_APP, String.class,
+                        new XC_MethodHook() {
+                            @Override
+                            protected void afterHookedMethod(MethodHookParam param) {
+                                try {
+                                    if (param == null || param.hasThrowable()) return;
+                                    if (Boolean.TRUE.equals(param.getResult())) return;
+                                    Object arg = (param.args != null && param.args.length > 0) ? param.args[0] : null;
+                                    if (arg instanceof String && Config.isGeminiRonAgentPackage((String) arg)) {
+                                        param.setResult(Boolean.TRUE);
+                                    }
+                                } catch (Throwable ignored) {}
+                            }
+                        });
+            });
+        }
     }
 
-    private static void applyNotiRuneFlags(ClassLoader cl, boolean headlineOn, boolean geminiLiveOn) {
+    private static void applyNotiRuneFlags(ClassLoader cl, boolean headlineOn,
+                                           boolean geminiLiveOn, boolean googleEnergyOn) {
+        Class<?> barRune = XposedHelpers.findClassIfExists(Config.SYSUI_BAR_RUNE, cl);
+        if (barRune != null && Config.shouldForceSysUiAgentEffects(headlineOn, geminiLiveOn, googleEnergyOn)) {
+            try {
+                XposedHelpers.setStaticBooleanField(barRune, Config.SYSUI_BAR_STATUS_BAR_HEADLINE, true);
+            } catch (Throwable ignored) {}
+        }
         Class<?> rune = XposedHelpers.findClassIfExists(Config.SYSUI_NOTI_RUNE, cl);
         if (rune == null) return;
         if (Config.shouldForceSysUiGeminiDemo(headlineOn, geminiLiveOn)) {
@@ -526,7 +603,18 @@ public final class SysUiReplyHooks implements IXposedHookLoadPackage {
                 XposedHelpers.setStaticBooleanField(rune, Config.SYSUI_NOTI_ONGOING_ACTIVITY_20271_LOOK, true);
             } catch (Throwable ignored) {}
         }
+        if (Config.shouldForceSysUiAgentEffects(headlineOn, geminiLiveOn, googleEnergyOn)) {
+            // Verified ZZLF SystemUI fields (replace renamed NOTI_ONGOING_ACTIVITY_BIXBY_AUTOMATION_EFFECT).
+            try {
+                XposedHelpers.setStaticBooleanField(rune, Config.SYSUI_NOTI_ONGOING_ACTIVITY_AGENT_EFFECT, true);
+            } catch (Throwable ignored) {}
+            try {
+                XposedHelpers.setStaticBooleanField(
+                        rune, Config.SYSUI_NOTI_ONGOING_ACTIVITY_AUTOMATION_USING_PRESENCE_EFFECT, true);
+            } catch (Throwable ignored) {}
+        }
         if (Config.shouldForceSysUiBixbyAutomationEffect(headlineOn)) {
+            // Harmless fallback for pre-ZZLF One UI 9.5 builds.
             try {
                 XposedHelpers.setStaticBooleanField(
                         rune, Config.SYSUI_NOTI_ONGOING_ACTIVITY_BIXBY_AUTOMATION_EFFECT, true);

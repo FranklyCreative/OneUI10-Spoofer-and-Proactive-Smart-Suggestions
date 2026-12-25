@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">تازه‌های %1$s</string>
-    <string name="whats_new_body"><b>درخشش AGSL نوار Now</b>\nبرنامه‌ها → Gemini Live یک درخشش اختیاری نوار Now اضافه می‌کند که شیدر استخراج‌شده agsl_now_bar_roundrect سامسونگ را روی نوار Now صفحه قفل می‌کشد. کلید به‌طور پیش‌فرض خاموش است. پس از روشن کردن درخشش، کلیدهای اختیاری مسیر squircle و تاری ظاهر می‌شوند. System UI را در Vector علامت بزنید و System UI را دوباره راه‌اندازی کنید. وقتی پوشه‌های کامل Galaxy Labs روشن است هرگز از راه‌اندازی نرم KernelSU استفاده نکنید.</string>
+    <string name="whats_new_body"><b>درخشش AGSL نوار Now و کپسول Headline + انیمیشن‌های Gemini</b>\nبرنامه‌ها → Gemini Live درخشش اختیاری AGSL را برای نوار Now صفحه قفل و کپسول‌های Headline نوار وضعیت اضافه می‌کند (با تاری دقیق و شفاف Pass 2، گزینه squircle، عبور کامل لمس و توقف خودکار در AoD، خاموشی صفحه و کاهش حرکت)، همراه با درخشش بومی Google Energy برای کپسول‌های Headline و پرچم‌های به‌روزشده Gemini Live در One UI 10. همه کلیدها به‌طور پیش‌فرض خاموش هستند. System UI را در Vector علامت بزنید و فقط System UI را دوباره راه‌اندازی کنید. وقتی پوشه‌های کامل Galaxy Labs روشن است هرگز از راه‌اندازی نرم KernelSU استفاده نکنید.</string>
     <string name="whats_new_close">بستن</string>
 </resources>

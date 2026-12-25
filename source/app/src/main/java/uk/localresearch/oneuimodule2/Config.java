@@ -44,6 +44,10 @@ final class Config {
     static final String K_NOW_BAR_AGSL_GLOW = "now_bar_agsl_glow";
     static final String K_NOW_BAR_AGSL_SQUIRCLE = "now_bar_agsl_squircle";
     static final String K_NOW_BAR_AGSL_BLUR = "now_bar_agsl_blur";
+    static final String K_HEADLINE_AGSL_GLOW = "headline_agsl_glow";
+    static final String K_HEADLINE_AGSL_SQUIRCLE = "headline_agsl_squircle";
+    static final String K_HEADLINE_AGSL_BLUR = "headline_agsl_blur";
+    static final String K_HEADLINE_GOOGLE_ENERGY = "headline_google_energy";
     static final String K_PROACTIVE_ASSISTANCE = "proactive_assistance_enabled";
     static final String K_PROACTIVE_ALLOWLIST = "proactive_assistance_allowlist";
     static final String K_BIXBY_WEB_AUTOMATION = "bixby_web_automation_unlock";
@@ -108,7 +112,11 @@ final class Config {
     static final boolean D_HEADLINE_GEMINI_LIVE = false; // opt-in System UI AI agent flag for Gemini Live Headline
     static final boolean D_NOW_BAR_AGSL_GLOW = false; // opt-in System UI Now Bar AGSL glow; off so existing behaviour is unchanged
     static final boolean D_NOW_BAR_AGSL_SQUIRCLE = false; // roundrect shader unless the user picks squircle
-    static final boolean D_NOW_BAR_AGSL_BLUR = true; // Samsung Pass 2 halo; ignored while the glow switch is off
+    static final boolean D_NOW_BAR_AGSL_BLUR = true; // crisp Pass 2 halo; ignored while the glow switch is off
+    static final boolean D_HEADLINE_AGSL_GLOW = false; // opt-in System UI Headline pill AGSL glow; off by default
+    static final boolean D_HEADLINE_AGSL_SQUIRCLE = false; // roundrect shader on Headline pills unless squircle is chosen
+    static final boolean D_HEADLINE_AGSL_BLUR = true; // crisp low-radius halo on Headline pills; ignored while glow is off
+    static final boolean D_HEADLINE_GOOGLE_ENERGY = false; // opt-in native ZZLF Google Energy shader on active Headline pills
     static final boolean D_PROACTIVE_ASSISTANCE = false; // opt-in OneUi Pro on-device suggestions
     static final boolean D_BIXBY_WEB_AUTOMATION = false; // opt-in Bixby client web-automation report
     static final boolean D_BIXBY_BROWSER_BRIDGE = false; // opt-in Bixby browser bridge, Bixby only
@@ -169,16 +177,33 @@ final class Config {
     static final String FF_COMMON_AI_AGENT = "SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT";
     static final String PKG_SYSTEMUI = "com.android.systemui";
     static final int GEMINI_LIVE_NOTIFICATION_ID = 100;
+    static final int GEMINI_LIVE_ALT_NOTIFICATION_ID = 101;
+    static final String PKG_GEMINI_APP = "com.google.android.apps.bard";
     static final String GEMINI_LIVE_CHANNEL_ID = "convmode_notification_channel_id";
     static final String GEMINI_MOBILE_CONTROL_CHANNEL_ID = "mobile_control_channel_id";
+    static final String SYSUI_BAR_RUNE = "com.android.systemui.BarRune";
+    static final String SYSUI_BAR_STATUS_BAR_HEADLINE = "STATUS_BAR_HEADLINE";
     static final String SYSUI_NOTI_RUNE = "com.android.systemui.NotiRune";
     static final String SYSUI_NOTI_ONGOING_GEMINI_DEMO = "NOTI_ONGOING_GEMINI_DEMO";
     static final String SYSUI_NOTI_ONGOING_ACTIVITY_20271_LOOK = "NOTI_ONGOING_ACTIVITY_20271_LOOK";
     static final String SYSUI_NOTI_ONGOING_ACTIVITY_BIXBY_AUTOMATION_EFFECT =
             "NOTI_ONGOING_ACTIVITY_BIXBY_AUTOMATION_EFFECT";
+    static final String SYSUI_NOTI_ONGOING_ACTIVITY_AGENT_EFFECT =
+            "NOTI_ONGOING_ACTIVITY_AGENT_EFFECT";
+    static final String SYSUI_NOTI_ONGOING_ACTIVITY_AUTOMATION_USING_PRESENCE_EFFECT =
+            "NOTI_ONGOING_ACTIVITY_AUTOMATION_USING_PRESENCE_EFFECT";
     static final String SYSUI_ONGOING_ACTIVITY_DATA_HELPER =
             "com.android.systemui.statusbar.phone.ongoingactivity.OngoingActivityDataHelper";
     static final String SYSUI_IS_EXCEPTIONAL_ONGOING_ACTIVITY = "isExceptionalOngoingActivity";
+    static final String SYSUI_ALLOWED_ONGOING_LIST_MGR =
+            "com.android.systemui.statusbar.notification.AllowedOngoingActivityListManager";
+    static final String SYSUI_IS_RON_AGENT_APP = "isRonAgentApp";
+    static final String SYSUI_HEADLINE_CHIP_VM =
+            "com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel$HeadlineChipItemViewModel";
+    static final String SYSUI_HEADLINE_EFFECT =
+            "com.android.systemui.headline.ui.viewmodel.HeadlineEffect";
+    static final String SYSUI_GOOGLE_SHADER =
+            "com.android.systemui.statusbar.phone.ongoingactivity.AgentAutomationEffect$GoogleShader";
     static final String FF_COMMON_AWESOME_INTEL = "SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE";
     static final String FF_COMMON_SEP_CATEGORY = "SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY";
     static final String FF_BIXBY_LONG_KEY = "SEC_FLOATING_FEATURE_BIXBY_SUPPORT_LONG_KEY_SERVICE";
@@ -1315,21 +1340,22 @@ final class Config {
 
     /**
      * Pure-Java resolver for System UI Headline flags, including the opt-in Gemini Live
-     * {@code SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT} override. Applies only when both
-     * Headline and Gemini Live in Headline are enabled. Callers must keep this inside
-     * {@code com.android.systemui}.
+     * {@code SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT} override. Applies whenever the opt-in
+     * Gemini Live switch is enabled (even when Headline is enabled natively via Permanent Unlocks).
+     * Callers must keep this inside {@code com.android.systemui}.
      */
     static Object resolveHeadlineFloatingFeature(String methodName, String key,
                                                  boolean headlineEnabled, boolean nowSuiteEnabled,
                                                  boolean edgePanelEnabled, int aiVersion, Object realResult,
                                                  boolean geminiLiveEnabled) {
-        if ((!headlineEnabled && !nowSuiteEnabled && !edgePanelEnabled) || methodName == null || key == null) return null;
-        if (headlineEnabled && geminiLiveEnabled && FF_COMMON_AI_AGENT.equals(key)) {
+        if ((!headlineEnabled && !nowSuiteEnabled && !edgePanelEnabled && !geminiLiveEnabled)
+                || methodName == null || key == null) return null;
+        if (geminiLiveEnabled && FF_COMMON_AI_AGENT.equals(key)) {
             if ("getBoolean".equals(methodName)) return Boolean.TRUE;
             if ("getString".equals(methodName)) return "TRUE";
             return null;
         }
-        if (headlineEnabled && FF_AI_VERSION.equals(key)) {
+        if ((headlineEnabled || geminiLiveEnabled) && FF_AI_VERSION.equals(key)) {
             int effective = aiVersion >= D_AI_VERSION ? aiVersion : D_AI_VERSION;
             if ("getInt".equals(methodName)) return Integer.valueOf(effective);
             if ("getString".equals(methodName)) return String.valueOf(effective);
@@ -1435,6 +1461,23 @@ final class Config {
                 && GEMINI_LIVE_CHANNEL_ID.equals(channelId);
     }
 
+    /** True for ZZLF NotificationEntry.GEMINI_NOTIF_IDS ({100, 101}). */
+    static boolean isGeminiLiveOngoingId(int id) {
+        return id == GEMINI_LIVE_NOTIFICATION_ID || id == GEMINI_LIVE_ALT_NOTIFICATION_ID;
+    }
+
+    /** Matches Google Live ongoing notifications (id 100 or 101 on convmode_notification_channel_id). */
+    static boolean isGeminiOngoingNotification(String pkg, int id, String channelId) {
+        return PKG_GOOGLE_APP.equals(pkg)
+                && isGeminiLiveOngoingId(id)
+                && GEMINI_LIVE_CHANNEL_ID.equals(channelId);
+    }
+
+    /** Packages guaranteed to resolve to AgentAutomationEffect.Type.GOOGLE_SHADER when Gemini Live is on. */
+    static boolean isGeminiRonAgentPackage(String pkg) {
+        return PKG_GOOGLE_APP.equals(pkg) || PKG_GEMINI_APP.equals(pkg);
+    }
+
     /**
      * Pure-Java matcher for System UI {@code isExceptionalOngoingActivity}. Every field must be
      * present. Other notifications stay unmatched so the original method can run.
@@ -1443,12 +1486,12 @@ final class Config {
                                                   boolean rankingPresent, boolean channelPresent,
                                                   String channelId) {
         return sbnPresent && rankingPresent && channelPresent
-                && isGeminiLiveHeadlineNotification(pkg, id, channelId);
+                && isGeminiOngoingNotification(pkg, id, channelId);
     }
 
     /**
      * Google {@code mobile_control_channel_id} is listed in System UI Gemini channel IDs, but it
-     * does not drive the Headline pill. Only {@code convmode_notification_channel_id} with id 100 does.
+     * does not drive the Headline pill. Only {@code convmode_notification_channel_id} does.
      */
     static boolean isGeminiMobileControlNotification(String pkg, String channelId) {
         return PKG_GOOGLE_APP.equals(pkg) && GEMINI_MOBILE_CONTROL_CHANNEL_ID.equals(channelId);
@@ -1463,12 +1506,30 @@ final class Config {
         return headlineEnabled;
     }
 
+    /** Forces ZZLF NotiRune agent/presence effect flags when Headline, Gemini Live, or Google Energy is enabled. */
+    static boolean shouldForceSysUiAgentEffects(boolean headlineEnabled,
+                                                boolean geminiLiveEnabled,
+                                                boolean googleEnergyEnabled) {
+        return headlineEnabled || geminiLiveEnabled || googleEnergyEnabled;
+    }
+
+    /** Pure-Java gate deciding whether SysUiReplyHooks should install any hooks in System UI. */
+    static boolean anySysUiFeatureEnabled(boolean headlineOn, boolean nowSuiteOn, boolean edgePanelOn,
+                                          boolean inlineRepliesOn, boolean proactiveOn, boolean gusTestOn,
+                                          boolean geminiLiveOn, boolean nowBarGlowOn,
+                                          boolean headlineAgslGlowOn, boolean headlineGoogleEnergyOn) {
+        return headlineOn || nowSuiteOn || edgePanelOn || inlineRepliesOn || proactiveOn
+                || gusTestOn || geminiLiveOn || nowBarGlowOn || headlineAgslGlowOn
+                || headlineGoogleEnergyOn;
+    }
+
     /**
      * True when the System UI Gemini Live flag override should be requested.
-     * Both the Headline hook and the opt-in Gemini Live switch must be on.
+     * Works independently of the optional Headline hook switch so Permanent Unlocks users
+     * can enable Gemini Live in Headline without forcing extra Headline property hooks.
      */
     static boolean shouldOverrideSysUiAiAgent(boolean headlineEnabled, boolean geminiLiveEnabled) {
-        return headlineEnabled && geminiLiveEnabled;
+        return geminiLiveEnabled;
     }
 
     /** Read-only summary for the Gemini Live in Headline readiness row. */
@@ -1476,11 +1537,16 @@ final class Config {
                                                       boolean listenerGranted, Boolean liveNotificationPresent) {
         StringBuilder sb = new StringBuilder();
         if (shouldOverrideSysUiAiAgent(headlineHookOn, geminiLiveOn)) {
-            sb.append("The Headline hook and Gemini Live switch are both on, so System UI will be asked for ")
+            sb.append("Gemini Live in Headline is on");
+            if (headlineHookOn) {
+                sb.append(" alongside the Headline hook");
+            } else {
+                sb.append(" (works with native Headline or Permanent unlocks even while the Headline hook is off)");
+            }
+            sb.append(", so System UI will be asked for ")
                     .append(FF_COMMON_AI_AGENT)
-                    .append(", NotiRune.NOTI_ONGOING_GEMINI_DEMO, and the Google Live ongoing-activity match. ");
-        } else if (geminiLiveOn) {
-            sb.append("The Gemini Live switch is on, but the Headline hook is off, so the System UI flag stays unchanged. ");
+                    .append(", NotiRune.NOTI_ONGOING_GEMINI_DEMO, NOTI_ONGOING_ACTIVITY_AGENT_EFFECT, ")
+                    .append("AllowedOngoingActivityListManager.isRonAgentApp, and the Google Live ongoing-activity match. ");
         } else {
             sb.append("Gemini Live in Headline is off. ")
                     .append(FF_COMMON_AI_AGENT).append(" is not requested. ");

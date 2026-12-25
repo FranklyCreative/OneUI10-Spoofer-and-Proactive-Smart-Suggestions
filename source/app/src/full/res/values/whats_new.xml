@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">What’s new in %1$s</string>
-    <string name="whats_new_body"><b>Now Bar AGSL glow</b>\nApps → Gemini Live adds an opt-in Now Bar glow that draws Samsung’s extracted agsl_now_bar_roundrect shader on the lock-screen Now Bar. The switch is off by default. Optional squircle path and blur switches appear after you turn the glow on. Tick System UI in Vector and restart System UI. Never use a KernelSU soft reboot while Galaxy Labs Full folders is on.</string>
+    <string name="whats_new_body"><b>Now Bar &amp; Headline AGSL glow + Gemini animations</b>\nApps → Gemini Live adds opt-in Music 16.2.47.3 AGSL glow for both the lock-screen Now Bar and status-bar Headline pills (with crisp Pass 2 feathered blur, squircle option, touch pass-through, and AoD/screen-off/Reduce Motion pause), plus native Google Energy Headline glow and updated One UI 10 Gemini Live System UI flags (NotiRune agent/presence, BarRune, and RON agent matching). All switches default to off. Tick System UI in Vector and restart System UI. Never use a KernelSU soft reboot while Galaxy Labs Full folders is on.</string>
     <string name="whats_new_close">Close</string>
 </resources>
