@@ -60,6 +60,7 @@ final class ProactiveSuggestionExtractor {
             "org.telegram.messenger",
             "org.thoughtcrime.securesms",
             "com.facebook.orca",
+            "com.instagram.android",
             "com.google.android.apps.messaging",
             "com.samsung.android.messaging",
             "com.android.mms",

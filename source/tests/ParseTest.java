@@ -15,11 +15,11 @@ public class ParseTest {
   }
   static void testCreationTools() throws Exception {
     check("Release notes appear on upgrade and stay closed after dismissal",
-        WhatsNew.Policy.shouldShow(72, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(72, 71, 100L, 200L)
-        && !WhatsNew.Policy.shouldShow(72, 72, 100L, 200L) && !WhatsNew.Policy.shouldShow(72, 73, 100L, 200L));
+        WhatsNew.Policy.shouldShow(73, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(73, 72, 100L, 200L)
+        && !WhatsNew.Policy.shouldShow(73, 73, 100L, 200L) && !WhatsNew.Policy.shouldShow(73, 74, 100L, 200L));
     check("Fresh installs, invalid dates and other releases skip these notes",
-        !WhatsNew.Policy.shouldShow(72, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(72, 0, 0L, 100L)
-        && !WhatsNew.Policy.shouldShow(72, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(73, 0, 100L, 200L));
+        !WhatsNew.Policy.shouldShow(73, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(73, 0, 0L, 100L)
+        && !WhatsNew.Policy.shouldShow(73, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(74, 0, 100L, 200L));
     SnowDrift drift = new SnowDrift();
     drift.fit(240f);
     drift.deposit(.5f, 1f);
@@ -4226,6 +4226,211 @@ public class ParseTest {
         && nudgeColorsBody.contains("Config.SYSUI_NUDGE_ENERGY_VIEW")
         && nudgeColorsBody.contains("\"configure\"")
         && nudgeColorsBody.contains("\"gus\""));
+    check("v4.8.18 proactive codec: STATE_PROACTIVE, kind whitelist/aliases, unsafe-scheme rejection, dedupe, and bounds",
+        SysUiPayload.validState(SysUiPayload.STATE_PROACTIVE)
+        && "proactive".equals(SysUiPayload.STATE_PROACTIVE)
+        && "route".equals(SysUiPayload.normalizeProactiveKind("navigate"))
+        && "route".equals(SysUiPayload.normalizeProactiveKind("route"))
+        && "link".equals(SysUiPayload.normalizeProactiveKind("view_url"))
+        && "link".equals(SysUiPayload.normalizeProactiveKind("link"))
+        && "event".equals(SysUiPayload.normalizeProactiveKind("calendar"))
+        && "event".equals(SysUiPayload.normalizeProactiveKind("event"))
+        && "reminder".equals(SysUiPayload.normalizeProactiveKind("reminder"))
+        && "copy".equals(SysUiPayload.normalizeProactiveKind("copy"))
+        && "dial".equals(SysUiPayload.normalizeProactiveKind("dial"))
+        && SysUiPayload.normalizeProactiveKind("share") == null
+        && SysUiPayload.normalizeProactiveKind("exec") == null
+        && SysUiPayload.normalizeProactiveKind("") == null
+        && SysUiPayload.hasUnsafeScheme("javascript:alert(1)")
+        && SysUiPayload.hasUnsafeScheme("file:///etc/passwd")
+        && SysUiPayload.hasUnsafeScheme("content://sms/1")
+        && SysUiPayload.hasUnsafeScheme("data:text/html,<b>x</b>")
+        && SysUiPayload.hasUnsafeScheme("intent:#Intent;end")
+        && !SysUiPayload.hasUnsafeScheme("https://example.org/path")
+        && "https://example.org/a".equals(SysUiPayload.cleanProactivePayload("link", "https://example.org/a"))
+        && SysUiPayload.cleanProactivePayload("link", "javascript:alert(1)") == null
+        && SysUiPayload.cleanProactivePayload("link", "file:///tmp/a") == null
+        && SysUiPayload.cleanProactivePayload("link", "content://media/1") == null
+        && SysUiPayload.cleanProactivePayload("link", "data:text/plain,hi") == null
+        && SysUiPayload.cleanProactivePayload("link", "intent://x") == null
+        && "+44 7700 900123".equals(SysUiPayload.cleanProactivePayload("dial", " +44 7700 900123 "))
+        && "(020) 7946-0000".equals(SysUiPayload.cleanProactivePayload("dial", "(020) 7946-0000"))
+        && SysUiPayload.cleanProactivePayload("dial", "12") == null
+        && SysUiPayload.cleanProactivePayload("dial", "---") == null
+        && SysUiPayload.cleanProactivePayload("dial", "07700900123abc") == null
+        && SysUiPayload.cleanProactivePayload("dial", "1234567890123456789012345") == null
+        && SysUiPayload.cleanProactivePayload("route", "a".repeat(181)) == null
+        && SysUiPayload.cleanProactivePayload("route", "14 Market Street, Leeds LS1 6DT") != null
+        && "Dentist\nTomorrow 09:00".equals(SysUiPayload.cleanProactivePayload("event", "Dentist\r\nTomorrow 09:00"))
+        && SysUiPayload.cleanProactivePayload("copy", "javascript:void(0)") == null
+        && "482913".equals(SysUiPayload.cleanProactivePayload("copy", " 482913 ")));
+    java.util.List<SysUiPayload.ProactiveChip> cleanedChips = SysUiPayload.cleanProactiveChips(
+        new String[]{"navigate", "route", "view_url", "calendar", "dial", "copy", "unknown", "link"},
+        new String[]{" Plan\nRoute ", "plan route", "Open menu", "Dentist 09:00", "Call Sam", "x".repeat(41), "Bad", "Bad url"},
+        new String[]{"14 Market St, LS1 6DT", "14 Market St, LS1 6DT", "https://example.org/menu", "Dentist\nTomorrow 09:00", "+44 7700 900123", "123456", "foo", "javascript:alert(1)"});
+    check("v4.8.18 cleanProactiveChips caps at 3, single-line trims, dedupes case-insensitively, drops bad items",
+        cleanedChips.size() == 3
+        && "route".equals(cleanedChips.get(0).kind) && "Plan Route".equals(cleanedChips.get(0).label)
+        && "link".equals(cleanedChips.get(1).kind) && "Open menu".equals(cleanedChips.get(1).label)
+        && "event".equals(cleanedChips.get(2).kind) && "Dentist 09:00".equals(cleanedChips.get(2).label));
+    String linkSrc = "Check out the menu at https://cafe.example.org/menu and meet at 14 Market Street, Leeds LS1 6DT";
+    java.util.List<Suggestion> gemLinks = GemmaRuntime.parse(
+        "{\"suggestions\":[{\"type\":\"link\",\"label\":\"Open menu\",\"payload\":\"https://cafe.example.org/menu\"},{\"type\":\"route\",\"label\":\"Route to cafe\",\"payload\":\"14 Market Street, Leeds LS1 6DT\"}]}",
+        "com.whatsapp", linkSrc);
+    java.util.List<SysUiPayload.ProactiveChip> fromGem = SysUiPayload.fromSuggestions(gemLinks);
+    check("v4.8.18 GemmaRuntime parses link/route and maps cleanly to ProactiveChips while rejecting unsafe URLs",
+        GemmaRuntime.SYSTEM_PROMPT.contains("link")
+        && gemLinks != null && gemLinks.size() == 2
+        && fromGem.size() == 2
+        && "link".equals(fromGem.get(0).kind) && "Open menu".equals(fromGem.get(0).label)
+        && "route".equals(fromGem.get(1).kind) && "Route to cafe".equals(fromGem.get(1).label)
+        && GemmaRuntime.parse("{\"suggestions\":[{\"type\":\"link\",\"label\":\"Bad\",\"payload\":\"javascript:alert(1)\"}]}", "com.whatsapp", "javascript:alert(1)").isEmpty()
+        && GemmaRuntime.parse("{\"suggestions\":[{\"type\":\"link\",\"label\":\"Halluc\",\"payload\":\"https://evil.example/x\"}]}", "com.whatsapp", linkSrc).isEmpty());
+    check("v4.8.18 proactive hard-deny enforced on keys",
+        SysUiPayload.shouldServeProactiveKey("0|com.whatsapp|1|tag|10517")
+        && !SysUiPayload.shouldServeProactiveKey("0|com.android.settings|1|tag|1000")
+        && !SysUiPayload.shouldServeProactiveKey("0|com.sec.android.app.samsungapps|1|tag|1000")
+        && !SysUiPayload.shouldServeProactiveKey("0|com.samsung.android.wallet|1|tag|1000")
+        && !SysUiPayload.shouldServeProactiveKey("0|com.samsung.android.samsungpass|1|tag|1000")
+        && !SysUiPayload.shouldServeProactiveKey("0|com.monzo.android|1|tag|1000")
+        && !SysUiPayload.shouldServeProactiveKey("0|uk.localresearch.oneuimodule2|1|tag|1000")
+        && !SysUiPayload.shouldServeProactiveKey("0|com.frankonedigital.featuresunlocker|1|tag|1000"));
+    SysUiPayload.ProactiveDedupeCache dedupe = new SysUiPayload.ProactiveDedupeCache();
+    String kWa = "0|com.whatsapp|7|chat|10517";
+    boolean d1 = dedupe.shouldProcess(kWa, "Sam", "Meet at 3pm");
+    boolean d2 = dedupe.shouldProcess(kWa, "Sam", "Meet at   3pm ");
+    boolean d3 = dedupe.shouldProcess(kWa, "Sam", "Meet at 4pm");
+    dedupe.forget(kWa);
+    boolean d4 = dedupe.shouldProcess(kWa, "Sam", "Meet at 4pm");
+    for (int di = 0; di < 80; di++) dedupe.shouldProcess("0|com.whatsapp|" + di + "|t|10517", "Sam", "Msg " + di);
+    check("v4.8.18 ProactiveDedupeCache deduplicates identical updates, detects edits, forgets, and bounds size",
+        d1 && !d2 && d3 && d4
+        && SysUiPayload.proactiveContentHash(kWa, "Sam", "Hi").equals(SysUiPayload.proactiveContentHash(kWa, "Sam", "Hi"))
+        && !SysUiPayload.proactiveContentHash(kWa, "Sam", "Hi").equals(SysUiPayload.proactiveContentHash(kWa, "Sam", "Bye"))
+        && dedupe.size() <= SysUiPayload.MAX_PROACTIVE_DEDUPE_ENTRIES);
+    SysUiReplyHooks.MAP.clear();
+    SysUiReplyHooks.PROACTIVE_MAP.clear();
+    long pNow = System.currentTimeMillis();
+    String replyKey = "0|com.whatsapp|99|r|10517";
+    SysUiReplyHooks.putBounded(replyKey, new SysUiReplyHooks.St(SysUiPayload.NUDGE_READY, java.util.Collections.singletonList("On my way"), pNow + 60_000L), pNow);
+    for (int pi = 0; pi < 30; pi++) {
+        SysUiReplyHooks.putBoundedProactive("0|com.whatsapp|" + pi + "|p|10517",
+            new SysUiReplyHooks.ProactiveSt(cleanedChips, pNow + 60_000L + pi * 100L), pNow);
+    }
+    SysUiReplyHooks.putBoundedProactive("0|com.samsung.android.samsungpass|1|t|1000",
+        new SysUiReplyHooks.ProactiveSt(cleanedChips, pNow + 60_000L), pNow);
+    SysUiReplyHooks.putBoundedProactive(replyKey,
+        new SysUiReplyHooks.ProactiveSt(cleanedChips, pNow + 60_000L), pNow);
+    boolean isolatedBeforeClear = SysUiReplyHooks.live(replyKey) != null
+        && SysUiReplyHooks.liveProactive(replyKey) != null
+        && SysUiReplyHooks.PROACTIVE_MAP.size() == SysUiReplyHooks.MAX_MAP_ENTRIES
+        && SysUiReplyHooks.liveProactive("0|com.samsung.android.samsungpass|1|t|1000") == null;
+    SysUiReplyHooks.clearKey(replyKey, pNow);
+    boolean clearedBoth = SysUiReplyHooks.live(replyKey) == null && SysUiReplyHooks.liveProactive(replyKey) == null;
+    SysUiReplyHooks.MAP.clear();
+    SysUiReplyHooks.PROACTIVE_MAP.clear();
+    check("v4.8.18 PROACTIVE_MAP is bounded to 24, hard-deny filtered, isolated from MAP, and cleared together",
+        isolatedBeforeClear && clearedBoth);
+    String proactiveChipsSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/ProactiveSysUiChips.java"));
+    String playBridgeSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/play/java/uk/localresearch/oneuimodule2/SysUiBridge.java"));
+    String fullBridgeSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/SysUiBridge.java"));
+    String listenerSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/main/java/uk/localresearch/oneuimodule2/SuggestionsListenerService.java"));
+    check("v4.8.18 System UI security isolation: zero keys/network in SysUi hooks, private copy receiver, Play zero-hook",
+        !sysUiHooksSrc.contains("GeminiAuthStore")
+        && !sysUiHooksSrc.contains("GeminiFallbackClient")
+        && !sysUiHooksSrc.contains("HttpURLConnection")
+        && !sysUiHooksSrc.contains("generativelanguage.googleapis.com")
+        && !proactiveChipsSrc.contains("GeminiAuthStore")
+        && !proactiveChipsSrc.contains("GeminiFallbackClient")
+        && !proactiveChipsSrc.contains("HttpURLConnection")
+        && sysUiHooksSrc.contains("RECEIVER_NOT_EXPORTED")
+        && sysUiHooksSrc.contains("COPY_TOKEN")
+        && sysUiHooksSrc.contains("SysUiPayload.GUS_ACTION")
+        && sysUiHooksSrc.contains("liveProactive(key)")
+        && proactiveChipsSrc.contains("SysUiReplyHooks.liveProactive(")
+        && fullBridgeSrc.contains("EXTRA_PROACTIVE_KINDS")
+        && fullBridgeSrc.contains("pushProactive(")
+        && playBridgeSrc.contains("pushProactive(")
+        && playBridgeSrc.contains("proactiveEnabled(")
+        && !playBridgeSrc.contains("sendBroadcast")
+        && !playBridgeSrc.contains("com.android.systemui")
+        && listenerSrc.contains("PROACTIVE_DEDUPE")
+        && listenerSrc.contains("ProactiveSuggestionExtractor.isHardDenied")
+        && listenerSrc.contains("SysUiBridge.pushProactive("));
+    float[] relPill = NowBarGlowMath.accumulateRelativeRect(
+        848f, 224f,
+        new float[]{0f, 0f, 0f, 0f, 296f, 0f},
+        new float[]{0f, 0f, 0f, 0f, 0f, 0f},
+        new float[]{1f, 1f, 1f, 1f, 1f, 1f},
+        new float[]{1f, 1f, 1f, 1f, 1f, 1f},
+        new float[]{424f, 424f, 424f, 424f, 424f, 720f},
+        new float[]{112f, 112f, 112f, 112f, 166.5f, 166.5f});
+    check("v4.8.18 Now Bar nested pill ranking, relative offset accumulation, fullscreen/square rejection, and Display.STATE_ON AoD pause",
+        NowBarGlowMath.isDisplayAwake(2)
+        && !NowBarGlowMath.isDisplayAwake(0)
+        && !NowBarGlowMath.isDisplayAwake(1)
+        && !NowBarGlowMath.isDisplayAwake(3)
+        && !NowBarGlowMath.isDisplayAwake(4)
+        && NowBarGlowMath.pillCandidatePriority("nowbar_cardview_background", "androidx.cardview.widget.CardView", 848f, 224f, 1440f, 333f, 3.75f)
+            > NowBarGlowMath.pillCandidatePriority("NowBarMediaCardView", "com.android.systemui.facewidget.plugin.NowBarMediaCardView", 848f, 224f, 1440f, 333f, 3.75f)
+        && NowBarGlowMath.pillCandidatePriority("NowBarMediaCardView", "com.android.systemui.facewidget.plugin.NowBarMediaCardView", 848f, 224f, 1440f, 333f, 3.75f)
+            > NowBarGlowMath.pillCandidatePriority("card_stack_container", "com.android.systemui.facewidget.plugin.NowBarCardStackView", 848f, 224f, 1440f, 333f, 3.75f)
+        && NowBarGlowMath.pillCandidatePriority("card_stack_container", "com.android.systemui.facewidget.plugin.NowBarCardStackView", 848f, 224f, 1440f, 333f, 3.75f)
+            > NowBarGlowMath.pillCandidatePriority("nowbar_card_container", "android.widget.FrameLayout", 848f, 224f, 1440f, 333f, 3.75f)
+        && NowBarGlowMath.pillCandidatePriority("now_bar_parent_container", "android.widget.FrameLayout", 848f, 333f, 1440f, 333f, 3.75f) == 0
+        && NowBarGlowMath.pillCandidatePriority("", "android.widget.FrameLayout", 1440f, 333f, 1440f, 333f, 3.75f) == 0
+        && NowBarGlowMath.pillCandidatePriority("background_shader_parent", "android.widget.FrameLayout", 848f, 848f, 1440f, 333f, 3.75f) == 0
+        && NowBarGlowMath.pillCandidatePriority("media_lighting", "com.android.systemui.MediaLightingView", 848f, 848f, 1440f, 333f, 3.75f) == 0
+        && NowBarGlowMath.pillCandidatePriority("fullscreen_now_bar_container", "android.widget.FrameLayout", 1440f, 3120f, 1440f, 3120f, 3.75f) == 0
+        && NowBarGlowMath.pillCandidatePriority("expanded_now_bar_click_panel", "android.view.View", 1440f, 3120f, 1440f, 3120f, 3.75f) == 0
+        && NowBarGlowMath.pillCandidatePriority("", "android.widget.FrameLayout", 1440f, 3120f, 1440f, 3120f, 3.75f) == 0
+        && Math.abs(relPill[0] - 296f) < 0.01f
+        && Math.abs(relPill[1] - 0f) < 0.01f
+        && Math.abs(relPill[2] - 848f) < 0.01f
+        && Math.abs(relPill[3] - 224f) < 0.01f
+        && Math.abs(NowBarGlowMath.overlayWidth(relPill[2], 90f) - 1028f) < 0.01f
+        && Math.abs(NowBarGlowMath.overlayHeight(relPill[3], 90f) - 404f) < 0.01f
+        && nowBarHooksSrc.contains("StatusBarStateControllerImpl")
+        && nowBarHooksSrc.contains("setIsDozing")
+        && nowBarHooksSrc.contains("hookAllMethods(npvc, \"setDozing\"")
+        && nowBarHooksSrc.contains("DisplayManager")
+        && nowBarHooksSrc.contains("isDisplayStateOn")
+        && nowBarHooksSrc.contains("pillCandidatePriority")
+        && nowBarHooksSrc.contains("measurePillInHost"));
+    check("v4.8.18 Headline pill glow uses overContents=false behind contents with tight 24dp rim math",
+        Math.abs(NowBarGlowMath.HEADLINE_INSET_DP - 1.5f) < 0.001f
+        && Math.abs(NowBarGlowMath.HEADLINE_THICKNESS - 0.038f) < 0.001f
+        && Math.abs(NowBarGlowMath.MAX_HEADLINE_BLUR_PX - 3.5f) < 0.001f
+        && NowBarGlowMath.headlineBlurPx(0.015f, 3.75f) >= 2.5f
+        && NowBarGlowMath.headlineBlurPx(0.015f, 3.75f) <= 3.5f
+        && nowBarHooksSrc.contains("ctor.newInstance(Boolean.FALSE, effectKey, playFn, stopFn, createViewFn)"));
+    java.util.List<Suggestion> replySugs = SysUiPayload.repliesToSuggestions(
+        "com.instagram.android",
+        java.util.Arrays.asList("Sounds great, see you around 7!", "On my way", "Yes definitely still on for tonight, can't wait to catch up with everyone!"));
+    java.util.List<Suggestion> mergedWithAction = SysUiPayload.mergeProactiveActionsAndReplies(gemLinks, replySugs);
+    java.util.List<SysUiPayload.ProactiveChip> mergedChips = SysUiPayload.fromSuggestions(mergedWithAction);
+    check("v4.8.18 Gemini reply chips: kind=reply, sparkle_vec icon (zero ic_dialog_info), RemoteInput receiver, and smart-reply dedupe",
+        "reply".equals(SysUiPayload.normalizeProactiveKind("reply"))
+        && "On my way".equals(SysUiPayload.cleanProactivePayload("reply", " On my way "))
+        && SysUiPayload.cleanProactivePayload("reply", "javascript:alert(1)") == null
+        && SysUiPayload.cleanProactivePayload("reply", "x".repeat(141)) == null
+        && ProactiveSuggestionExtractor.defaultAllowlist().contains("com.instagram.android")
+        && replySugs.size() == 3
+        && "On my way".equals(replySugs.get(0).actionLabel)
+        && mergedChips.size() == 3
+        && SysUiPayload.hasReplyChip(mergedChips)
+        && mergedChips.get(2).kind.equals(SysUiPayload.KIND_REPLY)
+        && mergedChips.get(2).label.length() <= SysUiPayload.MAX_PROACTIVE_LABEL_LEN
+        && !sysUiHooksSrc.contains("android.R.drawable.ic_dialog_info")
+        && sysUiHooksSrc.contains("\"sparkle_vec\"")
+        && sysUiHooksSrc.contains("ACTION_SYSUI_REPLY")
+        && sysUiHooksSrc.contains("sendDirectReplyOrCopy")
+        && sysUiHooksSrc.contains("SysUiPayload.hasReplyChip(")
+        && listenerSrc.contains("pushProactiveForMessage("));
         check("Persian resources include proactive strings and keep technical identifiers",
             faAll.contains("proactive_toggle_title")
             && faAll.contains("GOOGLE_OPENAI")

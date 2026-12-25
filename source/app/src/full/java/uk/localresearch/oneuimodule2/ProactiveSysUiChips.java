@@ -1,6 +1,8 @@
 package uk.localresearch.oneuimodule2;
 
 import android.app.Notification;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -18,7 +20,9 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.Toast;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -47,22 +51,29 @@ final class ProactiveSysUiChips {
             StatusBarNotification sbn = statusBarNotification(entry);
             if (sbn == null || sbn.getNotification() == null) return;
             String pkg = sbn.getPackageName();
-            Set<String> allow = readAllowlist(p);
-            if (!ProactiveSuggestionExtractor.isAllowedPackage(pkg, allow)) return;
+            if (ProactiveSuggestionExtractor.isHardDenied(pkg)) return;
 
             Notification n = sbn.getNotification();
             NotificationListenerService.Ranking ranking = rankingOf(entry);
+            // Skips automatically when native Ranking.getNudgeActions already populated ZZLF chips.
             if (!ProactiveSuggestionExtractor.nudgeActionsEmpty(nudgeActions(ranking))) return;
 
-            String title = extra(n, Notification.EXTRA_TITLE);
-            String text = extra(n, Notification.EXTRA_TEXT);
-            if (text == null || text.isEmpty()) text = extra(n, Notification.EXTRA_BIG_TEXT);
-            boolean messaging = isMessaging(n);
-            if (!ProactiveSuggestionExtractor.looksLikeMessaging(n.category, messaging, title, text)) return;
-
-            List<ProactiveSuggestionExtractor.Suggestion> suggestions =
-                    ProactiveSuggestionExtractor.extract(title, text);
-            if (suggestions.isEmpty()) return;
+            List<ProactiveSuggestionExtractor.Suggestion> suggestions = null;
+            SysUiReplyHooks.ProactiveSt live = SysUiReplyHooks.liveProactive(sbn.getKey());
+            if (live != null && !live.chips.isEmpty()) {
+                suggestions = fromLiveChips(live.chips);
+            }
+            if (suggestions == null || suggestions.isEmpty()) {
+                Set<String> allow = readAllowlist(p);
+                if (!ProactiveSuggestionExtractor.isAllowedPackage(pkg, allow)) return;
+                String title = extra(n, Notification.EXTRA_TITLE);
+                String text = extra(n, Notification.EXTRA_TEXT);
+                if (text == null || text.isEmpty()) text = extra(n, Notification.EXTRA_BIG_TEXT);
+                boolean messaging = isMessaging(n);
+                if (!ProactiveSuggestionExtractor.looksLikeMessaging(n.category, messaging, title, text)) return;
+                suggestions = ProactiveSuggestionExtractor.extract(title, text);
+            }
+            if (suggestions == null || suggestions.isEmpty()) return;
 
             boolean googleEnergyOn = p.getBoolean(Config.K_HEADLINE_GOOGLE_ENERGY, Config.D_HEADLINE_GOOGLE_ENERGY);
             boolean gusTestOn = p.getBoolean(Config.K_SYSUI_NUDGE_GUS_TEST, Config.D_SYSUI_NUDGE_GUS_TEST);
@@ -73,10 +84,20 @@ final class ProactiveSysUiChips {
             ViewGroup host = findHost(root);
             if (host == null) return;
             if (alreadyAttached(host)) return;
-            attachChips(host, suggestions, glowPreset);
+            attachChips(host, sbn.getKey(), suggestions, glowPreset);
         } catch (Throwable t) {
             Log.w(TAG, "chip attach skipped: " + t.getClass().getSimpleName());
         }
+    }
+
+    static List<ProactiveSuggestionExtractor.Suggestion> fromLiveChips(List<SysUiPayload.ProactiveChip> chips) {
+        List<ProactiveSuggestionExtractor.Suggestion> out = new ArrayList<>();
+        if (chips == null) return out;
+        for (SysUiPayload.ProactiveChip c : chips) {
+            if (c == null || c.kind == null || c.label == null || c.payload == null) continue;
+            out.add(new ProactiveSuggestionExtractor.Suggestion(c.kind, c.label, c.payload));
+        }
+        return out;
     }
 
     static AiPresenceEffectView.Preset chipGlowPreset(boolean googleEnergyOn, boolean gusTestOn) {
@@ -98,7 +119,8 @@ final class ProactiveSysUiChips {
         return clean;
     }
 
-    private static void attachChips(ViewGroup host, List<ProactiveSuggestionExtractor.Suggestion> suggestions,
+    private static void attachChips(ViewGroup host, String notifKey,
+                                    List<ProactiveSuggestionExtractor.Suggestion> suggestions,
                                     AiPresenceEffectView.Preset glowPreset) {
         Context ctx = host.getContext();
         LinearLayout row = new LinearLayout(ctx);
@@ -108,7 +130,7 @@ final class ProactiveSysUiChips {
         int pad = dp(ctx, 4);
         row.setPaddingRelative(pad, pad, pad, pad);
         for (ProactiveSuggestionExtractor.Suggestion s : suggestions) {
-            View chip = buildChip(ctx, s, glowPreset);
+            View chip = buildChip(ctx, notifKey, s, glowPreset);
             if (chip != null) row.addView(chip);
         }
         if (row.getChildCount() == 0) return;
@@ -120,7 +142,8 @@ final class ProactiveSysUiChips {
         } catch (Throwable ignored) {}
     }
 
-    private static View buildChip(final Context ctx, final ProactiveSuggestionExtractor.Suggestion s,
+    private static View buildChip(final Context ctx, final String notifKey,
+                                  final ProactiveSuggestionExtractor.Suggestion s,
                                   AiPresenceEffectView.Preset glowPreset) {
         try {
             FrameLayout wrap = new FrameLayout(ctx);
@@ -151,7 +174,7 @@ final class ProactiveSysUiChips {
                     chip.setCompoundDrawablePadding(dp(ctx, 6));
                 }
             } catch (Throwable ignored) {}
-            chip.setOnClickListener(v -> launch(ctx, s));
+            chip.setOnClickListener(v -> launch(ctx, notifKey, s));
             wrap.addView(chip, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -166,8 +189,21 @@ final class ProactiveSysUiChips {
         }
     }
 
-    private static void launch(Context ctx, ProactiveSuggestionExtractor.Suggestion s) {
+    private static void launch(Context ctx, String notifKey, ProactiveSuggestionExtractor.Suggestion s) {
         try {
+            if (s == null || s.payload == null || SysUiPayload.hasUnsafeScheme(s.payload)) return;
+            if (SysUiPayload.KIND_REPLY.equals(s.kind)) {
+                SysUiReplyHooks.sendDirectReplyOrCopy(ctx, notifKey, s.payload);
+                return;
+            }
+            if (SysUiPayload.KIND_COPY.equals(s.kind)) {
+                ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(ClipData.newPlainText("Proactive suggestion", s.payload));
+                }
+                Toast.makeText(ctx, "Copied", Toast.LENGTH_SHORT).show();
+                return;
+            }
             Intent intent = intentFor(s);
             if (intent == null) return;
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -178,7 +214,7 @@ final class ProactiveSysUiChips {
     }
 
     static Intent intentFor(ProactiveSuggestionExtractor.Suggestion s) {
-        if (s == null || s.payload == null) return null;
+        if (s == null || s.payload == null || SysUiPayload.hasUnsafeScheme(s.payload)) return null;
         if (ProactiveSuggestionExtractor.KIND_ROUTE.equals(s.kind)) {
             String geo = ProactiveSuggestionExtractor.geoUri(s.payload);
             if (geo == null) return null;
@@ -188,11 +224,25 @@ final class ProactiveSysUiChips {
             if (!ProactiveSuggestionExtractor.isSafeHttpUrl(s.payload)) return null;
             return new Intent(Intent.ACTION_VIEW, Uri.parse(s.payload));
         }
-        if (ProactiveSuggestionExtractor.KIND_EVENT.equals(s.kind)
-                || ProactiveSuggestionExtractor.KIND_REMINDER.equals(s.kind)) {
+        if (SysUiPayload.KIND_DIAL.equals(s.kind)) {
+            String tel = SysUiPayload.cleanProactivePayload(SysUiPayload.KIND_DIAL, s.payload);
+            if (tel == null) return null;
+            return new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(tel)));
+        }
+        if (ProactiveSuggestionExtractor.KIND_EVENT.equals(s.kind)) {
+            String[] parts = s.payload.split("\n", 2);
+            Intent insert = new Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI);
+            insert.putExtra(CalendarContract.Events.TITLE, parts[0]);
+            insert.putExtra(CalendarContract.Events.DESCRIPTION, parts.length > 1 ? parts[1] : s.payload);
+            return insert;
+        }
+        if (ProactiveSuggestionExtractor.KIND_REMINDER.equals(s.kind)) {
+            long begin = System.currentTimeMillis() + 60L * 60L * 1000L;
             Intent insert = new Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI);
             insert.putExtra(CalendarContract.Events.TITLE, s.payload);
             insert.putExtra(CalendarContract.Events.DESCRIPTION, s.payload);
+            insert.putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin);
+            insert.putExtra(CalendarContract.EXTRA_EVENT_END_TIME, begin + 30L * 60L * 1000L);
             return insert;
         }
         return null;

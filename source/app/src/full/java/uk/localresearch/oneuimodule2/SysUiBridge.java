@@ -8,6 +8,7 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -15,8 +16,9 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * App side of the optional in-notification replies. Sends reply text for one notification key to System UI only
- * (explicit package, receiver guarded by our signature permission). Uses rate-limited non-foreground ping
+ * App side of the optional in-notification replies and Proactive Assistance chips.
+ * Sends suggestion payloads for one notification key to System UI only (explicit package,
+ * receiver guarded by our signature permission). Uses rate-limited non-foreground ping
  * and non-blocking sendBroadcast once confirmed so System UI never hits a foreground broadcast ANR.
  */
 final class SysUiBridge {
@@ -26,6 +28,9 @@ final class SysUiBridge {
     static final String PERM = Config.PKG + ".permission.SYSUI_BRIDGE";
     static final String SYSUI = "com.android.systemui";
     static final String EXTRA_KEY = "key", EXTRA_STATE = "state", EXTRA_REPLIES = "replies";
+    static final String EXTRA_PROACTIVE_KINDS = "proactive_kinds";
+    static final String EXTRA_PROACTIVE_LABELS = "proactive_labels";
+    static final String EXTRA_PROACTIVE_PAYLOADS = "proactive_payloads";
     static final int ACK = 0x5A1;
     static final long PING_MIN_INTERVAL_MS = 30_000L;
 
@@ -46,20 +51,51 @@ final class SysUiBridge {
         return resultHandler;
     }
 
-    /** True only when the user explicitly opted into inline System UI reply pills. */
     @SuppressWarnings("deprecation")
+    private static SharedPreferences spoofPrefs(Context c) {
+        try {
+            return c.getSharedPreferences(Config.PREFS, Context.MODE_WORLD_READABLE);
+        } catch (SecurityException se) {
+            return c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
+        }
+    }
+
+    /** True only when the user explicitly opted into inline System UI reply pills. */
     static boolean inlineEnabled(Context c) {
         if (c == null) return Config.D_SYSUI_INLINE_REPLIES;
         try {
-            SharedPreferences p;
-            try {
-                p = c.getSharedPreferences(Config.PREFS, Context.MODE_WORLD_READABLE);
-            } catch (SecurityException se) {
-                p = c.getSharedPreferences(Config.PREFS, Context.MODE_PRIVATE);
-            }
-            return p.getBoolean(Config.K_SYSUI_INLINE_REPLIES, Config.D_SYSUI_INLINE_REPLIES);
+            return spoofPrefs(c).getBoolean(Config.K_SYSUI_INLINE_REPLIES, Config.D_SYSUI_INLINE_REPLIES);
         } catch (Throwable t) {
             return Config.D_SYSUI_INLINE_REPLIES;
+        }
+    }
+
+    /** True only when the user explicitly opted into Proactive Assistance chips. */
+    static boolean proactiveEnabled(Context c) {
+        if (c == null) return Config.D_PROACTIVE_ASSISTANCE;
+        try {
+            return spoofPrefs(c).getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE);
+        } catch (Throwable t) {
+            return Config.D_PROACTIVE_ASSISTANCE;
+        }
+    }
+
+    /** True when either inline replies or proactive assistance needs the System UI bridge. */
+    static boolean bridgeEnabled(Context c) {
+        return inlineEnabled(c) || proactiveEnabled(c);
+    }
+
+    /** Allowlist configured on Proactive Assistance settings, always stripped of hard-denied packages. */
+    static Set<String> proactiveAllowlist(Context c) {
+        Set<String> fallback = ProactiveSuggestionExtractor.defaultAllowlist();
+        if (c == null) return fallback;
+        try {
+            Set<String> stored = spoofPrefs(c).getStringSet(Config.K_PROACTIVE_ALLOWLIST, null);
+            Set<String> out = stored == null ? fallback : new HashSet<>(stored);
+            out.removeIf(ProactiveSuggestionExtractor::isHardDenied);
+            return out;
+        } catch (Throwable t) {
+            return fallback;
         }
     }
 
@@ -75,8 +111,13 @@ final class SysUiBridge {
      */
     static boolean push(Context c, String key, String state, List<String> replies, long waitMs) {
         if (c == null || !SysUiPayload.validState(state)) return false;
+        if (SysUiPayload.STATE_PROACTIVE.equals(state)) return false;
         if (!SysUiPayload.STATE_PING.equals(state) && !SysUiPayload.validKey(key)) return false;
-        if (!SysUiPayload.STATE_CLEAR.equals(state) && !inlineEnabled(c)) return false;
+        if (SysUiPayload.STATE_PING.equals(state)) {
+            if (!bridgeEnabled(c)) return false;
+        } else if (!SysUiPayload.STATE_CLEAR.equals(state) && !inlineEnabled(c)) {
+            return false;
+        }
         try {
             Intent i = new Intent(ACTION).setPackage(SYSUI)
                     .putExtra(EXTRA_KEY, key == null ? "" : key)
@@ -130,7 +171,45 @@ final class SysUiBridge {
         }
     }
 
-    /** Clears replies we put on a notification (after the owner replied or it was dismissed). */
+    /**
+     * Pushes validated Proactive Assistance action chips to System UI over the signature-protected
+     * bridge so ZZLF renders them natively inside NudgeEnergyEffectView (16-stop GoogleColors AGSL).
+     */
+    static boolean pushProactive(Context c, String key, List<Suggestion> actions, long waitMs) {
+        if (c == null || !SysUiPayload.shouldServeProactiveKey(key) || !proactiveEnabled(c)) return false;
+        List<SysUiPayload.ProactiveChip> chips = SysUiPayload.fromSuggestions(actions);
+        if (chips.isEmpty()) return false;
+        try {
+            if (!bridgeConfirmed) {
+                if (!push(c, null, SysUiPayload.STATE_PING, null, Math.min(Math.max(waitMs, 200L), 1000L))) {
+                    return false;
+                }
+            }
+            int n = chips.size();
+            String[] kinds = new String[n];
+            String[] labels = new String[n];
+            String[] payloads = new String[n];
+            for (int i = 0; i < n; i++) {
+                SysUiPayload.ProactiveChip chip = chips.get(i);
+                kinds[i] = chip.kind;
+                labels[i] = chip.label;
+                payloads[i] = chip.payload;
+            }
+            Intent in = new Intent(ACTION).setPackage(SYSUI)
+                    .putExtra(EXTRA_KEY, key)
+                    .putExtra(EXTRA_STATE, SysUiPayload.STATE_PROACTIVE)
+                    .putExtra(EXTRA_PROACTIVE_KINDS, kinds)
+                    .putExtra(EXTRA_PROACTIVE_LABELS, labels)
+                    .putExtra(EXTRA_PROACTIVE_PAYLOADS, payloads);
+            c.sendBroadcast(in);
+            PUSHED.add(key);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Clears replies or proactive chips we put on a notification (after reply or dismissal). */
     static void clearIfPushed(Context c, String key) {
         if (key != null && PUSHED.contains(key)) push(c, key, SysUiPayload.STATE_CLEAR, null, 300);
     }

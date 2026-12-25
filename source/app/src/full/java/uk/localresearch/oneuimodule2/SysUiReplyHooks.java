@@ -72,11 +72,32 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
         }
     }
 
+    static final class ProactiveSt {
+        final List<SysUiPayload.ProactiveChip> chips;
+        final long until;
+        ProactiveSt(List<SysUiPayload.ProactiveChip> chips, long until) {
+            this.chips = new ArrayList<>(chips);
+            this.until = until;
+        }
+    }
+
     static final ConcurrentHashMap<String, St> MAP = new ConcurrentHashMap<>();
+    static final ConcurrentHashMap<String, ProactiveSt> PROACTIVE_MAP = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, android.app.Notification.Action> REPLY_ACTION_MAP =
+            new ConcurrentHashMap<>();
     static final int MAX_MAP_ENTRIES = 24;
     static final long INVALIDATE_DEBOUNCE_MS = 150L;
     static final long INVALIDATE_MIN_INTERVAL_MS = 500L;
+    private static final String ACTION_SYSUI_COPY = Config.PKG + ".SYSUI_PROACTIVE_COPY";
+    private static final String ACTION_SYSUI_REPLY = Config.PKG + ".SYSUI_PROACTIVE_REPLY";
+    private static final String EXTRA_COPY_TEXT = "copy_text";
+    private static final String EXTRA_COPY_TOKEN = "copy_token";
+    private static final String EXTRA_REPLY_KEY = "reply_key";
+    private static final String EXTRA_REPLY_TEXT = "reply_text";
+    private static final String COPY_TOKEN = java.util.UUID.randomUUID().toString();
     private static final int MAX_SPARKLE_FRAMES = 6;
+    private static volatile int sSparkleIconResId = Integer.MIN_VALUE;
+    private static volatile String sSparkleIconPkg = Config.PKG;
     private static volatile Object prepCoord;
     private static volatile Handler main;
     private static volatile Handler rxHandler;
@@ -155,8 +176,8 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
                     headlineGoogleEnergyOn, verbose);
         }
 
-        if (gusTestOn) {
-            installGusNudgeTestHooks(gusType);
+        if (proactiveOn || gusTestOn) {
+            installGusNudgeTestHooks(proactiveOn, gusTestOn, gusType);
         }
 
         if (Config.shouldForceNudgeGoogleColors(headlineGoogleEnergyOn, gusTestOn)) {
@@ -179,7 +200,8 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
 
         if (!inlineRepliesOn && !proactiveOn) return;
 
-        if (inlineRepliesOn) {
+        // Register the signature-guarded bridge + PreparationCoordinator invalidation whenever
+        // either inline replies OR proactive assistance chips are enabled.
         safe("appOnCreate", () -> XposedHelpers.findAndHookMethod(Instrumentation.class, "callApplicationOnCreate",
                 Application.class, new XC_MethodHook() {
                     @Override protected void afterHookedMethod(MethodHookParam p2) {
@@ -187,11 +209,26 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
                     }
                 }));
 
+        safe("PreparationCoordinator", () -> {
+            Class<?> c = XposedHelpers.findClassIfExists(
+                    "com.android.systemui.statusbar.notification.collection.coordinator.PreparationCoordinator", cl);
+            if (c != null) XposedBridge.hookAllMethods(c, "attach", new XC_MethodHook() {
+                @Override protected void afterHookedMethod(MethodHookParam p2) { prepCoord = p2.thisObject; }
+            });
+        });
+
+        if (inlineRepliesOn) {
         safe("getSmartReplies", () -> XposedHelpers.findAndHookMethod(NotificationListenerService.Ranking.class,
                 "getSmartReplies", new XC_MethodHook() {
                     @Override protected void afterHookedMethod(MethodHookParam p2) {
                         try {
-                            St s = live(((NotificationListenerService.Ranking) p2.thisObject).getKey());
+                            String key = ((NotificationListenerService.Ranking) p2.thisObject).getKey();
+                            // Avoid duplicating identical Gemini replies already rendered in glowing getNudgeActions pills.
+                            if (proactiveOn) {
+                                ProactiveSt pst = liveProactive(key);
+                                if (pst != null && SysUiPayload.hasReplyChip(pst.chips)) return;
+                            }
+                            St s = live(key);
                             if (s != null && s.status == SysUiPayload.NUDGE_READY && !s.replies.isEmpty()) {
                                 p2.setResult(new ArrayList<>(s.replies));
                             }
@@ -210,14 +247,6 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
                     }
                 }));
 
-        safe("PreparationCoordinator", () -> {
-            Class<?> c = XposedHelpers.findClassIfExists(
-                    "com.android.systemui.statusbar.notification.collection.coordinator.PreparationCoordinator", cl);
-            if (c != null) XposedBridge.hookAllMethods(c, "attach", new XC_MethodHook() {
-                @Override protected void afterHookedMethod(MethodHookParam p2) { prepCoord = p2.thisObject; }
-            });
-        });
-
         } // inline Gemma reply hooks
 
         if (inlineRepliesOn || proactiveOn) {
@@ -225,14 +254,16 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
             Class<?> c = XposedHelpers.findClassIfExists("com.android.systemui.statusbar.policy.SmartReplyStateInflaterImpl", cl);
             if (c != null) XposedBridge.hookAllMethods(c, "inflateSmartReplyViewHolder", new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam p2) {
+                    Object entry = p2.args.length > 2 ? p2.args[2] : null;
                     try {
-                        Object entry = p2.args.length > 2 ? p2.args[2] : null;
+                        if (proactiveOn) cacheReplyActionFromEntry(entry);
+                    } catch (Throwable ignored) {}
+                    try {
                         if (inlineRepliesOn) decorate(entry, p2.getResult());
                     } catch (Throwable ignored) {}
                     try {
                         if (proactiveOn) {
-                            ProactiveSysUiChips.maybeAttach(
-                                    p2.args.length > 2 ? p2.args[2] : null, p2.getResult());
+                            ProactiveSysUiChips.maybeAttach(entry, p2.getResult());
                         }
                     } catch (Throwable ignored) {}
                 }
@@ -241,9 +272,10 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
         }
     }
 
-    private static void installGusNudgeTestHooks(final String gusType) {
+    private static void installGusNudgeTestHooks(final boolean proactiveOn, final boolean gusTestOn,
+                                                 final String gusType) {
         final String type = Config.normalizeGusNudgeType(gusType);
-        if (Config.gusInjectsActionNudges(type)) {
+        if (proactiveOn || (gusTestOn && Config.gusInjectsActionNudges(type))) {
             safe("getNudgeActions", () -> XposedBridge.hookAllMethods(NotificationListenerService.Ranking.class,
                     "getNudgeActions", new XC_MethodHook() {
                         @Override protected void afterHookedMethod(MethodHookParam p2) {
@@ -252,19 +284,33 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
                                         (NotificationListenerService.Ranking) p2.thisObject;
                                 String key = ranking.getKey();
                                 boolean empty = ProactiveSuggestionExtractor.nudgeActionsEmpty(p2.getResult());
-                                if (!SysUiPayload.shouldInjectGusNudges(true, key, empty, phishingRanking(ranking), pkgFromKey(key))) {
-                                    return;
+                                if (!empty || phishingRanking(ranking)) return;
+                                if (proactiveOn && SysUiPayload.shouldServeProactiveKey(key)) {
+                                    ProactiveSt pst = liveProactive(key);
+                                    if (pst != null && !pst.chips.isEmpty()) {
+                                        ArrayList<android.app.Notification.Action> actions =
+                                                buildProactiveActions(key, pst.chips);
+                                        if (actions != null && !actions.isEmpty()) {
+                                            p2.setResult(actions);
+                                            Log.i(TAG, "proactive GoogleColors chips=" + actions.size()
+                                                    + " pkg=" + pkgFromKey(key));
+                                            return;
+                                        }
+                                    }
                                 }
-                                Object injected = buildGusActions(ranking, type);
-                                if (injected != null) {
-                                    p2.setResult(injected);
-                                    Log.i("SmartReplyNudge", "GUS test nudge_type=" + type + " key=" + safeKey(key));
+                                if (gusTestOn && Config.gusInjectsActionNudges(type)
+                                        && SysUiPayload.shouldInjectGusNudges(true, key, empty, false, pkgFromKey(key))) {
+                                    Object injected = buildGusActions(ranking, type);
+                                    if (injected != null) {
+                                        p2.setResult(injected);
+                                        Log.i("SmartReplyNudge", "GUS test nudge_type=" + type + " key=" + safeKey(key));
+                                    }
                                 }
                             } catch (Throwable ignored) {}
                         }
                     }));
         }
-        if (Config.gusInjectsTextNudges(type)) {
+        if (gusTestOn && Config.gusInjectsTextNudges(type)) {
             // ZZLF NotificationRowContentBinderImpl casts every getTextNudges() item to Notification.Action.
             safe("getTextNudges", () -> XposedBridge.hookAllMethods(NotificationListenerService.Ranking.class,
                     "getTextNudges", new XC_MethodHook() {
@@ -334,6 +380,243 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
         return key.length() > 80 ? key.substring(0, 80) : key;
     }
 
+    private static android.graphics.drawable.Icon sparkleIcon(android.content.Context ctx) {
+        int id = sSparkleIconResId;
+        if (id == Integer.MIN_VALUE && ctx != null) {
+            int resolved = 0;
+            String resolvedPkg = Config.PKG;
+            for (String pkg : new String[]{Config.PKG, Config.MODULE_NAMESPACE}) {
+                try {
+                    Context module = ctx.createPackageContext(pkg, Context.CONTEXT_IGNORE_SECURITY);
+                    if (module == null) continue;
+                    int candidate = module.getResources().getIdentifier("sparkle_vec", "drawable", pkg);
+                    if (candidate != 0) {
+                        resolved = candidate;
+                        resolvedPkg = pkg;
+                        break;
+                    }
+                } catch (Throwable ignored) {}
+            }
+            sSparkleIconPkg = resolvedPkg;
+            sSparkleIconResId = resolved;
+            id = resolved;
+        }
+        if (id > 0) {
+            return android.graphics.drawable.Icon.createWithResource(sSparkleIconPkg, id);
+        }
+        return android.graphics.drawable.Icon.createWithResource("android", android.R.drawable.btn_star_big_on);
+    }
+
+    private static ArrayList<android.app.Notification.Action> buildProactiveActions(
+            String key, List<SysUiPayload.ProactiveChip> chips) {
+        if (chips == null || chips.isEmpty()) return null;
+        try {
+            android.content.Context ctx = currentSysUiContext();
+            if (ctx == null) return null;
+            android.graphics.drawable.Icon icon = sparkleIcon(ctx);
+            ArrayList<android.app.Notification.Action> out = new ArrayList<>(chips.size());
+            for (int i = 0; i < chips.size() && out.size() < SysUiPayload.MAX_PROACTIVE_CHIPS; i++) {
+                SysUiPayload.ProactiveChip chip = chips.get(i);
+                if (chip == null) continue;
+                int reqCode = proactiveRequestCode(key, i, chip);
+                android.app.PendingIntent pi = buildProactivePendingIntent(ctx, key, chip, reqCode);
+                if (pi == null) continue;
+                android.os.Bundle extras = new android.os.Bundle();
+                // Marks chip as GUS action so ZZLF wraps it in SmartReplyView$NudgeChipFrame
+                // + NudgeEnergyEffectView with native 16-stop GoogleColors AGSL glow.
+                extras.putString(SysUiPayload.GUS_NUDGE_EXTRA, SysUiPayload.GUS_ACTION);
+                android.app.Notification.Action action = new android.app.Notification.Action.Builder(
+                        icon,
+                        chip.label,
+                        pi)
+                        .addExtras(extras)
+                        .build();
+                out.add(action);
+            }
+            return out.isEmpty() ? null : out;
+        } catch (Throwable t) {
+            Log.w(TAG, "proactive action build skipped: " + t.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    private static int proactiveRequestCode(String key, int index, SysUiPayload.ProactiveChip chip) {
+        int h = (key == null ? 0 : key.hashCode()) * 31 + index * 17
+                + (chip.kind == null ? 0 : chip.kind.hashCode()) * 7;
+        return 0x20000000 | (h & 0x0FFFFFFF);
+    }
+
+    private static android.app.PendingIntent buildProactivePendingIntent(
+            android.content.Context ctx, String key, SysUiPayload.ProactiveChip chip, int reqCode) {
+        if (ctx == null || chip == null || chip.kind == null || chip.payload == null) return null;
+        if (SysUiPayload.hasUnsafeScheme(chip.payload)) return null;
+        int flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE;
+        try {
+            switch (chip.kind) {
+                case SysUiPayload.KIND_REPLY: {
+                    if (!SysUiPayload.shouldServeProactiveKey(key)) return null;
+                    Intent i = new Intent(ACTION_SYSUI_REPLY).setPackage(SYSUI);
+                    i.putExtra(EXTRA_COPY_TOKEN, COPY_TOKEN);
+                    i.putExtra(EXTRA_REPLY_KEY, key);
+                    i.putExtra(EXTRA_REPLY_TEXT, chip.payload);
+                    return android.app.PendingIntent.getBroadcast(ctx, reqCode, i, flags);
+                }
+                case SysUiPayload.KIND_ROUTE: {
+                    String geo = ProactiveSuggestionExtractor.geoUri(chip.payload);
+                    if (geo == null) return null;
+                    Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(geo));
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    return android.app.PendingIntent.getActivity(ctx, reqCode, i, flags);
+                }
+                case SysUiPayload.KIND_LINK: {
+                    if (!ProactiveSuggestionExtractor.isSafeHttpUrl(chip.payload)) return null;
+                    Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(chip.payload));
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    return android.app.PendingIntent.getActivity(ctx, reqCode, i, flags);
+                }
+                case SysUiPayload.KIND_EVENT: {
+                    String[] parts = chip.payload.split("\n", 2);
+                    Intent i = new Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI);
+                    i.putExtra(android.provider.CalendarContract.Events.TITLE, parts[0]);
+                    i.putExtra(android.provider.CalendarContract.Events.DESCRIPTION,
+                            parts.length > 1 ? parts[1] : chip.payload);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    return android.app.PendingIntent.getActivity(ctx, reqCode, i, flags);
+                }
+                case SysUiPayload.KIND_REMINDER: {
+                    long begin = System.currentTimeMillis() + 60L * 60L * 1000L;
+                    Intent i = new Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI);
+                    i.putExtra(android.provider.CalendarContract.Events.TITLE, chip.payload);
+                    i.putExtra(android.provider.CalendarContract.Events.DESCRIPTION, chip.payload);
+                    i.putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin);
+                    i.putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, begin + 30L * 60L * 1000L);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    return android.app.PendingIntent.getActivity(ctx, reqCode, i, flags);
+                }
+                case SysUiPayload.KIND_DIAL: {
+                    String tel = SysUiPayload.cleanProactivePayload(SysUiPayload.KIND_DIAL, chip.payload);
+                    if (tel == null) return null;
+                    Intent i = new Intent(Intent.ACTION_DIAL,
+                            android.net.Uri.parse("tel:" + android.net.Uri.encode(tel)));
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    return android.app.PendingIntent.getActivity(ctx, reqCode, i, flags);
+                }
+                case SysUiPayload.KIND_COPY: {
+                    Intent i = new Intent(ACTION_SYSUI_COPY).setPackage(SYSUI);
+                    i.putExtra(EXTRA_COPY_TOKEN, COPY_TOKEN);
+                    i.putExtra(EXTRA_COPY_TEXT, chip.payload);
+                    return android.app.PendingIntent.getBroadcast(ctx, reqCode, i, flags);
+                }
+                default:
+                    return null;
+            }
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static void cacheReplyActionFromEntry(Object entry) {
+        if (entry == null) return;
+        try {
+            Object sbnObj = XposedHelpers.getObjectField(entry, "mSbn");
+            if (!(sbnObj instanceof android.service.notification.StatusBarNotification)) return;
+            android.service.notification.StatusBarNotification sbn =
+                    (android.service.notification.StatusBarNotification) sbnObj;
+            String key = sbn.getKey();
+            if (!SysUiPayload.shouldServeProactiveKey(key)) return;
+            android.app.Notification.Action act = ReplySender.replyAction(sbn.getNotification());
+            if (act != null) {
+                if (REPLY_ACTION_MAP.size() >= MAX_MAP_ENTRIES * 2 && !REPLY_ACTION_MAP.containsKey(key)) {
+                    REPLY_ACTION_MAP.clear();
+                }
+                REPLY_ACTION_MAP.put(key, act);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static android.app.Notification.Action findReplyActionForKey(String key) {
+        if (key == null) return null;
+        android.app.Notification.Action cached = REPLY_ACTION_MAP.get(key);
+        if (cached != null) return cached;
+        try {
+            Object pc = prepCoord;
+            if (pc == null) return null;
+            for (String field : new String[]{"mNotifCollection", "mCommonNotifCollection", "mNotifPipeline"}) {
+                try {
+                    Object col = XposedHelpers.getObjectField(pc, field);
+                    if (col == null) continue;
+                    Object all = XposedHelpers.callMethod(col, "getAllNotifs");
+                    if (!(all instanceof Iterable)) continue;
+                    for (Object entry : (Iterable<?>) all) {
+                        if (entry == null) continue;
+                        Object sbnObj = XposedHelpers.getObjectField(entry, "mSbn");
+                        if (!(sbnObj instanceof android.service.notification.StatusBarNotification)) continue;
+                        android.service.notification.StatusBarNotification sbn =
+                                (android.service.notification.StatusBarNotification) sbnObj;
+                        if (key.equals(sbn.getKey())) {
+                            android.app.Notification.Action act = ReplySender.replyAction(sbn.getNotification());
+                            if (act != null) {
+                                REPLY_ACTION_MAP.put(key, act);
+                                return act;
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    static void sendDirectReplyOrCopy(Context ctx, String key, String replyText) {
+        if (ctx == null || replyText == null) return;
+        String clean = SysUiPayload.cleanProactivePayload(SysUiPayload.KIND_REPLY, replyText);
+        if (clean == null) return;
+        final Context appCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
+        boolean sent = false;
+        if (SysUiPayload.shouldServeProactiveKey(key)) {
+            try {
+                android.app.Notification.Action replyAct = findReplyActionForKey(key);
+                if (replyAct != null && replyAct.actionIntent != null
+                        && replyAct.getRemoteInputs() != null && replyAct.getRemoteInputs().length > 0) {
+                    Intent fillIn = ReplySender.fillIntent(replyAct.getRemoteInputs(), clean);
+                    android.os.Bundle opts = null;
+                    if (Build.VERSION.SDK_INT >= 34) {
+                        android.app.ActivityOptions ao = android.app.ActivityOptions.makeBasic();
+                        ao.setPendingIntentBackgroundActivityStartMode(
+                                android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                        opts = ao.toBundle();
+                    }
+                    replyAct.actionIntent.send(appCtx, 0, fillIn, null, null, null, opts);
+                    sent = true;
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "proactive direct reply fallback to copy: " + t.getClass().getSimpleName());
+            }
+        }
+        if (!sent) {
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                        appCtx.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("Reply", clean));
+                }
+            } catch (Throwable ignored) {}
+        }
+        if (key != null) {
+            PROACTIVE_MAP.remove(key);
+            REPLY_ACTION_MAP.remove(key);
+            invalidate();
+        }
+        final String msg = sent ? "Sent" : "Copied reply";
+        Handler h = main;
+        if (h != null) {
+            h.post(() -> {
+                try { android.widget.Toast.makeText(appCtx, msg, android.widget.Toast.LENGTH_SHORT).show(); }
+                catch (Throwable ignored) {}
+            });
+        }
+    }
+
     private static Object buildGusActions(NotificationListenerService.Ranking ranking, String type) {
         try {
             android.content.Context ctx = currentSysUiContext();
@@ -342,7 +625,7 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
             android.os.Bundle extras = new android.os.Bundle();
             extras.putString(SysUiPayload.GUS_NUDGE_EXTRA, Config.normalizeGusNudgeType(type));
             android.app.Notification.Action action = new android.app.Notification.Action.Builder(
-                    android.graphics.drawable.Icon.createWithResource("android", android.R.drawable.ic_dialog_info),
+                    sparkleIcon(ctx),
                     SysUiPayload.gusChipLabel(type),
                     pi)
                     .addExtras(extras)
@@ -787,6 +1070,54 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
         }
     }
 
+    static ProactiveSt liveProactive(String key) {
+        if (!SysUiPayload.shouldServeProactiveKey(key)) return null;
+        ProactiveSt s = PROACTIVE_MAP.get(key);
+        if (s == null) return null;
+        if (SysUiPayload.expired(s.until, System.currentTimeMillis())) {
+            PROACTIVE_MAP.remove(key);
+            return null;
+        }
+        return s;
+    }
+
+    /** Lazily prunes expired proactive chip entries and enforces MAX_MAP_ENTRIES cap. */
+    static void putBoundedProactive(String key, ProactiveSt entry, long nowMs) {
+        if (!SysUiPayload.shouldServeProactiveKey(key) || entry == null || entry.chips.isEmpty()) return;
+        pruneProactiveMap(nowMs);
+        while (PROACTIVE_MAP.size() >= MAX_MAP_ENTRIES && !PROACTIVE_MAP.containsKey(key)) {
+            String oldestKey = null;
+            long earliestUntil = Long.MAX_VALUE;
+            for (Map.Entry<String, ProactiveSt> e : PROACTIVE_MAP.entrySet()) {
+                if (e.getValue().until < earliestUntil) {
+                    earliestUntil = e.getValue().until;
+                    oldestKey = e.getKey();
+                }
+            }
+            if (oldestKey == null) break;
+            PROACTIVE_MAP.remove(oldestKey);
+        }
+        PROACTIVE_MAP.put(key, entry);
+    }
+
+    static void pruneProactiveMap(long nowMs) {
+        Iterator<Map.Entry<String, ProactiveSt>> it = PROACTIVE_MAP.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<String, ProactiveSt> e = it.next();
+            if (SysUiPayload.expired(e.getValue().until, nowMs)) it.remove();
+        }
+    }
+
+    static void clearKey(String key, long nowMs) {
+        if (key != null) {
+            MAP.remove(key);
+            PROACTIVE_MAP.remove(key);
+            REPLY_ACTION_MAP.remove(key);
+        }
+        pruneMap(nowMs);
+        pruneProactiveMap(nowMs);
+    }
+
     private static void register(Application app) {
         if (app == null || !SYSUI.equals(app.getPackageName())) return;
         if (!REGISTERED.compareAndSet(false, true)) return;
@@ -816,6 +1147,52 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
         } else {
             app.registerReceiver(r, filter, SysUiBridge.PERM, rx);
         }
+        // Private in-process receiver for Proactive Assistance "copy" and "reply" chips (zero manifest changes).
+        BroadcastReceiver actionRx = new BroadcastReceiver() {
+            @Override public void onReceive(Context ctx, Intent in) {
+                try {
+                    if (in == null || !COPY_TOKEN.equals(in.getStringExtra(EXTRA_COPY_TOKEN))) return;
+                    String act = in.getAction();
+                    if (ACTION_SYSUI_COPY.equals(act)) {
+                        String text = in.getStringExtra(EXTRA_COPY_TEXT);
+                        if (text == null || text.isEmpty() || text.length() > SysUiPayload.MAX_PROACTIVE_PAYLOAD_LEN) return;
+                        if (SysUiPayload.hasUnsafeScheme(text)) return;
+                        android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                                ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (cm != null) {
+                            cm.setPrimaryClip(android.content.ClipData.newPlainText("Proactive suggestion", text));
+                        }
+                        Handler h = main;
+                        final Context toastCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
+                        if (h != null) {
+                            h.post(() -> {
+                                try {
+                                    android.widget.Toast.makeText(toastCtx, "Copied", android.widget.Toast.LENGTH_SHORT).show();
+                                } catch (Throwable ignored) {}
+                            });
+                        }
+                    } else if (ACTION_SYSUI_REPLY.equals(act)) {
+                        final String rKey = in.getStringExtra(EXTRA_REPLY_KEY);
+                        final String rText = in.getStringExtra(EXTRA_REPLY_TEXT);
+                        final Context rCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
+                        Handler bg = rxHandler;
+                        if (bg != null) {
+                            bg.post(() -> sendDirectReplyOrCopy(rCtx, rKey, rText));
+                        } else {
+                            sendDirectReplyOrCopy(rCtx, rKey, rText);
+                        }
+                    }
+                } catch (Throwable ignored) {}
+            }
+        };
+        IntentFilter actionFilter = new IntentFilter();
+        actionFilter.addAction(ACTION_SYSUI_COPY);
+        actionFilter.addAction(ACTION_SYSUI_REPLY);
+        if (Build.VERSION.SDK_INT >= 33) {
+            app.registerReceiver(actionRx, actionFilter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            app.registerReceiver(actionRx, actionFilter);
+        }
         Log.w(TAG, "bridge registered on background thread");
     }
 
@@ -826,8 +1203,23 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
         if (!SysUiPayload.validKey(key)) return;
         long now = System.currentTimeMillis();
         if (SysUiPayload.STATE_CLEAR.equals(state)) {
-            MAP.remove(key);
-            pruneMap(now);
+            clearKey(key, now);
+        } else if (SysUiPayload.STATE_PROACTIVE.equals(state)) {
+            if (!SysUiPayload.shouldServeProactiveKey(key)) {
+                PROACTIVE_MAP.remove(key);
+                pruneProactiveMap(now);
+                return;
+            }
+            List<SysUiPayload.ProactiveChip> chips = SysUiPayload.cleanProactiveChips(
+                    in.getStringArrayExtra(SysUiBridge.EXTRA_PROACTIVE_KINDS),
+                    in.getStringArrayExtra(SysUiBridge.EXTRA_PROACTIVE_LABELS),
+                    in.getStringArrayExtra(SysUiBridge.EXTRA_PROACTIVE_PAYLOADS));
+            if (chips.isEmpty()) {
+                PROACTIVE_MAP.remove(key);
+                pruneProactiveMap(now);
+            } else {
+                putBoundedProactive(key, new ProactiveSt(chips, now + SysUiPayload.READY_TTL_MS), now);
+            }
         } else if (SysUiPayload.STATE_THINKING.equals(state)) {
             putBounded(key, new St(SysUiPayload.NUDGE_LOADING, new ArrayList<>(), now + SysUiPayload.THINKING_TTL_MS), now);
         } else {

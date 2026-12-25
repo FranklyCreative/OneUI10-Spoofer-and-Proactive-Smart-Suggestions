@@ -13,11 +13,15 @@ import android.graphics.Paint;
 import android.graphics.RenderEffect;
 import android.graphics.RuntimeShader;
 import android.graphics.Shader;
+import android.hardware.display.DisplayManager;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.Choreographer;
+import android.view.Display;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -106,16 +110,34 @@ final class NowBarGlowHooks {
         Class<?> npvc = XposedHelpers.findClassIfExists(
                 "com.android.systemui.shade.NotificationPanelViewController", cl);
         if (npvc != null) {
-            safe("setDozing", () -> XposedHelpers.findAndHookMethod(npvc, "setDozing",
-                    boolean.class, boolean.class, new XC_MethodHook() {
+            safe("setDozing", () -> XposedBridge.hookAllMethods(npvc, "setDozing",
+                    new XC_MethodHook() {
                         @Override protected void afterHookedMethod(MethodHookParam p) {
                             try {
-                                if (p.args != null && p.args.length > 0) {
-                                    sDozing = Boolean.TRUE.equals(p.args[0]);
+                                if (p.args != null && p.args.length > 0 && p.args[0] instanceof Boolean) {
+                                    sDozing = (Boolean) p.args[0];
                                 }
                                 syncAllOverlays();
                             } catch (Throwable t) {
                                 Log.w(TAG, "setDozing: " + t.getClass().getSimpleName());
+                            }
+                        }
+                    }));
+        }
+
+        Class<?> sbsc = XposedHelpers.findClassIfExists(
+                "com.android.systemui.statusbar.StatusBarStateControllerImpl", cl);
+        if (sbsc != null) {
+            safe("setIsDozing", () -> XposedBridge.hookAllMethods(sbsc, "setIsDozing",
+                    new XC_MethodHook() {
+                        @Override protected void afterHookedMethod(MethodHookParam p) {
+                            try {
+                                if (p.args != null && p.args.length > 0 && p.args[0] instanceof Boolean) {
+                                    sDozing = (Boolean) p.args[0];
+                                }
+                                syncAllOverlays();
+                            } catch (Throwable t) {
+                                Log.w(TAG, "setIsDozing: " + t.getClass().getSimpleName());
                             }
                         }
                     }));
@@ -399,9 +421,10 @@ final class NowBarGlowHooks {
                 ctor.setAccessible(true);
                 String effectKey = "oneui10_headline_agsl_" + (squircle ? "squircle" : "roundrect")
                         + (blur ? "_blur" : "_sharp");
-                // overContents=true: Pass 1 draws only the glowing perimeter with transparent center,
-                // so the ring hugs the opaque Compose pill without obstructing icon/text or touches.
-                Object instance = ctor.newInstance(Boolean.TRUE, effectKey, playFn, stopFn, createViewFn);
+                // overContents=false matches Samsung's AgentAutomationEffect$GoogleShader.headlineEffect:
+                // renders above the black pill background and BEHIND HeadlineItemContents (icon + text)
+                // inside clip(RoundedCornerShape) while receiving Compose's real measured cornerRadiusPx.
+                Object instance = ctor.newInstance(Boolean.FALSE, effectKey, playFn, stopFn, createViewFn);
                 sCachedHeadlineAgslEffect = instance;
                 return instance;
             } catch (Throwable t) {
@@ -481,6 +504,7 @@ final class NowBarGlowHooks {
         }
         root.setClipChildren(false);
         root.setClipToPadding(false);
+        unclipParentChain(root, 2);
         NowBarGlowOverlayView overlay = new NowBarGlowOverlayView(root.getContext(), root, sSquircle, sBlur);
         overlay.setTag(NowBarGlowMath.OVERLAY_TAG);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(1, 1, Gravity.TOP | Gravity.START);
@@ -633,6 +657,28 @@ final class NowBarGlowHooks {
         return null;
     }
 
+    private static void unclipParentChain(View start, int levels) {
+        try {
+            Object p = start != null ? start.getParent() : null;
+            for (int i = 0; i < levels && p instanceof ViewGroup; i++) {
+                ViewGroup g = (ViewGroup) p;
+                g.setClipChildren(false);
+                g.setClipToPadding(false);
+                p = g.getParent();
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    static boolean isDisplayStateOn(View v) {
+        if (v == null) return false;
+        try {
+            Display d = v.getDisplay();
+            return d == null || NowBarGlowMath.isDisplayAwake(d.getState());
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
     static boolean hostChainVisible(View v) {
         if (v == null) return false;
         try {
@@ -771,6 +817,7 @@ final class NowBarGlowHooks {
     static final class NowBarGlowOverlayView extends View implements Choreographer.FrameCallback {
         private final ViewGroup mHost;
         private final PowerManager mPowerManager;
+        private final DisplayManager mDisplayManager;
         private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final boolean mSquircle;
         private final boolean mBlur;
@@ -787,12 +834,24 @@ final class NowBarGlowHooks {
         private float mPillH = -1f;
         private float mPillX = Float.NaN;
         private float mPillY = Float.NaN;
+        private int mLastLeft = Integer.MIN_VALUE;
+        private int mLastTop = Integer.MIN_VALUE;
+        private WeakReference<View> mTrackedPillRef = new WeakReference<>(null);
         private boolean mGeometryDirty = true;
         private boolean mSyncPosted;
         private boolean mReceiverRegistered;
+        private boolean mDisplayListenerRegistered;
 
         private final BroadcastReceiver mScreenReceiver = new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) {
+                try { postSync(); } catch (Throwable t) { failSafeHide(); }
+            }
+        };
+
+        private final DisplayManager.DisplayListener mDisplayListener = new DisplayManager.DisplayListener() {
+            @Override public void onDisplayAdded(int displayId) {}
+            @Override public void onDisplayRemoved(int displayId) {}
+            @Override public void onDisplayChanged(int displayId) {
                 try { postSync(); } catch (Throwable t) { failSafeHide(); }
             }
         };
@@ -821,6 +880,9 @@ final class NowBarGlowHooks {
             PowerManager pm = null;
             try { pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE); } catch (Throwable ignored) {}
             mPowerManager = pm;
+            DisplayManager dm = null;
+            try { dm = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE); } catch (Throwable ignored) {}
+            mDisplayManager = dm;
 
             setClickable(false);
             setLongClickable(false);
@@ -879,13 +941,24 @@ final class NowBarGlowHooks {
             try {
                 mHost.addOnLayoutChangeListener(mHostLayout);
             } catch (Throwable ignored) {}
+            if (mDisplayManager != null && !mDisplayListenerRegistered) {
+                try {
+                    mDisplayManager.registerDisplayListener(mDisplayListener, new Handler(Looper.getMainLooper()));
+                    mDisplayListenerRegistered = true;
+                } catch (Throwable ignored) {}
+            }
             postSync();
         }
 
         @Override
         protected void onDetachedFromWindow() {
             stopLoop();
+            untrackPillLayout();
             try { mHost.removeOnLayoutChangeListener(mHostLayout); } catch (Throwable ignored) {}
+            if (mDisplayListenerRegistered && mDisplayManager != null) {
+                try { mDisplayManager.unregisterDisplayListener(mDisplayListener); } catch (Throwable ignored) {}
+                mDisplayListenerRegistered = false;
+            }
             if (mReceiverRegistered) {
                 try { getContext().unregisterReceiver(mScreenReceiver); } catch (Throwable ignored) {}
                 mReceiverRegistered = false;
@@ -930,6 +1003,16 @@ final class NowBarGlowHooks {
         protected void onLayout(boolean changed, int l, int t, int r, int b) {
             super.onLayout(changed, l, t, r, b);
             mGeometryDirty = true;
+            // Re-apply translation immediately after negative-margin layout so no frame shifts by padPx.
+            if (mPillW > 0f && Float.isFinite(mPillX) && Float.isFinite(mPillY)) {
+                setTranslationX(mPillX - mPadPx - l);
+                setTranslationY(mPillY - mPadPx - t);
+                mLastLeft = l;
+                mLastTop = t;
+            }
+            if (changed && mPillW > 0f) {
+                postSync();
+            }
         }
 
         void postSync() {
@@ -938,25 +1021,124 @@ final class NowBarGlowHooks {
             post(mSyncRunnable);
         }
 
-        private View findActivePillChild() {
-            View best = null;
-            float bestArea = 0f;
+        private void trackPillLayout(View pill) {
+            View prev = mTrackedPillRef.get();
+            if (prev == pill) return;
+            if (prev != null) {
+                try { prev.removeOnLayoutChangeListener(mHostLayout); } catch (Throwable ignored) {}
+            }
+            mTrackedPillRef = new WeakReference<>(pill);
+            if (pill != null && pill != mHost) {
+                try { pill.addOnLayoutChangeListener(mHostLayout); } catch (Throwable ignored) {}
+            }
+        }
+
+        private void untrackPillLayout() {
+            View prev = mTrackedPillRef.get();
+            if (prev != null) {
+                try { prev.removeOnLayoutChangeListener(mHostLayout); } catch (Throwable ignored) {}
+            }
+            mTrackedPillRef = new WeakReference<>(null);
+        }
+
+        private static String viewIdName(View v) {
+            if (v == null) return "";
+            int id = v.getId();
+            if (id == View.NO_ID || id == 0) return "";
             try {
-                for (int i = 0; i < mHost.getChildCount(); i++) {
-                    View c = mHost.getChildAt(i);
-                    if (c == null || c == this) continue;
-                    if (NowBarGlowMath.OVERLAY_TAG.equals(c.getTag())) continue;
-                    if (c.getVisibility() != VISIBLE || c.getAlpha() <= 0.01f) continue;
-                    float w = c.getWidth() * Math.abs(c.getScaleX());
-                    float h = c.getHeight() * Math.abs(c.getScaleY());
-                    if (w <= 0f || h <= 0f) continue;
-                    if (w * h > bestArea) {
-                        bestArea = w * h;
-                        best = c;
+                return v.getResources().getResourceEntryName(id);
+            } catch (Throwable ignored) {
+                return "";
+            }
+        }
+
+        private void scanPillDescendants(ViewGroup parent, int depth, float hostW, float hostH,
+                                         View[] bestView, int[] bestPri, float[] bestArea) {
+            if (parent == null || depth > NowBarGlowMath.MAX_PILL_SEARCH_DEPTH) return;
+            int count = parent.getChildCount();
+            for (int i = 0; i < count; i++) {
+                View c = parent.getChildAt(i);
+                if (c == null || c == this) continue;
+                if (NowBarGlowMath.OVERLAY_TAG.equals(c.getTag())) continue;
+                if (c.getVisibility() != VISIBLE || c.getAlpha() <= 0.01f) continue;
+
+                String idName = viewIdName(c);
+                String clsName = c.getClass().getName();
+                float w = c.getWidth() * Math.abs(c.getScaleX());
+                float h = c.getHeight() * Math.abs(c.getScaleY());
+                int pri = NowBarGlowMath.pillCandidatePriority(idName, clsName, w, h, hostW, hostH, mDensity);
+                if (pri > 0) {
+                    float area = w * h;
+                    boolean better;
+                    if (pri != bestPri[0]) {
+                        better = pri > bestPri[0];
+                    } else if (pri < 300) {
+                        // Fallback unnamed descendants: prefer the narrowest valid pill over wider wrappers.
+                        better = bestArea[0] <= 0f || area < bestArea[0];
+                    } else {
+                        better = area > bestArea[0];
+                    }
+                    if (better) {
+                        bestPri[0] = pri;
+                        bestArea[0] = area;
+                        bestView[0] = c;
                     }
                 }
+                if (c instanceof ViewGroup && depth < NowBarGlowMath.MAX_PILL_SEARCH_DEPTH) {
+                    // Never descend into fullscreen expanded overlays or square clipped shader containers.
+                    String idLow = idName.toLowerCase(java.util.Locale.ROOT);
+                    if (!idLow.contains("fullscreen_now_bar")
+                            && !idLow.contains("expanded_now_bar")
+                            && !idLow.contains("background_shader_parent")) {
+                        scanPillDescendants((ViewGroup) c, depth + 1, hostW, hostH, bestView, bestPri, bestArea);
+                    }
+                }
+            }
+        }
+
+        private View findActivePillChild() {
+            View[] bestView = new View[1];
+            int[] bestPri = new int[1];
+            float[] bestArea = new float[1];
+            try {
+                float hostW = mHost.getWidth();
+                float hostH = mHost.getHeight();
+                scanPillDescendants(mHost, 1, hostW, hostH, bestView, bestPri, bestArea);
             } catch (Throwable ignored) {}
-            return best;
+            return bestView[0];
+        }
+
+        /** Computes (left, top, width, height) of a descendant pill relative to {@code mHost}. */
+        private boolean measurePillInHost(View pill, float[] outRect) {
+            if (pill == null || outRect == null || outRect.length < 4) return false;
+            float left = 0f;
+            float top = 0f;
+            float width = pill.getWidth();
+            float height = pill.getHeight();
+            if (width <= 0f || height <= 0f) return false;
+
+            View cur = pill;
+            int steps = 0;
+            while (cur != null && cur != mHost && steps <= NowBarGlowMath.MAX_PILL_SEARCH_DEPTH + 2) {
+                if (cur.getVisibility() != VISIBLE || cur.getAlpha() <= 0.01f) return false;
+                float sx = Math.abs(cur.getScaleX());
+                float sy = Math.abs(cur.getScaleY());
+                float pivotX = cur.getPivotX();
+                float pivotY = cur.getPivotY();
+                left = cur.getX() + pivotX + (left - pivotX) * sx;
+                top = cur.getY() + pivotY + (top - pivotY) * sy;
+                width *= sx;
+                height *= sy;
+                Object p = cur.getParent();
+                cur = (p instanceof View) ? (View) p : null;
+                steps++;
+            }
+            if (cur != mHost || width <= 1f || height <= 1f) return false;
+            outRect[0] = left;
+            outRect[1] = top;
+            outRect[2] = width;
+            outRect[3] = height;
+            return true;
         }
 
         private static void applyNegativeMargins(ViewGroup.LayoutParams lp, float pad) {
@@ -977,13 +1159,17 @@ final class NowBarGlowHooks {
 
         private void updateGeometry(View pill) {
             if (pill == null) return;
-            float sx = Math.abs(pill.getScaleX());
-            float sy = Math.abs(pill.getScaleY());
-            float pw = pill.getWidth() * sx;
-            float ph = pill.getHeight() * sy;
-            float px = pill.getX() + pill.getWidth() * (1f - sx) * 0.5f;
-            float py = pill.getY() + pill.getHeight() * (1f - sy) * 0.5f;
-            if (!mGeometryDirty && pw == mPillW && ph == mPillH && px == mPillX && py == mPillY) {
+            trackPillLayout(pill);
+            float[] rect = new float[4];
+            if (!measurePillInHost(pill, rect)) return;
+            float px = rect[0];
+            float py = rect[1];
+            float pw = rect[2];
+            float ph = rect[3];
+            int curLeft = getLeft();
+            int curTop = getTop();
+            if (!mGeometryDirty && pw == mPillW && ph == mPillH && px == mPillX && py == mPillY
+                    && curLeft == mLastLeft && curTop == mLastTop) {
                 return;
             }
             mGeometryDirty = false;
@@ -991,6 +1177,8 @@ final class NowBarGlowHooks {
             mPillH = ph;
             mPillX = px;
             mPillY = py;
+            mLastLeft = curLeft;
+            mLastTop = curTop;
 
             int wantW = Math.max(1, Math.round(NowBarGlowMath.overlayWidth(pw, mPadPx)));
             int wantH = Math.max(1, Math.round(NowBarGlowMath.overlayHeight(ph, mPadPx)));
@@ -1005,8 +1193,8 @@ final class NowBarGlowHooks {
                 applyNegativeMargins(lp, mPadPx);
                 setLayoutParams(lp);
             }
-            setTranslationX(px - mPadPx - getLeft());
-            setTranslationY(py - mPadPx - getTop());
+            setTranslationX(px - mPadPx - curLeft);
+            setTranslationY(py - mPadPx - curTop);
 
             RuntimeShader s = mShader;
             if (s == null || wantW <= 1 || wantH <= 1) return;
@@ -1029,14 +1217,19 @@ final class NowBarGlowHooks {
             }
         }
 
+        private boolean isDisplayInteractive() {
+            boolean pmOn = mPowerManager == null || mPowerManager.isInteractive();
+            return pmOn && isDisplayStateOn(this);
+        }
+
         void syncRunningState() {
             if (mFatal || FATAL.get() || mShader == null) {
                 failSafeHide();
                 return;
             }
-            boolean interactive = mPowerManager == null || mPowerManager.isInteractive();
+            boolean interactive = isDisplayInteractive();
             boolean hostVis = hostChainVisible(mHost);
-            View pill = hostVis ? findActivePillChild() : null;
+            View pill = (interactive && !sDozing && hostVis) ? findActivePillChild() : null;
             boolean reduceMotion = isReduceMotion(getContext());
 
             boolean canDisplay = isAttachedToWindow() && interactive && !sDozing
@@ -1069,6 +1262,7 @@ final class NowBarGlowHooks {
         void failSafeHide() {
             mFatal = true;
             stopLoop();
+            untrackPillLayout();
             try { setVisibility(GONE); } catch (Throwable ignored) {}
         }
 
@@ -1083,9 +1277,9 @@ final class NowBarGlowHooks {
         public void doFrame(long frameTimeNanos) {
             if (!mRunning || mFatal || FATAL.get()) return;
             try {
-                boolean interactive = mPowerManager == null || mPowerManager.isInteractive();
+                boolean interactive = isDisplayInteractive();
                 boolean hostVis = hostChainVisible(mHost);
-                View pill = hostVis ? findActivePillChild() : null;
+                View pill = (interactive && !sDozing && hostVis) ? findActivePillChild() : null;
                 boolean reduceMotion = isReduceMotion(getContext());
                 if (!NowBarGlowMath.shouldAnimate(true, mFatal || FATAL.get(), isAttachedToWindow(),
                         interactive, sDozing, sNowBarVisible, hostVis, pill != null,
@@ -1109,6 +1303,11 @@ final class NowBarGlowHooks {
         protected void onDraw(Canvas canvas) {
             if (mFatal || FATAL.get() || mShader == null) return;
             try {
+                if (sDozing || !isDisplayInteractive()) {
+                    stopLoop();
+                    setVisibility(INVISIBLE);
+                    return;
+                }
                 View pill = findActivePillChild();
                 if (pill == null) {
                     stopLoop();
@@ -1133,6 +1332,7 @@ final class NowBarGlowHooks {
      */
     static final class HeadlinePillGlowView extends View implements Choreographer.FrameCallback {
         private final PowerManager mPowerManager;
+        private final DisplayManager mDisplayManager;
         private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final float mCornerRadiusPx;
         private final boolean mSquircle;
@@ -1149,9 +1349,18 @@ final class NowBarGlowHooks {
         private int mLastH = -1;
         private boolean mSyncPosted;
         private boolean mReceiverRegistered;
+        private boolean mDisplayListenerRegistered;
 
         private final BroadcastReceiver mScreenReceiver = new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) {
+                try { postSync(); } catch (Throwable t) { failSafeHide(); }
+            }
+        };
+
+        private final DisplayManager.DisplayListener mDisplayListener = new DisplayManager.DisplayListener() {
+            @Override public void onDisplayAdded(int displayId) {}
+            @Override public void onDisplayRemoved(int displayId) {}
+            @Override public void onDisplayChanged(int displayId) {
                 try { postSync(); } catch (Throwable t) { failSafeHide(); }
             }
         };
@@ -1170,6 +1379,9 @@ final class NowBarGlowHooks {
             PowerManager pm = null;
             try { pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE); } catch (Throwable ignored) {}
             mPowerManager = pm;
+            DisplayManager dm = null;
+            try { dm = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE); } catch (Throwable ignored) {}
+            mDisplayManager = dm;
 
             setTag(NowBarGlowMath.HEADLINE_OVERLAY_TAG);
             setClickable(false);
@@ -1240,12 +1452,22 @@ final class NowBarGlowHooks {
                 }
                 mReceiverRegistered = true;
             } catch (Throwable ignored) {}
+            if (mDisplayManager != null && !mDisplayListenerRegistered) {
+                try {
+                    mDisplayManager.registerDisplayListener(mDisplayListener, new Handler(Looper.getMainLooper()));
+                    mDisplayListenerRegistered = true;
+                } catch (Throwable ignored) {}
+            }
             postSync();
         }
 
         @Override
         protected void onDetachedFromWindow() {
             stopLoop();
+            if (mDisplayListenerRegistered && mDisplayManager != null) {
+                try { mDisplayManager.unregisterDisplayListener(mDisplayListener); } catch (Throwable ignored) {}
+                mDisplayListenerRegistered = false;
+            }
             if (mReceiverRegistered) {
                 try { getContext().unregisterReceiver(mScreenReceiver); } catch (Throwable ignored) {}
                 mReceiverRegistered = false;
@@ -1337,7 +1559,8 @@ final class NowBarGlowHooks {
                 failSafeHide();
                 return;
             }
-            boolean interactive = mPowerManager == null || mPowerManager.isInteractive();
+            boolean interactive = (mPowerManager == null || mPowerManager.isInteractive())
+                    && isDisplayStateOn(this);
             Object parent = getParent();
             boolean hostVis = parent instanceof View && hostChainVisible((View) parent)
                     && getWindowVisibility() == VISIBLE;
@@ -1388,7 +1611,8 @@ final class NowBarGlowHooks {
         public void doFrame(long frameTimeNanos) {
             if (!mRunning || mFatal || FATAL.get()) return;
             try {
-                boolean interactive = mPowerManager == null || mPowerManager.isInteractive();
+                boolean interactive = (mPowerManager == null || mPowerManager.isInteractive())
+                        && isDisplayStateOn(this);
                 Object parent = getParent();
                 boolean hostVis = parent instanceof View && hostChainVisible((View) parent)
                         && getWindowVisibility() == VISIBLE;
@@ -1415,6 +1639,11 @@ final class NowBarGlowHooks {
         protected void onDraw(Canvas canvas) {
             if (mFatal || FATAL.get() || mShader == null || !mPlaying) return;
             try {
+                if (sDozing || !isDisplayStateOn(this)) {
+                    stopLoop();
+                    setVisibility(INVISIBLE);
+                    return;
+                }
                 int w = getWidth();
                 int h = getHeight();
                 if (w <= 1 || h <= 1) return;

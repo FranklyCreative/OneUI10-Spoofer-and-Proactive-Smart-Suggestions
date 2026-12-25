@@ -16,9 +16,9 @@ final class NowBarGlowMath {
     static final String HEADLINE_OVERLAY_TAG = "headline_agsl_glow_overlay";
 
     static final float PAD_DP = 24f;
-    static final float HEADLINE_INSET_DP = 2.0f;
+    static final float HEADLINE_INSET_DP = 1.5f;
     static final float THICKNESS = 0.045f;
-    static final float HEADLINE_THICKNESS = 0.085f;
+    static final float HEADLINE_THICKNESS = 0.038f;
     static final float SAMSUNG_BLUR_SCALE = 500f;
     /** Crisp Pass 2 9x9 Gaussian blur uniform radius from Samsung Music 16.2.47.3 JSONs. */
     static final float PASS2_UNIFORM_RADIUS = 0.015f;
@@ -26,12 +26,16 @@ final class NowBarGlowMath {
     static final float MIN_BLUR_PX = 0.5f;
     /** Caps Lock Screen Now Bar blur well below Samsung's 0.09*500=45px washed-out blob. */
     static final float MAX_NOW_BAR_BLUR_PX = 16f;
-    /** Tighter crisp halo cap for compact status-bar Headline pills inside matchParentSize(). */
-    static final float MAX_HEADLINE_BLUR_PX = 8f;
+    /** Tight inner-rim halo cap for 24dp status-bar Headline pills inside Compose clip(shape). */
+    static final float MAX_HEADLINE_BLUR_PX = 3.5f;
     static final float MAX_FRAME_DT_SEC = 0.25f;
     static final int TARGET_FPS = 60;
     static final long MIN_FRAME_NS = 1_000_000_000L / TARGET_FPS;
     static final int MIN_SHADER_SDK = 33;
+    static final int DISPLAY_STATE_ON = 2; // android.view.Display.STATE_ON
+    static final int MAX_PILL_SEARCH_DEPTH = 8;
+    static final float MAX_PILL_HEIGHT_DP = 140f;
+    static final float FULL_WIDTH_WRAPPER_RATIO = 0.92f;
 
     private static final Pattern COMPOSABLE_DECL_RE =
             Pattern.compile("uniform\\s+shader\\s+composable\\s*;");
@@ -47,6 +51,93 @@ final class NowBarGlowMath {
 
     static boolean shaderSupported(int sdkInt) {
         return sdkInt >= MIN_SHADER_SDK;
+    }
+
+    /** True only when the display is genuinely awake (excludes OFF, DOZE, DOZE_SUSPEND, UNKNOWN). */
+    static boolean isDisplayAwake(int displayState) {
+        return displayState == DISPLAY_STATE_ON;
+    }
+
+    /**
+     * Ranks a visible descendant inside {@code now_bar_rootview} as the real Lock-Screen Now Bar pill.
+     * Priority: {@code nowbar_cardview_background} > {@code NowBarMediaCardView} >
+     * {@code card_stack_container}/{@code NowBarCardStackView} > {@code nowbar_card_container}.
+     * Rejects full-width wrappers (>= 92% host width), tall/square views (> 140dp, e.g.
+     * {@code MediaLightingView} 848x848 or expanded fullscreen panels), {@code now_bar_parent_container},
+     * and {@code fullscreen_now_bar*} / {@code expanded_now_bar_click_panel}.
+     */
+    static int pillCandidatePriority(String idName, String className, float width, float height,
+                                     float hostWidth, float hostHeight, float density) {
+        if (!Float.isFinite(width) || !Float.isFinite(height) || width <= 40f || height <= 24f) {
+            return 0;
+        }
+        float d = (Float.isFinite(density) && density > 0f) ? density : 3.0f;
+        float maxPillH = MAX_PILL_HEIGHT_DP * d;
+        if (height > maxPillH) {
+            return 0;
+        }
+        String id = idName == null ? "" : idName.toLowerCase(java.util.Locale.ROOT);
+        String cls = className == null ? "" : className.toLowerCase(java.util.Locale.ROOT);
+        if (id.contains("fullscreen_now_bar")
+                || id.contains("expanded_now_bar")
+                || id.contains("click_panel")
+                || id.contains("background_shader_parent")
+                || id.contains("now_bar_parent_container")
+                || cls.contains("fullscreen")
+                || cls.contains("medialightingview")) {
+            return 0;
+        }
+        // Reject full-width wrappers (e.g. unnamed 1440x333 FrameLayout) and expanded fullscreen heights.
+        if (Float.isFinite(hostWidth) && hostWidth > 0f && width >= hostWidth * FULL_WIDTH_WRAPPER_RATIO) {
+            return 0;
+        }
+        if (Float.isFinite(hostHeight) && hostHeight > 600f && height > hostHeight * 0.75f) {
+            return 0;
+        }
+        if (id.contains("nowbar_cardview_background")) {
+            return 500;
+        }
+        if (cls.contains("nowbarmediacardview") || id.contains("nowbar_media_card")) {
+            return 450;
+        }
+        if (id.contains("card_stack_container") || cls.contains("nowbarcardstackview")) {
+            return 400;
+        }
+        if (id.contains("nowbar_card_container") || id.contains("now_bar_card_container")) {
+            return 350;
+        }
+        if (cls.contains("nowbarcardview") || id.contains("stack_background_cardview")) {
+            return 300;
+        }
+        if (width >= height) {
+            return 100;
+        }
+        return 0;
+    }
+
+    /** Pure-Java accumulation of (left, top, width, height) walking from a descendant up to host. */
+    static float[] accumulateRelativeRect(float pillW, float pillH,
+                                          float[] stepX, float[] stepY,
+                                          float[] stepScaleX, float[] stepScaleY,
+                                          float[] stepPivotX, float[] stepPivotY) {
+        float left = 0f;
+        float top = 0f;
+        float width = pillW;
+        float height = pillH;
+        int n = stepX == null ? 0 : stepX.length;
+        for (int i = 0; i < n; i++) {
+            float sx = (stepScaleX != null && i < stepScaleX.length) ? Math.abs(stepScaleX[i]) : 1f;
+            float sy = (stepScaleY != null && i < stepScaleY.length) ? Math.abs(stepScaleY[i]) : 1f;
+            float px = (stepPivotX != null && i < stepPivotX.length) ? stepPivotX[i] : 0f;
+            float py = (stepPivotY != null && i < stepPivotY.length) ? stepPivotY[i] : 0f;
+            float x = stepX[i];
+            float y = (stepY != null && i < stepY.length) ? stepY[i] : 0f;
+            left = x + px + (left - px) * sx;
+            top = y + py + (top - py) * sy;
+            width *= sx;
+            height *= sy;
+        }
+        return new float[]{left, top, width, height};
     }
 
     /** Paint.setShader cannot bind {@code uniform shader composable}; strip the unused declaration. */
@@ -151,13 +242,13 @@ final class NowBarGlowMath {
         return px;
     }
 
-    /** Compact crisp feathered blur for status-bar Headline pills (clamped to <= 8 px). */
+    /** Compact crisp inner-rim blur for 24dp status-bar Headline pills (clamped 1.0..3.5 px). */
     static float headlineBlurPx(float radius, float density) {
         if (!Float.isFinite(radius) || radius <= 0f) return 0f;
         float d = (Float.isFinite(density) && density > 0f) ? density : 2.5f;
         float ratio = Math.max(0.25f, Math.min(1.5f, radius / PASS2_UNIFORM_RADIUS));
-        float px = 2.0f * d * ratio;
-        if (px < MIN_BLUR_PX) return MIN_BLUR_PX;
+        float px = 0.75f * d * ratio;
+        if (px < 1.0f) return 1.0f;
         if (px > MAX_HEADLINE_BLUR_PX) return MAX_HEADLINE_BLUR_PX;
         return px;
     }

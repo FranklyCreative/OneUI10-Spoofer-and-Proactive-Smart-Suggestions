@@ -82,9 +82,19 @@ public final class ProactiveMilestoneTest {
                         "android:icon=\"@drawable/ic_proactive_tile\"")
                 && sourceContains("app/src/full/AndroidManifest.xml",
                         "ProactiveAssistanceTileService"));
-        check("version is 4.8.17 / 72",
-                sourceContains("app/build.gradle.kts", "versionCode = 72")
-                && sourceContains("app/build.gradle.kts", "versionName = \"4.8.17\""));
+        check("version is 4.8.18 / 73",
+                sourceContains("app/build.gradle.kts", "versionCode = 73")
+                && sourceContains("app/build.gradle.kts", "versionName = \"4.8.18\""));
+        check("v4.8.18 proactive bridge keeps keys and network out of System UI hooks",
+                !sourceContains("app/src/full/java/uk/localresearch/oneuimodule2/SysUiReplyHooks.java", "GeminiAuthStore")
+                && !sourceContains("app/src/full/java/uk/localresearch/oneuimodule2/SysUiReplyHooks.java", "GeminiFallbackClient")
+                && !sourceContains("app/src/full/java/uk/localresearch/oneuimodule2/SysUiReplyHooks.java", "HttpURLConnection")
+                && !sourceContains("app/src/full/java/uk/localresearch/oneuimodule2/ProactiveSysUiChips.java", "GeminiAuthStore")
+                && !sourceContains("app/src/full/java/uk/localresearch/oneuimodule2/ProactiveSysUiChips.java", "HttpURLConnection")
+                && sourceContains("app/src/full/java/uk/localresearch/oneuimodule2/SysUiReplyHooks.java", "RECEIVER_NOT_EXPORTED")
+                && sourceContains("app/src/full/java/uk/localresearch/oneuimodule2/SysUiBridge.java", "pushProactive(")
+                && sourceContains("app/src/play/java/uk/localresearch/oneuimodule2/SysUiBridge.java", "pushProactive(")
+                && !sourceContains("app/src/play/java/uk/localresearch/oneuimodule2/SysUiBridge.java", "sendBroadcast"));
         check("manifest adds QS tile without uses-permission",
                 sourceContains("app/src/full/AndroidManifest.xml", "ProactiveAssistanceTileService")
                 && sourceContains("app/src/full/AndroidManifest.xml",

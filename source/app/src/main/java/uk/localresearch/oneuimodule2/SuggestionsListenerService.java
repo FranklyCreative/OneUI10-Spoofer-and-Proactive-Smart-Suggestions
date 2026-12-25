@@ -34,6 +34,7 @@ public final class SuggestionsListenerService extends NotificationListenerServic
 
     /** v2.8: keys currently showing, so an update (e.g. my reply appended) can be told apart from a new post. */
     private static final java.util.Set<String> LIVE = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final SysUiPayload.ProactiveDedupeCache PROACTIVE_DEDUPE = new SysUiPayload.ProactiveDedupeCache();
 
     // Read only on an explicit foreground request. Null distinguishes a disconnected listener.
     static StatusBarNotification[] currentForBrief() {
@@ -147,14 +148,16 @@ public final class SuggestionsListenerService extends NotificationListenerServic
             StatusBarNotification[] act = getActiveNotifications();
             if (act != null) for (StatusBarNotification a : act) if (a != null) LIVE.add(a.getKey());
         } catch (Throwable ignored) {}
-        if (worker != null && SuggestionsConfig.enabled(this) && SysUiBridge.inlineEnabled(this)) {
+        if (worker != null && ((SuggestionsConfig.enabled(this) && SysUiBridge.inlineEnabled(this))
+                || SysUiBridge.proactiveEnabled(this))) {
             worker.post(() -> SysUiBridge.push(this, null, SysUiPayload.STATE_PING, null, 1500));
         }
     }
 
     @Override
     public void onNotificationPosted(final StatusBarNotification sbn) {
-        if (sbn == null || worker == null || !SuggestionsConfig.enabled(this)) return;
+        if (sbn == null || worker == null) return;
+        if (!SuggestionsConfig.enabled(this) && !SysUiBridge.proactiveEnabled(this)) return;
         noteChange(sbn.getKey());
         final boolean wasLive = !LIVE.add(sbn.getKey());
         if (LIVE.size() > 500) LIVE.clear();
@@ -174,18 +177,23 @@ public final class SuggestionsListenerService extends NotificationListenerServic
     public void onNotificationRemoved(StatusBarNotification sbn) {
         if (sbn == null) return;
         noteChange(sbn.getKey());
-        LIVE.remove(sbn.getKey());
-        if (Config.PKG.equals(sbn.getPackageName()) || getPackageName().equals(sbn.getPackageName())) CardDedupe.forget(sbn.getId());
         final String key = sbn.getKey();
-        if (worker != null && SuggestionsConfig.enabled(this) && SysUiBridge.inlineEnabled(this)) {
+        LIVE.remove(key);
+        PROACTIVE_DEDUPE.forget(key);
+        if (Config.PKG.equals(sbn.getPackageName()) || getPackageName().equals(sbn.getPackageName())) CardDedupe.forget(sbn.getId());
+        if (worker != null && ((SuggestionsConfig.enabled(this) && SysUiBridge.inlineEnabled(this))
+                || SysUiBridge.proactiveEnabled(this))) {
             worker.post(() -> SysUiBridge.clearIfPushed(this, key));
         }
     }
 
     private void handle(NotifContext x) {
         try {
-            if (!SuggestionsConfig.enabled(this)) return;
+            boolean cardsEnabled = SuggestionsConfig.enabled(this);
+            boolean proactiveEnabled = SysUiBridge.proactiveEnabled(this);
+            if (!cardsEnabled && !proactiveEnabled) return;
             if (Config.PKG.equals(x.pkg) || getPackageName().equals(x.pkg)) return;
+            if (ProactiveSuggestionExtractor.isHardDenied(x.pkg)) return;
             if (SuggestionsConfig.CHANNEL_ID.equals(x.channel)) return;
             if (x.ongoing) return;
             if ((x.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
@@ -193,7 +201,12 @@ public final class SuggestionsListenerService extends NotificationListenerServic
             if (!SuggestionsConfig.chargingOk(this)) return;
 
             SuggestionsConfig.rememberPackage(this, x.pkg);
-            if (!SuggestionsConfig.allowlist(this).contains(x.pkg)) return;
+            java.util.Set<String> cardAllow = SuggestionsConfig.allowlist(this);
+            boolean cardsAllowed = cardsEnabled && cardAllow.contains(x.pkg);
+            boolean proactiveAllowed = proactiveEnabled
+                    && !ProactiveSuggestionExtractor.isHardDenied(x.pkg)
+                    && (SysUiBridge.proactiveAllowlist(this).contains(x.pkg) || cardAllow.contains(x.pkg));
+            if (!cardsAllowed && !proactiveAllowed) return;
             String why = x.conversationReason();
             if (SuggestionsConfig.isSystemNoise(x.pkg, x.category, x.title, x.text, why == null)) { skip("system-noise", x); return; }
             // v2.8: like / follow / repost / summary alerts get nothing at all (X wraps them in MessagingStyle + Reply).
@@ -201,26 +214,42 @@ public final class SuggestionsListenerService extends NotificationListenerServic
             if (alert != null) { skip(alert, x); return; }
             // v2.9: calendar / reminder / alarm alerts already show the event; only genuinely useful extras
             String cal = CalendarGate.sourceReason(x.pkg, x.category);
-            if (cal != null) { handleCalendar(x, cal); return; }
+            if (cal != null) { handleCalendar(x, cal, cardsAllowed, proactiveAllowed); return; }
 
-            if (why == null) handleMessage(x);
-            else handleOther(x);
+            if (why == null) handleMessage(x, cardsAllowed, proactiveAllowed);
+            else handleOther(x, cardsAllowed, proactiveAllowed);
         } catch (Throwable t) {
             Log.w(SuggestionsConfig.TAG, "handle failed: " + t.getClass().getSimpleName());
         }
     }
 
-    private void handleMessage(NotifContext x) {
+    private void handleMessage(NotifContext x, boolean cardsAllowed, boolean proactiveAllowed) {
         if (x.title.isEmpty() && x.text.isEmpty() && x.messages.isEmpty()) return;
         if (ConversationGate.skipSelfLast(x.lastIsMine(), x.updateOfLive)) {
             skip("self-last", x);
-            if (SuggestionsConfig.enabled(this) && SysUiBridge.inlineEnabled(this)) {
+            PROACTIVE_DEDUPE.forget(x.key);
+            if ((cardsAllowed && SysUiBridge.inlineEnabled(this)) || proactiveAllowed) {
                 SysUiBridge.clearIfPushed(this, x.key); // I've replied: old suggestions no longer fit
             }
             return;
         }
+        String proactiveBody = proactiveMessageBody(x);
+        if (!cardsAllowed && proactiveAllowed && PROACTIVE_DEDUPE.isDuplicate(x.key, x.title, proactiveBody)) {
+            return;
+        }
         // v2.8: chats only debounce; they no longer share the hourly card cap that alerts used to fill up.
         if (!RateLimiter.allowChat(this, "reply|" + x.convKey(), 4)) { skip("debounce", x); return; }
+
+        List<String> generatedReplies = null;
+        if (cardsAllowed) {
+            generatedReplies = handleMessageReplies(x);
+        }
+        if (proactiveAllowed) {
+            pushProactiveForMessage(x, proactiveBody, generatedReplies);
+        }
+    }
+
+    private List<String> handleMessageReplies(NotifContext x) {
         if (AiRouter.canUseAi(this)) {
             long t0 = SystemClock.elapsedRealtime();
             boolean allowInline = SuggestionsConfig.enabled(this) && SysUiBridge.inlineEnabled(this);
@@ -232,37 +261,128 @@ public final class SuggestionsListenerService extends NotificationListenerServic
             if (out.replies != null && !out.replies.isEmpty()) {
                 if (inNotif && allowInline && SysUiBridge.push(this, x.key, SysUiPayload.STATE_READY, out.replies, 1000)) {
                     SuggestionNotifier.markInline(this, e, x, out.replies, out.source, SystemClock.elapsedRealtime() - t0);
-                    return;
+                    return out.replies;
                 }
                 SuggestionNotifier.postReplies(this, e, x, out.replies, out.source, SystemClock.elapsedRealtime() - t0);
-                return;
+                return out.replies;
             }
             if (inNotif && allowInline) SysUiBridge.push(this, x.key, SysUiPayload.STATE_CLEAR, null, 300);
             List<Suggestion> rules = SuggestionRules.fromNotification(x.pkg, x.title, x.text);
             if (!rules.isEmpty()) SuggestionNotifier.postActions(this, e, x, rules, "rules", SystemClock.elapsedRealtime() - t0);
             else SuggestionNotifier.cancel(this, e);
-            return;
+            return null;
         }
         List<Suggestion> rules = SuggestionRules.fromNotification(x.pkg, x.title, x.text);
         if (!rules.isEmpty()) SuggestionNotifier.postActions(this, null, x, rules, "rules", 0);
+        return null;
+    }
+
+    private static String proactiveMessageBody(NotifContext x) {
+        String latest = x.lastIncomingText();
+        return (latest != null && !latest.trim().isEmpty()) ? latest : x.text;
+    }
+
+    private void pushProactiveForMessage(NotifContext x, String body, List<String> precomputedReplies) {
+        try {
+            if (x == null || !SysUiPayload.shouldServeProactiveKey(x.key)) return;
+            if (!PROACTIVE_DEDUPE.shouldProcess(x.key, x.title, body)) return;
+
+            List<String> replies = precomputedReplies;
+            if ((replies == null || replies.isEmpty()) && AiRouter.canUseAi(this)) {
+                AiRouter.ReplyOutcome ro = AiRouter.generateReplies(this, x, 25_000);
+                if (ro != null && ro.replies != null && !ro.replies.isEmpty()) {
+                    replies = ro.replies;
+                }
+            }
+
+            List<Suggestion> actions = null;
+            List<ProactiveSuggestionExtractor.Suggestion> extracted =
+                    ProactiveSuggestionExtractor.extract(x.title, body);
+            List<Suggestion> ruleActions = SuggestionRules.fromNotification(x.pkg, x.title, body);
+            boolean hasActionSignal = (extracted != null && !extracted.isEmpty())
+                    || (ruleActions != null && !ruleActions.isEmpty());
+            if (AiRouter.canUseAi(this) && (hasActionSignal || replies == null || replies.isEmpty())) {
+                AiRouter.ActionOutcome ao = AiRouter.generateActions(this, x.pkg, x.title, body);
+                if (ao != null && ao.actions != null && !ao.actions.isEmpty()) {
+                    actions = ao.actions;
+                }
+            }
+            if (actions == null || actions.isEmpty()) {
+                actions = SysUiPayload.extractorToSuggestions(x.pkg, extracted);
+            }
+            if (actions == null || actions.isEmpty()) {
+                actions = ruleActions;
+            }
+
+            List<Suggestion> replySuggestions = SysUiPayload.repliesToSuggestions(x.pkg, replies);
+            List<Suggestion> merged = SysUiPayload.mergeProactiveActionsAndReplies(actions, replySuggestions);
+            if (!merged.isEmpty()) {
+                SysUiBridge.pushProactive(this, x.key, merged, 1000L);
+            }
+        } catch (Throwable t) {
+            Log.w(SuggestionsConfig.TAG, "proactive message push skipped: " + t.getClass().getSimpleName());
+        }
+    }
+
+    private void pushProactiveActions(NotifContext x, String body, List<Suggestion> precomputed) {
+        try {
+            if (x == null || !SysUiPayload.shouldServeProactiveKey(x.key)) return;
+            if (!PROACTIVE_DEDUPE.shouldProcess(x.key, x.title, body)) return;
+            List<Suggestion> actions = precomputed;
+            if ((actions == null || actions.isEmpty()) && AiRouter.canUseAi(this)) {
+                AiRouter.ActionOutcome out = AiRouter.generateActions(this, x.pkg, x.title, body);
+                if (out != null && out.actions != null && !out.actions.isEmpty()) {
+                    actions = out.actions;
+                }
+            }
+            if (actions == null || actions.isEmpty()) {
+                List<ProactiveSuggestionExtractor.Suggestion> extracted =
+                        ProactiveSuggestionExtractor.extract(x.title, body);
+                actions = SysUiPayload.extractorToSuggestions(x.pkg, extracted);
+            }
+            if (actions == null || actions.isEmpty()) {
+                actions = SuggestionRules.fromNotification(x.pkg, x.title, body);
+            }
+            if (actions != null && !actions.isEmpty()) {
+                SysUiBridge.pushProactive(this, x.key, actions, 1000L);
+            }
+        } catch (Throwable t) {
+            Log.w(SuggestionsConfig.TAG, "proactive push skipped: " + t.getClass().getSimpleName());
+        }
     }
 
     private static void skip(String reason, NotifContext x) {
         Log.w(SuggestionsConfig.TAG, "skip " + reason + " " + x.pkg);
     }
 
-    private void handleCalendar(NotifContext x, String reason) {
+    private void handleCalendar(NotifContext x, String reason, boolean cardsAllowed, boolean proactiveAllowed) {
         java.util.Calendar now = java.util.Calendar.getInstance();
         int minute = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE);
         List<Suggestion> list = CalendarGate.usefulActions(x.pkg, x.title, x.text, minute);
         if (list.isEmpty()) { skip(reason, x); return; }
+        if (!cardsAllowed && proactiveAllowed && PROACTIVE_DEDUPE.isDuplicate(x.key, x.title, x.text)) {
+            return;
+        }
         if (!RateLimiter.allow(this, "card|" + x.convKey(), -1)) { skip("rate", x); return; }
         Log.w(SuggestionsConfig.TAG, "calendar-useful " + list.size() + " " + x.pkg);
-        SuggestionNotifier.postActions(this, null, x, list, "rules", 0);
+        if (cardsAllowed) {
+            SuggestionNotifier.postActions(this, null, x, list, "rules", 0);
+        }
+        if (proactiveAllowed && SysUiPayload.shouldServeProactiveKey(x.key)
+                && PROACTIVE_DEDUPE.shouldProcess(x.key, x.title, x.text)) {
+            SysUiBridge.pushProactive(this, x.key, list, 1000L);
+        }
     }
 
-    private void handleOther(NotifContext x) {
+    private void handleOther(NotifContext x, boolean cardsAllowed, boolean proactiveAllowed) {
+        if (!cardsAllowed && proactiveAllowed && PROACTIVE_DEDUPE.isDuplicate(x.key, x.title, x.text)) {
+            return;
+        }
         if (!RateLimiter.allow(this, "card|" + x.convKey(), -1)) { skip("rate", x); return; }
+        if (!cardsAllowed) {
+            if (proactiveAllowed) pushProactiveActions(x, x.text, null);
+            return;
+        }
         long t0 = SystemClock.elapsedRealtime();
         SuggestionStore.Entry e = null;
         List<Suggestion> list = null;
@@ -276,6 +396,9 @@ public final class SuggestionsListenerService extends NotificationListenerServic
             }
         }
         if (list == null || list.isEmpty()) list = SuggestionRules.fromNotification(x.pkg, x.title, x.text);
+        if (proactiveAllowed) {
+            pushProactiveActions(x, x.text, list);
+        }
         if (list == null || list.isEmpty()) {
             SuggestionNotifier.cancel(this, e);
             return;

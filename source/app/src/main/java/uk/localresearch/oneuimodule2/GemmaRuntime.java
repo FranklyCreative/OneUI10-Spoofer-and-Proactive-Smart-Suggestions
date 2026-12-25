@@ -240,11 +240,12 @@ final class GemmaRuntime {
             "You turn one phone notification into at most two helpful action suggestions. "
             + "Reply with JSON only, no prose and no code fences, exactly in this form: "
             + "{\"suggestions\":[{\"type\":\"...\",\"label\":\"...\",\"payload\":\"...\"}]}. "
-            + "type must be one of: otp, calendar, parcel, call, navigate, reminder. "
+            + "type must be one of: otp, calendar, parcel, call, navigate, reminder, link. "
             + "label is a short button title of at most 40 characters in British English. "
             + "payload: otp = the code digits only; calendar = event title, then a newline, then date and time as written; "
             + "parcel = the tracking URL if present, otherwise the tracking number; call = the phone number; "
-            + "navigate = a street address or UK postcode copied exactly from the text, only if one is written there; reminder = what to remember. "
+            + "navigate = a street address or UK postcode copied exactly from the text, only if one is written there; "
+            + "reminder = what to remember; link = a safe http(s) URL copied exactly from the text. "
             + "Never invent numbers, codes, addresses or URLs that are not in the notification. "
             + "Screenshots, system alerts, adverts and app status messages get no suggestions. "
             + "If nothing useful applies, reply {\"suggestions\":[]}.";
@@ -747,7 +748,7 @@ final class GemmaRuntime {
             if (payload.length() == 0 || payload.length() > 400) continue;
             if (label.length() == 0) label = defaultLabel(type);
             // v2.9: never "Add to calendar" for something that already comes from a calendar app
-            if ("calendar".equals(type) && CalendarGate.isCalendarSource(pkg, null)) continue;
+            if (("calendar".equals(type) || "event".equals(type)) && CalendarGate.isCalendarSource(pkg, null)) continue;
             Suggestion sug = toSuggestion(type, label, payload, pkg, src, srcDigits);
             if (sug != null) out.add(sug);
         }
@@ -762,24 +763,42 @@ final class GemmaRuntime {
                 if (code.length() < 4 || code.length() > 8 || !srcDigits.contains(code)) return null;
                 return new Suggestion("otp", "Copy verification code", code, "Copy code", "copy", code, pkg, pkg + "|otp|" + code);
             }
-            case "call": {
+            case "copy": {
+                if (payload.length() > 64 || SysUiPayload.hasUnsafeScheme(payload)) return null;
+                String code = payload.replaceAll("[^0-9]", "");
+                if (code.length() >= 4 && code.length() <= 8 && code.equals(payload) && srcDigits.contains(code)) {
+                    return new Suggestion("otp", "Copy verification code", code, "Copy code", "copy", code, pkg, pkg + "|otp|" + code);
+                }
+                if (!src.contains(payload)) return null;
+                return new Suggestion("copy", label, payload, label, "copy", payload, pkg, pkg + "|copy|" + payload.hashCode());
+            }
+            case "call":
+            case "dial": {
                 String num = payload.replaceAll("[^0-9+]", "");
                 if (num.length() < 7 || !srcDigits.contains(num.replace("+", "").replaceFirst("^44", ""))) return null;
                 return new Suggestion("call", label, num, "Call", "dial", num, pkg, pkg + "|dial|" + num);
             }
             case "parcel": {
                 boolean url = payload.startsWith("https://") || payload.startsWith("http://");
-                if (url && !src.contains(payload)) return null;
+                if (url && (!ProactiveSuggestionExtractor.isSafeHttpUrl(payload) || !src.contains(payload))) return null;
                 if (!url && !src.replaceAll("\\s+", "").contains(payload.replaceAll("\\s+", ""))) return null;
                 if (!PARCEL_CUE.matcher(src).find()) return null;
                 return new Suggestion("parcel", label, payload, url ? "Open tracking" : "Copy details",
                         url ? "view_url" : "copy", payload, pkg, pkg + "|parcel|" + payload.hashCode());
             }
+            case "link":
+            case "view_url": {
+                if (!ProactiveSuggestionExtractor.isSafeHttpUrl(payload) || !src.contains(payload)) return null;
+                return new Suggestion("link", label, payload, label, "view_url", payload, pkg,
+                        pkg + "|link|" + payload.hashCode());
+            }
             case "calendar":
+            case "event":
                 if (!TIME_CUE.matcher(src).find()) return null;
                 return new Suggestion("calendar", label, payload.replace('\n', ' '), "Add event", "calendar",
                         payload, pkg, pkg + "|cal|" + payload.hashCode());
-            case "navigate": {
+            case "navigate":
+            case "route": {
                 // Maps only for a real address or postcode that is written in the notification.
                 String inSrc = SuggestionRules.addressIn(src);
                 String inPayload = SuggestionRules.addressIn(payload);
@@ -808,10 +827,16 @@ final class GemmaRuntime {
     private static String defaultLabel(String type) {
         switch (type) {
             case "otp": return "Copy verification code";
-            case "call": return "Call back";
+            case "copy": return "Copy details";
+            case "call":
+            case "dial": return "Call back";
             case "parcel": return "Parcel update";
-            case "calendar": return "Add to calendar";
-            case "navigate": return "Navigate";
+            case "link":
+            case "view_url": return "Open link";
+            case "calendar":
+            case "event": return "Add to calendar";
+            case "navigate":
+            case "route": return "Navigate";
             case "reminder": return "Set a reminder";
             case "reply": return "Suggested reply";
             default: return "Suggestion";

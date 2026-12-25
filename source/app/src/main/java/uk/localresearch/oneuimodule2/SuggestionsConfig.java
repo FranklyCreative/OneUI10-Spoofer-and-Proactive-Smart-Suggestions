@@ -112,7 +112,7 @@ final class SuggestionsConfig {
             }
             p.edit().putBoolean(Config.K_SYSUI_INLINE_REPLIES, on).commit();
         } catch (Throwable ignored) {}
-        if (!on) SysUiBridge.resetConfirmation();
+        if (!on && !SysUiBridge.proactiveEnabled(c)) SysUiBridge.resetConfirmation();
     }
 
     static Set<String> allowlist(Context c) {

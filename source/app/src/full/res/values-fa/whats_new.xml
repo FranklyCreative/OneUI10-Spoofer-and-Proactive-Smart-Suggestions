@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">تازه‌های %1$s</string>
-    <string name="whats_new_body"><b>درخشش AGSL نوار Now و کپسول Headline + انیمیشن‌های Gemini</b>\nبرنامه‌ها → Gemini Live درخشش اختیاری AGSL را برای نوار Now صفحه قفل و کپسول‌های Headline نوار وضعیت اضافه می‌کند (با تاری دقیق و شفاف Pass 2، گزینه squircle، عبور کامل لمس و توقف خودکار در AoD، خاموشی صفحه و کاهش حرکت)، همراه با درخشش بومی Google Energy برای کپسول‌های Headline و پرچم‌های به‌روزشده Gemini Live در One UI 10. همه کلیدها به‌طور پیش‌فرض خاموش هستند. System UI را در Vector علامت بزنید و فقط System UI را دوباره راه‌اندازی کنید. وقتی پوشه‌های کامل Galaxy Labs روشن است هرگز از راه‌اندازی نرم KernelSU استفاده نکنید.</string>
+    <string name="whats_new_body"><b>پیشنهادهای هوشمند Proactive Assistance با کلید Gemini شما</b>\nگزینه اختیاری Proactive Assistance اکنون اعلان‌های برنامه‌های مجاز را از طریق کلید ذخیره‌شده Gemini شما (یا Gemma 4 محلی و قوانین آفلاین) در OneUi Pro پردازش می‌کند و چیپ‌های واقعی (مسیریابی، لینک، رویداد، یادآور، کپی و تماس) را به‌صورت بومی در System UI با درخشش AGSL شانزده‌رنگ گوگل نمایش می‌دهد. کلید API شما فقط در Android Keystore داخل OneUi Pro می‌ماند و هیچ تماس شبکه‌ای در System UI انجام نمی‌شود. برنامه‌های Settings، Galaxy Store، Wallet، Pass و بانکی همیشه مسدود می‌مانند. System UI را در Vector علامت بزنید و فقط System UI را دوباره راه‌اندازی کنید. وقتی پوشه‌های کامل Galaxy Labs روشن است هرگز از راه‌اندازی نرم KernelSU استفاده نکنید.</string>
     <string name="whats_new_close">بستن</string>
 </resources>

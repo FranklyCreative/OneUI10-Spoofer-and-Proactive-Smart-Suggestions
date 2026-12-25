@@ -43,6 +43,9 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
                 true,
                 checked -> {
                     prefs.edit().putBoolean(Config.K_PROACTIVE_ASSISTANCE, checked).commit();
+                    if (!checked && !SysUiBridge.inlineEnabled(ctx)) {
+                        SysUiBridge.resetConfirmation();
+                    }
                     h.onPrefChanged();
                 });
         addNavigationPref(assist,
