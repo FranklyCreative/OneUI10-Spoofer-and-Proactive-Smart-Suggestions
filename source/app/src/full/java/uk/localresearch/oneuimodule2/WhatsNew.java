@@ -19,7 +19,7 @@ public final class WhatsNew {
     private static final String TAG = "whats_new";
     private static final String SEEN = "seen_version";
     // Advance this alongside the copy. Never show an older release's notes under a new title.
-    static final int NOTES_VERSION = 71;
+    static final int NOTES_VERSION = 72;
 
     private WhatsNew() {}
 

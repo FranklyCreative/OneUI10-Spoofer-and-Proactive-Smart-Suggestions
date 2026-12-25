@@ -64,15 +64,25 @@ final class ProactiveSysUiChips {
                     ProactiveSuggestionExtractor.extract(title, text);
             if (suggestions.isEmpty()) return;
 
+            boolean googleEnergyOn = p.getBoolean(Config.K_HEADLINE_GOOGLE_ENERGY, Config.D_HEADLINE_GOOGLE_ENERGY);
+            boolean gusTestOn = p.getBoolean(Config.K_SYSUI_NUDGE_GUS_TEST, Config.D_SYSUI_NUDGE_GUS_TEST);
+            AiPresenceEffectView.Preset glowPreset = chipGlowPreset(googleEnergyOn, gusTestOn);
+
             View root = holderRoot(holder);
             if (root == null) return;
             ViewGroup host = findHost(root);
             if (host == null) return;
             if (alreadyAttached(host)) return;
-            attachChips(host, suggestions);
+            attachChips(host, suggestions, glowPreset);
         } catch (Throwable t) {
             Log.w(TAG, "chip attach skipped: " + t.getClass().getSimpleName());
         }
+    }
+
+    static AiPresenceEffectView.Preset chipGlowPreset(boolean googleEnergyOn, boolean gusTestOn) {
+        return Config.shouldForceNudgeGoogleColors(googleEnergyOn, gusTestOn)
+                ? AiPresenceEffectView.Preset.GOOGLE_NUDGE
+                : AiPresenceEffectView.Preset.NUDGE;
     }
 
     static Set<String> readAllowlist(XSharedPreferences p) {
@@ -88,7 +98,8 @@ final class ProactiveSysUiChips {
         return clean;
     }
 
-    private static void attachChips(ViewGroup host, List<ProactiveSuggestionExtractor.Suggestion> suggestions) {
+    private static void attachChips(ViewGroup host, List<ProactiveSuggestionExtractor.Suggestion> suggestions,
+                                    AiPresenceEffectView.Preset glowPreset) {
         Context ctx = host.getContext();
         LinearLayout row = new LinearLayout(ctx);
         row.setTag(CHIP_TAG);
@@ -97,7 +108,7 @@ final class ProactiveSysUiChips {
         int pad = dp(ctx, 4);
         row.setPaddingRelative(pad, pad, pad, pad);
         for (ProactiveSuggestionExtractor.Suggestion s : suggestions) {
-            View chip = buildChip(ctx, s);
+            View chip = buildChip(ctx, s, glowPreset);
             if (chip != null) row.addView(chip);
         }
         if (row.getChildCount() == 0) return;
@@ -109,13 +120,14 @@ final class ProactiveSysUiChips {
         } catch (Throwable ignored) {}
     }
 
-    private static View buildChip(final Context ctx, final ProactiveSuggestionExtractor.Suggestion s) {
+    private static View buildChip(final Context ctx, final ProactiveSuggestionExtractor.Suggestion s,
+                                  AiPresenceEffectView.Preset glowPreset) {
         try {
             FrameLayout wrap = new FrameLayout(ctx);
             int glow = dp(ctx, 3);
             wrap.setPadding(glow, glow, glow, glow);
             AiPresenceEffectView effect = new AiPresenceEffectView(ctx);
-            effect.setPreset(AiPresenceEffectView.Preset.NUDGE);
+            effect.setPreset(glowPreset != null ? glowPreset : AiPresenceEffectView.Preset.NUDGE);
             wrap.addView(effect, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 

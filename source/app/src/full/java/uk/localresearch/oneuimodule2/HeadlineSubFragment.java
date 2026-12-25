@@ -240,7 +240,7 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                 });
         addSwitchPref(headlineGlow,
                 "Google Energy glow on all Headline pills",
-                "Off by default. Attaches System UI's native Google Energy AutomationEnergyEffectView (GOOGLE_SHADER) to active status-bar Headline pills without waiting for a Gemini Live voice session. Music AGSL takes priority on standard pills if both are turned on. Restart System UI after changing it.",
+                "Off by default. Attaches System UI's native Google Energy AutomationEnergyEffectView (GOOGLE_SHADER) to active status-bar Headline pills without waiting for a Gemini Live voice session, and switches Proactive Assistance / Now Nudge chips (NudgeEnergyEffectView) to Google's native Gemini 4-colour AGSL shader. Music AGSL takes priority on standard Headline pills if both are turned on. Restart System UI after changing it.",
                 headlineGoogleEnergyOn,
                 unlocked,
                 checked -> {
@@ -251,7 +251,7 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
 
         addSwitchPref(live,
                 "Gemini Live in Headline",
-                "Off by default. Works with native Headline or Permanent unlocks even when the Headline hook switch is off. Requests SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT, forces NotiRune Gemini demo / agent / presence flags and BarRune.STATUS_BAR_HEADLINE, enables AllowedOngoingActivityListManager.isRonAgentApp for Google and Gemini (GOOGLE_SHADER), and matches Google Live notifications (id 100/101). Restart System UI after changing it.",
+                "Off by default. Works with native Headline or Permanent unlocks even when the Headline hook switch is off. Requests SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT, aligns NotiRune Gemini demo and agent effect flags plus BarRune.STATUS_BAR_HEADLINE after System UI initialises, enables AllowedOngoingActivityListManager.isRonAgentApp for Google and Gemini (GOOGLE_SHADER), and matches Google Live notifications (id 100/101). Restart System UI after changing it.",
                 geminiLiveOn,
                 unlocked,
                 checked -> {

@@ -82,6 +82,7 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
     private static volatile Handler rxHandler;
     private static final AtomicBoolean REGISTERED = new AtomicBoolean(false);
     private static final AtomicBoolean RUNE_FLAGS_APPLIED = new AtomicBoolean(false);
+    private static final AtomicBoolean NUDGE_GOOGLE_HIT_LOGGED = new AtomicBoolean(false);
     private static final AtomicLong LAST_INVALIDATE_MS = new AtomicLong(0L);
     private static volatile boolean sysuiSummaryLogged;
     private static final ConcurrentHashMap<String, Boolean> GEMINI_LIVE_HIT_LOGGED = new ConcurrentHashMap<>();
@@ -156,6 +157,10 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
 
         if (gusTestOn) {
             installGusNudgeTestHooks(gusType);
+        }
+
+        if (Config.shouldForceNudgeGoogleColors(headlineGoogleEnergyOn, gusTestOn)) {
+            installNudgeGoogleColorsHook(cl);
         }
 
         if (nowBarGlowOn) {
@@ -238,42 +243,75 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
 
     private static void installGusNudgeTestHooks(final String gusType) {
         final String type = Config.normalizeGusNudgeType(gusType);
-        safe("getNudgeActions", () -> XposedBridge.hookAllMethods(NotificationListenerService.Ranking.class,
-                "getNudgeActions", new XC_MethodHook() {
-                    @Override protected void afterHookedMethod(MethodHookParam p2) {
-                        try {
-                            NotificationListenerService.Ranking ranking =
-                                    (NotificationListenerService.Ranking) p2.thisObject;
-                            String key = ranking.getKey();
-                            boolean empty = ProactiveSuggestionExtractor.nudgeActionsEmpty(p2.getResult());
-                            if (!SysUiPayload.shouldInjectGusNudges(true, key, empty, phishingRanking(ranking), pkgFromKey(key))) {
-                                return;
+        if (Config.gusInjectsActionNudges(type)) {
+            safe("getNudgeActions", () -> XposedBridge.hookAllMethods(NotificationListenerService.Ranking.class,
+                    "getNudgeActions", new XC_MethodHook() {
+                        @Override protected void afterHookedMethod(MethodHookParam p2) {
+                            try {
+                                NotificationListenerService.Ranking ranking =
+                                        (NotificationListenerService.Ranking) p2.thisObject;
+                                String key = ranking.getKey();
+                                boolean empty = ProactiveSuggestionExtractor.nudgeActionsEmpty(p2.getResult());
+                                if (!SysUiPayload.shouldInjectGusNudges(true, key, empty, phishingRanking(ranking), pkgFromKey(key))) {
+                                    return;
+                                }
+                                Object injected = buildGusActions(ranking, type);
+                                if (injected != null) {
+                                    p2.setResult(injected);
+                                    Log.i("SmartReplyNudge", "GUS test nudge_type=" + type + " key=" + safeKey(key));
+                                }
+                            } catch (Throwable ignored) {}
+                        }
+                    }));
+        }
+        if (Config.gusInjectsTextNudges(type)) {
+            // ZZLF NotificationRowContentBinderImpl casts every getTextNudges() item to Notification.Action.
+            safe("getTextNudges", () -> XposedBridge.hookAllMethods(NotificationListenerService.Ranking.class,
+                    "getTextNudges", new XC_MethodHook() {
+                        @Override protected void afterHookedMethod(MethodHookParam p2) {
+                            try {
+                                NotificationListenerService.Ranking ranking =
+                                        (NotificationListenerService.Ranking) p2.thisObject;
+                                String key = ranking.getKey();
+                                boolean empty = ProactiveSuggestionExtractor.nudgeActionsEmpty(p2.getResult());
+                                if (!SysUiPayload.shouldInjectGusNudges(true, key, empty, phishingRanking(ranking), pkgFromKey(key))) {
+                                    return;
+                                }
+                                Object injected = buildGusActions(ranking, type);
+                                if (injected != null) {
+                                    p2.setResult(injected);
+                                    Log.i("SmartReplyNudge", "GUS recall test nudge_type=" + type + " key=" + safeKey(key));
+                                }
+                            } catch (Throwable ignored) {}
+                        }
+                    }));
+        }
+    }
+
+    /**
+     * Switches ZZLF's native NudgeEnergyEffectView from Samsung pastel SUS gradient to Google's
+     * native 16-stop GoogleColors AGSL shader on real Proactive Assistance / Now Nudge chips.
+     */
+    private static void installNudgeGoogleColorsHook(ClassLoader cl) {
+        safe("NudgeEnergyEffectView.configure", () -> {
+            Class<?> nudgeView = XposedHelpers.findClassIfExists(Config.SYSUI_NUDGE_ENERGY_VIEW, cl);
+            if (nudgeView == null) return;
+            XposedBridge.hookAllMethods(nudgeView, "configure", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    try {
+                        if (param == null || param.thisObject == null) return;
+                        if (XposedHelpers.findFieldIfExists(param.thisObject.getClass(), "gus") != null) {
+                            XposedHelpers.setBooleanField(param.thisObject, "gus", true);
+                            if (NUDGE_GOOGLE_HIT_LOGGED.compareAndSet(false, true)) {
+                                Log.i(TAG, "NudgeEnergyEffectView switched to native Google/Gemini GoogleColors AGSL");
                             }
-                            Object injected = buildGusActions(ranking, type);
-                            if (injected != null) {
-                                p2.setResult(injected);
-                                Log.i("SmartReplyNudge", "GUS test nudge_type=" + type + " key=" + safeKey(key));
-                            }
-                        } catch (Throwable ignored) {}
-                    }
-                }));
-        safe("getTextNudges", () -> XposedBridge.hookAllMethods(NotificationListenerService.Ranking.class,
-                "getTextNudges", new XC_MethodHook() {
-                    @Override protected void afterHookedMethod(MethodHookParam p2) {
-                        try {
-                            NotificationListenerService.Ranking ranking =
-                                    (NotificationListenerService.Ranking) p2.thisObject;
-                            String key = ranking.getKey();
-                            boolean empty = ProactiveSuggestionExtractor.nudgeActionsEmpty(p2.getResult());
-                            if (!SysUiPayload.shouldInjectGusNudges(true, key, empty, phishingRanking(ranking), pkgFromKey(key))) {
-                                return;
-                            }
-                            ArrayList<CharSequence> texts = new ArrayList<>();
-                            texts.add(SysUiPayload.gusChipLabel(type));
-                            p2.setResult(texts);
-                        } catch (Throwable ignored) {}
-                    }
-                }));
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            });
+            Log.i(TAG, "NudgeEnergyEffectView Google/Gemini colours hook installed");
+        });
     }
 
     private static boolean phishingRanking(NotificationListenerService.Ranking ranking) {
@@ -515,40 +553,41 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
     }
 
     /**
-     * Defers all System UI *Rune static field writes until ActivityThread has bound mInitialApplication.
-     * Eagerly touching NotiRune / BarRune during handleLoadPackage or instantiateApplicationCompat
-     * triggers BasicRune -> LsRune.<clinit> -> DeviceType.isFbeSupported() -> NPE on null Application.
+     * Defers all System UI *Rune static field checks/writes until AFTER SystemUIInitializer.init()
+     * (and Dependency.start()) completes in Samsung's native order (BasicRune -> ScRune -> QpRune
+     * -> NotiRune -> BarRune). Touching BarRune before BasicRune initializes causes a JLS 12.4.2
+     * <clinit> cycle NPE at NotiRune.<clinit>:2 (BarRune.INSTANCE == null).
      */
     private static void setupNotiRuneFlags(final ClassLoader cl, final boolean headlineOn,
                                            final boolean geminiLiveOn, final boolean googleEnergyOn) {
-        // Primary ZZLF hook point: runs after mInitialApplication is assigned (both provider and
-        // Application.onCreate paths) and before Dagger components / QpRune / BarRune / NotiRune callers.
+        // Primary ZZLF hook point: afterHookedMethod runs strictly AFTER Dependency.start() finishes
+        // initializing BasicRune..BarRune cleanly and BEFORE SystemUIService starts CoreStartables.
         safe("NotiRuneSystemUIInitializer", () -> {
             Class<?> initCls = XposedHelpers.findClassIfExists(Config.SYSUI_INITIALIZER, cl);
             if (initCls == null) return;
             XposedBridge.hookAllMethods(initCls, "init", new XC_MethodHook() {
                 @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
+                protected void afterHookedMethod(MethodHookParam param) {
                     applyDeferredRuneFlags(cl, headlineOn, geminiLiveOn, googleEnergyOn, "SystemUIInitializer.init");
                 }
             });
         });
-        // Fallback 1: SystemUIApplicationImpl.onCreate() before Dagger / QpRune access.
+        // Fallback 1: SystemUIApplicationImpl.onCreate() afterHookedMethod.
         safe("NotiRuneSystemUIAppOnCreate", () -> {
             Class<?> appCls = XposedHelpers.findClassIfExists(Config.SYSUI_APPLICATION_IMPL, cl);
             if (appCls == null) return;
             XposedBridge.hookAllMethods(appCls, "onCreate", new XC_MethodHook() {
                 @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
+                protected void afterHookedMethod(MethodHookParam param) {
                     applyDeferredRuneFlags(cl, headlineOn, geminiLiveOn, googleEnergyOn, "SystemUIApplicationImpl.onCreate");
                 }
             });
         });
-        // Fallback 2: Instrumentation.callApplicationOnCreate for non-ZZLF System UI builds.
+        // Fallback 2: Instrumentation.callApplicationOnCreate afterHookedMethod for non-ZZLF System UI builds.
         safe("NotiRuneAppCreate", () -> XposedHelpers.findAndHookMethod(Instrumentation.class,
                 "callApplicationOnCreate", Application.class, new XC_MethodHook() {
                     @Override
-                    protected void beforeHookedMethod(MethodHookParam param) {
+                    protected void afterHookedMethod(MethodHookParam param) {
                         applyDeferredRuneFlags(cl, headlineOn, geminiLiveOn, googleEnergyOn, "Instrumentation.callApplicationOnCreate");
                     }
                 }));
@@ -630,52 +669,49 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
         }
     }
 
+    private static void setStaticBooleanIfNeeded(Class<?> cls, String fieldName, boolean desired) {
+        if (cls == null || fieldName == null) return;
+        try {
+            if (XposedHelpers.getStaticBooleanField(cls, fieldName) != desired) {
+                XposedHelpers.setStaticBooleanField(cls, fieldName, desired);
+            }
+        } catch (Throwable ignored) {}
+    }
+
     private static void applyNotiRuneFlags(ClassLoader cl, boolean headlineOn,
                                            boolean geminiLiveOn, boolean googleEnergyOn) {
         if (!Config.canTouchSystemUiRunes(hasBoundSystemUiApplication())) return;
         boolean forceAgentEffects = Config.shouldForceSysUiAgentEffects(headlineOn, geminiLiveOn, googleEnergyOn);
         if (forceAgentEffects) {
-            // Ensure StatusBarHeadline.STATUS_BAR_HEADLINE is true before touching BarRune so
-            // BarRune.<clinit> auto-propagates STATUS_BAR_HEADLINE and its derived fields.
+            // Ensure StatusBarHeadline.STATUS_BAR_HEADLINE is true before any *Rune init.
             Class<?> sbh = XposedHelpers.findClassIfExists("com.android.systemui.headline.shared.StatusBarHeadline", cl);
-            if (sbh != null) {
-                try {
-                    XposedHelpers.setStaticBooleanField(sbh, "STATUS_BAR_HEADLINE", true);
-                } catch (Throwable ignored) {}
-            }
+            setStaticBooleanIfNeeded(sbh, "STATUS_BAR_HEADLINE", true);
+        }
+        // Belt-and-suspenders: ALWAYS prime BasicRune FIRST so BasicRune -> ScRune -> QpRune ->
+        // NotiRune -> BarRune runs in Samsung's exact order and BarRune can never init before BasicRune.
+        try {
+            Class.forName(Config.SYSUI_BASIC_RUNE, true, cl);
+        } catch (Throwable ignored) {}
+
+        if (forceAgentEffects) {
             Class<?> barRune = XposedHelpers.findClassIfExists(Config.SYSUI_BAR_RUNE, cl);
-            if (barRune != null) {
-                try {
-                    XposedHelpers.setStaticBooleanField(barRune, Config.SYSUI_BAR_STATUS_BAR_HEADLINE, true);
-                } catch (Throwable ignored) {}
-            }
+            setStaticBooleanIfNeeded(barRune, Config.SYSUI_BAR_STATUS_BAR_HEADLINE, true);
         }
         Class<?> rune = XposedHelpers.findClassIfExists(Config.SYSUI_NOTI_RUNE, cl);
         if (rune == null) return;
         if (Config.shouldForceSysUiGeminiDemo(headlineOn, geminiLiveOn)) {
-            try {
-                XposedHelpers.setStaticBooleanField(rune, Config.SYSUI_NOTI_ONGOING_GEMINI_DEMO, true);
-            } catch (Throwable ignored) {}
-            try {
-                XposedHelpers.setStaticBooleanField(rune, Config.SYSUI_NOTI_ONGOING_ACTIVITY_20271_LOOK, true);
-            } catch (Throwable ignored) {}
+            setStaticBooleanIfNeeded(rune, Config.SYSUI_NOTI_ONGOING_GEMINI_DEMO, true);
+            setStaticBooleanIfNeeded(rune, Config.SYSUI_NOTI_ONGOING_ACTIVITY_20271_LOOK, true);
         }
         if (forceAgentEffects) {
-            // Verified ZZLF SystemUI fields (replace renamed NOTI_ONGOING_ACTIVITY_BIXBY_AUTOMATION_EFFECT).
-            try {
-                XposedHelpers.setStaticBooleanField(rune, Config.SYSUI_NOTI_ONGOING_ACTIVITY_AGENT_EFFECT, true);
-            } catch (Throwable ignored) {}
-            try {
-                XposedHelpers.setStaticBooleanField(
-                        rune, Config.SYSUI_NOTI_ONGOING_ACTIVITY_AUTOMATION_USING_PRESENCE_EFFECT, true);
-            } catch (Throwable ignored) {}
+            // Verified ZZLF field (replaces NOTI_ONGOING_ACTIVITY_BIXBY_AUTOMATION_EFFECT).
+            // Leave NOTI_ONGOING_ACTIVITY_AUTOMATION_USING_PRESENCE_EFFECT at its natural value
+            // (mutually exclusive fallback when Headline V2 is off) so GOOGLE_SHADER stays primary.
+            setStaticBooleanIfNeeded(rune, Config.SYSUI_NOTI_ONGOING_ACTIVITY_AGENT_EFFECT, true);
         }
         if (Config.shouldForceSysUiBixbyAutomationEffect(headlineOn)) {
             // Harmless fallback for pre-ZZLF One UI 9.5 builds.
-            try {
-                XposedHelpers.setStaticBooleanField(
-                        rune, Config.SYSUI_NOTI_ONGOING_ACTIVITY_BIXBY_AUTOMATION_EFFECT, true);
-            } catch (Throwable ignored) {}
+            setStaticBooleanIfNeeded(rune, Config.SYSUI_NOTI_ONGOING_ACTIVITY_BIXBY_AUTOMATION_EFFECT, true);
         }
     }
 

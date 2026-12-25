@@ -53,7 +53,8 @@ final class AiPresenceEffectView extends View {
             0xFF8AB4F8, 0xFF207CFF, 0xFF4DDBF0, 0xFF846FF9, 0xFF4F84FF
     };
     static final int[] GOOGLE_NUDGE_PALETTE = {
-            0xFF4285F4, 0xFFEA4335, 0xFFFBBC05, 0xFF34A853, 0xFF4285F4
+            0xFF4285F4, 0xFF9378FF, 0xFFF96BD6, 0xFFEA4335,
+            0xFFFF6B2B, 0xFFFBBC04, 0xFF5BB974, 0xFF00A99B
     };
 
     private static final String PRESENCE_AGSL =

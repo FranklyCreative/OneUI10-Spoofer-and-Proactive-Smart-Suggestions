@@ -15,11 +15,11 @@ public class ParseTest {
   }
   static void testCreationTools() throws Exception {
     check("Release notes appear on upgrade and stay closed after dismissal",
-        WhatsNew.Policy.shouldShow(71, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(71, 70, 100L, 200L)
-        && !WhatsNew.Policy.shouldShow(71, 71, 100L, 200L) && !WhatsNew.Policy.shouldShow(71, 72, 100L, 200L));
+        WhatsNew.Policy.shouldShow(72, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(72, 71, 100L, 200L)
+        && !WhatsNew.Policy.shouldShow(72, 72, 100L, 200L) && !WhatsNew.Policy.shouldShow(72, 73, 100L, 200L));
     check("Fresh installs, invalid dates and other releases skip these notes",
-        !WhatsNew.Policy.shouldShow(71, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(71, 0, 0L, 100L)
-        && !WhatsNew.Policy.shouldShow(71, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(72, 0, 100L, 200L));
+        !WhatsNew.Policy.shouldShow(72, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(72, 0, 0L, 100L)
+        && !WhatsNew.Policy.shouldShow(72, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(73, 0, 100L, 200L));
     SnowDrift drift = new SnowDrift();
     drift.fit(240f);
     drift.deposit(.5f, 1f);
@@ -4157,14 +4157,20 @@ public class ParseTest {
     int setupNotiRuneStart = sysUiHooksSrc.indexOf("private static void setupNotiRuneFlags(");
     int hasBoundStart = sysUiHooksSrc.indexOf("static boolean hasBoundSystemUiApplication()");
     int applyNotiRuneStart = sysUiHooksSrc.indexOf("private static void applyNotiRuneFlags(");
+    int matchesGeminiStart = sysUiHooksSrc.indexOf("static boolean matchesGeminiLiveEntry(");
     String setupHeadlineBody = (setupHeadlineStart > 0 && setupNotiRuneStart > setupHeadlineStart)
         ? sysUiHooksSrc.substring(setupHeadlineStart, setupNotiRuneStart) : "";
     String setupNotiRuneBody = (setupNotiRuneStart > 0 && hasBoundStart > setupNotiRuneStart)
         ? sysUiHooksSrc.substring(setupNotiRuneStart, hasBoundStart) : "";
-    String applyNotiRuneBody = applyNotiRuneStart > 0 ? sysUiHooksSrc.substring(applyNotiRuneStart) : "";
-    check("sysui startup clinit guard: never touch *Rune static fields in handleLoadPackage or instantiateApplicationCompat",
+    String applyNotiRuneBody = (applyNotiRuneStart > 0 && matchesGeminiStart > applyNotiRuneStart)
+        ? sysUiHooksSrc.substring(applyNotiRuneStart, matchesGeminiStart) : "";
+    int primeBasicRunePos = applyNotiRuneBody.indexOf("Class.forName(Config.SYSUI_BASIC_RUNE, true, cl)");
+    int barRunePos = applyNotiRuneBody.indexOf("Config.SYSUI_BAR_RUNE");
+    int notiRunePos = applyNotiRuneBody.indexOf("Config.SYSUI_NOTI_RUNE");
+    check("sysui startup clinit guard: defer *Rune after SystemUIInitializer.init, prime BasicRune first, never force presence mutex",
         !Config.canTouchSystemUiRunes(false)
         && Config.canTouchSystemUiRunes(true)
+        && "com.android.systemui.BasicRune".equals(Config.SYSUI_BASIC_RUNE)
         && "com.android.systemui.SystemUIInitializer".equals(Config.SYSUI_INITIALIZER)
         && "com.android.systemui.application.impl.SystemUIApplicationImpl".equals(Config.SYSUI_APPLICATION_IMPL)
         && !SysUiReplyHooks.hasBoundSystemUiApplication()
@@ -4175,14 +4181,51 @@ public class ParseTest {
         && !setupHeadlineBody.contains("applyNotiRuneFlags(")
         && !setupNotiRuneBody.isEmpty()
         && !setupNotiRuneBody.contains("applyNotiRuneFlags(")
+        && !setupNotiRuneBody.contains("beforeHookedMethod")
+        && setupNotiRuneBody.contains("afterHookedMethod")
         && setupNotiRuneBody.contains("Config.SYSUI_INITIALIZER")
         && setupNotiRuneBody.contains("Config.SYSUI_APPLICATION_IMPL")
         && setupNotiRuneBody.contains("callApplicationOnCreate")
         && applyNotiRuneBody.contains("Config.canTouchSystemUiRunes(hasBoundSystemUiApplication())")
+        && primeBasicRunePos > 0
+        && barRunePos > primeBasicRunePos
+        && notiRunePos > primeBasicRunePos
+        && !applyNotiRuneBody.contains("setStaticBooleanIfNeeded(\n                        rune, Config.SYSUI_NOTI_ONGOING_ACTIVITY_AUTOMATION_USING_PRESENCE_EFFECT")
+        && !applyNotiRuneBody.contains("setStaticBooleanIfNeeded(rune, Config.SYSUI_NOTI_ONGOING_ACTIVITY_AUTOMATION_USING_PRESENCE_EFFECT")
+        && !applyNotiRuneBody.contains("setStaticBooleanField")
         && !nowBarHooksSrc.contains("NotiRune")
         && !nowBarHooksSrc.contains("BarRune")
         && !nowBarHooksSrc.contains("BasicRune")
         && !nowBarHooksSrc.contains("LsRune"));
+    int gusHooksStart = sysUiHooksSrc.indexOf("private static void installGusNudgeTestHooks(");
+    int nudgeColorsStart = sysUiHooksSrc.indexOf("private static void installNudgeGoogleColorsHook(");
+    int phishingStart = sysUiHooksSrc.indexOf("private static boolean phishingRanking(");
+    String gusHooksBody = (gusHooksStart > 0 && nudgeColorsStart > gusHooksStart)
+        ? sysUiHooksSrc.substring(gusHooksStart, nudgeColorsStart) : "";
+    String nudgeColorsBody = (nudgeColorsStart > 0 && phishingStart > nudgeColorsStart)
+        ? sysUiHooksSrc.substring(nudgeColorsStart, phishingStart) : "";
+    check("proactive assistance gemini colors: NudgeEnergyEffectView hook, getTextNudges Action fix, and 8-stop GoogleColors palette",
+        "com.android.systemui.statusbar.policy.NudgeEnergyEffectView".equals(Config.SYSUI_NUDGE_ENERGY_VIEW)
+        && Config.shouldForceNudgeGoogleColors(true, false)
+        && Config.shouldForceNudgeGoogleColors(false, true)
+        && !Config.shouldForceNudgeGoogleColors(false, false)
+        && Config.gusInjectsActionNudges("nudge_action_gus")
+        && !Config.gusInjectsTextNudges("nudge_action_gus")
+        && !Config.gusInjectsActionNudges("nudge_recall_gus")
+        && Config.gusInjectsTextNudges("nudge_recall_gus")
+        && ProactiveSysUiChips.chipGlowPreset(true, false) == AiPresenceEffectView.Preset.GOOGLE_NUDGE
+        && ProactiveSysUiChips.chipGlowPreset(false, true) == AiPresenceEffectView.Preset.GOOGLE_NUDGE
+        && ProactiveSysUiChips.chipGlowPreset(false, false) == AiPresenceEffectView.Preset.NUDGE
+        && AiPresenceEffectView.GOOGLE_NUDGE_PALETTE.length == 8
+        && AiPresenceEffectView.GOOGLE_NUDGE_PALETTE[0] == 0xFF4285F4
+        && AiPresenceEffectView.GOOGLE_NUDGE_PALETTE[1] == 0xFF9378FF
+        && AiPresenceEffectView.GOOGLE_NUDGE_PALETTE[7] == 0xFF00A99B
+        && !gusHooksBody.isEmpty()
+        && !gusHooksBody.contains("ArrayList<CharSequence>")
+        && gusHooksBody.contains("buildGusActions(ranking, type)")
+        && nudgeColorsBody.contains("Config.SYSUI_NUDGE_ENERGY_VIEW")
+        && nudgeColorsBody.contains("\"configure\"")
+        && nudgeColorsBody.contains("\"gus\""));
         check("Persian resources include proactive strings and keep technical identifiers",
             faAll.contains("proactive_toggle_title")
             && faAll.contains("GOOGLE_OPENAI")

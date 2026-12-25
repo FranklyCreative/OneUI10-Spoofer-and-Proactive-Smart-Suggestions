@@ -181,6 +181,7 @@ final class Config {
     static final String PKG_GEMINI_APP = "com.google.android.apps.bard";
     static final String GEMINI_LIVE_CHANNEL_ID = "convmode_notification_channel_id";
     static final String GEMINI_MOBILE_CONTROL_CHANNEL_ID = "mobile_control_channel_id";
+    static final String SYSUI_BASIC_RUNE = "com.android.systemui.BasicRune";
     static final String SYSUI_BAR_RUNE = "com.android.systemui.BarRune";
     static final String SYSUI_BAR_STATUS_BAR_HEADLINE = "STATUS_BAR_HEADLINE";
     static final String SYSUI_INITIALIZER = "com.android.systemui.SystemUIInitializer";
@@ -207,6 +208,8 @@ final class Config {
             "com.android.systemui.headline.ui.viewmodel.HeadlineEffect";
     static final String SYSUI_GOOGLE_SHADER =
             "com.android.systemui.statusbar.phone.ongoingactivity.AgentAutomationEffect$GoogleShader";
+    static final String SYSUI_NUDGE_ENERGY_VIEW =
+            "com.android.systemui.statusbar.policy.NudgeEnergyEffectView";
     static final String FF_COMMON_AWESOME_INTEL = "SEC_FLOATING_FEATURE_COMMON_CONFIG_AWESOME_INTELLIGENCE";
     static final String FF_COMMON_SEP_CATEGORY = "SEC_FLOATING_FEATURE_COMMON_CONFIG_SEP_CATEGORY";
     static final String FF_BIXBY_LONG_KEY = "SEC_FLOATING_FEATURE_BIXBY_SUPPORT_LONG_KEY_SERVICE";
@@ -1523,6 +1526,21 @@ final class Config {
      */
     static boolean canTouchSystemUiRunes(boolean hasBoundApplication) {
         return hasBoundApplication;
+    }
+
+    /** True when native System UI NudgeEnergyEffectView should use Google/Gemini 4-colour AGSL. */
+    static boolean shouldForceNudgeGoogleColors(boolean googleEnergyOn, boolean gusTestOn) {
+        return googleEnergyOn || gusTestOn;
+    }
+
+    /** True when the GUS nudge test hook should inject via Ranking.getNudgeActions (Notification.Action). */
+    static boolean gusInjectsActionNudges(String gusType) {
+        return !"nudge_recall_gus".equals(normalizeGusNudgeType(gusType));
+    }
+
+    /** True when the GUS nudge test hook should inject via Ranking.getTextNudges (Notification.Action). */
+    static boolean gusInjectsTextNudges(String gusType) {
+        return "nudge_recall_gus".equals(normalizeGusNudgeType(gusType));
     }
 
     /** Pure-Java gate deciding whether SysUiReplyHooks should install any hooks in System UI. */

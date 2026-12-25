@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">What’s new in %1$s</string>
-    <string name="whats_new_body"><b>Now Bar &amp; Headline AGSL glow + Gemini animations</b>\nApps → Gemini Live adds opt-in Music 16.2.47.3 AGSL glow for both the lock-screen Now Bar and status-bar Headline pills (with crisp Pass 2 feathered blur, squircle option, touch pass-through, and AoD/screen-off/Reduce Motion pause), plus native Google Energy Headline glow and updated One UI 10 Gemini Live System UI flags (NotiRune agent/presence, BarRune, and RON agent matching). All switches default to off. Tick System UI in Vector and restart System UI. Never use a KernelSU soft reboot while Galaxy Labs Full folders is on.</string>
+    <string name="whats_new_body"><b>Now Bar &amp; Headline AGSL glow + Gemini animations</b>\nApps → Gemini Live adds opt-in Music 16.2.47.3 AGSL glow for both the lock-screen Now Bar and status-bar Headline pills (with crisp Pass 2 feathered blur, squircle option, touch pass-through, and AoD/screen-off/Reduce Motion pause), plus native Google Energy Headline glow, native Gemini/Google colours for Proactive Assistance nudge chips, updated One UI 10 Gemini Live System UI hooks, and a System UI startup stability fix. All switches default to off. Tick System UI in Vector and restart System UI. Never use a KernelSU soft reboot while Galaxy Labs Full folders is on.</string>
     <string name="whats_new_close">Close</string>
 </resources>
