@@ -54,6 +54,16 @@ final class NowBarGlowMath {
         NONE
     }
 
+    /** Stock-faithful ZZLF Headline pill category matching AgentAutomationEffect.typeOf(). */
+    enum HeadlineChipKind {
+        GOOGLE_AI_AGENT,
+        BIXBY_AI_AGENT,
+        OTHER_AI_AUTOMATION,
+        MEDIA,
+        CALL,
+        OTHER
+    }
+
     static boolean shaderSupported(int sdkInt) {
         return sdkInt >= MIN_SHADER_SDK;
     }
@@ -302,17 +312,80 @@ final class NowBarGlowMath {
                 && hostVisible && !reduceMotion && shaderSupported(sdkInt);
     }
 
+    static boolean isGoogleAgentPackage(String pkg) {
+        if (pkg == null) return false;
+        String p = pkg.trim().toLowerCase(java.util.Locale.ROOT);
+        return "com.google.android.googlequicksearchbox".equals(p)
+                || "com.google.android.apps.bard".equals(p);
+    }
+
+    static boolean isBixbyAgentPackage(String pkg) {
+        if (pkg == null) return false;
+        return "com.samsung.android.bixby.agent".equals(pkg.trim().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    static boolean isAiAgentOrAutomationChip(HeadlineChipKind kind) {
+        return kind == HeadlineChipKind.GOOGLE_AI_AGENT
+                || kind == HeadlineChipKind.BIXBY_AI_AGENT
+                || kind == HeadlineChipKind.OTHER_AI_AUTOMATION;
+    }
+
+    static HeadlineChipKind classifyHeadlineChip(String keyText, String appPackage, boolean isMedia) {
+        return classifyHeadlineChip(keyText, appPackage, isMedia, false);
+    }
+
+    /**
+     * Classifies a ZZLF {@code HeadlineChipItemViewModel} from its key, {@code HeadlineAppIdentity}
+     * package name, and Media/Call flags. Media, Call, Timer, Sports, Cast, and generic ongoing
+     * pills never qualify as AI agent/automation chips.
+     */
+    static HeadlineChipKind classifyHeadlineChip(String keyText, String appPackage,
+                                                 boolean isMedia, boolean isCall) {
+        String key = keyText == null ? "" : keyText.trim().toLowerCase(java.util.Locale.ROOT);
+        String pkg = appPackage == null ? "" : appPackage.trim().toLowerCase(java.util.Locale.ROOT);
+        if (isMedia || "media".equals(key) || key.startsWith("media:") || key.startsWith("media_")
+                || key.contains("type=media") || key.contains("mediachip")) {
+            return HeadlineChipKind.MEDIA;
+        }
+        if (isCall || "call".equals(key) || key.contains("callchip") || key.contains("telecom")
+                || key.startsWith("call:") || key.startsWith("call_") || key.contains("type=call")) {
+            return HeadlineChipKind.CALL;
+        }
+        if (isGoogleAgentPackage(pkg)
+                || key.contains("com.google.android.googlequicksearchbox")
+                || key.contains("com.google.android.apps.bard")) {
+            return HeadlineChipKind.GOOGLE_AI_AGENT;
+        }
+        if (isBixbyAgentPackage(pkg) || key.contains("com.samsung.android.bixby.agent")) {
+            return HeadlineChipKind.BIXBY_AI_AGENT;
+        }
+        if (key.contains("automation") || key.contains("ron_agent") || key.contains("ai_agent")) {
+            return HeadlineChipKind.OTHER_AI_AUTOMATION;
+        }
+        return HeadlineChipKind.OTHER;
+    }
+
     /**
      * Resolves what effect to attach to a ZZLF Headline chip view model.
-     * Existing native effects (such as Gemini Live GOOGLE_SHADER or Bixby) are always preserved.
+     * Strictly matches Samsung's AgentAutomationEffect design:
+     * - Existing native effects (Gemini Live GOOGLE_SHADER, Bixby) are always preserved.
+     * - Media, Call, Timer, Sports, Cast, and generic non-agent pills ALWAYS return NONE.
+     * - {@code headlineAgslOn} (off-by-default test toggle) applies ONLY to AI agent/automation chips.
+     * - {@code googleEnergyOn} applies GOOGLE_ENERGY fallback ONLY to Google/Gemini chips when effect==null.
      */
     static HeadlineEffectMode chooseHeadlineEffectMode(boolean headlineAgslOn,
                                                        boolean googleEnergyOn,
                                                        boolean hasExistingEffect,
-                                                       boolean geminiLiveOn) {
+                                                       boolean geminiLiveOn,
+                                                       HeadlineChipKind chipKind) {
         if (hasExistingEffect) return HeadlineEffectMode.KEEP_EXISTING;
+        if (chipKind == null || !isAiAgentOrAutomationChip(chipKind)) {
+            return HeadlineEffectMode.NONE;
+        }
         if (headlineAgslOn) return HeadlineEffectMode.MUSIC_AGSL;
-        if (googleEnergyOn) return HeadlineEffectMode.GOOGLE_ENERGY;
+        if (googleEnergyOn && chipKind == HeadlineChipKind.GOOGLE_AI_AGENT) {
+            return HeadlineEffectMode.GOOGLE_ENERGY;
+        }
         return HeadlineEffectMode.NONE;
     }
 

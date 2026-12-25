@@ -88,8 +88,8 @@ final class FeatureSearch {
         new FeatureSearch(GEMINI,"GUS nudge test hook",Config.K_SYSUI_NUDGE_GUS_TEST,"nudge_action_gus nudge_recall_gus SmartReplyNudge");
         new FeatureSearch(GEMINI,"Gemini Live in Headline",Config.K_HEADLINE_GEMINI_LIVE,"ai agent floating feature live notification google shader automation energy");
         new FeatureSearch(GEMINI,"Now Bar AGSL glow",Config.K_NOW_BAR_AGSL_GLOW,"now bar shader roundrect squircle agsl glow");
-        new FeatureSearch(GEMINI,"Headline pill AGSL glow",Config.K_HEADLINE_AGSL_GLOW,"headline pill status bar shader roundrect squircle agsl glow");
-        new FeatureSearch(GEMINI,"Google Energy glow on all Headline pills",Config.K_HEADLINE_GOOGLE_ENERGY,"google shader automation energy effect view gemini animation headline");
+        new FeatureSearch(GEMINI,"Headline pill AGSL glow (test)",Config.K_HEADLINE_AGSL_GLOW,"headline pill status bar shader roundrect squircle agsl glow test ai agent");
+        new FeatureSearch(GEMINI,"Google Energy glow (Gemini & Nudge)",Config.K_HEADLINE_GOOGLE_ENERGY,"google shader automation energy effect view gemini animation headline nudge");
         preset(GEMINI,"Google app model spoof","gemini_agent","gemini understander agentunderstander google app sm-s958b");
         new FeatureSearch(GEMINI,"Gemini Understander readiness",null,"stub personal context sdk 37.2 googlequicksearchbox");
         new FeatureSearch(WRITING,"Enable Writing, Transcript & Bixby AI",Config.K_AI_ASSIST_SUITE,"");

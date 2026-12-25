@@ -4122,10 +4122,16 @@ public class ParseTest {
         && !NowBarGlowMath.shouldAnimateHeadline(true, false, true, true, true, false, false, false, 37)
         && !NowBarGlowMath.shouldAnimateHeadline(true, false, true, true, true, false, true, true, 37)
         && !NowBarGlowMath.shouldAnimateHeadline(true, false, true, true, true, false, true, false, 32)
-        && NowBarGlowMath.chooseHeadlineEffectMode(true, false, true, true) == NowBarGlowMath.HeadlineEffectMode.KEEP_EXISTING
-        && NowBarGlowMath.chooseHeadlineEffectMode(true, true, false, true) == NowBarGlowMath.HeadlineEffectMode.MUSIC_AGSL
-        && NowBarGlowMath.chooseHeadlineEffectMode(false, true, false, false) == NowBarGlowMath.HeadlineEffectMode.GOOGLE_ENERGY
-        && NowBarGlowMath.chooseHeadlineEffectMode(false, false, false, false) == NowBarGlowMath.HeadlineEffectMode.NONE
+        && NowBarGlowMath.chooseHeadlineEffectMode(true, false, true, true, NowBarGlowMath.HeadlineChipKind.GOOGLE_AI_AGENT) == NowBarGlowMath.HeadlineEffectMode.KEEP_EXISTING
+        && NowBarGlowMath.chooseHeadlineEffectMode(true, true, false, true, NowBarGlowMath.HeadlineChipKind.GOOGLE_AI_AGENT) == NowBarGlowMath.HeadlineEffectMode.MUSIC_AGSL
+        && NowBarGlowMath.chooseHeadlineEffectMode(false, true, false, false, NowBarGlowMath.HeadlineChipKind.GOOGLE_AI_AGENT) == NowBarGlowMath.HeadlineEffectMode.GOOGLE_ENERGY
+        && NowBarGlowMath.chooseHeadlineEffectMode(false, false, false, false, NowBarGlowMath.HeadlineChipKind.GOOGLE_AI_AGENT) == NowBarGlowMath.HeadlineEffectMode.NONE
+        && NowBarGlowMath.chooseHeadlineEffectMode(true, true, false, true, NowBarGlowMath.HeadlineChipKind.MEDIA) == NowBarGlowMath.HeadlineEffectMode.NONE
+        && NowBarGlowMath.chooseHeadlineEffectMode(true, true, false, true, NowBarGlowMath.HeadlineChipKind.CALL) == NowBarGlowMath.HeadlineEffectMode.NONE
+        && NowBarGlowMath.chooseHeadlineEffectMode(true, true, false, true, NowBarGlowMath.HeadlineChipKind.OTHER) == NowBarGlowMath.HeadlineEffectMode.NONE
+        && NowBarGlowMath.chooseHeadlineEffectMode(false, true, false, true, NowBarGlowMath.HeadlineChipKind.BIXBY_AI_AGENT) == NowBarGlowMath.HeadlineEffectMode.NONE
+        && NowBarGlowMath.chooseHeadlineEffectMode(true, true, false, true, NowBarGlowMath.HeadlineChipKind.BIXBY_AI_AGENT) == NowBarGlowMath.HeadlineEffectMode.MUSIC_AGSL
+        && NowBarGlowMath.chooseHeadlineEffectMode(true, true, false, true, NowBarGlowMath.HeadlineChipKind.OTHER_AI_AUTOMATION) == NowBarGlowMath.HeadlineEffectMode.MUSIC_AGSL
         && NowBarGlowMath.shaderSupported(33)
         && !NowBarGlowMath.shaderSupported(32)
         && NowBarGlowMath.NOW_BAR_ROOT_ID == 0x7e0a0943);
@@ -4431,8 +4437,24 @@ public class ParseTest {
         && sysUiHooksSrc.contains("sendDirectReplyOrCopy")
         && sysUiHooksSrc.contains("SysUiPayload.hasReplyChip(")
         && listenerSrc.contains("pushProactiveForMessage("));
-    check("v4.8.19 Headline outer halo: unclipped overlay behind ComposeView, 149px status bar fit, and SecHeadlineAccentStrokeKt hook",
-        "com.android.systemui.headline.ui.composable.SecHeadlineAccentStrokeKt".equals(Config.SYSUI_HEADLINE_ACCENT_STROKE)
+    String headlineFragSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/HeadlineSubFragment.java"));
+    check("v4.8.19 stock-faithful Headline scoping: Media/Call/Timer/Sports ALWAYS NONE, AI agents only, zero headlineAccentWeight hook, and test toggle label",
+        NowBarGlowMath.classifyHeadlineChip("media", "com.sec.android.app.music", true) == NowBarGlowMath.HeadlineChipKind.MEDIA
+        && NowBarGlowMath.classifyHeadlineChip("media", "", false) == NowBarGlowMath.HeadlineChipKind.MEDIA
+        && NowBarGlowMath.classifyHeadlineChip("callChip-1", "com.samsung.android.incallui", false) == NowBarGlowMath.HeadlineChipKind.CALL
+        && NowBarGlowMath.classifyHeadlineChip("notif:com.sec.android.app.clockpackage", "com.sec.android.app.clockpackage", false) == NowBarGlowMath.HeadlineChipKind.OTHER
+        && NowBarGlowMath.classifyHeadlineChip("notif:com.espn.score_center", "com.espn.score_center", false) == NowBarGlowMath.HeadlineChipKind.OTHER
+        && NowBarGlowMath.classifyHeadlineChip("notif:com.google.android.googlequicksearchbox", "com.google.android.googlequicksearchbox", false) == NowBarGlowMath.HeadlineChipKind.GOOGLE_AI_AGENT
+        && NowBarGlowMath.classifyHeadlineChip("notif:123", "com.google.android.apps.bard", false) == NowBarGlowMath.HeadlineChipKind.GOOGLE_AI_AGENT
+        && NowBarGlowMath.classifyHeadlineChip("notif:com.samsung.android.bixby.agent", "com.samsung.android.bixby.agent", false) == NowBarGlowMath.HeadlineChipKind.BIXBY_AI_AGENT
+        && NowBarGlowMath.classifyHeadlineChip("notif:ai_automation", "com.example.auto", false) == NowBarGlowMath.HeadlineChipKind.OTHER_AI_AUTOMATION
+        && NowBarGlowMath.chooseHeadlineEffectMode(true, true, false, true, NowBarGlowMath.classifyHeadlineChip("media", "com.sec.android.app.music", true)) == NowBarGlowMath.HeadlineEffectMode.NONE
+        && NowBarGlowMath.chooseHeadlineEffectMode(false, true, false, true, NowBarGlowMath.classifyHeadlineChip("media", "com.spotify.music", true)) == NowBarGlowMath.HeadlineEffectMode.NONE
+        && NowBarGlowMath.chooseHeadlineEffectMode(true, true, false, true, NowBarGlowMath.classifyHeadlineChip("callChip-99", "com.samsung.android.incallui", false)) == NowBarGlowMath.HeadlineEffectMode.NONE
+        && NowBarGlowMath.chooseHeadlineEffectMode(true, true, false, true, NowBarGlowMath.classifyHeadlineChip("notif:com.sec.android.app.clockpackage", "com.sec.android.app.clockpackage", false)) == NowBarGlowMath.HeadlineEffectMode.NONE
+        && NowBarGlowMath.chooseHeadlineEffectMode(false, true, false, true, NowBarGlowMath.classifyHeadlineChip("notif:com.google.android.googlequicksearchbox", "com.google.android.googlequicksearchbox", false)) == NowBarGlowMath.HeadlineEffectMode.GOOGLE_ENERGY
+        && NowBarGlowMath.chooseHeadlineEffectMode(true, false, false, true, NowBarGlowMath.classifyHeadlineChip("notif:com.google.android.googlequicksearchbox", "com.google.android.googlequicksearchbox", false)) == NowBarGlowMath.HeadlineEffectMode.MUSIC_AGSL
         && Math.abs(NowBarGlowMath.HEADLINE_OUTER_PAD_DP - 3.8f) < 0.001f
         && Math.abs(NowBarGlowMath.HEADLINE_OUTER_THICKNESS - 0.042f) < 0.001f
         && Math.abs(NowBarGlowMath.MIN_HEADLINE_OUTER_BLUR_PX - 3.0f) < 0.001f
@@ -4440,13 +4462,15 @@ public class ParseTest {
         && Math.abs(NowBarGlowMath.headlineOuterBlurPx(0.015f, 3.75f) - 4.5f) < 0.01f
         && NowBarGlowMath.headlineOuterBlurPx(0f, 3.75f) == 0f
         && NowBarGlowMath.overlayHeight(120f, 3.8f * 3.75f) <= 149f
-        && nowBarHooksSrc.contains("Config.SYSUI_HEADLINE_ACCENT_STROKE")
-        && nowBarHooksSrc.contains("\"headlineAccentWeight\"")
+        && !nowBarHooksSrc.contains("headlineAccentWeight")
+        && !nowBarHooksSrc.contains("SecHeadlineAccentStrokeKt")
+        && nowBarHooksSrc.contains("classifyHeadlineChip")
         && nowBarHooksSrc.contains("HeadlineOuterGlowOverlayView")
         && nowBarHooksSrc.contains("findHeadlineOuterHost")
         && nowBarHooksSrc.contains("detachFromHost()")
         && nowBarHooksSrc.contains("getLocationInWindow(")
-        && nowBarHooksSrc.contains("LinearLayout"));
+        && nowBarHooksSrc.contains("LinearLayout")
+        && headlineFragSrc.contains("\"Headline pill AGSL glow (test)\""));
     String fullBtnProviderSrc = java.nio.file.Files.readString(
         java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/InAppButtonGlowProvider.java"));
     String playBtnProviderSrc = java.nio.file.Files.readString(

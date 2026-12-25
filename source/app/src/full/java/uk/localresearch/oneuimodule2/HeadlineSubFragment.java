@@ -222,8 +222,8 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
         boolean headlineBlur = prefs.getBoolean(Config.K_HEADLINE_AGSL_BLUR, Config.D_HEADLINE_AGSL_BLUR);
         boolean headlineGoogleEnergyOn = prefs.getBoolean(Config.K_HEADLINE_GOOGLE_ENERGY, Config.D_HEADLINE_GOOGLE_ENERGY);
         addSwitchPref(headlineGlow,
-                "Headline pill AGSL glow",
-                "Off by default. Draws Samsung Music 16.2.47.3 AGSL glow around active status-bar Headline pills using System UI's Compose HeadlineEffect slot. Preserves native Gemini Live and Bixby effects on AI-agent pills, keeps touches pass-through, and pauses on screen off, AoD, Reduce Motion, and hidden pills. Tick com.android.systemui in Vector and restart System UI.",
+                "Headline pill AGSL glow (test)",
+                "Off by default. Test option that mounts an unclipped outer AGSL halo strictly on AI agent and automation Headline pills (never Music, Call, Timer, or Sports, keeping Samsung's stock Media and Call accent rings untouched). Preserves native Gemini Live and Bixby effects when already present, keeps touches pass-through, and pauses on screen off, AoD, Reduce Motion, and hidden pills. Tick com.android.systemui in Vector and restart System UI.",
                 headlineAgslOn,
                 unlocked,
                 checked -> {
@@ -250,8 +250,8 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                 });
         addSwitchPref(headlineGlow,
-                "Google Energy glow on all Headline pills",
-                "Off by default. Attaches System UI's native Google Energy AutomationEnergyEffectView (GOOGLE_SHADER) to active status-bar Headline pills without waiting for a Gemini Live voice session, and switches Proactive Assistance / Now Nudge chips (NudgeEnergyEffectView) to Google's native Gemini 4-colour AGSL shader. Music AGSL takes priority on standard Headline pills if both are turned on. Restart System UI after changing it.",
+                "Google Energy glow (Gemini & Nudge)",
+                "Off by default. Switches Proactive Assistance and Now Nudge chips (NudgeEnergyEffectView) to Google's native 16-stop Gemini AGSL shader and provides Google Energy fallback strictly on Google and Gemini Headline pills when no native effect is attached. Never injects onto Music, Call, Timer, or Sports Headline pills. Restart System UI after changing it.",
                 headlineGoogleEnergyOn,
                 unlocked,
                 checked -> {

@@ -206,8 +206,6 @@ final class Config {
             "com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel$HeadlineChipItemViewModel";
     static final String SYSUI_HEADLINE_EFFECT =
             "com.android.systemui.headline.ui.viewmodel.HeadlineEffect";
-    static final String SYSUI_HEADLINE_ACCENT_STROKE =
-            "com.android.systemui.headline.ui.composable.SecHeadlineAccentStrokeKt";
     static final String SYSUI_GOOGLE_SHADER =
             "com.android.systemui.statusbar.phone.ongoingactivity.AgentAutomationEffect$GoogleShader";
     static final String SYSUI_NUDGE_ENERGY_VIEW =

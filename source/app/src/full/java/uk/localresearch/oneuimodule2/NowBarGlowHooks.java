@@ -259,25 +259,6 @@ final class NowBarGlowHooks {
             }
 
             final boolean allowAgsl = headlineAgslOn && NowBarGlowMath.shaderSupported(Build.VERSION.SDK_INT);
-            if (allowAgsl) {
-                // Suppress Samsung's competing dark-red HeadlineAccentRing outside the pill so our
-                // unclipped coral/lavender/cyan/blue Music AGSL outer halo owns the perimeter cleanly.
-                safe("SecHeadlineAccentStrokeKt.headlineAccentWeight", () -> {
-                    Class<?> strokeCls = XposedHelpers.findClassIfExists(Config.SYSUI_HEADLINE_ACCENT_STROKE, cl);
-                    if (strokeCls == null) return;
-                    XposedBridge.hookAllMethods(strokeCls, "headlineAccentWeight", new XC_MethodHook() {
-                        @Override
-                        protected void afterHookedMethod(MethodHookParam param) {
-                            try {
-                                if (FATAL.get() || param == null || param.hasThrowable()) return;
-                                if (param.getResult() instanceof Float) {
-                                    param.setResult(0f);
-                                }
-                            } catch (Throwable ignored) {}
-                        }
-                    });
-                });
-            }
             safe("HeadlineChipItemViewModelCtor", () -> XposedBridge.hookAllConstructors(chipVmClass,
                     new XC_MethodHook() {
                         @Override
@@ -294,8 +275,15 @@ final class NowBarGlowHooks {
                                 if (effectIdx < 0 || effectIdx >= param.args.length) return;
 
                                 boolean hasExisting = param.args[effectIdx] != null;
+                                if (hasExisting) return;
+
+                                String keyText = extractHeadlineKeyText(pTypes, param.args);
+                                String appPkg = extractHeadlineAppPackage(pTypes, param.args);
+                                boolean isMedia = extractHeadlineIsMedia(pTypes, param.args);
+                                NowBarGlowMath.HeadlineChipKind chipKind =
+                                        NowBarGlowMath.classifyHeadlineChip(keyText, appPkg, isMedia);
                                 NowBarGlowMath.HeadlineEffectMode mode = NowBarGlowMath.chooseHeadlineEffectMode(
-                                        allowAgsl, headlineGoogleEnergyOn, hasExisting, geminiLiveOn);
+                                        allowAgsl, headlineGoogleEnergyOn, false, geminiLiveOn, chipKind);
                                 if (mode == NowBarGlowMath.HeadlineEffectMode.KEEP_EXISTING
                                         || mode == NowBarGlowMath.HeadlineEffectMode.NONE) {
                                     return;
@@ -316,7 +304,7 @@ final class NowBarGlowHooks {
                         }
                     }));
 
-            Log.i(TAG, "Headline pill glow hooks installed (agsl=" + allowAgsl
+            Log.i(TAG, "Headline pill glow hooks installed (agslTest=" + allowAgsl
                     + ", squircle=" + sHeadlineSquircle + ", blur=" + sHeadlineBlur
                     + ", googleEnergy=" + headlineGoogleEnergyOn + ")");
         } catch (Throwable t) {
@@ -330,6 +318,74 @@ final class NowBarGlowHooks {
             if (headlineEffectClass.equals(pTypes[i])) return i;
         }
         return pTypes.length == 19 ? 14 : -1;
+    }
+
+    private static String extractHeadlineKeyText(Class<?>[] pTypes, Object[] args) {
+        Object keyObj = null;
+        if (args != null && args.length > 0) {
+            for (int i = 0; i < args.length && i < pTypes.length; i++) {
+                if (pTypes[i] != null && pTypes[i].getName().contains("HeadlineChipItemKey")) {
+                    keyObj = args[i];
+                    break;
+                }
+            }
+            if (keyObj == null) keyObj = args[0];
+        }
+        if (keyObj == null) return "";
+        try {
+            Object t = XposedHelpers.callMethod(keyObj, "getType");
+            if (t instanceof String && !((String) t).isEmpty()) return (String) t;
+        } catch (Throwable ignored) {}
+        try {
+            Object t = XposedHelpers.getObjectField(keyObj, "type");
+            if (t instanceof String && !((String) t).isEmpty()) return (String) t;
+        } catch (Throwable ignored) {}
+        try {
+            return String.valueOf(keyObj);
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    private static boolean extractHeadlineIsMedia(Class<?>[] pTypes, Object[] args) {
+        if (pTypes != null && args != null && pTypes.length == 19 && args.length == 19
+                && pTypes[8] == boolean.class && args[8] instanceof Boolean) {
+            return (Boolean) args[8];
+        }
+        return false;
+    }
+
+    private static String extractHeadlineAppPackage(Class<?>[] pTypes, Object[] args) {
+        Object identity = null;
+        if (pTypes != null && args != null) {
+            for (int i = 0; i < args.length && i < pTypes.length; i++) {
+                if (pTypes[i] != null && pTypes[i].getName().contains("AppIdentity")) {
+                    identity = args[i];
+                    break;
+                }
+            }
+            if (identity == null && pTypes.length == 19 && args.length > 15) {
+                identity = args[15];
+            }
+        }
+        if (identity == null) return "";
+        for (String getter : new String[]{"getPackageName", "getPkgName"}) {
+            try {
+                Object v = XposedHelpers.callMethod(identity, getter);
+                if (v instanceof String && !((String) v).isEmpty()) return (String) v;
+            } catch (Throwable ignored) {}
+        }
+        for (String field : new String[]{"packageName", "pkgName"}) {
+            try {
+                Object v = XposedHelpers.getObjectField(identity, field);
+                if (v instanceof String && !((String) v).isEmpty()) return (String) v;
+            } catch (Throwable ignored) {}
+        }
+        try {
+            return String.valueOf(identity);
+        } catch (Throwable ignored) {
+            return "";
+        }
     }
 
     private static Object getNativeGoogleHeadlineEffect(ClassLoader cl, Class<?> headlineEffectClass) {
