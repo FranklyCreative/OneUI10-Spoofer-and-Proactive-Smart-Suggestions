@@ -1163,6 +1163,10 @@ public class ParseTest {
         && NoteTask.valid("a".repeat(80), true) && !NoteTask.valid("a".repeat(901), false));
     check("Gemma accepts labelled JSON", "Calm".equals(NoteTask.parse("{\"mood\":\"Calm\"}", true))
         && "Sam walked.".equals(NoteTask.parse("{\"summary\":\"Sam walked.\"}", false)));
+    check("Gemma accepts fenced JSON with or without a json label",
+        "Calm".equals(NoteTask.parse("```json\n{\"mood\":\"Calm\"}\n```", true))
+        && "Calm".equals(NoteTask.parse("```JSON\n{\"mood\":\"Calm\"}\n```", true))
+        && "Sam walked.".equals(NoteTask.parse("```\n{\"summary\":\"Sam walked.\"}\n```", false)));
     check("Gemma rejects unsupported labels and invalid structure",
         NoteTask.parse("{\"mood\":\"Unknown\"}", true) == null
         && NoteTask.parse("{\"mood\":\"Sad\",\"mood\":\"Happy\"}", true) == null

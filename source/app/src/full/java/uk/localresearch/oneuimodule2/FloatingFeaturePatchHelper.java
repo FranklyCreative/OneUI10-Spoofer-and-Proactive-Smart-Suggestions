@@ -555,7 +555,7 @@ final class FloatingFeaturePatchHelper {
                     ? "\n\nAlso applied LIVE right now with no reboot required. Do NOT do a full restart if you use DirtyFrag or temporary root."
                     : "\n\nBoot module installed. Do NOT do a full restart if you use DirtyFrag or temporary root; tap Apply AI XML patch live instead.";
             return new ActionResult(true, true, mgr,
-                    "Galaxy AI Floating Feature v3.0 boot module installed via " + mgr + "." + liveNote);
+                    "Galaxy AI Floating Feature v4.0 boot module installed via " + mgr + "." + liveNote);
         }
         if (r.exitCode == 42 || r.output.contains("MGR:MISSING")) {
             return new ActionResult(false, true, "missing",

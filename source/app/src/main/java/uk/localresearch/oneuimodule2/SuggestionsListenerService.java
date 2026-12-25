@@ -282,16 +282,4 @@ public final class SuggestionsListenerService extends NotificationListenerServic
         }
         SuggestionNotifier.postActions(this, e, x, list, source, SystemClock.elapsedRealtime() - t0);
     }
-
-    private static String extra(Notification n, String key) {
-        if (n == null || n.extras == null) return "";
-        CharSequence cs = n.extras.getCharSequence(key);
-        return cs == null ? "" : cs.toString();
-    }
-
-    private static String firstNonEmpty(String... parts) {
-        if (parts == null) return "";
-        for (String p : parts) if (p != null && p.trim().length() > 0) return p;
-        return "";
-    }
 }

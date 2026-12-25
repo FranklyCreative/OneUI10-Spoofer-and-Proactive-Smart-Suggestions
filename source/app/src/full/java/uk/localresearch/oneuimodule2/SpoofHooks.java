@@ -9,8 +9,6 @@ import android.util.Log;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -36,9 +34,9 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
     static final String TELEMETRY_PREFIX = "[FeaturesUnlocker] ";
     private static final ConcurrentHashMap<String, Boolean> SUMMARY_LOGGED = new ConcurrentHashMap<>();
 
-    private String pkg = "?";
-    private boolean verbose;
-    private final Map<String, String> overrides = new HashMap<>();
+    private volatile String pkg = "?";
+    private volatile boolean verbose;
+    private final Map<String, String> overrides = new ConcurrentHashMap<>();
     private final Map<String, AtomicInteger> hits = new ConcurrentHashMap<>();
 
     private void log(String msg) {

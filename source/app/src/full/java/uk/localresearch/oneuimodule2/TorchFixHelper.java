@@ -10,6 +10,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
@@ -269,19 +270,22 @@ final class TorchFixHelper {
             return new ActionResult(false, true, "live",
                     "Could not patch camera-feature.xml (missing </resources> closing tag).");
         }
-        String b64 = android.util.Base64.encodeToString(
-                patched.getBytes(StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);
+        byte[] payload = patched.getBytes(StandardCharsets.UTF_8);
+        String restorePrev = "if [ -f \"$BAK\" ] && ! grep -F \" $DST \" /proc/mounts >/dev/null 2>&1; then mount --bind \"$BAK\" \"$DST\"; fi; ";
         String cmd = "DST='" + CAMERA_FEATURE_PATH + "'; SRC='" + LIVE_PATCH_PATH + "'; "
                 + "BAK='/data/local/tmp/camera-feature-prev.xml'; "
-                + "echo '" + b64 + "' | base64 -d > \"$SRC\" || exit 11; "
+                + "TMP='" + LIVE_PATCH_PATH + ".tmp'; "
+                + "cat > \"$TMP\" || { rm -f \"$TMP\"; " + restorePrev + "exit 11; }; "
+                + "grep -F '</resources>' \"$TMP\" >/dev/null 2>&1 || { rm -f \"$TMP\"; " + restorePrev + "exit 13; }; "
+                + "mv -f \"$TMP\" \"$SRC\" || { rm -f \"$TMP\"; " + restorePrev + "exit 14; }; "
                 + "chown 0:0 \"$SRC\"; chmod 0644 \"$SRC\"; chcon u:object_r:system_file:s0 \"$SRC\" 2>/dev/null; "
                 + "if grep -F \" $DST \" /proc/mounts >/dev/null 2>&1; then umount -l \"$DST\" 2>/dev/null; fi; "
-                + "mount --bind \"$SRC\" \"$DST\" || { [ -f \"$BAK\" ] && mount --bind \"$BAK\" \"$DST\"; exit 12; }; "
+                + "mount --bind \"$SRC\" \"$DST\" || { " + restorePrev + "exit 12; }; "
                 + "rm -f \"$BAK\" 2>/dev/null; "
                 + "am force-stop com.sec.android.app.camera 2>/dev/null; "
                 + "am force-stop com.samsung.android.app.cameraassistant 2>/dev/null; "
                 + "echo LIVE_MOUNT_OK";
-        SuResult r = runSuMountMaster(cmd);
+        SuResult r = runSuMountMasterWithInput(cmd, payload);
         if (r.exitCode == 0 && r.output.contains("LIVE_MOUNT_OK")) {
             String msg = includeOpenGate
                     ? "Torch Fix + Open Gate (1920x1440) applied in one live bind-mount with no reboot needed.\n\nCamera and Camera Assistant were refreshed. Keep Samsung Camera scoped in LSPosed/Vector for the SUPPORT_OPEN_GATE hook."
@@ -406,11 +410,15 @@ final class TorchFixHelper {
     }
 
     private static SuResult runSuMountMaster(String cmd) {
-        SuResult r = runExec(new String[]{"su", "--mount-master", "-c", cmd});
+        return runSuMountMasterWithInput(cmd, null);
+    }
+
+    private static SuResult runSuMountMasterWithInput(String cmd, byte[] stdinBytes) {
+        SuResult r = runExec(new String[]{"su", "--mount-master", "-c", cmd}, stdinBytes);
         if (r.exitCode == 0 || r.exitCode == -2) return r;
         // Fallback for su implementations without --mount-master
         String wrapped = "if command -v nsenter >/dev/null 2>&1; then nsenter -t 1 -m -- sh -c " + shellQuote(cmd) + "; else " + cmd + "; fi";
-        return runExec(new String[]{"su", "-c", wrapped});
+        return runExec(new String[]{"su", "-c", wrapped}, stdinBytes);
     }
 
     private static String shellQuote(String s) {
@@ -418,15 +426,27 @@ final class TorchFixHelper {
     }
 
     private static SuResult runSuFull(String cmd) {
-        return runExec(new String[]{"su", "-c", cmd});
+        return runExec(new String[]{"su", "-c", cmd}, null);
     }
 
-    private static SuResult runExec(String[] argv) {
+    private static SuResult runExec(String[] argv, final byte[] stdinBytes) {
         Process p = null;
         try {
             p = new ProcessBuilder(argv).redirectErrorStream(true).start();
             final Process proc = p;
-            try { proc.getOutputStream().close(); } catch (Throwable ignored) {}
+            Thread writer = null;
+            if (stdinBytes != null) {
+                writer = new Thread(() -> {
+                    try (OutputStream os = proc.getOutputStream()) {
+                        os.write(stdinBytes);
+                        os.flush();
+                    } catch (Throwable ignored) {}
+                }, "torch-exec-stdin");
+                writer.setDaemon(true);
+                writer.start();
+            } else {
+                try { proc.getOutputStream().close(); } catch (Throwable ignored) {}
+            }
             final StringBuilder sb = new StringBuilder();
             Thread reader = new Thread(() -> {
                 try (BufferedReader br = new BufferedReader(
@@ -445,8 +465,12 @@ final class TorchFixHelper {
             boolean finished = proc.waitFor(SU_TIMEOUT_SEC, TimeUnit.SECONDS);
             if (!finished) {
                 proc.destroyForcibly();
+                if (writer != null) { try { writer.join(1000L); } catch (InterruptedException ignored) {} }
                 try { reader.join(1000L); } catch (InterruptedException ignored) {}
                 return new SuResult(-2, "Root command timed out after " + SU_TIMEOUT_SEC + "s.");
+            }
+            if (writer != null) {
+                try { writer.join(1000L); } catch (InterruptedException ignored) {}
             }
             try { reader.join(2000L); } catch (InterruptedException ignored) {}
             return new SuResult(proc.exitValue(), sb.toString());

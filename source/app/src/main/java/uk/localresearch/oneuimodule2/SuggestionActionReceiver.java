@@ -1,6 +1,5 @@
 package uk.localresearch.oneuimodule2;
 
-import android.app.AlarmManager;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.RemoteInput;
@@ -134,7 +133,8 @@ public final class SuggestionActionReceiver extends BroadcastReceiver {
                 }
                 case "view_url": {
                     Uri u = Uri.parse(data);
-                    if (u.getScheme() == null) break;
+                    String scheme = u.getScheme();
+                    if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) break;
                     Intent view = new Intent(Intent.ACTION_VIEW, u);
                     view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     context.startActivity(view);
@@ -192,7 +192,6 @@ public final class SuggestionActionReceiver extends BroadcastReceiver {
             return;
         } catch (Throwable ignored) {}
         try {
-            Intent i = new Intent(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED);
             // Fallback: open the clock app if calendar is missing
             Intent clock = context.getPackageManager().getLaunchIntentForPackage("com.sec.android.app.clockpackage");
             if (clock != null) {
