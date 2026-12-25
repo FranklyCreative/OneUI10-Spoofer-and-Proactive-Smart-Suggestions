@@ -81,6 +81,7 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
     private static volatile Handler main;
     private static volatile Handler rxHandler;
     private static final AtomicBoolean REGISTERED = new AtomicBoolean(false);
+    private static final AtomicBoolean RUNE_FLAGS_APPLIED = new AtomicBoolean(false);
     private static final AtomicLong LAST_INVALIDATE_MS = new AtomicLong(0L);
     private static volatile boolean sysuiSummaryLogged;
     private static final ConcurrentHashMap<String, Boolean> GEMINI_LIVE_HIT_LOGGED = new ConcurrentHashMap<>();
@@ -473,26 +474,16 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
                                 }
                             });
                         } catch (Throwable ignored) {}
-                        try { XposedHelpers.setStaticBooleanField(sbh, "STATUS_BAR_HEADLINE", true); } catch (Throwable ignored) {}
                     }
-                    Class<?> barRune = XposedHelpers.findClassIfExists(Config.SYSUI_BAR_RUNE, cl);
-                    if (barRune != null) {
-                        try { XposedHelpers.setStaticBooleanField(barRune, Config.SYSUI_BAR_STATUS_BAR_HEADLINE, true); } catch (Throwable ignored) {}
-                    }
+                    // StatusBarHeadline.<clinit> has zero *Rune / DeviceType references and stock
+                    // instantiateApplicationCompat writes STATUS_BAR_HEADLINE here. NEVER touch
+                    // BarRune / NotiRune here because ActivityThread.mInitialApplication is still null.
                     Class<?> factory = XposedHelpers.findClassIfExists("com.android.systemui.SystemUIAppComponentFactoryBase", cl);
-                    if (factory != null) {
+                    if (factory != null && sbh != null) {
                         XposedBridge.hookAllMethods(factory, "instantiateApplicationCompat", new XC_MethodHook() {
                             @Override
                             protected void afterHookedMethod(MethodHookParam param) {
-                                if (sbh != null) {
-                                    try { XposedHelpers.setStaticBooleanField(sbh, "STATUS_BAR_HEADLINE", true); } catch (Throwable ignored) {}
-                                }
-                                if (barRune != null) {
-                                    try { XposedHelpers.setStaticBooleanField(barRune, Config.SYSUI_BAR_STATUS_BAR_HEADLINE, true); } catch (Throwable ignored) {}
-                                }
-                                try {
-                                    applyNotiRuneFlags(cl, finalHeadlineOn, finalGeminiLiveOn, finalGoogleEnergyOn);
-                                } catch (Throwable ignored) {}
+                                try { XposedHelpers.setStaticBooleanField(sbh, "STATUS_BAR_HEADLINE", true); } catch (Throwable ignored) {}
                             }
                         });
                     }
@@ -524,19 +515,73 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
     }
 
     /**
-     * Opt-in Gemini Live & agent-effect path inside System UI only. Keeps the floating-feature
-     * override and also forces NotiRune / BarRune flags that were already evaluated in {@code <clinit>}.
+     * Defers all System UI *Rune static field writes until ActivityThread has bound mInitialApplication.
+     * Eagerly touching NotiRune / BarRune during handleLoadPackage or instantiateApplicationCompat
+     * triggers BasicRune -> LsRune.<clinit> -> DeviceType.isFbeSupported() -> NPE on null Application.
      */
-    private static void setupNotiRuneFlags(ClassLoader cl, boolean headlineOn,
-                                           boolean geminiLiveOn, boolean googleEnergyOn) {
-        safe("NotiRuneFlags", () -> applyNotiRuneFlags(cl, headlineOn, geminiLiveOn, googleEnergyOn));
+    private static void setupNotiRuneFlags(final ClassLoader cl, final boolean headlineOn,
+                                           final boolean geminiLiveOn, final boolean googleEnergyOn) {
+        // Primary ZZLF hook point: runs after mInitialApplication is assigned (both provider and
+        // Application.onCreate paths) and before Dagger components / QpRune / BarRune / NotiRune callers.
+        safe("NotiRuneSystemUIInitializer", () -> {
+            Class<?> initCls = XposedHelpers.findClassIfExists(Config.SYSUI_INITIALIZER, cl);
+            if (initCls == null) return;
+            XposedBridge.hookAllMethods(initCls, "init", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    applyDeferredRuneFlags(cl, headlineOn, geminiLiveOn, googleEnergyOn, "SystemUIInitializer.init");
+                }
+            });
+        });
+        // Fallback 1: SystemUIApplicationImpl.onCreate() before Dagger / QpRune access.
+        safe("NotiRuneSystemUIAppOnCreate", () -> {
+            Class<?> appCls = XposedHelpers.findClassIfExists(Config.SYSUI_APPLICATION_IMPL, cl);
+            if (appCls == null) return;
+            XposedBridge.hookAllMethods(appCls, "onCreate", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    applyDeferredRuneFlags(cl, headlineOn, geminiLiveOn, googleEnergyOn, "SystemUIApplicationImpl.onCreate");
+                }
+            });
+        });
+        // Fallback 2: Instrumentation.callApplicationOnCreate for non-ZZLF System UI builds.
         safe("NotiRuneAppCreate", () -> XposedHelpers.findAndHookMethod(Instrumentation.class,
                 "callApplicationOnCreate", Application.class, new XC_MethodHook() {
                     @Override
-                    protected void afterHookedMethod(MethodHookParam param) {
-                        try { applyNotiRuneFlags(cl, headlineOn, geminiLiveOn, googleEnergyOn); } catch (Throwable ignored) {}
+                    protected void beforeHookedMethod(MethodHookParam param) {
+                        applyDeferredRuneFlags(cl, headlineOn, geminiLiveOn, googleEnergyOn, "Instrumentation.callApplicationOnCreate");
                     }
                 }));
+    }
+
+    static boolean hasBoundSystemUiApplication() {
+        try {
+            Class<?> at = Class.forName("android.app.ActivityThread");
+            Object app = at.getMethod("currentApplication").invoke(null);
+            if (!(app instanceof Application)) return false;
+            Object thread = at.getMethod("currentActivityThread").invoke(null);
+            if (thread == null) return false;
+            Object threadApp = at.getMethod("getApplication").invoke(thread);
+            return threadApp instanceof Application;
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    static boolean applyDeferredRuneFlags(ClassLoader cl, boolean headlineOn,
+                                          boolean geminiLiveOn, boolean googleEnergyOn,
+                                          String source) {
+        try {
+            if (!Config.canTouchSystemUiRunes(hasBoundSystemUiApplication())) {
+                return false;
+            }
+            if (!RUNE_FLAGS_APPLIED.compareAndSet(false, true)) return true;
+            applyNotiRuneFlags(cl, headlineOn, geminiLiveOn, googleEnergyOn);
+            Log.i(TAG, "applied deferred *Rune flags via " + source);
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "deferred *Rune flags skipped at " + source + ": " + t.getClass().getSimpleName());
+            return false;
+        }
     }
 
     private static void setupGeminiLiveHeadline(ClassLoader cl, boolean geminiLiveOn, boolean googleEnergyOn) {
@@ -587,11 +632,23 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
 
     private static void applyNotiRuneFlags(ClassLoader cl, boolean headlineOn,
                                            boolean geminiLiveOn, boolean googleEnergyOn) {
-        Class<?> barRune = XposedHelpers.findClassIfExists(Config.SYSUI_BAR_RUNE, cl);
-        if (barRune != null && Config.shouldForceSysUiAgentEffects(headlineOn, geminiLiveOn, googleEnergyOn)) {
-            try {
-                XposedHelpers.setStaticBooleanField(barRune, Config.SYSUI_BAR_STATUS_BAR_HEADLINE, true);
-            } catch (Throwable ignored) {}
+        if (!Config.canTouchSystemUiRunes(hasBoundSystemUiApplication())) return;
+        boolean forceAgentEffects = Config.shouldForceSysUiAgentEffects(headlineOn, geminiLiveOn, googleEnergyOn);
+        if (forceAgentEffects) {
+            // Ensure StatusBarHeadline.STATUS_BAR_HEADLINE is true before touching BarRune so
+            // BarRune.<clinit> auto-propagates STATUS_BAR_HEADLINE and its derived fields.
+            Class<?> sbh = XposedHelpers.findClassIfExists("com.android.systemui.headline.shared.StatusBarHeadline", cl);
+            if (sbh != null) {
+                try {
+                    XposedHelpers.setStaticBooleanField(sbh, "STATUS_BAR_HEADLINE", true);
+                } catch (Throwable ignored) {}
+            }
+            Class<?> barRune = XposedHelpers.findClassIfExists(Config.SYSUI_BAR_RUNE, cl);
+            if (barRune != null) {
+                try {
+                    XposedHelpers.setStaticBooleanField(barRune, Config.SYSUI_BAR_STATUS_BAR_HEADLINE, true);
+                } catch (Throwable ignored) {}
+            }
         }
         Class<?> rune = XposedHelpers.findClassIfExists(Config.SYSUI_NOTI_RUNE, cl);
         if (rune == null) return;
@@ -603,7 +660,7 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
                 XposedHelpers.setStaticBooleanField(rune, Config.SYSUI_NOTI_ONGOING_ACTIVITY_20271_LOOK, true);
             } catch (Throwable ignored) {}
         }
-        if (Config.shouldForceSysUiAgentEffects(headlineOn, geminiLiveOn, googleEnergyOn)) {
+        if (forceAgentEffects) {
             // Verified ZZLF SystemUI fields (replace renamed NOTI_ONGOING_ACTIVITY_BIXBY_AUTOMATION_EFFECT).
             try {
                 XposedHelpers.setStaticBooleanField(rune, Config.SYSUI_NOTI_ONGOING_ACTIVITY_AGENT_EFFECT, true);

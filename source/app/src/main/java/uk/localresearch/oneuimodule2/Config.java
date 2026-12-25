@@ -183,6 +183,9 @@ final class Config {
     static final String GEMINI_MOBILE_CONTROL_CHANNEL_ID = "mobile_control_channel_id";
     static final String SYSUI_BAR_RUNE = "com.android.systemui.BarRune";
     static final String SYSUI_BAR_STATUS_BAR_HEADLINE = "STATUS_BAR_HEADLINE";
+    static final String SYSUI_INITIALIZER = "com.android.systemui.SystemUIInitializer";
+    static final String SYSUI_APPLICATION_IMPL =
+            "com.android.systemui.application.impl.SystemUIApplicationImpl";
     static final String SYSUI_NOTI_RUNE = "com.android.systemui.NotiRune";
     static final String SYSUI_NOTI_ONGOING_GEMINI_DEMO = "NOTI_ONGOING_GEMINI_DEMO";
     static final String SYSUI_NOTI_ONGOING_ACTIVITY_20271_LOOK = "NOTI_ONGOING_ACTIVITY_20271_LOOK";
@@ -1511,6 +1514,15 @@ final class Config {
                                                 boolean geminiLiveEnabled,
                                                 boolean googleEnergyEnabled) {
         return headlineEnabled || geminiLiveEnabled || googleEnergyEnabled;
+    }
+
+    /**
+     * System UI *Rune classes (NotiRune -> BarRune -> BasicRune -> LsRune) call
+     * DeviceType.isFbeSupported() -> ActivityThread.getApplication() inside <clinit>.
+     * Never touch any *Rune static field until ActivityThread has a bound Application.
+     */
+    static boolean canTouchSystemUiRunes(boolean hasBoundApplication) {
+        return hasBoundApplication;
     }
 
     /** Pure-Java gate deciding whether SysUiReplyHooks should install any hooks in System UI. */

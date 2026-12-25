@@ -4149,6 +4149,40 @@ public class ParseTest {
         && Boolean.TRUE.equals(glowOut.get(Config.K_HEADLINE_GOOGLE_ENERGY))
         && !FeatureSearch.find("headline pill agsl", false, java.util.Collections.emptyMap()).isEmpty()
         && !FeatureSearch.find("google energy headline", false, java.util.Collections.emptyMap()).isEmpty());
+    String sysUiHooksSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/SysUiReplyHooks.java"));
+    String nowBarHooksSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/NowBarGlowHooks.java"));
+    int setupHeadlineStart = sysUiHooksSrc.indexOf("private static void setupHeadline(");
+    int setupNotiRuneStart = sysUiHooksSrc.indexOf("private static void setupNotiRuneFlags(");
+    int hasBoundStart = sysUiHooksSrc.indexOf("static boolean hasBoundSystemUiApplication()");
+    int applyNotiRuneStart = sysUiHooksSrc.indexOf("private static void applyNotiRuneFlags(");
+    String setupHeadlineBody = (setupHeadlineStart > 0 && setupNotiRuneStart > setupHeadlineStart)
+        ? sysUiHooksSrc.substring(setupHeadlineStart, setupNotiRuneStart) : "";
+    String setupNotiRuneBody = (setupNotiRuneStart > 0 && hasBoundStart > setupNotiRuneStart)
+        ? sysUiHooksSrc.substring(setupNotiRuneStart, hasBoundStart) : "";
+    String applyNotiRuneBody = applyNotiRuneStart > 0 ? sysUiHooksSrc.substring(applyNotiRuneStart) : "";
+    check("sysui startup clinit guard: never touch *Rune static fields in handleLoadPackage or instantiateApplicationCompat",
+        !Config.canTouchSystemUiRunes(false)
+        && Config.canTouchSystemUiRunes(true)
+        && "com.android.systemui.SystemUIInitializer".equals(Config.SYSUI_INITIALIZER)
+        && "com.android.systemui.application.impl.SystemUIApplicationImpl".equals(Config.SYSUI_APPLICATION_IMPL)
+        && !SysUiReplyHooks.hasBoundSystemUiApplication()
+        && !SysUiReplyHooks.applyDeferredRuneFlags(null, true, true, true, "jvm-test")
+        && !setupHeadlineBody.isEmpty()
+        && !setupHeadlineBody.contains("SYSUI_BAR_RUNE")
+        && !setupHeadlineBody.contains("SYSUI_NOTI_RUNE")
+        && !setupHeadlineBody.contains("applyNotiRuneFlags(")
+        && !setupNotiRuneBody.isEmpty()
+        && !setupNotiRuneBody.contains("applyNotiRuneFlags(")
+        && setupNotiRuneBody.contains("Config.SYSUI_INITIALIZER")
+        && setupNotiRuneBody.contains("Config.SYSUI_APPLICATION_IMPL")
+        && setupNotiRuneBody.contains("callApplicationOnCreate")
+        && applyNotiRuneBody.contains("Config.canTouchSystemUiRunes(hasBoundSystemUiApplication())")
+        && !nowBarHooksSrc.contains("NotiRune")
+        && !nowBarHooksSrc.contains("BarRune")
+        && !nowBarHooksSrc.contains("BasicRune")
+        && !nowBarHooksSrc.contains("LsRune"));
         check("Persian resources include proactive strings and keep technical identifiers",
             faAll.contains("proactive_toggle_title")
             && faAll.contains("GOOGLE_OPENAI")
