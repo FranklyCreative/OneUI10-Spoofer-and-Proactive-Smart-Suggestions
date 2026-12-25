@@ -41,6 +41,9 @@ final class Config {
     static final String K_SYSUI_NUDGE_GUS_TYPE = "sysui_nudge_gus_type";
     static final String K_HEADLINE_LIGHTING_PRESET = "headline_lighting_preset";
     static final String K_HEADLINE_GEMINI_LIVE = "headline_gemini_live";
+    static final String K_NOW_BAR_AGSL_GLOW = "now_bar_agsl_glow";
+    static final String K_NOW_BAR_AGSL_SQUIRCLE = "now_bar_agsl_squircle";
+    static final String K_NOW_BAR_AGSL_BLUR = "now_bar_agsl_blur";
     static final String K_PROACTIVE_ASSISTANCE = "proactive_assistance_enabled";
     static final String K_PROACTIVE_ALLOWLIST = "proactive_assistance_allowlist";
     static final String K_BIXBY_WEB_AUTOMATION = "bixby_web_automation_unlock";
@@ -103,6 +106,9 @@ final class Config {
     static final String D_SYSUI_NUDGE_GUS_TYPE = "nudge_action_gus";
     static final String D_HEADLINE_LIGHTING_PRESET = "off"; // in-app preview only; default off so existing users see no change
     static final boolean D_HEADLINE_GEMINI_LIVE = false; // opt-in System UI AI agent flag for Gemini Live Headline
+    static final boolean D_NOW_BAR_AGSL_GLOW = false; // opt-in System UI Now Bar AGSL glow; off so existing behaviour is unchanged
+    static final boolean D_NOW_BAR_AGSL_SQUIRCLE = false; // roundrect shader unless the user picks squircle
+    static final boolean D_NOW_BAR_AGSL_BLUR = true; // Samsung Pass 2 halo; ignored while the glow switch is off
     static final boolean D_PROACTIVE_ASSISTANCE = false; // opt-in OneUi Pro on-device suggestions
     static final boolean D_BIXBY_WEB_AUTOMATION = false; // opt-in Bixby client web-automation report
     static final boolean D_BIXBY_BROWSER_BRIDGE = false; // opt-in Bixby browser bridge, Bixby only

@@ -87,6 +87,9 @@ final class LogEntryParser {
         if ("OneUI10SysUiReplies".equals(t) || "SysUiReplyHooks".equals(t)) {
             return "Smart Replies";
         }
+        if ("OneUI10NowBarGlow".equals(t) || "NowBarGlowHooks".equals(t)) {
+            return "Now Bar glow";
+        }
         if ("GemmaRuntime".equals(t) || "LiteRtLm".equals(t)) {
             return "Gemma 4";
         }

@@ -15,11 +15,11 @@ public class ParseTest {
   }
   static void testCreationTools() throws Exception {
     check("Release notes appear on upgrade and stay closed after dismissal",
-        WhatsNew.Policy.shouldShow(70, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(70, 69, 100L, 200L)
-        && !WhatsNew.Policy.shouldShow(70, 70, 100L, 200L) && !WhatsNew.Policy.shouldShow(70, 71, 100L, 200L));
+        WhatsNew.Policy.shouldShow(71, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(71, 70, 100L, 200L)
+        && !WhatsNew.Policy.shouldShow(71, 71, 100L, 200L) && !WhatsNew.Policy.shouldShow(71, 72, 100L, 200L));
     check("Fresh installs, invalid dates and other releases skip these notes",
-        !WhatsNew.Policy.shouldShow(70, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(70, 0, 0L, 100L)
-        && !WhatsNew.Policy.shouldShow(70, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(71, 0, 100L, 200L));
+        !WhatsNew.Policy.shouldShow(71, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(71, 0, 0L, 100L)
+        && !WhatsNew.Policy.shouldShow(71, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(72, 0, 100L, 200L));
     SnowDrift drift = new SnowDrift();
     drift.fit(240f);
     drift.deposit(.5f, 1f);
@@ -3989,6 +3989,69 @@ public class ParseTest {
                 }
             }
         }
+    String roundJson = java.nio.file.Files.readString(java.nio.file.Path.of("app/src/full/assets/agsl_now_bar_roundrect.json"));
+    String squirJson = java.nio.file.Files.readString(java.nio.file.Path.of("app/src/full/assets/agsl_now_bar_squircle.json"));
+    String roundPass1 = NowBarShaderSource.pass1Agsl(roundJson);
+    String squirPass1 = NowBarShaderSource.pass1Agsl(squirJson);
+    String roundCanvas = NowBarShaderSource.pass1CanvasAgsl(roundJson);
+    check("now bar glow: defaults stay off so existing System UI behaviour is unchanged",
+        !Config.D_NOW_BAR_AGSL_GLOW
+        && "now_bar_agsl_glow".equals(Config.K_NOW_BAR_AGSL_GLOW)
+        && !Config.D_NOW_BAR_AGSL_SQUIRCLE
+        && Config.D_NOW_BAR_AGSL_BLUR
+        && "now_bar_agsl_squircle".equals(Config.K_NOW_BAR_AGSL_SQUIRCLE)
+        && "now_bar_agsl_blur".equals(Config.K_NOW_BAR_AGSL_BLUR));
+    check("now bar glow: extracted roundrect and squircle shaders stay intact",
+        NowBarShaderSource.looksLikeRoundRect(roundPass1)
+        && NowBarShaderSource.looksLikeSquircle(squirPass1)
+        && NowBarGlowMath.hasComposableUniform(roundPass1)
+        && NowBarGlowMath.hasComposableUniform(squirPass1)
+        && roundPass1.contains("#FF8D7A")
+        && squirPass1.contains("uSquirclePower")
+        && NowBarShaderSource.pass2IsBlur(roundJson)
+        && NowBarShaderSource.pass2RadiusX(roundJson) == 0.09f
+        && NowBarShaderSource.pass2RadiusY(squirJson) == 0.09f
+        && NowBarShaderSource.frameRate(roundJson) == 60);
+    check("now bar glow: canvas shader strips unused composable uniform",
+        !NowBarGlowMath.hasComposableUniform(roundCanvas)
+        && roundCanvas.contains("getRoundedRectPoint")
+        && !NowBarGlowMath.hasComposableUniform(NowBarShaderSource.pass1CanvasAgsl(squirJson))
+        && NowBarGlowMath.stripComposableUniform("uniform shader composable;\nvec4 main(){}").equals("\nvec4 main(){}"));
+    check("now bar glow: pill uniforms, stadium corners, and zero-radius blur bypass",
+        NowBarGlowMath.overlayWidth(1000f, 24f) == 1048f
+        && NowBarGlowMath.overlayHeight(160f, 24f) == 208f
+        && NowBarGlowMath.normSize(160f, 208f) > 0.76f && NowBarGlowMath.normSize(160f, 208f) < 0.78f
+        && Math.abs(NowBarGlowMath.cornerRadius(NowBarGlowMath.normSize(160f, 208f)) - 0.3846f) < 0.002f
+        && NowBarGlowMath.cornerRadius(1.2f) == 0.5f
+        && NowBarGlowMath.cornerRadius(0.04f) == 0.05f
+        && NowBarGlowMath.shouldApplyBlur(true, 0.09f, 0.09f)
+        && !NowBarGlowMath.shouldApplyBlur(false, 0.09f, 0.09f)
+        && !NowBarGlowMath.shouldApplyBlur(true, 0f, 0f)
+        && !NowBarGlowMath.shouldApplyBlur(true, 0.09f, 0f)
+        && NowBarGlowMath.blurPx(0.09f) == 45f
+        && NowBarGlowMath.blurPx(0f) == 0f);
+    check("now bar glow: animation pauses for doze, screen off, hidden bar, and SDK < 33",
+        NowBarGlowMath.shouldAnimate(true, false, true, true, false, true, true, true, 37)
+        && !NowBarGlowMath.shouldAnimate(false, false, true, true, false, true, true, true, 37)
+        && !NowBarGlowMath.shouldAnimate(true, true, true, true, false, true, true, true, 37)
+        && !NowBarGlowMath.shouldAnimate(true, false, true, false, false, true, true, true, 37)
+        && !NowBarGlowMath.shouldAnimate(true, false, true, true, true, true, true, true, 37)
+        && !NowBarGlowMath.shouldAnimate(true, false, true, true, false, false, true, true, 37)
+        && !NowBarGlowMath.shouldAnimate(true, false, true, true, false, true, true, false, 37)
+        && !NowBarGlowMath.shouldAnimate(true, false, true, true, false, true, true, true, 32)
+        && NowBarGlowMath.shaderSupported(33)
+        && !NowBarGlowMath.shaderSupported(32)
+        && NowBarGlowMath.NOW_BAR_ROOT_ID == 0x7e0a0943);
+    java.util.Map<String, Object> glowBk = new java.util.LinkedHashMap<>();
+    glowBk.put(Config.K_NOW_BAR_AGSL_GLOW, Boolean.TRUE);
+    glowBk.put(Config.K_NOW_BAR_AGSL_SQUIRCLE, Boolean.TRUE);
+    glowBk.put(Config.K_NOW_BAR_AGSL_BLUR, Boolean.FALSE);
+    java.util.Map<String, Object> glowOut = SettingsBackupHelper.parseJson(SettingsBackupHelper.exportJson(glowBk));
+    check("now bar glow backup roundtrip",
+        glowOut != null
+        && Boolean.TRUE.equals(glowOut.get(Config.K_NOW_BAR_AGSL_GLOW))
+        && Boolean.TRUE.equals(glowOut.get(Config.K_NOW_BAR_AGSL_SQUIRCLE))
+        && Boolean.FALSE.equals(glowOut.get(Config.K_NOW_BAR_AGSL_BLUR)));
         check("Persian resources include proactive strings and keep technical identifiers",
             faAll.contains("proactive_toggle_title")
             && faAll.contains("GOOGLE_OPENAI")

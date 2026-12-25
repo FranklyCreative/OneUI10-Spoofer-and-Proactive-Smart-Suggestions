@@ -167,6 +167,44 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
         if (lightingPreset != AiPresenceEffectView.Preset.OFF) {
             live.addPreference(new HeadlineLightingPreviewPreference(requireContext(), lightingPreset, true));
         }
+        PreferenceCategory nowBarGlow = addCategory(screen, "Now Bar glow");
+        boolean nowBarGlowOn = prefs.getBoolean(Config.K_NOW_BAR_AGSL_GLOW, Config.D_NOW_BAR_AGSL_GLOW);
+        boolean nowBarSquircle = prefs.getBoolean(Config.K_NOW_BAR_AGSL_SQUIRCLE, Config.D_NOW_BAR_AGSL_SQUIRCLE);
+        boolean nowBarBlur = prefs.getBoolean(Config.K_NOW_BAR_AGSL_BLUR, Config.D_NOW_BAR_AGSL_BLUR);
+        addSwitchPref(nowBarGlow,
+                "Now Bar AGSL glow",
+                "Off by default. When on, System UI draws Samsung's extracted Now Bar AGSL glow around the lock-screen Now Bar. Tick com.android.systemui in Vector and restart System UI. This is separate from the in-app lighting preview.",
+                nowBarGlowOn,
+                unlocked,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_NOW_BAR_AGSL_GLOW, checked).commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addSwitchPref(nowBarGlow,
+                "Squircle path",
+                "Off uses agsl_now_bar_roundrect. On uses agsl_now_bar_squircle. Restart System UI after changing it.",
+                nowBarSquircle,
+                unlocked && nowBarGlowOn,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_NOW_BAR_AGSL_SQUIRCLE, checked).commit();
+                    h.onPrefChanged();
+                });
+        addSwitchPref(nowBarGlow,
+                "Glow blur",
+                "On by default when you enable the glow. Uses the extracted Pass 2 radius with a hardware blur. Turn off to skip blur; the Pass 2 AGSL is never run with a zero radius.",
+                nowBarBlur,
+                unlocked && nowBarGlowOn,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_NOW_BAR_AGSL_BLUR, checked).commit();
+                    h.onPrefChanged();
+                });
+        addActionPref(nowBarGlow,
+                "How to test the Now Bar glow",
+                "1. Leave this off unless you are testing. 2. Tick com.android.systemui in Vector. 3. Restart System UI only. Never use a KernelSU soft reboot while Galaxy Labs Full folders is on. 4. Wake the lock screen with a Now Bar activity. The glow pauses on Always On Display, screen off, and when the Now Bar is hidden.",
+                null,
+                null);
+
         addSwitchPref(live,
                 "Gemini Live in Headline",
                 "Off by default. When this and the Headline hook are both on, System UI is asked for SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT, NotiRune Gemini demo flags, and the Google Live ongoing-activity match. Restart System UI after changing it. This does not draw a custom pill.",
