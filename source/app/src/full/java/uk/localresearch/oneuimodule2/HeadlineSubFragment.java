@@ -413,13 +413,12 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                 });
 
         PreferenceCategory act = addCategory(screen, "Actions & Requirements");
-        act.addPreference(new GlowActionButtonPreference(
-                requireContext(),
-                AiGlowButtonFrame.Style.MUSIC,
+        addActionPref(act,
+                R.drawable.ic_oui_restart,
                 "Restart System UI now",
                 "Reloads System UI once (status bar flashes ~2 seconds; never soft-reboots)",
-                true,
-                () -> h.promptRestartPackages(Collections.emptyList(), true)));
+                null,
+                () -> h.promptRestartPackages(Collections.emptyList(), true));
         addActionPref(act,
                 "If a pill is missing",
                 "Check that Google shows a Live notification and QuickStar allows ongoing status chips. "

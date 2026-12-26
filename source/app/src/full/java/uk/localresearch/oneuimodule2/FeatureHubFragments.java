@@ -157,13 +157,12 @@ final class FeatureHubFragments {
                     null,
                     () -> h.navigateToSubPage(new WallpaperToolsFragment(),
                             "Wallpapers", "Home and Lock screens"));
-            uiCat.addPreference(new GlowActionButtonPreference(
-                    ctx,
-                    AiGlowButtonFrame.Style.MUSIC,
+            addActionPref(uiCat,
+                    R.drawable.ic_oui_restart,
                     "Restart System UI now",
                     "Reloads System UI once (status bar flashes ~2 seconds; never soft-reboots)",
-                    false,
-                    () -> h.promptRestartPackages(Collections.emptyList(), true)));
+                    null,
+                    () -> h.promptRestartPackages(Collections.emptyList(), true));
 
             // Advanced sub-menu
             PreferenceCategory advCat = addCategory(screen, "Advanced");

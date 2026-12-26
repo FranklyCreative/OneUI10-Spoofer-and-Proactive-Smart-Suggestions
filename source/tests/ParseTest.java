@@ -15,11 +15,11 @@ public class ParseTest {
   }
   static void testCreationTools() throws Exception {
     check("Release notes appear on upgrade and stay closed after dismissal",
-        WhatsNew.Policy.shouldShow(76, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(76, 75, 100L, 200L)
-        && !WhatsNew.Policy.shouldShow(76, 76, 100L, 200L) && !WhatsNew.Policy.shouldShow(76, 77, 100L, 200L));
+        WhatsNew.Policy.shouldShow(77, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(77, 76, 100L, 200L)
+        && !WhatsNew.Policy.shouldShow(77, 77, 100L, 200L) && !WhatsNew.Policy.shouldShow(77, 78, 100L, 200L));
     check("Fresh installs, invalid dates and other releases skip these notes",
-        !WhatsNew.Policy.shouldShow(76, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(76, 0, 0L, 100L)
-        && !WhatsNew.Policy.shouldShow(76, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(77, 0, 100L, 200L));
+        !WhatsNew.Policy.shouldShow(77, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(77, 0, 0L, 100L)
+        && !WhatsNew.Policy.shouldShow(77, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(78, 0, 100L, 200L));
     SnowDrift drift = new SnowDrift();
     drift.fit(240f);
     drift.deposit(.5f, 1f);
@@ -4679,6 +4679,17 @@ public class ParseTest {
         && !playBridgeCheckSrc.contains("KernelSU")
         && !playBridgeCheckSrc.contains("ZygiskNext")
         && !playBridgeCheckSrc.contains("LSPosed"));
+    String settingsActSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/main/java/uk/localresearch/oneuimodule2/SettingsActivity.java"));
+    check("v4.8.22 removes animated outer glow from all Restart and Home setup utility buttons while keeping Ask Gemini and Preview glows",
+        !settingsActSrc.contains("AiGlowButtonFrame.wrap(pendingBarAction")
+        && !fullBridgeUiSrc.contains("AiGlowButtonFrame.wrap(btnReview")
+        && !fullBridgeUiSrc.contains("AiGlowButtonFrame.wrap(btnPrimary")
+        && !featureHubSrc.contains("Style.MUSIC,\n                    \"Restart System UI now\"")
+        && !headlineFragSrc.contains("Style.MUSIC,\n                \"Restart System UI now\"")
+        && featureHubSrc.contains("AiGlowButtonFrame.Style.GEMINI")
+        && headlineFragSrc.contains("AiGlowButtonFrame.Style.GEMINI")
+        && headlineFragSrc.contains("\"Preview glow: \""));
         check("Persian resources include proactive strings and keep technical identifiers",
             faAll.contains("proactive_toggle_title")
             && faAll.contains("GOOGLE_OPENAI")
