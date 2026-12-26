@@ -49,6 +49,7 @@ final class Config {
     static final String K_HEADLINE_AGSL_BLUR = "headline_agsl_blur";
     static final String K_HEADLINE_GOOGLE_ENERGY = "headline_google_energy";
     static final String K_PROACTIVE_ASSISTANCE = "proactive_assistance_enabled";
+    static final String K_PROACTIVE_FLOATING_POPUP = "proactive_floating_popup";
     static final String K_PROACTIVE_ALLOWLIST = "proactive_assistance_allowlist";
     static final String K_BIXBY_WEB_AUTOMATION = "bixby_web_automation_unlock";
     static final String K_BIXBY_BROWSER_BRIDGE = "bixby_browser_bridge";
@@ -118,6 +119,7 @@ final class Config {
     static final boolean D_HEADLINE_AGSL_BLUR = true; // crisp low-radius halo on Headline pills; ignored while glow is off
     static final boolean D_HEADLINE_GOOGLE_ENERGY = false; // opt-in native ZZLF Google Energy shader on active Headline pills
     static final boolean D_PROACTIVE_ASSISTANCE = false; // opt-in OneUi Pro on-device suggestions
+    static final boolean D_PROACTIVE_FLOATING_POPUP = false; // opt-in System UI floating Proactive popup; off by default
     static final boolean D_BIXBY_WEB_AUTOMATION = false; // opt-in Bixby client web-automation report
     static final boolean D_BIXBY_BROWSER_BRIDGE = false; // opt-in Bixby browser bridge, Bixby only
     static final boolean D_BIXBY_SDEVICE_PERMISSION = false; // opt-in ACCESS_SDEVICE_CONTROL spoof inside Bixby

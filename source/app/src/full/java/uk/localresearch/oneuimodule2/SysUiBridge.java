@@ -31,6 +31,10 @@ final class SysUiBridge {
     static final String EXTRA_PROACTIVE_KINDS = "proactive_kinds";
     static final String EXTRA_PROACTIVE_LABELS = "proactive_labels";
     static final String EXTRA_PROACTIVE_PAYLOADS = "proactive_payloads";
+    static final String EXTRA_PROACTIVE_POPUP = "proactive_popup";
+    static final String EXTRA_PROACTIVE_TITLE = "proactive_title";
+    static final String EXTRA_PROACTIVE_PREVIEW = "proactive_preview";
+    static final String EXTRA_PROACTIVE_PKG = "proactive_pkg";
     static final int ACK = 0x5A1;
     static final long PING_MIN_INTERVAL_MS = 30_000L;
 
@@ -77,6 +81,16 @@ final class SysUiBridge {
             return spoofPrefs(c).getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE);
         } catch (Throwable t) {
             return Config.D_PROACTIVE_ASSISTANCE;
+        }
+    }
+
+    /** True only when both Proactive Assistance and the opt-in floating popup are enabled. */
+    static boolean proactivePopupEnabled(Context c) {
+        if (!proactiveEnabled(c)) return false;
+        try {
+            return spoofPrefs(c).getBoolean(Config.K_PROACTIVE_FLOATING_POPUP, Config.D_PROACTIVE_FLOATING_POPUP);
+        } catch (Throwable t) {
+            return Config.D_PROACTIVE_FLOATING_POPUP;
         }
     }
 
@@ -171,17 +185,45 @@ final class SysUiBridge {
         }
     }
 
+    static boolean pushProactive(Context c, String key, List<Suggestion> actions, long waitMs) {
+        return pushProactive(c, key, null, null, null, actions, waitMs);
+    }
+
     /**
      * Pushes validated Proactive Assistance action chips to System UI over the signature-protected
-     * bridge so ZZLF renders them natively inside NudgeEnergyEffectView (16-stop GoogleColors AGSL).
+     * bridge so ZZLF renders them natively inside NudgeEnergyEffectView (16-stop GoogleColors AGSL)
+     * and optionally displays the device-wide One UI 9.5 glowing floating popup.
      */
-    static boolean pushProactive(Context c, String key, List<Suggestion> actions, long waitMs) {
+    static boolean pushProactive(Context c, String key, String sourcePkg, String title,
+                                 String preview, List<Suggestion> actions, long waitMs) {
         if (c == null || !SysUiPayload.shouldServeProactiveKey(key) || !proactiveEnabled(c)) return false;
         List<SysUiPayload.ProactiveChip> chips = SysUiPayload.fromSuggestions(actions);
         if (chips.isEmpty()) return false;
+        return sendProactivePayload(c, key, sourcePkg, title, preview, chips,
+                proactivePopupEnabled(c), false, waitMs);
+    }
+
+    /**
+     * Sends a live self-test floating popup over the real signature-protected System UI bridge so
+     * the user can verify both bridge ACK and the glowing floating popup card immediately.
+     */
+    static boolean pushProactivePopupTest(Context c, String title, String preview,
+                                          List<Suggestion> actions, long waitMs) {
+        if (c == null) return false;
+        List<SysUiPayload.ProactiveChip> chips = SysUiPayload.fromSuggestions(actions);
+        if (chips.isEmpty()) return false;
+        resetConfirmation();
+        return sendProactivePayload(c, SysUiPayload.PROACTIVE_POPUP_TEST_KEY, Config.PKG,
+                title, preview, chips, true, true, waitMs);
+    }
+
+    private static boolean sendProactivePayload(Context c, String key, String sourcePkg,
+                                                String title, String preview,
+                                                List<SysUiPayload.ProactiveChip> chips,
+                                                boolean showPopup, boolean forcePing, long waitMs) {
         try {
-            if (!bridgeConfirmed) {
-                if (!push(c, null, SysUiPayload.STATE_PING, null, Math.min(Math.max(waitMs, 200L), 1000L))) {
+            if (forcePing || !bridgeConfirmed) {
+                if (!push(c, null, SysUiPayload.STATE_PING, null, Math.min(Math.max(waitMs, 200L), 1200L))) {
                     return false;
                 }
             }
@@ -200,9 +242,13 @@ final class SysUiBridge {
                     .putExtra(EXTRA_STATE, SysUiPayload.STATE_PROACTIVE)
                     .putExtra(EXTRA_PROACTIVE_KINDS, kinds)
                     .putExtra(EXTRA_PROACTIVE_LABELS, labels)
-                    .putExtra(EXTRA_PROACTIVE_PAYLOADS, payloads);
+                    .putExtra(EXTRA_PROACTIVE_PAYLOADS, payloads)
+                    .putExtra(EXTRA_PROACTIVE_POPUP, showPopup)
+                    .putExtra(EXTRA_PROACTIVE_PKG, sourcePkg == null ? "" : sourcePkg)
+                    .putExtra(EXTRA_PROACTIVE_TITLE, SysUiPayload.cleanPopupTitle(title))
+                    .putExtra(EXTRA_PROACTIVE_PREVIEW, SysUiPayload.cleanPopupPreview(preview));
             c.sendBroadcast(in);
-            PUSHED.add(key);
+            if (!SysUiPayload.isProactivePopupTestKey(key)) PUSHED.add(key);
             return true;
         } catch (Throwable t) {
             return false;

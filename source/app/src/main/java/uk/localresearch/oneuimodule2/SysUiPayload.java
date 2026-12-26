@@ -436,6 +436,12 @@ final class SysUiPayload {
     static final String GUS_SELF_TEST_TAG = "gus_nudge_test";
     static final String GUS_SELF_TEST_TITLE = "GUS nudge test";
     static final String GUS_SELF_TEST_TEXT = "Sam: in-app GUS chip test";
+    static final int PROACTIVE_POPUP_TEST_ID = 4820;
+    static final String PROACTIVE_POPUP_TEST_TAG = "proactive_popup_test";
+    static final String PROACTIVE_POPUP_TEST_KEY =
+            "0|" + Config.PKG + "|" + PROACTIVE_POPUP_TEST_ID + "|" + PROACTIVE_POPUP_TEST_TAG + "|0";
+    static final int MAX_POPUP_TITLE_LEN = 48;
+    static final int MAX_POPUP_PREVIEW_LEN = 96;
     static final int PHISHING_SEMANTIC_ACTION = 12;
 
     static String normalizeGusNudgeType(String raw) {
@@ -461,24 +467,38 @@ final class SysUiPayload {
         return id == GUS_SELF_TEST_ID || GUS_SELF_TEST_TAG.equals(tag);
     }
 
+    static boolean isProactivePopupTestKey(String key) {
+        if (key == null || key.length() < 5 || key.length() > 400) return false;
+        String[] p = key.split("\\|", -1);
+        if (p.length < 4) return false;
+        if (!p[0].matches("-?\\d{1,6}")) return false;
+        if (!Config.PKG.equals(p[1])) return false;
+        return String.valueOf(PROACTIVE_POPUP_TEST_ID).equals(p[2])
+                || PROACTIVE_POPUP_TEST_TAG.equals(p[3]);
+    }
+
+    static String cleanPopupTitle(String raw) {
+        return cleanPopupLine(raw, MAX_POPUP_TITLE_LEN);
+    }
+
+    static String cleanPopupPreview(String raw) {
+        return cleanPopupLine(raw, MAX_POPUP_PREVIEW_LEN);
+    }
+
+    private static String cleanPopupLine(String raw, int maxLen) {
+        if (raw == null) return "";
+        String s = raw.replaceAll("[\\r\\n\\t]+", " ").replaceAll("\\s+", " ").trim();
+        if (s.isEmpty() || hasUnsafeScheme(s)) return "";
+        return s.length() > maxLen ? s.substring(0, maxLen).trim() : s;
+    }
+
     /**
-     * Inject GUS test chips only when the opt-in hook is on, existing nudges are empty,
-     * phishing semanticAction 12 is absent, and the notification is either the self-test
-     * or a real message from another app. Settings, Pass, Wallet and banking stay blocked.
+     * Inject GUS test chips ONLY onto OneUi Pro's dedicated self-test notification (4815),
+     * never onto arbitrary third-party or ongoing notifications.
      */
     static boolean shouldInjectGusNudges(boolean testOn, String key, boolean existingEmpty,
                                          boolean phishing, String pkg) {
-        if (!testOn || !existingEmpty || phishing) return false;
-        if (isGusSelfTestKey(key)) return true;
-        if (pkg == null || pkg.isEmpty()) {
-            if (key == null) return false;
-            String[] p = key.split("\\|", -1);
-            if (p.length < 2) return false;
-            pkg = p[1];
-        }
-        if (Config.PKG.equals(pkg) || Config.PKG_PLAY.equals(pkg)) return false;
-        if (ProactiveSuggestionExtractor.isHardDenied(pkg)) return false;
-        return validKey(key);
+        return testOn && existingEmpty && !phishing && isGusSelfTestKey(key);
     }
 
     static String gusChipLabel(String nudgeType) {

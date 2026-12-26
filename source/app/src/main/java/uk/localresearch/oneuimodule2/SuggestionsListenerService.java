@@ -317,7 +317,7 @@ public final class SuggestionsListenerService extends NotificationListenerServic
             List<Suggestion> replySuggestions = SysUiPayload.repliesToSuggestions(x.pkg, replies);
             List<Suggestion> merged = SysUiPayload.mergeProactiveActionsAndReplies(actions, replySuggestions);
             if (!merged.isEmpty()) {
-                SysUiBridge.pushProactive(this, x.key, merged, 1000L);
+                SysUiBridge.pushProactive(this, x.key, x.pkg, x.title, body, merged, 1000L);
             }
         } catch (Throwable t) {
             Log.w(SuggestionsConfig.TAG, "proactive message push skipped: " + t.getClass().getSimpleName());
@@ -344,7 +344,7 @@ public final class SuggestionsListenerService extends NotificationListenerServic
                 actions = SuggestionRules.fromNotification(x.pkg, x.title, body);
             }
             if (actions != null && !actions.isEmpty()) {
-                SysUiBridge.pushProactive(this, x.key, actions, 1000L);
+                SysUiBridge.pushProactive(this, x.key, x.pkg, x.title, body, actions, 1000L);
             }
         } catch (Throwable t) {
             Log.w(SuggestionsConfig.TAG, "proactive push skipped: " + t.getClass().getSimpleName());
@@ -370,7 +370,7 @@ public final class SuggestionsListenerService extends NotificationListenerServic
         }
         if (proactiveAllowed && SysUiPayload.shouldServeProactiveKey(x.key)
                 && PROACTIVE_DEDUPE.shouldProcess(x.key, x.title, x.text)) {
-            SysUiBridge.pushProactive(this, x.key, list, 1000L);
+            SysUiBridge.pushProactive(this, x.key, x.pkg, x.title, x.text, list, 1000L);
         }
     }
 

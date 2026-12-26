@@ -26,6 +26,7 @@ import java.util.Set;
  * automation reporting, and PAC Google provider policy. Never hooks Samsung Settings.
  */
 public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
+    static final String SBROWSER_API_VERSION_META_KEY = "com.samsung.android.sbrowser.automation.API_VERSION";
 
     @Override
     protected void buildPreferences(@NonNull PreferenceScreen screen) {
@@ -34,18 +35,31 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
         SharedPreferences prefs = h.getSpoofPrefs();
         Context ctx = requireContext();
 
+        boolean proactiveOn = prefs.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE);
+        boolean popupOn = prefs.getBoolean(Config.K_PROACTIVE_FLOATING_POPUP, Config.D_PROACTIVE_FLOATING_POPUP);
         PreferenceCategory assist = addCategory(screen, getString(R.string.proactive_cat_assistance));
         addSwitchPref(assist,
                 R.drawable.ic_oui_message_bot,
                 getString(R.string.proactive_toggle_title),
                 getString(R.string.proactive_toggle_summary),
-                prefs.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE),
+                proactiveOn,
                 true,
                 checked -> {
                     prefs.edit().putBoolean(Config.K_PROACTIVE_ASSISTANCE, checked).commit();
                     if (!checked && !SysUiBridge.inlineEnabled(ctx)) {
                         SysUiBridge.resetConfirmation();
                     }
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addSwitchPref(assist,
+                R.drawable.ic_oui_edge_light,
+                "Floating Proactive popup",
+                "Off by default. Shows a glowing One UI 9.5 floating card with actionable chips above other apps via System UI (zero extra permissions; pauses on Lock Screen, keyboard, and blocked/banking apps). Restart System UI after changing it.",
+                popupOn,
+                proactiveOn,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_PROACTIVE_FLOATING_POPUP, checked).commit();
                     h.onPrefChanged();
                 });
         addNavigationPref(assist,
@@ -57,6 +71,22 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
                         getString(R.string.proactive_allowlist_title),
                         getString(R.string.proactive_allowlist_subtitle)));
         boolean aiReady = AiRouter.canUseAi(ctx);
+        String bridgeState = SysUiBridge.bridgeConfirmed
+                ? "System UI bridge ACKed"
+                : "System UI bridge not verified yet";
+        addValuePref(assist, R.drawable.ic_oui_info_outline,
+                "Proactive pipeline status",
+                (aiReady ? AiRouter.activeRouteSummary(ctx) : "Instant rules active (add a Gemini API key for AI replies)")
+                        + " · " + bridgeState,
+                aiReady ? "AI ready" : "Rules",
+                null);
+        assist.addPreference(new GlowActionButtonPreference(
+                ctx,
+                AiGlowButtonFrame.Style.GEMINI,
+                "Test proactive popup",
+                "Sends sample Calendar, Maps, and Copy chips through the live System UI bridge",
+                false,
+                () -> runProactivePopupSelfTest(ctx, h)));
         assist.addPreference(new GlowActionButtonPreference(
                 ctx,
                 AiGlowButtonFrame.Style.GEMINI,
@@ -220,6 +250,38 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
                 null, "Vector", null);
     }
 
+    private void runProactivePopupSelfTest(Context ctx, SettingsHost h) {
+        final Context appCtx = ctx.getApplicationContext();
+        final boolean aiReady = AiRouter.canUseAi(appCtx);
+        h.runBackground(() -> {
+            List<Suggestion> sample = new ArrayList<>();
+            sample.add(new Suggestion("calendar", "Plan appointment", "Coffee with Sam tomorrow at 10:00",
+                    "Plan appointment", "calendar", "Coffee with Sam\nTomorrow 10:00",
+                    Config.PKG, "popup_test_cal"));
+            sample.add(new Suggestion("navigate", "Plan route", "14 Market Street, Leeds",
+                    "Plan route", "navigate", "14 Market Street, Leeds",
+                    Config.PKG, "popup_test_nav"));
+            sample.add(new Suggestion("otp", "Copy 4820", "4820",
+                    "Copy 4820", "copy", "4820",
+                    Config.PKG, "popup_test_copy"));
+            boolean ok = SysUiBridge.pushProactivePopupTest(
+                    appCtx,
+                    "Sam (Proactive test)",
+                    aiReady ? "Live bridge + Gemini AI ready" : "Sample chips (add Gemini key for AI replies)",
+                    sample,
+                    1200L);
+            if (getActivity() != null) {
+                getActivity().runOnUiThread(() -> {
+                    if (!isAdded()) return;
+                    h.showToast(ok
+                            ? "Proactive popup sent (System UI bridge ACKed)."
+                            : "System UI bridge did not reply. Tick System UI in Vector, enable Proactive Assistance, and restart System UI.");
+                    reloadScreen();
+                });
+            }
+        });
+    }
+
     private static boolean platformSdevicePresent() {
         try {
             return new java.io.File(BixbyBridgePolicy.PLATFORM_JAR).isFile();
@@ -286,9 +348,11 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
                 for (ServiceInfo si : pi.services) {
                     if (si == null || si.name == null) continue;
                     if (!si.name.contains("SBrowserAutomationService")) continue;
-                    String api = meta(si, "API_VERSION");
+                    String api = meta(si, SBROWSER_API_VERSION_META_KEY);
+                    if (api == null) api = meta(si, "API_VERSION");
                     if (api == null && si.metaData != null) {
-                        Object raw = si.metaData.get("API_VERSION");
+                        Object raw = si.metaData.get(SBROWSER_API_VERSION_META_KEY);
+                        if (raw == null) raw = si.metaData.get("API_VERSION");
                         if (raw != null) api = String.valueOf(raw);
                     }
                     boolean ok = ProactiveSuggestionExtractor.apiVersionAtLeast(api, 8);

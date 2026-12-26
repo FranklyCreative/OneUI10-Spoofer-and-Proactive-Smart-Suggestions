@@ -160,6 +160,7 @@ final class BugReportCollector {
                         .append(", healthAssist=").append(prefs.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST))
                         .append(", nowSuite=").append(prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE))
                         .append(", proactiveAssistance=").append(prefs.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE))
+                        .append(", proactiveFloatingPopup=").append(prefs.getBoolean(Config.K_PROACTIVE_FLOATING_POPUP, Config.D_PROACTIVE_FLOATING_POPUP))
                         .append(", bixbyWebAutomation=").append(prefs.getBoolean(Config.K_BIXBY_WEB_AUTOMATION, Config.D_BIXBY_WEB_AUTOMATION))
                         .append(", bixbyBrowserBridge=").append(prefs.getBoolean(Config.K_BIXBY_BROWSER_BRIDGE, Config.D_BIXBY_BROWSER_BRIDGE))
                         .append(", bixbySdevicePermission=").append(prefs.getBoolean(Config.K_BIXBY_SDEVICE_PERMISSION, Config.D_BIXBY_SDEVICE_PERMISSION))

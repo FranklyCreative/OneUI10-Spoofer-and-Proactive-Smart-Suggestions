@@ -12,9 +12,13 @@ import androidx.preference.PreferenceScreen;
  * (excluded from Google Play flavor so zero root/Xposed links or classes enter the Play AAB).
  */
 final class FullToolsSubFragments {
+    static final String URL_KERNELSU_NEXT = "https://github.com/KernelSU-Next/KernelSU-Next/releases";
+    static final String URL_SHIZUKU = "https://shizuku.rikka.app/download/";
+    static final String URL_GOOGLE_AI_STUDIO = "https://aistudio.google.com/apikey";
+
     private FullToolsSubFragments() {}
 
-    /** One-stop official Setup & Downloads page (browser-only, zero background downloads). */
+    /** One-stop official Setup & Downloads page (browser-only HTTPS links, zero background downloads). */
     public static final class SetupDownloadsFragment extends BaseSeslPrefsFragment {
         private static final String ROOT_CHECK = "check_with_root";
         private String snapshot;
@@ -27,7 +31,8 @@ final class FullToolsSubFragments {
             return requireContext().getSharedPreferences("module_detection", android.content.Context.MODE_PRIVATE);
         }
 
-        @Override public void onResume() {
+        @Override
+        public void onResume() {
             super.onResume();
             if (completedWhilePaused) {
                 completedWhilePaused = false;
@@ -67,7 +72,7 @@ final class FullToolsSubFragments {
         private void moduleRow(PreferenceCategory category, SettingsHost h, String title,
                                String id, String manager, String url) {
             ModuleProbe status = ModuleProbe.read(snapshot, id, manager);
-            String label = checking ? "Checking…" : status.summary + " · View releases";
+            String label = checking ? "Checking\u2026" : status.summary + " \u00b7 View official releases";
             addActionPref(category, title, label,
                     status.detected ? R.color.oneui_success : R.color.oneui_primary, () -> h.openUrl(url));
         }
@@ -78,49 +83,83 @@ final class FullToolsSubFragments {
             if (h == null) return;
             CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
 
-            PreferenceCategory mgrCat = addCategory(screen, "Root & Xposed Managers");
-            boolean found = false;
+            // 1. OneUi Pro Updates
+            PreferenceCategory updatesCat = addCategory(screen, "OneUi Pro Updates");
+            addActionPref(updatesCat,
+                    "OneUi Pro GitHub Releases",
+                    "Installed: " + h.installedVersionName() + " \u00b7 Browse all signed Full releases & changelogs",
+                    R.color.oneui_primary,
+                    () -> h.openUrl(Config.URL_RELEASES));
+            addActionPref(updatesCat,
+                    "Latest Public Release",
+                    "Jump straight to the newest public APK and SHA-256 checksum",
+                    R.color.oneui_primary,
+                    () -> h.openUrl(Config.URL_LATEST_RELEASE));
+            addNavigationPref(updatesCat, R.drawable.ic_oui_help,
+                    "3-Step Guided Setup",
+                    "New here? Open the plain-English walkthrough for your phone",
+                    null,
+                    () -> h.navigateToSubPage(new WalkthroughFragment(),
+                            "Guided setup", "3-step walkthrough"));
+
+            // 2. Root Managers
+            PreferenceCategory rootCat = addCategory(screen, "Root Managers");
             for (String pkg : new String[]{RootManager.BAKA, RootManager.KSU, RootManager.NEXT}) {
                 String version = h.pkgVersion(pkg);
                 if (version == null) continue;
                 android.content.pm.PackageManager pm = requireContext().getPackageManager();
                 CharSequence label = null;
-                try { label = pm.getApplicationLabel(pm.getApplicationInfo(pkg,0)); }
+                try { label = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)); }
                 catch (android.content.pm.PackageManager.NameNotFoundException ignored) {}
-                found = true;
-                addActionPref(mgrCat, RootManager.displayName(pkg,label), "Installed · " + version
-                                + "\nOpen to manage root access for OneUi Pro.",
+                addActionPref(rootCat, RootManager.displayName(pkg, label) + " (installed)",
+                        "Version " + version + " \u00b7 Tap to open and manage root access for OneUi Pro",
                         R.color.oneui_success, () -> openManager(h, pkg));
             }
-            if (!found) addDownloadRow(mgrCat, h, "KernelSU", "OneSU on Samsung also uses the KernelSU package",
-                    null, Config.URL_KERNELSU);
-            addDownloadRow(mgrCat, h, "Magisk", "Alternative permanent root manager",
+            addDownloadRow(rootCat, h, "KernelSU",
+                    "Official kernel-based root manager (Samsung OneSU uses this package ID)",
+                    h.pkgVersion(RootManager.KSU), Config.URL_KERNELSU);
+            addDownloadRow(rootCat, h, "KernelSU Next",
+                    "Official KernelSU Next releases for supported Samsung kernels",
+                    h.pkgVersion(RootManager.NEXT), URL_KERNELSU_NEXT);
+            addActionPref(rootCat,
+                    "BakaSU / OneSU on Samsung",
+                    "OneSU and BakaSU share KernelSU module compatibility. Grant superuser access to OneUi Pro inside your installed manager.",
+                    null,
+                    null);
+            addDownloadRow(rootCat, h, "Magisk",
+                    "Alternative permanent root manager (GitHub releases)",
                     h.pkgVersion("com.topjohnwu.magisk"), Config.URL_MAGISK);
-            addSwitchPref(mgrCat, "Check modules with root",
+
+            // 3. Xposed / Hook Frameworks
+            PreferenceCategory xposedCat = addCategory(screen, "Xposed / Hook Frameworks");
+            addSwitchPref(xposedCat, "Check modules with root",
                     rootUnavailable ? "Root check unavailable. Showing standard results. Toggle off and on to retry."
                             : "Allow a read-only root check for ZygiskNext and Vector each time this page opens.",
                     scanSettings().getBoolean(ROOT_CHECK, false), true, enabled -> {
                         scanSettings().edit().putBoolean(ROOT_CHECK, enabled).apply();
                         refreshModules(enabled);
                     });
-            moduleRow(mgrCat, h, "ZygiskNext", ModuleProbe.NEXT, null, Config.URL_ZYGISKNEXT);
-            moduleRow(mgrCat, h, "Vector", ModuleProbe.VECTOR,
+            moduleRow(xposedCat, h, "ZygiskNext", ModuleProbe.NEXT, null, Config.URL_ZYGISKNEXT);
+            moduleRow(xposedCat, h, "Vector (recommended)", ModuleProbe.VECTOR,
                     firstVer(h, "org.matrix.vector.manager", "org.lsposed.vector"), Config.URL_VECTOR);
-            addDownloadRow(mgrCat, h, "LSPosed (JingMatrix)", "Maintained LSPosed alternative",
+            addDownloadRow(xposedCat, h, "LSPosed (JingMatrix)",
+                    "Maintained LSPosed fork for Android 14-17",
                     firstVer(h, "org.lsposed.manager", "io.github.jingmatrix.lsposed"), Config.URL_LSPOSED);
 
-            PreferenceCategory restart = addCategory(screen, "Optional Shizuku access");
+            // 4. Non-Root Helper
+            PreferenceCategory shizukuCat = addCategory(screen, "Non-Root Helper");
             if (RestartAccess.offerChoice(h)) {
                 RestartAccess.State status = RestartAccess.state();
-                addActionPref(restart, "Shizuku", status.message,
+                addActionPref(shizukuCat, "Shizuku (installed)", status.message,
                         status == RestartAccess.State.READY ? R.color.oneui_success : R.color.oneui_primary,
                         () -> openManager(h, RestartAccess.MANAGER));
-            } else {
-                addDownloadRow(restart, h, "Shizuku", "Change supported One UI settings and stop selected apps without root",
-                        null, "https://shizuku.rikka.app/download/");
             }
+            addDownloadRow(shizukuCat, h, "Shizuku Official Download",
+                    "Change supported One UI settings and stop selected apps without root",
+                    h.pkgVersion(RestartAccess.MANAGER), URL_SHIZUKU);
 
-            PreferenceCategory builtIn = addCategory(screen, "Bundled Live Modules (Zero Reboot)");
+            // 5. Built-in Zero-Reboot Modules
+            PreferenceCategory builtIn = addCategory(screen, "Built-in Zero-Reboot Modules");
             addActionPref(builtIn,
                     "Live Galaxy AI XML Patcher",
                     device != null && device.floatingXmlMounted
@@ -139,23 +178,36 @@ final class FullToolsSubFragments {
                     () -> h.navigateToSubPage(new TorchFixSubFragment(),
                             "Built-in Torch Fix", "Camera flashlight fix"));
 
-            PreferenceCategory aiCat = addCategory(screen, "Companion APKs & Gemma 4");
-            addDownloadRow(aiCat, h, "Galaxy Labs", "Optional companion by Eddie. Use one module per feature.",
+            // 6. Companion Apps & AI Models
+            PreferenceCategory aiCat = addCategory(screen, "Companion Apps & AI Models");
+            addDownloadRow(aiCat, h, "Galaxy Labs (by Eddie)",
+                    "Optional companion module. Enable one module per feature to avoid overlap.",
                     h.pkgVersion(BetaSupport.LABS), ContributorLinks.LABS_RELEASE);
             addActionPref(aiCat,
-                    "Companion APK Matrix",
+                    "Companion Samsung APK Matrix",
                     "Recommended Samsung APK versions for Android SDK " + (device != null ? device.sdkInt : Build.VERSION.SDK_INT),
                     R.color.oneui_primary,
                     () -> h.navigateToSubPage(new CompanionMatrixFragment(),
                             "Companion APK Matrix", "Tailored to " + Build.MODEL));
             addActionPref(aiCat,
                     "Gemma 4 E2B Model (Hugging Face)",
-                    "Optional on-device Smart Replies (~2.58 GB, Apache 2.0)",
+                    "Optional offline on-device Smart Replies (~2.58 GB, Apache 2.0)",
                     R.color.oneui_primary,
                     () -> h.openUrl(Config.URL_GEMMA_MODEL));
             addActionPref(aiCat,
-                    "Configure Proactive Smart Replies",
-                    "Import .litertlm model and manage notification rules",
+                    "Google AI Studio (Free Gemini API Key)",
+                    "Get a free Gemini API key for glowing Proactive Assistance chips and replies",
+                    R.color.oneui_primary,
+                    () -> h.openUrl(URL_GOOGLE_AI_STUDIO));
+            addNavigationPref(aiCat, R.drawable.ic_oui_message_bot,
+                    "Configure Proactive Assistance & Gemini Key",
+                    "Enable the glowing floating popup, choose apps, and connect your Gemini key",
+                    null,
+                    () -> h.navigateToSubPage(new ProactiveAssistanceFragment(),
+                            "Proactive Assistance", "Gemini chips, popup & Bixby"));
+            addActionPref(aiCat,
+                    "Configure On-Device Smart Replies",
+                    "Import a .litertlm model, save your Gemini API key, and manage reply rules",
                     null,
                     () -> startActivity(new Intent(requireContext(), SuggestionsSettingsActivity.class)));
         }
@@ -174,7 +226,7 @@ final class FullToolsSubFragments {
         private void addDownloadRow(PreferenceCategory cat, SettingsHost h,
                                     String title, String desc, String ver, String url) {
             boolean installed = ver != null && !ver.trim().isEmpty();
-            String sum = installed ? ("Installed (v" + ver + ") \u00b7 " + desc) : (desc + " \u00b7 Tap to download");
+            String sum = installed ? ("Installed (v" + ver + ") \u00b7 " + desc) : (desc + " \u00b7 Tap to open official link");
             addActionPref(cat, title, sum,
                     installed ? R.color.oneui_success : R.color.oneui_primary,
                     () -> h.openUrl(url));
@@ -206,10 +258,10 @@ final class FullToolsSubFragments {
             PreferenceCategory step1 = addCategory(screen, "Step 1 of 3 \u00b7 Root & Xposed Manager");
             addActionPref(step1,
                     "Check BakaSU, OneSU, KernelSU or Magisk and Vector",
-                    "Open Setup & downloads to check your manager and optional Shizuku access.",
+                    "Open Modules & downloads for official links and optional Shizuku access.",
                     R.color.oneui_primary,
                     () -> h.navigateToSubPage(new SetupDownloadsFragment(),
-                            "Setup & Downloads", "Official links"));
+                            "Modules & downloads", "Official links"));
 
             PreferenceCategory step2 = addCategory(screen, "Step 2 of 3 \u00b7 Enable & Scope");
             addActionPref(step2,

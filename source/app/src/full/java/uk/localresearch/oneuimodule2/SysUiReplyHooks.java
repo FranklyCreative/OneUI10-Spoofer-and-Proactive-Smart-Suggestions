@@ -90,11 +90,14 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
     static final long INVALIDATE_MIN_INTERVAL_MS = 500L;
     private static final String ACTION_SYSUI_COPY = Config.PKG + ".SYSUI_PROACTIVE_COPY";
     private static final String ACTION_SYSUI_REPLY = Config.PKG + ".SYSUI_PROACTIVE_REPLY";
+    private static final String ACTION_SYSUI_GUS_TEST_ACK = Config.PKG + ".SYSUI_GUS_TEST_ACK";
     private static final String EXTRA_COPY_TEXT = "copy_text";
     private static final String EXTRA_COPY_TOKEN = "copy_token";
     private static final String EXTRA_REPLY_KEY = "reply_key";
     private static final String EXTRA_REPLY_TEXT = "reply_text";
     private static final String COPY_TOKEN = java.util.UUID.randomUUID().toString();
+    private static volatile boolean sProactivePopupEnabled;
+    private static volatile Context sSysUiAppContext;
     private static final int MAX_SPARKLE_FRAMES = 6;
     private static volatile int sSparkleIconResId = Integer.MIN_VALUE;
     private static volatile String sSparkleIconPkg = Config.PKG;
@@ -149,6 +152,9 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
         boolean headlineAgslOn = p.getBoolean(Config.K_HEADLINE_AGSL_GLOW, Config.D_HEADLINE_AGSL_GLOW);
         boolean headlineGoogleEnergyOn = p.getBoolean(Config.K_HEADLINE_GOOGLE_ENERGY, Config.D_HEADLINE_GOOGLE_ENERGY);
         boolean proactiveOn = p.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE);
+        boolean proactivePopupOn = proactiveOn
+                && p.getBoolean(Config.K_PROACTIVE_FLOATING_POPUP, Config.D_PROACTIVE_FLOATING_POPUP);
+        sProactivePopupEnabled = proactivePopupOn;
         boolean verbose = p.getBoolean(Config.K_VERBOSE, Config.D_VERBOSE);
 
         if (!Config.anySysUiFeatureEnabled(headlineOn, nowSuiteOn, edgePanelOn, inlineRepliesOn,
@@ -169,7 +175,8 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
                 + ", nowBarGlow=" + nowBarGlowOn
                 + ", headlineAgsl=" + headlineAgslOn
                 + ", headlineGoogleEnergy=" + headlineGoogleEnergyOn
-                + ", proactive=" + proactiveOn + ")");
+                + ", proactive=" + proactiveOn
+                + ", proactivePopup=" + proactivePopupOn + ")");
 
         if (headlineOn || nowSuiteOn || edgePanelOn || geminiLiveOn || headlineGoogleEnergyOn) {
             setupHeadline(cl, p, headlineOn, nowSuiteOn, edgePanelOn, geminiLiveOn,
@@ -198,16 +205,35 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
             }
         }
 
-        if (!inlineRepliesOn && !proactiveOn) return;
+        if (!inlineRepliesOn && !proactiveOn && !gusTestOn) return;
 
-        // Register the signature-guarded bridge + PreparationCoordinator invalidation whenever
-        // either inline replies OR proactive assistance chips are enabled.
+        // Register the signature-guarded bridge + private action/self-test receivers whenever
+        // inline replies, proactive assistance, or the GUS self-test are enabled.
         safe("appOnCreate", () -> XposedHelpers.findAndHookMethod(Instrumentation.class, "callApplicationOnCreate",
                 Application.class, new XC_MethodHook() {
                     @Override protected void afterHookedMethod(MethodHookParam p2) {
                         try { register((Application) p2.args[0]); } catch (Throwable t) { Log.w(TAG, "register: " + t); }
                     }
                 }));
+
+        if (proactiveOn) {
+            safe("popupDozingSbsc", () -> {
+                Class<?> sbsc = XposedHelpers.findClassIfExists(
+                        "com.android.systemui.statusbar.StatusBarStateControllerImpl", cl);
+                if (sbsc == null) return;
+                XposedBridge.hookAllMethods(sbsc, "setIsDozing", new XC_MethodHook() {
+                    @Override protected void afterHookedMethod(MethodHookParam p2) {
+                        try {
+                            if (p2.args != null && p2.args.length > 0 && p2.args[0] instanceof Boolean) {
+                                ProactivePopupController.onDozingChanged((Boolean) p2.args[0]);
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                });
+            });
+        }
+
+        if (!inlineRepliesOn && !proactiveOn) return;
 
         safe("PreparationCoordinator", () -> {
             Class<?> c = XposedHelpers.findClassIfExists(
@@ -620,7 +646,8 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
     private static Object buildGusActions(NotificationListenerService.Ranking ranking, String type) {
         try {
             android.content.Context ctx = currentSysUiContext();
-            android.app.PendingIntent pi = dummyIntent(ctx);
+            String key = ranking != null ? ranking.getKey() : "";
+            android.app.PendingIntent pi = gusSelfTestAckIntent(ctx, key);
             if (pi == null) return null;
             android.os.Bundle extras = new android.os.Bundle();
             extras.putString(SysUiPayload.GUS_NUDGE_EXTRA, Config.normalizeGusNudgeType(type));
@@ -646,15 +673,17 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
             Object app = at.getMethod("getApplication").invoke(thread);
             if (app instanceof android.content.Context) return (android.content.Context) app;
         } catch (Throwable ignored) {}
-        return null;
+        return sSysUiAppContext;
     }
 
-    private static android.app.PendingIntent dummyIntent(android.content.Context ctx) {
+    private static android.app.PendingIntent gusSelfTestAckIntent(android.content.Context ctx, String key) {
         if (ctx == null) return null;
         try {
-            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_MAIN);
-            i.addCategory(android.content.Intent.CATEGORY_HOME);
-            return android.app.PendingIntent.getActivity(ctx, SysUiPayload.GUS_SELF_TEST_ID, i,
+            Intent i = new Intent(ACTION_SYSUI_GUS_TEST_ACK)
+                    .setPackage(ctx.getPackageName())
+                    .putExtra(EXTRA_COPY_TOKEN, COPY_TOKEN)
+                    .putExtra(SysUiBridge.EXTRA_KEY, key == null ? "" : key);
+            return android.app.PendingIntent.getBroadcast(ctx, SysUiPayload.GUS_SELF_TEST_ID, i,
                     android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
         } catch (Throwable ignored) {
             return null;
@@ -1128,6 +1157,8 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
         Handler rx = new Handler(ht.getLooper());
         rxHandler = rx;
         final Context appCtx = app.getApplicationContext() != null ? app.getApplicationContext() : app;
+        sSysUiAppContext = appCtx;
+        ProactivePopupController.init(appCtx);
         rx.post(() -> preloadFramesAsync(appCtx));
         BroadcastReceiver r = new BroadcastReceiver() {
             @Override public void onReceive(Context ctx, Intent in) {
@@ -1181,6 +1212,23 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
                         } else {
                             sendDirectReplyOrCopy(rCtx, rKey, rText);
                         }
+                    } else if (ACTION_SYSUI_GUS_TEST_ACK.equals(act)) {
+                        final String gKey = in.getStringExtra(SysUiBridge.EXTRA_KEY);
+                        if (gKey != null && !gKey.isEmpty()) {
+                            PROACTIVE_MAP.remove(gKey);
+                            MAP.remove(gKey);
+                        }
+                        invalidate();
+                        Handler h = main;
+                        final Context toastCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
+                        if (h != null) {
+                            h.post(() -> {
+                                try {
+                                    android.widget.Toast.makeText(toastCtx, "GUS glow self-test OK",
+                                            android.widget.Toast.LENGTH_SHORT).show();
+                                } catch (Throwable ignored) {}
+                            });
+                        }
                     }
                 } catch (Throwable ignored) {}
             }
@@ -1188,6 +1236,7 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
         IntentFilter actionFilter = new IntentFilter();
         actionFilter.addAction(ACTION_SYSUI_COPY);
         actionFilter.addAction(ACTION_SYSUI_REPLY);
+        actionFilter.addAction(ACTION_SYSUI_GUS_TEST_ACK);
         if (Build.VERSION.SDK_INT >= 33) {
             app.registerReceiver(actionRx, actionFilter, Context.RECEIVER_NOT_EXPORTED);
         } else {
@@ -1200,12 +1249,15 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
         String state = in.getStringExtra(SysUiBridge.EXTRA_STATE);
         if (!SysUiPayload.validState(state) || SysUiPayload.STATE_PING.equals(state)) return;
         String key = in.getStringExtra(SysUiBridge.EXTRA_KEY);
-        if (!SysUiPayload.validKey(key)) return;
+        boolean isPopupSelfTest = SysUiPayload.STATE_PROACTIVE.equals(state)
+                && SysUiPayload.isProactivePopupTestKey(key);
+        if (!isPopupSelfTest && !SysUiPayload.validKey(key)) return;
         long now = System.currentTimeMillis();
         if (SysUiPayload.STATE_CLEAR.equals(state)) {
             clearKey(key, now);
+            ProactivePopupController.dismiss();
         } else if (SysUiPayload.STATE_PROACTIVE.equals(state)) {
-            if (!SysUiPayload.shouldServeProactiveKey(key)) {
+            if (!isPopupSelfTest && !SysUiPayload.shouldServeProactiveKey(key)) {
                 PROACTIVE_MAP.remove(key);
                 pruneProactiveMap(now);
                 return;
@@ -1215,10 +1267,23 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
                     in.getStringArrayExtra(SysUiBridge.EXTRA_PROACTIVE_LABELS),
                     in.getStringArrayExtra(SysUiBridge.EXTRA_PROACTIVE_PAYLOADS));
             if (chips.isEmpty()) {
-                PROACTIVE_MAP.remove(key);
-                pruneProactiveMap(now);
+                if (!isPopupSelfTest) {
+                    PROACTIVE_MAP.remove(key);
+                    pruneProactiveMap(now);
+                }
             } else {
-                putBoundedProactive(key, new ProactiveSt(chips, now + SysUiPayload.READY_TTL_MS), now);
+                if (!isPopupSelfTest) {
+                    putBoundedProactive(key, new ProactiveSt(chips, now + SysUiPayload.READY_TTL_MS), now);
+                }
+                boolean wantPopup = in.getBooleanExtra(SysUiBridge.EXTRA_PROACTIVE_POPUP, false);
+                if ((isPopupSelfTest || (sProactivePopupEnabled && wantPopup)) && sSysUiAppContext != null) {
+                    String srcPkg = in.getStringExtra(SysUiBridge.EXTRA_PROACTIVE_PKG);
+                    if (srcPkg == null || srcPkg.isEmpty()) srcPkg = pkgFromKey(key);
+                    String title = in.getStringExtra(SysUiBridge.EXTRA_PROACTIVE_TITLE);
+                    String preview = in.getStringExtra(SysUiBridge.EXTRA_PROACTIVE_PREVIEW);
+                    ProactivePopupController.show(sSysUiAppContext, key, srcPkg, title, preview,
+                            chips, isPopupSelfTest || sProactivePopupEnabled, isPopupSelfTest);
+                }
             }
         } else if (SysUiPayload.STATE_THINKING.equals(state)) {
             putBounded(key, new St(SysUiPayload.NUDGE_LOADING, new ArrayList<>(), now + SysUiPayload.THINKING_TTL_MS), now);

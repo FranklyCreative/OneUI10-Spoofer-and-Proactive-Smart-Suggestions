@@ -33,6 +33,14 @@ public final class HolidayTitle extends View implements ViewTreeObserver.OnPreDr
         return year == 2026 && month == Calendar.DECEMBER && day >= 1 && day <= 26;
     }
 
+    /** Responsive expanded collapsing title size (sp): prominent 44 sp bold hero for OneUi Pro Home. */
+    static float expandedTitleSp(boolean isHeroHome, int screenWidthDp, boolean landscape) {
+        if (isHeroHome) {
+            return (landscape || screenWidthDp < 360) ? 36f : 44f;
+        }
+        return landscape ? 26f : 32f;
+    }
+
     private static boolean today() {
         Calendar c = Calendar.getInstance();
         return visible(c.get(Calendar.YEAR),c.get(Calendar.MONTH),c.get(Calendar.DAY_OF_MONTH));

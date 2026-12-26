@@ -5,11 +5,13 @@ import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
 
 /**
- * Lifts {@code SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION} to at least 20271
+ * Lifts {@code SEC_FLOATING_FEATURE_COMMON_CONFIG_AI_VERSION} to at least 20271 and
+ * {@code SEC_FLOATING_FEATURE_FRAMEWORK_CONFIG_NOW_NUDGE_VERSION} to at least 3
  * inside {@code com.samsung.android.smartsuggestions} only.
  */
 final class SmartSuggestionsAiLift {
     static final String TARGET = "com.samsung.android.smartsuggestions";
+    static final int MIN_NOW_NUDGE_VERSION = 3;
 
     private SmartSuggestionsAiLift() {}
 
@@ -19,6 +21,13 @@ final class SmartSuggestionsAiLift {
 
     static Object resolveAiVersion(String methodName, String key, Object realResult, int minVersion) {
         if (methodName == null || key == null) return null;
+        if (Config.FF_FRAMEWORK_NOW_NUDGE.equals(key)) {
+            int current = parse(realResult);
+            int lifted = current < MIN_NOW_NUDGE_VERSION ? MIN_NOW_NUDGE_VERSION : current;
+            if ("getInt".equals(methodName)) return Integer.valueOf(lifted);
+            if ("getString".equals(methodName)) return String.valueOf(lifted);
+            return null;
+        }
         if (!Config.FF_AI_VERSION.equals(key) && !Config.FF_FRAMEWORK_AI_VERSION.equals(key)) return null;
         int floor = minVersion < Config.D_AI_VERSION ? Config.D_AI_VERSION : minVersion;
         int current = parse(realResult);

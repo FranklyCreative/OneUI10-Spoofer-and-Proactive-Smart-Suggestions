@@ -15,11 +15,11 @@ public class ParseTest {
   }
   static void testCreationTools() throws Exception {
     check("Release notes appear on upgrade and stay closed after dismissal",
-        WhatsNew.Policy.shouldShow(74, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(74, 73, 100L, 200L)
-        && !WhatsNew.Policy.shouldShow(74, 74, 100L, 200L) && !WhatsNew.Policy.shouldShow(74, 75, 100L, 200L));
+        WhatsNew.Policy.shouldShow(75, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(75, 74, 100L, 200L)
+        && !WhatsNew.Policy.shouldShow(75, 75, 100L, 200L) && !WhatsNew.Policy.shouldShow(75, 76, 100L, 200L));
     check("Fresh installs, invalid dates and other releases skip these notes",
-        !WhatsNew.Policy.shouldShow(74, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(74, 0, 0L, 100L)
-        && !WhatsNew.Policy.shouldShow(74, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(75, 0, 100L, 200L));
+        !WhatsNew.Policy.shouldShow(75, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(75, 0, 0L, 100L)
+        && !WhatsNew.Policy.shouldShow(75, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(76, 0, 100L, 200L));
     SnowDrift drift = new SnowDrift();
     drift.fit(240f);
     drift.deposit(.5f, 1f);
@@ -32,17 +32,45 @@ public class ParseTest {
     drift.fit(240f);
     check("Snow survives a layout scan and stays below the height limit",
         !drift.isEmpty() && drift.surface(.5f) > firstLayer && drift.surface(.5f) <= SnowDrift.MAX_HEIGHT
-        && drift.surface(0) == 0 && drift.surface(1) == 0);
+        && SnowDrift.MAX_HEIGHT == 18f && drift.surface(0) == 0 && drift.surface(1) == 0);
+    // Avalanche angle-of-repose relaxation spreads steep central pileup outward naturally.
+    check("Snow avalanche relaxation spreads steep crests into curved shoulders",
+        drift.surface(.45f) > 0f && drift.surface(.55f) > 0f);
+    float beforeCarve = drift.surface(.5f);
+    float kickedVolume = drift.disturb(.5f, 18f, 0.7f);
+    boolean allNonNegative = true;
+    for (int s = 0; s <= drift.segments(); s++) {
+        if (drift.height(s) < 0f) { allNonNegative = false; break; }
+    }
+    check("Snow drift disturb carves a hollow, returns kicked powder volume, and stays non-negative",
+        kickedVolume > 0f && drift.surface(.5f) < beforeCarve && allNonNegative
+        && new SnowDrift().disturb(.5f, 18f, 0.7f) == 0f);
+    SnowDrift floorDrift = new SnowDrift(SnowDrift.FLOOR_MAX_HEIGHT);
+    floorDrift.fit(412f);
+    for (int i = 0; i < 600; i++) floorDrift.deposit(.5f, 1.3f);
+    check("Floor snowbank supports deeper accumulation up to FLOOR_MAX_HEIGHT",
+        SnowDrift.FLOOR_MAX_HEIGHT == 26f && floorDrift.surface(.5f) > SnowDrift.MAX_HEIGHT
+        && floorDrift.surface(.5f) <= SnowDrift.FLOOR_MAX_HEIGHT);
     drift.fit(120f);
     check("Snow resets when a control changes size", drift.isEmpty() && drift.surface(.5f) == 0);
     drift.deposit(.25f, 1f);
     drift.clear();
     check("Removing a control clears its snow", drift.isEmpty() && drift.surface(.25f) == 0);
-    check("December snow has 50% more flakes on phones",
-        DecemberSnow.flakeCount(360) == 270 && DecemberSnow.flakeCount(412) == 309);
-    check("December snow density is bounded on compact and wide windows",
-        DecemberSnow.flakeCount(0) == 234 && DecemberSnow.flakeCount(280) == 234
-        && DecemberSnow.flakeCount(600) == 450 && DecemberSnow.flakeCount(1440) == 450);
+    check("December micro-snow renders 50x-100x density on phones",
+        DecemberSnow.flakeCount(360) == 16_200 && DecemberSnow.flakeCount(412) == 18_540);
+    check("December micro-snow density is bounded on compact and wide windows",
+        DecemberSnow.flakeCount(0) == 12_000 && DecemberSnow.flakeCount(200) == 12_000
+        && DecemberSnow.flakeCount(600) == 24_000 && DecemberSnow.flakeCount(1440) == 24_000);
+    String decSnowSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/main/java/uk/localresearch/oneuimodule2/DecemberSnow.java"));
+    String settingsActSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/main/java/uk/localresearch/oneuimodule2/SettingsActivity.java"));
+    check("December snow runs continuously with batched drawPoints and non-consuming touch forwarding",
+        !decSnowSrc.contains("DURATION_MS")
+        && decSnowSrc.contains("canvas.drawPoints(")
+        && decSnowSrc.contains("Paint.Cap.ROUND")
+        && decSnowSrc.contains("disturbDriftsNear")
+        && settingsActSrc.contains("DecemberSnow.onTouch(this, ev)"));
     check("Snow returns on reopen and process restore, but not rotation",
         DecemberSnow.freshStart(false, false) && DecemberSnow.freshStart(true, false)
         && DecemberSnow.freshStart(false, true) && !DecemberSnow.freshStart(true, true));
@@ -3954,9 +3982,10 @@ public class ParseTest {
         && SysUiPayload.isGusSelfTestNotification(Config.PKG, 4815, "gus_nudge_test")
         && SysUiPayload.shouldInjectGusNudges(true, "0|uk.localresearch.oneuimodule2|4815|gus_nudge_test|10631", true, false, Config.PKG)
         && !SysUiPayload.shouldInjectGusNudges(false, "0|uk.localresearch.oneuimodule2|4815|gus_nudge_test|10631", true, false, Config.PKG)
-        && SysUiPayload.shouldInjectGusNudges(true, "0|com.whatsapp|1|tag|10517", true, false, "com.whatsapp")
-        && !SysUiPayload.shouldInjectGusNudges(true, "0|com.whatsapp|1|tag|10517", false, false, "com.whatsapp")
-        && !SysUiPayload.shouldInjectGusNudges(true, "0|com.whatsapp|1|tag|10517", true, true, "com.whatsapp")
+        && !SysUiPayload.shouldInjectGusNudges(true, "0|uk.localresearch.oneuimodule2|4815|gus_nudge_test|10631", false, false, Config.PKG)
+        && !SysUiPayload.shouldInjectGusNudges(true, "0|uk.localresearch.oneuimodule2|4815|gus_nudge_test|10631", true, true, Config.PKG)
+        && !SysUiPayload.shouldInjectGusNudges(true, "0|com.whatsapp|1|tag|10517", true, false, "com.whatsapp")
+        && !SysUiPayload.shouldInjectGusNudges(true, "0|com.openai.chatgpt|4415|null|10497", true, false, "com.openai.chatgpt")
         && !SysUiPayload.shouldInjectGusNudges(true, "0|com.android.settings|1|tag|1000", true, false, "com.android.settings")
         && !SysUiPayload.shouldInjectGusNudges(true, "0|com.samsung.android.samsungpass|1|tag|1000", true, false, "com.samsung.android.samsungpass")
         && "Reply".equals(SysUiPayload.gusChipLabel("nudge_action_gus"))
@@ -4503,6 +4532,103 @@ public class ParseTest {
         && !playBtnProviderSrc.contains("NowBar")
         && !playBtnProviderSrc.contains("agsl_now_bar")
         && !playBtnProviderSrc.contains("xposed"));
+    String popupCtrlSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/ProactivePopupController.java"));
+    String proactiveFragSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/ProactiveAssistanceFragment.java"));
+    String bixbyBridgeSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/BixbyBrowserBridgeHooks.java"));
+    String bixbyWebSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/BixbyWebAutomationHooks.java"));
+    java.util.Map<String, Object> popupBk = new java.util.LinkedHashMap<>();
+    popupBk.put(Config.K_PROACTIVE_FLOATING_POPUP, Boolean.TRUE);
+    java.util.Map<String, Object> popupBkOut = SettingsBackupHelper.parseJson(SettingsBackupHelper.exportJson(popupBk));
+    check("v4.8.20 Floating Proactive popup policy, self-test GUS lock, zero secrets/network in System UI, and backup/search",
+        !Config.D_PROACTIVE_FLOATING_POPUP
+        && "proactive_floating_popup".equals(Config.K_PROACTIVE_FLOATING_POPUP)
+        && popupBkOut != null && Boolean.TRUE.equals(popupBkOut.get(Config.K_PROACTIVE_FLOATING_POPUP))
+        && !FeatureSearch.find("floating proactive popup", false, java.util.Collections.emptyMap()).isEmpty()
+        && SysUiPayload.isProactivePopupTestKey(SysUiPayload.PROACTIVE_POPUP_TEST_KEY)
+        && !SysUiPayload.validKey(SysUiPayload.PROACTIVE_POPUP_TEST_KEY)
+        && "Sam".equals(SysUiPayload.cleanPopupTitle("  Sam\n"))
+        && "".equals(SysUiPayload.cleanPopupPreview("javascript:alert(1)"))
+        && ProactivePopupController.shouldShowPopup(true, false, true, 2, false, false, false, "com.whatsapp", "com.sec.android.app.launcher", false, 2)
+        && !ProactivePopupController.shouldShowPopup(false, false, true, 2, false, false, false, "com.whatsapp", "com.sec.android.app.launcher", false, 2)
+        && !ProactivePopupController.shouldShowPopup(true, true, true, 2, false, false, false, "com.whatsapp", "com.sec.android.app.launcher", false, 2)
+        && !ProactivePopupController.shouldShowPopup(true, false, false, 2, false, false, false, "com.whatsapp", "com.sec.android.app.launcher", false, 2)
+        && !ProactivePopupController.shouldShowPopup(true, false, true, 3, false, false, false, "com.whatsapp", "com.sec.android.app.launcher", false, 2)
+        && !ProactivePopupController.shouldShowPopup(true, false, true, 2, true, false, false, "com.whatsapp", "com.sec.android.app.launcher", false, 2)
+        && !ProactivePopupController.shouldShowPopup(true, false, true, 2, false, true, false, "com.whatsapp", "com.sec.android.app.launcher", false, 2)
+        && !ProactivePopupController.shouldShowPopup(true, false, true, 2, false, false, true, "com.whatsapp", "com.sec.android.app.launcher", false, 2)
+        && !ProactivePopupController.shouldShowPopup(true, false, true, 2, false, false, false, "com.whatsapp", "com.android.settings", false, 2)
+        && !ProactivePopupController.shouldShowPopup(true, false, true, 2, false, false, false, "com.whatsapp", "com.samsung.android.wallet", false, 2)
+        && !ProactivePopupController.shouldShowPopup(true, false, true, 2, false, false, false, "com.whatsapp", "com.samsung.android.samsungpass", false, 2)
+        && !ProactivePopupController.shouldShowPopup(true, false, true, 2, false, false, false, "com.whatsapp", "com.sec.android.app.samsungapps", false, 2)
+        && !ProactivePopupController.shouldShowPopup(true, false, true, 2, false, false, false, "com.monzo.android", "com.sec.android.app.launcher", false, 2)
+        && !ProactivePopupController.shouldShowPopup(true, false, true, 2, false, false, false, "com.whatsapp", "com.sec.android.app.launcher", false, 0)
+        && ProactivePopupController.shouldShowPopup(true, false, true, 2, false, false, false, Config.PKG, Config.PKG, true, 3)
+        && !ProactivePopupController.shouldShowPopup(true, false, true, 2, false, false, false, Config.PKG, "com.android.settings", true, 3)
+        && !popupCtrlSrc.contains("GeminiAuthStore")
+        && !popupCtrlSrc.contains("GeminiFallbackClient")
+        && !popupCtrlSrc.contains("HttpURLConnection")
+        && sysUiHooksSrc.contains("ACTION_SYSUI_GUS_TEST_ACK")
+        && sysUiHooksSrc.contains("GUS glow self-test OK")
+        && !sysUiHooksSrc.contains("CATEGORY_HOME")
+        && !sysUiHooksSrc.contains("dummyIntent("));
+    check("v4.8.20 Bixby 5.0.20.14 bridge targets, SBrowser API_VERSION key, updateTaskAutomationMode, and SmartSuggestions NOW_NUDGE_VERSION lift",
+        "com.samsung.android.sbrowser.automation.API_VERSION".equals(ProactiveAssistanceFragment.SBROWSER_API_VERSION_META_KEY)
+        && proactiveFragSrc.contains("SBROWSER_API_VERSION_META_KEY")
+        && proactiveFragSrc.contains("Test proactive popup")
+        && bixbyBridgeSrc.contains("com.samsung.android.libraries.sdevicecontrol.SDeviceControlCompat")
+        && bixbyBridgeSrc.contains("com.samsung.android.libraries.sdevicecontrol.SDeviceControlExtensions")
+        && bixbyBridgeSrc.contains("com.samsung.android.agentcore.sdk.automation.AutomationAgentSdk$Companion")
+        && bixbyBridgeSrc.contains("com.samsung.android.bixby.agent.vendor.sec.n")
+        && bixbyBridgeSrc.contains("com.samsung.android.bixby.agent.vendor.sec.e")
+        && bixbyBridgeSrc.contains("com.samsung.android.agentcore.sdk.automation.AutomationAgentSdk")
+        && bixbyBridgeSrc.contains("com.samsung.android.libraries.sdevicecontrol.extensions.impl.SDeviceControlExtensionsImpl")
+        && bixbyBridgeSrc.contains("isSDeviceControlAutomationConsentAllowed")
+        && bixbyBridgeSrc.contains("getConsentStateForTarget")
+        && bixbyBridgeSrc.contains("\"modelBrandName\"")
+        && !bixbyBridgeSrc.contains("\"marketName\"")
+        && bixbyWebSrc.contains("\"updateTaskAutomationMode\"")
+        && bixbyWebSrc.contains("\"setTaskAutomationMode\"")
+        && Integer.valueOf(3).equals(SmartSuggestionsAiLift.resolveAiVersion(
+            "getInt", Config.FF_FRAMEWORK_NOW_NUDGE, Integer.valueOf(1), 20271))
+        && "3".equals(SmartSuggestionsAiLift.resolveAiVersion(
+            "getString", Config.FF_FRAMEWORK_NOW_NUDGE, "2", 20271))
+        && Integer.valueOf(4).equals(SmartSuggestionsAiLift.resolveAiVersion(
+            "getInt", Config.FF_FRAMEWORK_NOW_NUDGE, Integer.valueOf(4), 20271)));
+    String appsFragSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/AppsFragment.java"));
+    String fullDownloadsSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/FullToolsSubFragments.java"));
+    String playBridgeCheckSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/play/java/uk/localresearch/oneuimodule2/FlavorUiBridge.java"));
+    check("v4.8.20 bigger OneUi Pro hero title, beginner-friendly Home sub-menus, and official Full-only module download links",
+        HolidayTitle.expandedTitleSp(true, 412, false) == 44f
+        && HolidayTitle.expandedTitleSp(true, 320, false) == 36f
+        && HolidayTitle.expandedTitleSp(true, 800, true) == 36f
+        && HolidayTitle.expandedTitleSp(false, 412, false) == 32f
+        && appsFragSrc.contains("\"Start here\"")
+        && appsFragSrc.contains("\"Guided setup (step by step)\"")
+        && appsFragSrc.contains("\"Download modules & tools\"")
+        && appsFragSrc.contains("\"AI, Glows & Proactive\"")
+        && appsFragSrc.contains("\"Camera, Gallery & Apps\"")
+        && appsFragSrc.contains("\"System & Advanced\"")
+        && appsFragSrc.contains("CategorySubFragment")
+        && fullDownloadsSrc.contains("https://github.com/KernelSU-Next/KernelSU-Next/releases")
+        && fullDownloadsSrc.contains("https://shizuku.rikka.app/download/")
+        && fullDownloadsSrc.contains("https://aistudio.google.com/apikey")
+        && fullDownloadsSrc.contains("Config.URL_KERNELSU")
+        && fullDownloadsSrc.contains("Config.URL_MAGISK")
+        && fullDownloadsSrc.contains("Config.URL_ZYGISKNEXT")
+        && fullDownloadsSrc.contains("Config.URL_VECTOR")
+        && fullDownloadsSrc.contains("Config.URL_LSPOSED")
+        && fullDownloadsSrc.contains("Config.URL_GEMMA_MODEL")
+        && fullDownloadsSrc.contains("ContributorLinks.LABS_RELEASE")
+        && !playBridgeCheckSrc.contains("KernelSU")
+        && !playBridgeCheckSrc.contains("ZygiskNext")
+        && !playBridgeCheckSrc.contains("LSPosed"));
         check("Persian resources include proactive strings and keep technical identifiers",
             faAll.contains("proactive_toggle_title")
             && faAll.contains("GOOGLE_OPENAI")

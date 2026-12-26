@@ -31,6 +31,8 @@ final class BixbyWebAutomationHooks {
             int n = 0;
             n += hookUpdate(ctx);
             n += hookSetter(ctx);
+            n += hookTaskUpdate(ctx);
+            n += hookTaskSetter(ctx);
             return n > 0 ? "OK (" + n + ")" : "no methods";
         } catch (Throwable t) {
             Log.w(TAG, "web automation hook skipped: " + t.getClass().getSimpleName());
@@ -93,6 +95,69 @@ final class BixbyWebAutomationHooks {
             REENTER.remove();
         }
         String[] fields = {"webAutomationMode", "mWebAutomationMode", "automationMode"};
+        for (String field : fields) {
+            try {
+                XposedHelpers.setObjectField(deviceContext, field, allowed);
+                return;
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    private static int hookTaskUpdate(Class<?> ctx) {
+        try {
+            return XposedBridge.hookAllMethods(ctx, "updateTaskAutomationMode", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        forceTaskAllowed(param.thisObject);
+                    } catch (Throwable ignored) {}
+                }
+            }).size();
+        } catch (Throwable t) {
+            Log.w(TAG, "updateTaskAutomationMode skipped: " + t.getClass().getSimpleName());
+            return 0;
+        }
+    }
+
+    private static int hookTaskSetter(Class<?> ctx) {
+        try {
+            return XposedBridge.hookAllMethods(ctx, "setTaskAutomationMode", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    try {
+                        if (param.args != null && param.args.length >= 1
+                                && (param.args[0] == null || param.args[0] instanceof String)) {
+                            param.args[0] = ProactiveSuggestionExtractor.allowedWebAutomationMode();
+                        }
+                    } catch (Throwable ignored) {}
+                }
+
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        forceTaskAllowed(param.thisObject);
+                    } catch (Throwable ignored) {}
+                }
+            }).size();
+        } catch (Throwable t) {
+            Log.w(TAG, "setTaskAutomationMode skipped: " + t.getClass().getSimpleName());
+            return 0;
+        }
+    }
+
+    static void forceTaskAllowed(Object deviceContext) {
+        if (deviceContext == null) return;
+        if (Boolean.TRUE.equals(REENTER.get())) return;
+        String allowed = ProactiveSuggestionExtractor.allowedWebAutomationMode();
+        REENTER.set(Boolean.TRUE);
+        try {
+            XposedHelpers.callMethod(deviceContext, "setTaskAutomationMode", allowed);
+            return;
+        } catch (Throwable ignored) {
+        } finally {
+            REENTER.remove();
+        }
+        String[] fields = {"taskAutomationMode", "mTaskAutomationMode"};
         for (String field : fields) {
             try {
                 XposedHelpers.setObjectField(deviceContext, field, allowed);

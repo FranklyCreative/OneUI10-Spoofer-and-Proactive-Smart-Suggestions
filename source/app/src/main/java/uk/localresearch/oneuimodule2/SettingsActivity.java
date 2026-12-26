@@ -21,6 +21,7 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -414,8 +415,15 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         super.onResume();
         if (!wideNavigation) SeslGlassHelper.applyFloatingPillGlass(bottomNav);
         if (pendingRestartBar != null) SeslGlassHelper.applyPendingBarSurface(pendingRestartBar);
+        startLaunchSnow(false);
         refreshAllState();
         FlavorUiBridge.resumeAlerts(this);
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        DecemberSnow.onTouch(this, ev);
+        return super.dispatchTouchEvent(ev);
     }
 
     @Override
@@ -429,6 +437,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         super.onConfigurationChanged(newConfig);
         lastFoldAvailWidth = -1;
         applyResponsiveFoldLayout(true);
+        refreshHeaderAndChrome();
     }
 
     @Override
@@ -482,6 +491,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         if (id == R.id.action_december_snow) {
             boolean enabled = !DecemberSnow.enabled(this);
             DecemberSnow.setEnabled(this, enabled);
+            if (enabled) startLaunchSnow(false);
             item.setChecked(enabled);
             showToast(enabled ? getString(R.string.snow_summary) : "December snow is off.");
             return true;
@@ -1262,6 +1272,43 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         syncFloatingBottomChrome();
     }
 
+    private void applyExpandedTitleSizing(String safeTitle) {
+        if (collapsingToolbar == null) return;
+        final boolean isHero = !isInSubPage() && getString(R.string.dest_home).equals(safeTitle);
+        Configuration cfg = getResources().getConfiguration();
+        boolean landscape = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE;
+        final float sp = HolidayTitle.expandedTitleSp(isHero, cfg.screenWidthDp, landscape);
+        collapsingToolbar.post(() -> {
+            if (isFinishing() || isDestroyed() || collapsingToolbar == null) return;
+            TextView extended = findExtendedTitleView(collapsingToolbar, safeTitle);
+            if (extended != null) {
+                extended.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp);
+                extended.setTypeface(Typeface.create(
+                        isHero ? "sans-serif" : "sans-serif-medium",
+                        isHero ? Typeface.BOLD : Typeface.NORMAL));
+                extended.setLetterSpacing(isHero ? -0.02f : -0.01f);
+            }
+        });
+    }
+
+    private static TextView findExtendedTitleView(ViewGroup parent, String titleText) {
+        if (parent == null) return null;
+        TextView fallback = null;
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View v = parent.getChildAt(i);
+            if (v instanceof Toolbar) continue;
+            if (v instanceof TextView) {
+                TextView tv = (TextView) v;
+                if (titleText != null && titleText.contentEquals(tv.getText())) return tv;
+                if (fallback == null) fallback = tv;
+            } else if (v instanceof ViewGroup) {
+                TextView found = findExtendedTitleView((ViewGroup) v, titleText);
+                if (found != null) return found;
+            }
+        }
+        return fallback;
+    }
+
     private void applyDestinationTitle(String title, String subtitle) {
         String safeTitle = (title != null && !title.trim().isEmpty())
                 ? title.trim() : getString(R.string.dest_home);
@@ -1269,6 +1316,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         collapsingToolbar.setTitle(safeTitle);
         collapsingToolbar.seslSetSubtitle(safeSub);
         toolbar.setTitle(safeTitle);
+        applyExpandedTitleSizing(safeTitle);
         fitToolbarActions();
         ActionBar ab = getSupportActionBar();
         if (ab != null) {

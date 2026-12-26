@@ -108,6 +108,7 @@ final class FeatureSearch {
             new FeatureSearch(HEALTH, page.title, null, page.searchTerms);
         new FeatureSearch(BETA,"Galaxy S27 wallpapers",null,"infinity dex");
         new FeatureSearch(BETA,"Proactive Assistance (OneUi Pro)",Config.K_PROACTIVE_ASSISTANCE,"on-device suggestions allowlist quick panel");
+        new FeatureSearch(BETA,"Floating Proactive popup",Config.K_PROACTIVE_FLOATING_POPUP,"proactive floating popup overlay gemini card nudge");
         new FeatureSearch(BETA,"Bixby web automation unlock",Config.K_BIXBY_WEB_AUTOMATION,"sbrowser automation");
         new FeatureSearch(BETA,"Bixby browser bridge",Config.K_BIXBY_BROWSER_BRIDGE,"sdevicecontrol web automation 5.0.20.14");
         new FeatureSearch(BETA,"PAC Gemini provider unlock",Config.K_PAC_GEMINI_PROVIDER,"google openai personal agent");

@@ -56,6 +56,7 @@ final class BixbyBrowserBridgeHooks {
     private static int hookPlatformFallback(ClassLoader cl, final boolean verbose) {
         int hooked = 0;
         String[] names = {
+                "com.samsung.android.libraries.sdevicecontrol.SDeviceControlCompat",
                 "com.samsung.android.bixby.agent.sdk.SDeviceControlCompat",
                 "com.samsung.android.sdk.sdevicecontrol.SDeviceControlCompat",
                 "SDeviceControlCompat"
@@ -99,6 +100,10 @@ final class BixbyBrowserBridgeHooks {
             }
             if (iface == null) {
                 iface = XposedHelpers.findClassIfExists(
+                        "com.samsung.android.libraries.sdevicecontrol.SDeviceControlExtensions", cl);
+            }
+            if (iface == null) {
+                iface = XposedHelpers.findClassIfExists(
                         "com.samsung.android.sdk.sdevicecontrol.SDeviceControl", cl);
             }
             if (iface == null || !iface.isInterface()) return null;
@@ -122,6 +127,7 @@ final class BixbyBrowserBridgeHooks {
     private static int hookAvailability(ClassLoader cl, final boolean permissionSpoof) {
         if (!permissionSpoof) return 0;
         String[] names = {
+                "com.samsung.android.agentcore.sdk.automation.AutomationAgentSdk$Companion",
                 "com.samsung.android.bixby.agent.sdk.AutomationAgentSdk$Companion",
                 "AutomationAgentSdk$Companion"
         };
@@ -176,8 +182,11 @@ final class BixbyBrowserBridgeHooks {
 
     private static int hookOneUi95000(ClassLoader cl) {
         int hooked = 0;
-        Class<?> vendor = XposedHelpers.findClassIfExists("vendor.sec.n", cl);
-        if (vendor != null) {
+        for (String clsName : new String[]{
+                "com.samsung.android.bixby.agent.vendor.sec.n",
+                "vendor.sec.n"}) {
+            Class<?> vendor = XposedHelpers.findClassIfExists(clsName, cl);
+            if (vendor == null) continue;
             try {
                 hooked += XposedBridge.hookAllMethods(vendor, "Y", new XC_MethodHook() {
                     @Override
@@ -220,31 +229,37 @@ final class BixbyBrowserBridgeHooks {
     }
 
     private static int hookMarketName(ClassLoader cl) {
-        Class<?> vendor = XposedHelpers.findClassIfExists("vendor.sec.e", cl);
-        if (vendor == null) return 0;
-        try {
-            return XposedBridge.hookAllMethods(vendor, "h0", new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
-                    try {
-                        if (param.args == null || param.args.length == 0) {
-                            param.setResult(BixbyBridgePolicy.MARKET_S27);
-                        }
-                    } catch (Throwable ignored) {}
-                }
-            }).size();
-        } catch (Throwable t) {
-            return 0;
+        int hooked = 0;
+        for (String clsName : new String[]{
+                "com.samsung.android.bixby.agent.vendor.sec.e",
+                "vendor.sec.e"}) {
+            Class<?> vendor = XposedHelpers.findClassIfExists(clsName, cl);
+            if (vendor == null) continue;
+            try {
+                hooked += XposedBridge.hookAllMethods(vendor, "h0", new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        try {
+                            if (param.args == null || param.args.length == 0) {
+                                param.setResult(BixbyBridgePolicy.MARKET_S27);
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                }).size();
+            } catch (Throwable ignored) {}
         }
+        return hooked;
     }
 
     private static int hookConsent(ClassLoader cl, final boolean consentSpoof) {
-        String[] names = {
+        int hooked = 0;
+        String[] mapOwners = {
+                "com.samsung.android.libraries.sdevicecontrol.extensions.impl.SDeviceControlExtensionsImpl",
+                "com.samsung.android.agentcore.sdk.automation.AutomationAgentSdk",
                 "com.samsung.android.bixby.agent.sdk.AutomationAgentSdk",
                 "com.samsung.android.bixby.agent.automation.ConsentManager"
         };
-        int hooked = 0;
-        for (String name : names) {
+        for (String name : mapOwners) {
             Class<?> cls = XposedHelpers.findClassIfExists(name, cl);
             if (cls == null) continue;
             try {
@@ -261,6 +276,40 @@ final class BixbyBrowserBridgeHooks {
                         } catch (Throwable ignored) {}
                     }
                 }).size();
+            } catch (Throwable ignored) {}
+            try {
+                hooked += XposedBridge.hookAllMethods(cls, "getConsentStateForTarget", new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        try {
+                            if (!consentSpoof || param.args == null) return;
+                            for (Object arg : param.args) {
+                                if (BixbyBridgePolicy.SBROWSER.equals(arg)) {
+                                    param.setResult(BixbyBridgePolicy.CONSENT_ALLOWED);
+                                    return;
+                                }
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                }).size();
+            } catch (Throwable ignored) {}
+            try {
+                hooked += XposedBridge.hookAllMethods(cls, "isSDeviceControlAutomationConsentAllowed",
+                        new XC_MethodHook() {
+                            @Override
+                            protected void afterHookedMethod(MethodHookParam param) {
+                                try {
+                                    if (!consentSpoof || param.args == null) return;
+                                    for (Object arg : param.args) {
+                                        if (arg instanceof java.util.Collection
+                                                && ((java.util.Collection<?>) arg).contains(BixbyBridgePolicy.SBROWSER)) {
+                                            param.setResult(Boolean.TRUE);
+                                            return;
+                                        }
+                                    }
+                                } catch (Throwable ignored) {}
+                            }
+                        }).size();
             } catch (Throwable ignored) {}
         }
         return hooked;
@@ -279,7 +328,7 @@ final class BixbyBrowserBridgeHooks {
                             trySet(param.thisObject, "oneUiVersion", BixbyBridgePolicy.ONEUI_95000);
                         }
                         if (marketSpoof) {
-                            trySet(param.thisObject, "marketName", BixbyBridgePolicy.MARKET_S27);
+                            trySet(param.thisObject, "modelBrandName", BixbyBridgePolicy.MARKET_S27);
                         }
                     } catch (Throwable ignored) {}
                 }

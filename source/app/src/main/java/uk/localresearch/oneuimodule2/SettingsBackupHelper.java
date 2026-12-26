@@ -45,6 +45,7 @@ final class SettingsBackupHelper {
             Config.K_HEADLINE_AGSL_BLUR,
             Config.K_HEADLINE_GOOGLE_ENERGY,
             Config.K_PROACTIVE_ASSISTANCE,
+            Config.K_PROACTIVE_FLOATING_POPUP,
             Config.K_BIXBY_WEB_AUTOMATION,
             Config.K_BIXBY_BROWSER_BRIDGE,
             Config.K_BIXBY_SDEVICE_PERMISSION,
