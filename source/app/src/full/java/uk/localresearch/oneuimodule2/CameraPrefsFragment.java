@@ -82,6 +82,18 @@ public final class CameraPrefsFragment extends BaseSeslPrefsFragment {
         if (matched || gate || fps || cinema) addActionPref(setup, "Restart Camera", "Save any recording first.", null,
                 () -> h.promptRestartPackages(Collections.singletonList(BetaSupport.CAMERA), false));
         if (setup.getPreferenceCount() == 0) screen.removePreference(setup);
+
+        PreferenceCategory adv = addCategory(screen, "Advanced");
+        addNavigationPref(adv, R.drawable.ic_oui_labs_outline,
+                "Advanced",
+                "Built-in Camera Assistant Torch Fix & experimental Camera preset",
+                null,
+                () -> h.navigateToSubPage(new FeatureHubFragments.CameraAdvancedFragment(),
+                        "Camera Advanced", "Torch Fix & experimental presets"));
+
+        FullToolsSubFragments.addContextualDownloadRow(this, screen, h,
+                FullToolsSubFragments.SEC_COMPANIONS,
+                "Built-in Torch Fix, Companion APK Matrix & Galaxy Labs");
     }
 
     private void request(SettingsHost h, String key, boolean on, boolean unknown, String option) {

@@ -190,9 +190,11 @@ final class FlavorUiBridge {
         // Hide Full-only cards completely
         View blockerCard = rootView.findViewById(R.id.home_blocker_card);
         View pendingCard = rootView.findViewById(R.id.home_pending_card);
+        View setupCard = rootView.findViewById(R.id.home_setup_card);
         LinearLayout tipsContainer = rootView.findViewById(R.id.home_tips_container);
         if (blockerCard != null) blockerCard.setVisibility(View.GONE);
         if (pendingCard != null) pendingCard.setVisibility(View.GONE);
+        if (setupCard != null) setupCard.setVisibility(View.GONE);
         if (tipsContainer != null) {
             tipsContainer.removeAllViews();
             tipsContainer.setVisibility(View.GONE);

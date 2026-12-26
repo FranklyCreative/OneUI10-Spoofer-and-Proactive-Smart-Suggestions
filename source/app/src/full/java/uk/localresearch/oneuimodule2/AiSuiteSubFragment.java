@@ -373,10 +373,10 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         addNavigationPref(ctl,
                 R.drawable.ic_oui_bixby,
                 "Bixby AI & Voice Wakeup",
-                (h.isPresetOn("bixby") ? "On" : "Off") + " \u00b7 Managed under AI Select & Bixby",
+                (h.isPresetOn("bixby") ? "On" : "Off") + " \u00b7 Managed under Bixby & Samsung Internet",
                 null,
-                () -> h.navigateToSubPage(newInstance(SUITE_AI_SELECT),
-                        "AI Select & Ask Bixby", "Compatibility checks & capture"));
+                () -> h.navigateToSubPage(new FeatureHubFragments.BixbyInternetFeatureFragment(),
+                        "Bixby & Samsung Internet", "AI Select, automation & browser"));
 
         addGate(ctl, h, Config.AppGate.SCHEDULE, "Scheduled recording",
                 "Show scheduling in Voice Recorder on One UI 9.5 or later. No recording starts here.",
@@ -407,6 +407,9 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                         + Config.FF_COMMON_AI_AGENT + " = TRUE\n"
                         + Config.FF_AUDIO_MULTISOURCE_SEPARATOR + " = {FastScanning_6, SourceSeparator_4, Version_1.3.0}\n"
                         + Config.FF_COMMON_AWESOME_INTEL + " = (empty)");
+        FullToolsSubFragments.addContextualDownloadRow(this, screen, h,
+                FullToolsSubFragments.SEC_COMPANIONS,
+                "Companion Samsung APK Matrix (Keyboard, Voice Recorder) & Galaxy Labs");
     }
 
     // The system's Shorts redirect requires a Samsung signature permission. Use
@@ -493,10 +496,10 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         boolean unlocked = addAvailabilityGateIfNeeded(screen, CompatChecker.CAT_OBJECT_ERASER);
         String gallery = GalleryMenuPolicy.PACKAGE;
         String editor = GalleryMenuPolicy.EDITOR;
-        PreferenceCategory ctl = addCategory(screen, "Galaxy AI");
+        PreferenceCategory ctl = addCategory(screen, "Gallery & Photo Assist");
         addSwitchPref(ctl,
                 "Photo Assist",
-                "Enable the editing tools in Samsung Gallery.",
+                "Enable Object Eraser, Remaster, Best Face and editing tools in Samsung Gallery & Photo Editor.",
                 prefs.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER),
                 unlocked,
                 checked -> {
@@ -512,22 +515,35 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
         addGalleryButtons(ctl, h, editor, available(h, editor));
+        addSwitchPref(ctl,
+                "Search result summary",
+                "Experimental Gallery flag (SUPPORT_SEARCH_RESULT_SUMMARY); fails closed if on-device summary model is unavailable.",
+                prefs.getBoolean(Config.K_GALLERY_SEARCH_SUMMARY, Config.D_GALLERY_SEARCH_SUMMARY),
+                unlocked,
+                checked -> {
+                    prefs.edit().putBoolean(Config.K_GALLERY_SEARCH_SUMMARY, checked).commit();
+                    h.onPrefChanged();
+                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                });
+        addNavigationPref(ctl, R.drawable.ic_oui_image_outline, "Create video",
+                "For a single photo, open Gallery \u2192 Share \u2192 OneUi Pro \u2022 Gemini.", null,
+                () -> h.navigateToSubPage(new GalleryStudioFragment(), "Create video", "Save to Gallery"));
         addActionPref(ctl, "Restart Gallery and Photo Editor",
                 "Save your edits, then restart both apps to apply changes.", null,
                 () -> h.promptRestartPackages(Arrays.asList(gallery, editor), false));
 
-        PreferenceCategory links = addCategory(screen, null);
-        addNavigationPref(links, R.drawable.ic_oui_image_outline, "Create video",
-                "For a single photo, open Gallery → Share → OneUi Pro • Gemini.", null,
-                () -> h.navigateToSubPage(new GalleryStudioFragment(), "Create video", "Save to Gallery"));
-        addNavigationPref(links, R.drawable.ic_oui_apps_outline, FeatureSearch.GALLERY_MORE,
-                "3D Live effect, wallpapers and other tools", null,
+        PreferenceCategory adv = addCategory(screen, "Advanced");
+        addNavigationPref(adv, R.drawable.ic_oui_labs_outline, "Advanced",
+                "3D Live effect, Shorts region override, Live wallpapers, Zoom Enhancer, Smart Lasso & Create Movie", null,
                 () -> h.navigateToSubPage(newInstance(FeatureSearch.GALLERY_MORE),
-                        FeatureSearch.GALLERY_MORE, "Gallery"));
-        addNavigationPref(links, R.drawable.ic_oui_help, FeatureSearch.GALLERY_HELP,
-                "Samsung settings, Recompose and troubleshooting", null,
+                        "Gallery Advanced", "More Gallery features"));
+        addNavigationPref(adv, R.drawable.ic_oui_help, FeatureSearch.GALLERY_HELP,
+                "Samsung settings, Recompose, Galaxy Labs Shorts check and detected components", null,
                 () -> h.navigateToSubPage(newInstance(FeatureSearch.GALLERY_HELP),
                         FeatureSearch.GALLERY_HELP, "Gallery"));
+        FullToolsSubFragments.addContextualDownloadRow(this, screen, h,
+                FullToolsSubFragments.SEC_COMPANIONS,
+                "Companion Samsung APK Matrix (Gallery, Photo Editor) & Galaxy Labs");
     }
 
     private void buildPhotoMore(PreferenceScreen screen, SettingsHost h) {
@@ -603,16 +619,6 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 unlocked,
                 checked -> {
                     prefs.edit().putBoolean(Config.K_GALLERY_SMART_LASSO, checked).commit();
-                    h.onPrefChanged();
-                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
-        addSwitchPref(extra,
-                "Search result summary",
-                "Experimental Gallery flag (SUPPORT_SEARCH_RESULT_SUMMARY); fails closed if on-device summary model is unavailable.",
-                prefs.getBoolean(Config.K_GALLERY_SEARCH_SUMMARY, Config.D_GALLERY_SEARCH_SUMMARY),
-                unlocked,
-                checked -> {
-                    prefs.edit().putBoolean(Config.K_GALLERY_SEARCH_SUMMARY, checked).commit();
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });

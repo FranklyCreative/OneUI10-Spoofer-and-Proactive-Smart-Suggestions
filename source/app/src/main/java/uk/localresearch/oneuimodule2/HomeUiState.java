@@ -71,6 +71,27 @@ final class HomeUiState {
         return new Snapshot(Mode.HEALTHY, 0, false);
     }
 
+    /**
+     * Auto-collapses the 3-step Home setup checklist once hooks are active and enabled,
+     * unless the user tapped the 1-row summary to expand and review it.
+     */
+    static boolean shouldAutoCollapseSetupChecklist(boolean moduleActive,
+                                                    boolean worldReadable,
+                                                    boolean hooksEnabled,
+                                                    boolean userExpanded) {
+        return moduleActive && worldReadable && hooksEnabled && !userExpanded;
+    }
+
+    /** Compact Installed / Missing summary for the Home Download Hub quick link. */
+    static String formatDownloadHubSummary(int installed, int missing) {
+        int ok = Math.max(0, installed);
+        int miss = Math.max(0, missing);
+        if (miss == 0) {
+            return ok + " installed \u00b7 All core tools detected";
+        }
+        return ok + " installed \u00b7 " + miss + " missing";
+    }
+
     /** Formats a calm, concise floating-bar summary for pending restarts. */
     static String formatPendingBarLabel(int appCount, boolean needsSystemUi) {
         if (needsSystemUi && appCount > 0) {

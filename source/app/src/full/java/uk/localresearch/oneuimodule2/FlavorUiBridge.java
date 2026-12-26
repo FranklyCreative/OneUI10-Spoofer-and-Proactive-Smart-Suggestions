@@ -50,6 +50,12 @@ final class FlavorUiBridge {
         if(code == ReleaseAlertJob.REQUEST) ReleaseAlertJob.permissionResult(activity,results);
     }
 
+    static final String SETTINGS_BACKUP = "Backup & Reset";
+    static final String SETTINGS_LOGS = "Logs & Diagnostics";
+    static final String SETTINGS_APPEARANCE = "Appearance & Haptics";
+    static final String SETTINGS_UPDATES = "Updates & Privacy";
+    static final String SETTINGS_ABOUT = "About & Credits";
+
     private static final String TAG_HOME = "tab_home";
     private static final String TAG_SYSTEM = "tab_system";
     private static final String TAG_TOOLS = "tab_tools";
@@ -74,9 +80,9 @@ final class FlavorUiBridge {
     }
 
     static Fragment createTabFragment(int navId) {
-        if (navId == R.id.nav_system) return new SystemPrefsFragment();
+        if (navId == R.id.nav_system) return new AppsFragment();
         if (navId == R.id.nav_tools) return new ToolsPrefsFragment();
-        return new AppsFragment();
+        return new HomeFragment();
     }
 
     /** Full edition displays the global module-hooks SeslSwitchBar ONLY on Home. */
@@ -104,8 +110,8 @@ final class FlavorUiBridge {
     }
 
     static String buildTabTitle(Context ctx, int navId) {
-        if (navId == R.id.nav_system) return ctx.getString(R.string.dest_system);
-        if (navId == R.id.nav_tools) return ctx.getString(R.string.dest_tools);
+        if (navId == R.id.nav_system) return ctx.getString(R.string.features_tab);
+        if (navId == R.id.nav_tools) return ctx.getString(R.string.settings_tab);
         return ctx.getString(R.string.dest_home);
     }
 
@@ -113,10 +119,10 @@ final class FlavorUiBridge {
                                    CompatChecker.DeviceSnapshot device,
                                    boolean worldReadable, boolean moduleActive) {
         if (navId == R.id.nav_system) {
-            return buildSystemSubtitle();
+            return buildFeaturesSubtitle();
         }
         if (navId == R.id.nav_tools) {
-            return ctx.getString(R.string.sub_tools);
+            return "Backup, logs, appearance, privacy & about";
         }
         return buildHomeSubtitle(ctx, prefs, device, worldReadable, moduleActive);
     }
@@ -185,15 +191,15 @@ final class FlavorUiBridge {
         return count + " of 6 suites enabled";
     }
 
-    private static String buildSystemSubtitle() {
+    private static String buildFeaturesSubtitle() {
         int activePatches = 0;
         FloatingFeaturePatchHelper.PatchStatus ff = FloatingFeaturePatchHelper.probeReadOnly();
         if (ff.aiPatched || ff.bindMounted) activePatches++;
         TorchFixHelper.TorchStatus ts = TorchFixHelper.probeReadOnly();
         if (ts.flagPresent || ts.bindMounted) activePatches++;
-        if (activePatches == 1) return "1 live patch active";
-        if (activePatches > 1) return activePatches + " live patches active";
-        return "System patches and presets";
+        if (activePatches == 1) return "Samsung apps, glows & 1 live patch";
+        if (activePatches > 1) return "Samsung apps, glows & " + activePatches + " live patches";
+        return "Samsung apps, glows & system patches";
     }
 
     static boolean isSetupCompleted(@Nullable SharedPreferences prefs) {
@@ -240,26 +246,21 @@ final class FlavorUiBridge {
                 coffeeItem.setActionView(CoffeePrompt.buildToolbarButton(act));
             }
         }
-        MenuItem autoItem = menu.findItem(R.id.action_run_auto_setup);
-        if (autoItem != null) {
-            boolean showOnHome = act.getCurrentTabId() == R.id.nav_home && !act.isInSubPage();
-            autoItem.setVisible(showOnHome);
-        }
     }
 
     static boolean handleToolbarOptionsItem(SettingsActivity act, int itemId) {
-        if (itemId == R.id.action_install_tour) {
-            WelcomeTour.open(act.getSupportFragmentManager());
-            return true;
-        }
         if (itemId == R.id.action_find_feature) {
-            androidx.fragment.app.FragmentManager fm=act.getSupportFragmentManager();
-            androidx.fragment.app.Fragment home=fm.findFragmentByTag(tagForTab(R.id.nav_home));
-            if (act.getCurrentTabId()==R.id.nav_home && !act.isInSubPage()
-                    && home instanceof AppsFragment && ((AppsFragment)home).closeSearch()) return true;
-            act.selectTab(R.id.nav_home);
+            androidx.fragment.app.FragmentManager fm = act.getSupportFragmentManager();
+            androidx.fragment.app.Fragment features = fm.findFragmentByTag(tagForTab(R.id.nav_system));
+            if (act.getCurrentTabId() == R.id.nav_system && !act.isInSubPage()
+                    && features instanceof AppsFragment && ((AppsFragment) features).closeSearch()) {
+                return true;
+            }
+            act.selectTab(R.id.nav_system);
             act.getWindow().getDecorView().post(() -> {
-                if (!fm.isDestroyed() && !fm.isStateSaved()) fm.setFragmentResult("open_search",new android.os.Bundle());
+                if (!fm.isDestroyed() && !fm.isStateSaved()) {
+                    fm.setFragmentResult("open_search", new android.os.Bundle());
+                }
             });
             return true;
         }
@@ -267,16 +268,8 @@ final class FlavorUiBridge {
             CoffeePrompt.showManual(act);
             return true;
         }
-        if (itemId == R.id.action_run_auto_setup) {
-            act.runOneTapAutoSetup();
-            return true;
-        }
         if (itemId == R.id.action_bug_report) {
             act.runBugReport();
-            return true;
-        }
-        if (itemId == R.id.action_check_updates) {
-            act.runUpdateCheck();
             return true;
         }
         return false;
@@ -492,17 +485,7 @@ final class FlavorUiBridge {
                 int suitesOn = countEnabledGalaxyAiSuites(prefs);
                 detail.setText(suitesOn + " of 6 Galaxy AI suites enabled \u00b7 "
                         + finalInstalledScope + " managed apps.");
-                heroActions.setVisibility(View.VISIBLE);
-                btnPrimary.setVisibility(View.VISIBLE);
-                btnPrimary.setText(R.string.auto_detect_apply);
-                SeslDesignHelper.applyPrimaryPill(btnPrimary);
-                btnPrimary.setOnClickListener(v -> host.runOneTapAutoSetup());
-                btnSecondary.setVisibility(View.VISIBLE);
-                btnSecondary.setText(R.string.home_cta_setup_guide);
-                SeslDesignHelper.applySecondaryPill(btnSecondary);
-                btnSecondary.setOnClickListener(v -> host.navigateToSubPage(
-                        new FullToolsSubFragments.WalkthroughFragment(),
-                        ctx.getString(R.string.home_cta_setup_guide), "3-step walkthrough"));
+                heroActions.setVisibility(View.GONE);
                 compatDivider.setVisibility(View.VISIBLE);
                 compatRow.setVisibility(View.VISIBLE);
                 break;
@@ -511,7 +494,7 @@ final class FlavorUiBridge {
         int pad = Math.round(8 * ctx.getResources().getDisplayMetrics().density);
         btnPrimary.setPaddingRelative(pad,btnPrimary.getPaddingTop(),pad,btnPrimary.getPaddingBottom());
         btnSecondary.setPaddingRelative(pad,btnSecondary.getPaddingTop(),pad,btnSecondary.getPaddingBottom());
-        if (uiState.mode != HomeUiState.Mode.BLOCKED_INCFS) {
+        if (heroActions.getVisibility() == View.VISIBLE && uiState.mode != HomeUiState.Mode.BLOCKED_INCFS) {
             AiGlowButtonFrame.wrap(btnPrimary, AiGlowButtonFrame.Style.MUSIC);
         } else if (btnPrimary.getParent() instanceof AiGlowButtonFrame) {
             ((AiGlowButtonFrame) btnPrimary.getParent()).syncWithButtonState();
@@ -573,6 +556,84 @@ final class FlavorUiBridge {
             pendingCard.setVisibility(View.GONE);
         }
 
+        // 3b. Auto-Collapsing 3-Step Setup Checklist Card
+        FullToolsSubFragments.DownloadOverview dlOverview = FullToolsSubFragments.DownloadOverview.probe(ctx, host);
+        SeslLinearLayoutCompat setupCard = rootView.findViewById(R.id.home_setup_card);
+        if (setupCard != null) {
+            setupCard.removeAllViews();
+            setupCard.setVisibility(View.VISIBLE);
+            boolean collapsed = HomeUiState.shouldAutoCollapseSetupChecklist(
+                    host.isModuleHookActive(), host.isWorldReadable(), enabled, frag.isSetupChecklistExpanded());
+            if (collapsed) {
+                frag.addQuickRow(setupCard,
+                        R.drawable.ic_oui_checkbox_checked_outline,
+                        "Setup complete \u00b7 Tap to review",
+                        "Hooks active \u00b7 Review 3-step checklist or replay installation tour",
+                        "Ready", R.color.oneui_success, R.color.oneui_success_container,
+                        frag::toggleSetupChecklistExpanded,
+                        false);
+            } else {
+                boolean activeNow = host.isModuleHookActive() && host.isWorldReadable() && enabled;
+                if (activeNow) {
+                    frag.addQuickRow(setupCard,
+                            R.drawable.ic_oui_checkbox_checked_outline,
+                            "Setup complete \u00b7 Tap to collapse",
+                            "All 3 steps ready on " + SeslDesignHelper.friendlyCurrentDeviceName(),
+                            "Hide", R.color.oneui_text_secondary, R.color.oneui_surface_variant,
+                            frag::toggleSetupChecklistExpanded,
+                            true);
+                }
+                boolean step1Done = dlOverview.hasRootManager && dlOverview.hasHookOrShizuku;
+                frag.addQuickRow(setupCard,
+                        R.drawable.ic_oui_security_outline,
+                        "1. Root & Hook Manager",
+                        step1Done ? "Root & Vector/LSPosed detected \u00b7 Tap to manage downloads"
+                                : "Install BakaSU/OneSU/KernelSU & Vector via official links",
+                        step1Done ? "Ready" : "Step 1",
+                        step1Done ? R.color.oneui_success : R.color.oneui_warning,
+                        step1Done ? R.color.oneui_success_container : R.color.oneui_warning_container,
+                        () -> host.navigateToSubPage(new FullToolsSubFragments.SetupDownloadsFragment(),
+                                "Download Modules & Tools", "Official HTTPS links only"),
+                        true);
+
+                boolean step2Done = host.isModuleHookActive() && host.isWorldReadable();
+                frag.addQuickRow(setupCard,
+                        R.drawable.ic_oui_checkbox_checked_outline,
+                        "2. Enable & Tick Scope",
+                        step2Done ? "Module active \u00b7 " + finalInstalledScope + " managed apps ready in Vector"
+                                : "Enable OneUi Pro in Vector, tick target apps & run Auto-setup",
+                        step2Done ? "Active" : "Step 2",
+                        step2Done ? R.color.oneui_success : R.color.oneui_warning,
+                        step2Done ? R.color.oneui_success_container : R.color.oneui_warning_container,
+                        () -> host.navigateToSubPage(new ScopeChecklistFragment(),
+                                "Managed Apps", finalInstalledScope + " installed apps"),
+                        true);
+
+                boolean hasPending = pending != null && pending.hasActions();
+                frag.addQuickRow(setupCard,
+                        R.drawable.ic_oui_restart,
+                        "3. Restart Apps & Verify",
+                        hasPending ? HomeUiState.formatPendingCardSummary(
+                                pending.packagesToForceStop.size(), pending.needsSystemUiRestart)
+                                : "Apply changes and verify One UI 10 & AI 20271 in Spoof Check",
+                        hasPending ? "Pending" : (activeNow ? "Verified" : "Step 3"),
+                        hasPending ? R.color.oneui_warning : (activeNow ? R.color.oneui_success : R.color.oneui_primary),
+                        hasPending ? R.color.oneui_warning_container : (activeNow ? R.color.oneui_success_container : R.color.oneui_surface_variant),
+                        () -> host.navigateToSubPage(new FullToolsSubFragments.RestartVerifyFragment(),
+                                "Restart & Verify", "Pending restarts & Spoof Check"),
+                        true);
+
+                frag.addQuickRow(setupCard,
+                        R.drawable.ic_oui_help,
+                        "3-Step Guide & 6-Step Tour",
+                        "Open the step-by-step walkthrough or Auto-detect & apply",
+                        null, 0, 0,
+                        () -> host.navigateToSubPage(new FullToolsSubFragments.WalkthroughFragment(),
+                                "Guided setup", "3-step walkthrough"),
+                        false);
+            }
+        }
+
         // 4. Contextual Advisories (Galaxy Labs overlap, sep_lite, risky presets, etc.)
         LinearLayout tipsContainer = rootView.findViewById(R.id.home_tips_container);
         tipsContainer.removeAllViews();
@@ -601,38 +662,48 @@ final class FlavorUiBridge {
         quickCard.removeAllViews();
 
         frag.addQuickRow(quickCard,
+                R.drawable.ic_oui_download_circle_outline,
+                "Download Modules & Tools",
+                dlOverview.homeSummary(),
+                dlOverview.missingCount == 0 ? "Ready" : (dlOverview.missingCount + " missing"),
+                dlOverview.missingCount == 0 ? R.color.oneui_success : R.color.oneui_primary,
+                dlOverview.missingCount == 0 ? R.color.oneui_success_container : R.color.oneui_surface_variant,
+                () -> host.navigateToSubPage(new FullToolsSubFragments.SetupDownloadsFragment(),
+                        "Download Modules & Tools", "Official HTTPS links only"),
+                true);
+
+        frag.addQuickRow(quickCard,
                 R.drawable.ic_oui_checkbox_checked_outline,
-                "Managed apps",
+                "Managed Apps (Scope Checklist)",
                 finalInstalledScope + " installed apps match your current switches",
                 null, 0, 0,
                 () -> host.navigateToSubPage(new ScopeChecklistFragment(),
-                        "Managed apps", finalInstalledScope + " installed apps"),
+                        "Managed Apps", finalInstalledScope + " installed apps"),
                 true);
 
-        frag.addQuickRow(quickCard,
-                R.drawable.ic_oui_apps_outline,
-                "Companion apps",
-                "Recommended Samsung versions for Android " + Build.VERSION.RELEASE,
-                null, 0, 0,
-                () -> host.navigateToSubPage(new CompanionMatrixFragment(),
-                        "Companion apps", SeslDesignHelper.friendlyCurrentDeviceName()),
-                true);
-
-        frag.addQuickRow(quickCard,
-                R.drawable.ic_oui_document_outline,
-                "Module logs",
-                "View activity and errors",
-                null, 0, 0,
-                () -> host.navigateToSubPage(new LiveLogsFragment(),
-                        "Module logs", "Structured and raw logs"),
-                true);
-
+        boolean anyPending = pending != null && pending.hasActions();
         frag.addQuickRow(quickCard,
                 R.drawable.ic_oui_security_outline,
-                "Verify module",
-                "Check which settings are active",
+                "Restart & Verify",
+                anyPending
+                        ? HomeUiState.formatPendingBarLabel(pending.packagesToForceStop.size(), pending.needsSystemUiRestart)
+                        : "Pending restarts, Built-in Spoof Check & Auto-setup",
+                anyPending ? "Pending" : null,
+                anyPending ? R.color.oneui_warning : 0,
+                anyPending ? R.color.oneui_warning_container : 0,
+                () -> host.navigateToSubPage(new FullToolsSubFragments.RestartVerifyFragment(),
+                        "Restart & Verify", "Restarts, Spoof Check & setup"),
+                true);
+
+        boolean hasGeminiKey = CollectionsKeyStore.hasApiKey(ctx, CollectionsKeyStore.PROVIDER_GEMINI);
+        frag.addQuickRow(quickCard,
+                R.drawable.ic_oui_star_outline,
+                "Gemini setup helper",
+                hasGeminiKey ? "Ask Gemini for tailored setup and troubleshooting steps"
+                        : "AI-guided troubleshooting and offline setup tips",
                 null, 0, 0,
-                () -> frag.startActivity(new Intent(ctx, SpoofTestActivity.class)),
+                () -> host.navigateToSubPage(new SetupHelpFragment(),
+                        "Gemini setup helper", "AI-guided setup & troubleshooting"),
                 false);
     }
 
@@ -769,145 +840,84 @@ final class FlavorUiBridge {
                                       @NonNull final SettingsHost h) {
         final Context ctx = frag.requireContext();
         final SharedPreferences prefs = h.getSpoofPrefs();
-        final CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
         final String ver = h.installedVersionName();
 
-        // Category 1: Setup & Verification
-        PreferenceCategory verifyCat = frag.addCategory(screen, "Setup & verification");
-        frag.addNavigationPref(verifyCat,R.drawable.ic_oui_help,"Getting started",
-                "Replay the six-step installation guide",null,
-                () -> WelcomeTour.open(frag.getParentFragmentManager()));
-        frag.addNavigationPref(verifyCat, R.drawable.ic_oui_home_outline,
-                "Setup overview", "Compatibility, setup guide and managed apps", null,
-                () -> h.navigateToSubPage(new HomeFragment(), "Setup overview", h.installedVersionName()));
+        // 1. Backup & Reset
+        PreferenceCategory backupCat = frag.addCategory(screen, SETTINGS_BACKUP);
+        frag.addBackupAndResetInto(backupCat, h);
 
-        List<CompatChecker.ScopeEntry> scopeEntries = CompatChecker.buildScopeChecklist(ctx, prefs);
-        int installedCount = 0;
-        for (CompatChecker.ScopeEntry e : scopeEntries) {
-            if (e.installed) installedCount++;
-        }
-        final int finalInstalledCount = installedCount;
-        frag.addNavigationPref(verifyCat,
-                R.drawable.ic_oui_help,
-                "Setup guide",
-                "Step-by-step walkthrough for " + SeslDesignHelper.friendlyCurrentDeviceName(),
-                null,
-                () -> h.navigateToSubPage(new FullToolsSubFragments.WalkthroughFragment(),
-                        "Setup guide", "3-step walkthrough"));
-
-        boolean hasGeminiKey = CollectionsKeyStore.hasApiKey(ctx, CollectionsKeyStore.PROVIDER_GEMINI);
-        frag.addNavigationPref(verifyCat,
-                R.drawable.ic_oui_star_outline,
-                "Gemini setup helper",
-                hasGeminiKey ? "Ask Gemini for tailored setup and troubleshooting steps"
-                        : "Add a Gemini key for tailored help (offline guide works without one)",
-                null,
-                () -> h.navigateToSubPage(new SetupHelpFragment(),
-                        "Gemini setup helper", "AI-guided setup & troubleshooting"));
-
-        frag.addNavigationPref(verifyCat,
-                R.drawable.ic_oui_download_circle_outline,
-                "Setup & downloads",
-                "OneSU, KernelSU, Magisk, Shizuku, ZygiskNext, Vector, LSPosed and Gemma 4",
-                null,
-                () -> h.navigateToSubPage(new FullToolsSubFragments.SetupDownloadsFragment(),
-                        "Setup & downloads", "Official links and fixes"));
-
-        frag.addNavigationPref(verifyCat,
-                R.drawable.ic_oui_checkbox_checked_outline,
-                "Managed apps",
-                installedCount + " installed apps match your switches",
-                null,
-                () -> h.navigateToSubPage(new ScopeChecklistFragment(),
-                        "Managed apps", finalInstalledCount + " installed apps"));
-
-        frag.addNavigationPref(verifyCat,
-                R.drawable.ic_oui_apps_outline,
-                "Companion apps",
-                "Recommended Samsung versions for Android " + Build.VERSION.RELEASE,
-                null,
-                () -> h.navigateToSubPage(new CompanionMatrixFragment(),
-                        "Companion apps", SeslDesignHelper.friendlyCurrentDeviceName()));
-
-        frag.addNavigationPref(verifyCat,
-                R.drawable.ic_oui_device_outline,
-                "Device compatibility",
-                "Verified Galaxy S, Z, and A-series support from One UI 3.1 to 9.5",
-                null,
-                () -> h.navigateToSubPage(new ToolsSubFragments.CompatGuideFragment(),
-                        "Device compatibility", "One UI 3.1 to 9.5 matrix"));
-
-        frag.addNavigationPref(verifyCat,
-                R.drawable.ic_oui_security_outline,
-                "Verify module",
-                "Check which settings are active",
-                null,
-                () -> frag.startActivity(new Intent(ctx, SpoofTestActivity.class)));
-
-        // Category 2: Diagnostics & Maintenance
-        PreferenceCategory diagCat = frag.addCategory(screen, "Diagnostics & maintenance");
-        frag.addNavigationPref(diagCat,
+        // 2. Logs & Diagnostics
+        PreferenceCategory logsCat = frag.addCategory(screen, SETTINGS_LOGS);
+        frag.addNavigationPref(logsCat,
                 R.drawable.ic_oui_report,
                 "Diagnostics & bug report",
                 "Privacy-sanitised report with optional root probe",
                 null,
                 h::runBugReport);
-
-        frag.addNavigationPref(diagCat,
+        frag.addNavigationPref(logsCat,
                 R.drawable.ic_oui_document_outline,
                 "Module logs",
                 "View recent activity and errors",
                 null,
                 () -> h.navigateToSubPage(new LiveLogsFragment(),
                         "Module logs", "Structured and raw logs"));
-
-        frag.addSwitchPref(diagCat,
+        frag.addSwitchPref(logsCat,
                 R.drawable.ic_oui_list,
                 "Detailed logging",
                 "Records concise hook summaries for Module logs and logcat",
                 prefs.getBoolean(Config.K_VERBOSE, Config.D_VERBOSE),
                 true,
                 checked -> prefs.edit().putBoolean(Config.K_VERBOSE, checked).commit());
-
-        frag.addActionPref(diagCat,
-                R.drawable.ic_oui_star_outline,
-                ctx.getString(R.string.menu_run_auto_setup),
-                "Re-applies recommended safe switches for this phone",
+        frag.addNavigationPref(logsCat,
+                R.drawable.ic_oui_security_outline,
+                "Verify module",
+                "Check live One UI 10, AI 20271 & hook status in :spoofcheck",
                 null,
-                h::runOneTapAutoSetup);
-
-        frag.addActionPref(diagCat,
+                () -> frag.startActivity(new Intent(ctx, SpoofTestActivity.class)));
+        frag.addActionPref(logsCat,
                 R.drawable.ic_oui_restart,
                 "Restart managed apps",
                 "Force-stop active target apps and reload System UI if needed",
                 null,
                 () -> h.promptRestartAllOrPending(true));
 
-        // Category 3: Crash Reports & Privacy
-        frag.addCrashReportSection(screen, prefs, h);
+        // 3. Appearance & Haptics
+        PreferenceCategory lookCat = frag.addCategory(screen, SETTINGS_APPEARANCE);
+        frag.addHapticsPreferencesInto(lookCat, prefs);
+        frag.addSwitchPref(lookCat,
+                R.drawable.ic_oui_star,
+                ctx.getString(R.string.snow_title),
+                ctx.getString(R.string.snow_summary),
+                DecemberSnow.enabled(ctx),
+                true,
+                checked -> {
+                    if (ctx instanceof SettingsActivity) {
+                        SettingsActivity sa = (SettingsActivity) ctx;
+                        DecemberSnow.setEnabled(sa, checked);
+                        if (checked) sa.startLaunchSnow(false);
+                        sa.invalidateOptionsMenu();
+                    }
+                });
+        frag.addSwitchPref(lookCat,
+                R.drawable.ic_oui_edge_light,
+                "Galaxy AI edge glow",
+                "Subtle bezel animation on launch and major setup actions",
+                prefs.getBoolean(Config.K_EDGE_GLOW, Config.D_EDGE_GLOW),
+                true,
+                checked -> prefs.edit().putBoolean(Config.K_EDGE_GLOW, checked).commit());
+        frag.addActionPref(lookCat,
+                R.drawable.ic_oui_star_outline,
+                "Preview edge glow",
+                "Play the screen-edge aurora animation once",
+                null,
+                h::previewEdgeGlow);
 
-        // Category 4: Settings Backup & Restore
-        frag.addBackupSection(screen, h);
-
-        // Category 5: Haptics
-        frag.addHapticsSection(screen, prefs);
-
-        // Category 6: Updates & About
-        PreferenceCategory aboutCat = frag.addCategory(screen, Config.IS_PREVIEW ? "Preview" : "Updates & about");
-        if (ctx instanceof SettingsActivity) {
-            SettingsActivity activity = (SettingsActivity)ctx;
-            frag.addSwitchPref(aboutCat, R.drawable.ic_oui_download_circle_outline,
-                    ctx.getString(R.string.alert_title), ReleaseAlertJob.summary(ctx),
-                    ReleaseAlertJob.enabled(ctx), true, checked -> ReleaseAlertJob.change(activity,checked));
-        }
-        if (Config.IS_PREVIEW) {
-            frag.addValuePref(aboutCat, 0, "Separate test installation",
-                    "Checks only for Preview updates. Use just one version for module hooks.", "v" + ver, null);
-        }
+        // 4. Updates & Privacy
+        PreferenceCategory updCat = frag.addCategory(screen, SETTINGS_UPDATES);
         String updSum = h.getUpdateStatusText() != null
                 ? h.getUpdateStatusText()
                 : ("Installed v" + ver);
-        Preference updPref = frag.addActionPref(aboutCat,
+        Preference updPref = frag.addActionPref(updCat,
                 R.drawable.ic_oui_sync,
                 h.isUpdateChecking() ? "Checking GitHub Releases..." : "Check for updates",
                 updSum,
@@ -916,21 +926,46 @@ final class FlavorUiBridge {
         if (h.getUpdateStatusText() != null && h.getUpdateStatusText().startsWith("Update available")) {
             updPref.setDotVisibility(true);
         }
+        if (ctx instanceof SettingsActivity) {
+            SettingsActivity activity = (SettingsActivity) ctx;
+            frag.addSwitchPref(updCat, R.drawable.ic_oui_download_circle_outline,
+                    ctx.getString(R.string.alert_title), ReleaseAlertJob.summary(ctx),
+                    ReleaseAlertJob.enabled(ctx), true, checked -> ReleaseAlertJob.change(activity, checked));
+        }
+        frag.addCrashReportInto(updCat, prefs, h);
 
+        // 5. About & Credits
+        PreferenceCategory aboutCat = frag.addCategory(screen, SETTINGS_ABOUT);
+        frag.addValuePref(aboutCat, R.drawable.ic_oui_info_outline,
+                "Version",
+                Config.IS_PREVIEW ? "Preview test installation" : "OneUi Pro Full edition",
+                "v" + ver, null);
+        frag.addNavigationPref(aboutCat,
+                R.drawable.ic_oui_download_circle_outline,
+                "GitHub Releases",
+                "Signed Full APKs, release notes and SHA-256 checksums",
+                null,
+                () -> h.openUrl(Config.URL_RELEASES));
         Preference coffee = frag.addNavigationPref(aboutCat, 0,
                 "Buy Me a Coffee",
                 "Optional support for Chris at FrankOneDigital. Opens in your browser.",
                 null, () -> h.openUrl(CoffeePrompt.URL));
         coffee.setIconSpaceReserved(true);
         coffee.setIcon(R.drawable.ic_buy_me_coffee);
-
         frag.addNavigationPref(aboutCat,
                 R.drawable.ic_oui_info_outline,
                 "About OneUi Pro",
-                "Version " + ver + " \u00b7 Firmware details and open-source credits",
+                "Device & module details, open-source credits and privacy links",
                 null,
                 () -> h.navigateToSubPage(new ToolsSubFragments.AboutFragment(),
-                        "About", "Version " + ver));
+                        "About OneUi Pro", "Version " + ver));
+        frag.addNavigationPref(aboutCat,
+                R.drawable.ic_oui_labs_outline,
+                "Open-source credits",
+                "Samsung One UI 9 (SESL9), Google LiteRT-LM & Gemma 4 (Apache 2.0)",
+                null,
+                () -> h.navigateToSubPage(new ToolsSubFragments.AboutFragment(),
+                        "Open-source credits", "Version " + ver));
     }
 
     static void buildAboutPreferences(@NonNull final ToolsSubFragments.AboutFragment frag,

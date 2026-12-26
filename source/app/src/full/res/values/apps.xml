@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="apps_tab">Apps</string>
+    <string name="features_tab">Features</string>
+    <string name="settings_tab">Settings</string>
+    <string name="menu_diagnostics_bug_report">Diagnostics &amp; bug report</string>
 </resources>

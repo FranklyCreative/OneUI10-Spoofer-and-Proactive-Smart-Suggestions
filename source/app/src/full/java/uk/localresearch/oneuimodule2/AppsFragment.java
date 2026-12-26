@@ -20,20 +20,16 @@ import androidx.preference.PreferenceScreen;
 import java.util.EnumMap;
 
 /**
- * Beginner-friendly Home directory organised into clear Start Here actions and plain-English
- * sub-menus, while preserving instant FeatureSearch across all OneUi Pro settings.
+ * Unified Full-edition Features tab (nav_system) grouped cleanly by Samsung app name
+ * with zero Home/System overlap, an everyday-top / Advanced-bottom hierarchy, and full
+ * live FeatureSearch across all OneUi Pro settings.
  */
 public final class AppsFragment extends BaseSeslPrefsFragment {
     private static final String STATE_QUERY = "apps_query";
     private static final String STATE_SELECTED = "apps_selected";
 
-    static final String CAT_AI_GLOWS = "ai_glows_proactive";
-    static final String CAT_CAMERA_APPS = "camera_gallery_apps";
-    static final String CAT_SYSTEM_ADV = "system_advanced";
-
-    private PreferenceCategory startHere;
-    private PreferenceCategory browseCategories;
-    private PreferenceCategory quickAccess;
+    private PreferenceCategory appGroups;
+    private PreferenceCategory systemAdvancedGroup;
     private PreferenceCategory searchTopics;
     private PreferenceCategory empty;
     private boolean running;
@@ -190,50 +186,217 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         SettingsHost h = host();
         if (h == null || !isResumed() || isHidden()) return;
         closeKeyboard();
+
+        // Direct actions for Home & Download Hub items
+        if (hit.group == AppTopic.TOOLS) {
+            if ("Getting started".equals(hit.title)) {
+                WelcomeTour.open(getParentFragmentManager());
+                return;
+            }
+            if ("Setup overview".equals(hit.title)) {
+                h.selectTab(R.id.nav_home);
+                return;
+            }
+            if ("Setup guide".equals(hit.title)) {
+                h.navigateToSubPage(new FullToolsSubFragments.WalkthroughFragment(),
+                        "Guided setup", "3-step walkthrough");
+                return;
+            }
+            if ("Gemini setup helper".equals(hit.title)) {
+                h.navigateToSubPage(new SetupHelpFragment(),
+                        "Gemini setup helper", "AI-guided setup & troubleshooting");
+                return;
+            }
+            if ("Setup & downloads".equals(hit.title)) {
+                h.navigateToSubPage(new FullToolsSubFragments.SetupDownloadsFragment(),
+                        "Download Modules & Tools", "Official HTTPS links only");
+                return;
+            }
+            if ("Managed apps".equals(hit.title)) {
+                h.navigateToSubPage(new ScopeChecklistFragment(),
+                        "Managed Apps", "Installed apps to tick");
+                return;
+            }
+            if ("Companion apps".equals(hit.title)) {
+                h.navigateToSubPage(new CompanionMatrixFragment(),
+                        "Companion APK Matrix", SeslDesignHelper.friendlyCurrentDeviceName());
+                return;
+            }
+            if ("Device compatibility".equals(hit.title)) {
+                h.navigateToSubPage(new ToolsSubFragments.CompatGuideFragment(),
+                        "Device compatibility", "One UI 3.1 to 9.5 matrix");
+                return;
+            }
+            ToolsPrefsFragment page = new ToolsPrefsFragment();
+            Bundle args = new Bundle();
+            args.putString("section", mapToolsSectionForSearch(hit));
+            args.putString("search_row", hit.title);
+            page.setArguments(args);
+            h.navigateToSubPage(page, mapToolsSectionForSearch(hit), "Search result");
+            return;
+        }
+
         BaseSeslPrefsFragment page;
+        String destTitle = hit.group.title;
         switch (hit.group) {
-            case SYSTEM: page = new SystemPrefsFragment(); break;
-            case COLLECTION: page = new MyCollectionsAiFragment(); break;
-            case TOOLS:
-                page = new ToolsPrefsFragment();
-                Bundle section = new Bundle();
-                section.putString("section", hit.section);
-                page.setArguments(section);
+            case SYSTEM:
+                if ("Edge panel".equals(hit.title)) {
+                    page = new FeatureHubFragments.SystemUiFeatureFragment();
+                    destTitle = "System UI & Lock Screen";
+                } else if ("Smart View & Cast".equals(hit.title)) {
+                    page = new FeatureHubFragments.PhoneMediaHealthFragment();
+                    destTitle = "Phone, Media & Health";
+                } else if ("Smart Replies".equals(hit.title)) {
+                    page = new FeatureHubFragments.ProactiveSmartFeatureFragment();
+                    destTitle = "Smart Suggestions & Proactive";
+                } else {
+                    page = new FeatureHubFragments.SystemPatchesAdvancedFragment();
+                    destTitle = "System Patches & Advanced";
+                }
                 break;
-            case SELECT: page = AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_AI_SELECT); break;
-            case CALLS: page = AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_MORE_AI); break;
-            case CAMERA: page = new CameraPrefsFragment(); break;
-            case GALLERY: page = AiSuiteSubFragment.newInstance(
-                    hit.section == null ? AiSuiteSubFragment.SUITE_PHOTO : hit.section); break;
-            case GEMINI: page = new HeadlineSubFragment(); break;
-            case WRITING: page = AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_WRITING); break;
-            case HEALTH: page = AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_HEALTH); break;
-            case BRIEF: page = AiSuiteSubFragment.newInstance(
-                    hit.key != null && hit.key.startsWith("brief_") ? "brief_options" : AiSuiteSubFragment.SUITE_NOW); break;
+            case COLLECTION:
+                page = new MyCollectionsAiFragment();
+                destTitle = "My Collection";
+                break;
+            case SELECT:
+                if ("Check root access".equals(hit.title) || "Run advanced check".equals(hit.title)) {
+                    page = AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_AI_SELECT);
+                    destTitle = "Ask Bixby Diagnostics";
+                } else {
+                    page = new FeatureHubFragments.BixbyInternetFeatureFragment();
+                    destTitle = "Bixby & Samsung Internet";
+                }
+                break;
+            case CALLS:
+                if (Config.K_BROWSER_DEV_MENU.equals(hit.key)) {
+                    page = new FeatureHubFragments.BixbyInternetFeatureFragment();
+                    destTitle = "Bixby & Samsung Internet";
+                } else {
+                    page = new FeatureHubFragments.PhoneMediaHealthFragment();
+                    destTitle = "Phone, Media & Health";
+                }
+                break;
+            case CAMERA:
+                page = new CameraPrefsFragment();
+                destTitle = "Camera";
+                break;
+            case GALLERY:
+                page = AiSuiteSubFragment.newInstance(
+                        hit.section == null ? AiSuiteSubFragment.SUITE_PHOTO : hit.section);
+                destTitle = "Gallery";
+                break;
+            case GEMINI:
+                if (Config.K_NOW_BAR_AGSL_GLOW.equals(hit.key)
+                        || Config.K_HEADLINE_GEMINI_LIVE.equals(hit.key)
+                        || Config.K_HEADLINE_GOOGLE_ENERGY.equals(hit.key)) {
+                    page = new FeatureHubFragments.SystemUiFeatureFragment();
+                    destTitle = "System UI & Lock Screen";
+                } else {
+                    page = HeadlineSubFragment.newAdvanced();
+                    destTitle = "System UI Advanced";
+                }
+                break;
+            case WRITING:
+                page = AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_WRITING);
+                destTitle = "Samsung Keyboard & Writing";
+                break;
+            case HEALTH:
+                if (Config.K_HEALTH_ASSIST.equals(hit.key)) {
+                    page = new FeatureHubFragments.PhoneMediaHealthFragment();
+                    destTitle = "Phone, Media & Health";
+                } else {
+                    page = AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_HEALTH);
+                    destTitle = "Samsung Health";
+                }
+                break;
+            case BRIEF:
+                if (hit.key != null && hit.key.startsWith("brief_")) {
+                    page = AiSuiteSubFragment.newInstance("brief_options");
+                    destTitle = "Now brief options";
+                } else if (Config.K_WEATHER_PDE.equals(hit.key)
+                        || Config.AppGate.DAILY_BRIEF.key.equals(hit.key)) {
+                    page = new FeatureHubFragments.ProactiveAdvancedFragment();
+                    destTitle = "Smart Suggestions Advanced";
+                } else {
+                    page = new FeatureHubFragments.ProactiveSmartFeatureFragment();
+                    destTitle = "Smart Suggestions & Proactive";
+                }
+                break;
             case BETA:
-                page = (Config.K_PROACTIVE_ASSISTANCE.equals(hit.key)
+                if ("Galaxy S27 wallpapers".equals(hit.title)) {
+                    page = new FeatureHubFragments.SystemUiFeatureFragment();
+                    destTitle = "System UI & Lock Screen";
+                } else if (Config.K_PROACTIVE_ASSISTANCE.equals(hit.key)
                         || Config.K_PROACTIVE_FLOATING_POPUP.equals(hit.key)
-                        || Config.K_BIXBY_WEB_AUTOMATION.equals(hit.key)
-                        || Config.K_BIXBY_BROWSER_BRIDGE.equals(hit.key)
-                        || Config.K_PAC_GEMINI_PROVIDER.equals(hit.key))
-                        ? new ProactiveAssistanceFragment() : new BetaFeaturesFragment();
+                        || "Test proactive popup".equals(hit.title)
+                        || "Connect Gemini API key".equals(hit.title)) {
+                    page = new FeatureHubFragments.ProactiveSmartFeatureFragment();
+                    destTitle = "Smart Suggestions & Proactive";
+                } else if (Config.K_BIXBY_WEB_AUTOMATION.equals(hit.key)) {
+                    page = new FeatureHubFragments.BixbyInternetFeatureFragment();
+                    destTitle = "Bixby & Samsung Internet";
+                } else if (Config.K_BIXBY_BROWSER_BRIDGE.equals(hit.key)
+                        || Config.K_PAC_GEMINI_PROVIDER.equals(hit.key)) {
+                    page = new FeatureHubFragments.BixbyInternetAdvancedFragment();
+                    destTitle = "Bixby & Browser Advanced";
+                } else {
+                    page = new BetaFeaturesFragment();
+                }
                 break;
-            case SETTINGS: page = Config.K_EDGE_GLOW.equals(hit.key) ? new GalaxyAiPrefsFragment() : new AiCoreSubFragment(); break;
-            case OTHER: page = AppPresetsSubFragment.newInstance(false); break;
-            default: return;
+            case SETTINGS:
+                if (Config.K_EDGE_GLOW.equals(hit.key)) {
+                    page = new FeatureHubFragments.SystemUiFeatureFragment();
+                    destTitle = "System UI & Lock Screen";
+                } else {
+                    page = new AiCoreSubFragment();
+                    destTitle = "AI Core & versions";
+                }
+                break;
+            case OTHER:
+                page = AppPresetsSubFragment.newInstance(false);
+                destTitle = "Other Samsung Apps";
+                break;
+            default:
+                return;
         }
         Bundle args = page.getArguments() == null ? new Bundle() : new Bundle(page.getArguments());
         args.putString("search_row", hit.title);
         page.setArguments(args);
-        h.navigateToSubPage(page, hit.group.title, "Search result");
+        h.navigateToSubPage(page, destTitle, "Search result");
+    }
+
+    private static String mapToolsSectionForSearch(FeatureSearch hit) {
+        if ("Backup settings (JSON)".equals(hit.title)
+                || "Restore settings (JSON)".equals(hit.title)
+                || "Reset to safe defaults".equals(hit.title)) {
+            return FlavorUiBridge.SETTINGS_BACKUP;
+        }
+        if ("Diagnostics & bug report".equals(hit.title)
+                || "Module logs".equals(hit.title)
+                || "Detailed logging".equals(hit.title)
+                || "Verify module".equals(hit.title)
+                || "Restart managed apps".equals(hit.title)) {
+            return FlavorUiBridge.SETTINGS_LOGS;
+        }
+        if ("HD linear-motor haptics".equals(hit.title)
+                || "Test haptics showcase".equals(hit.title)
+                || "December snow".equals(hit.title)) {
+            return FlavorUiBridge.SETTINGS_APPEARANCE;
+        }
+        if ("Check for updates".equals(hit.title)
+                || "Automatic update alerts".equals(hit.title)
+                || "Automatic crash reports".equals(hit.title)
+                || "Report status & privacy".equals(hit.title)) {
+            return FlavorUiBridge.SETTINGS_UPDATES;
+        }
+        return FlavorUiBridge.SETTINGS_ABOUT;
     }
 
     private void applyFilter() {
         if (empty == null) return;
         boolean browsing = query.isEmpty() && !selectedOnly;
-        if (startHere != null) startHere.setVisible(browsing);
-        if (browseCategories != null) browseCategories.setVisible(browsing);
-        if (quickAccess != null) quickAccess.setVisible(browsing);
+        if (appGroups != null) appGroups.setVisible(browsing);
+        if (systemAdvancedGroup != null) systemAdvancedGroup.setVisible(browsing);
         if (clear != null) clear.setVisibility(query.isEmpty() ? View.GONE : View.VISIBLE);
 
         if (browsing) {
@@ -297,142 +460,167 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
 
         matches = addCategory(screen, "Features and settings");
 
-        // 1. Start here: always at the top so first-time users know what to do first.
-        startHere = addCategory(screen, "Start here");
-        Preference guideRow = addNavigationPref(startHere, R.drawable.ic_oui_help,
-                "Guided setup (step by step)",
-                running ? "Follow the 3-step setup guide or replay the welcome tour"
-                        : "New to OneUi Pro? Follow 3 easy steps to get set up",
-                null,
-                () -> h.navigateToSubPage(new FullToolsSubFragments.WalkthroughFragment(),
-                        "Guided setup", "Step-by-step setup"));
-        MenuArtwork.icon(guideRow, R.drawable.ic_oui_help, MenuArtwork.Tint.SKY);
+        // Top-level Samsung app sub-menus (1-8)
+        appGroups = addCategory(screen, "Samsung apps");
 
-        Preference dlRow = addNavigationPref(startHere, R.drawable.ic_oui_download_circle_outline,
-                "Download modules & tools",
-                "Official links for KernelSU, Vector, Shizuku, Galaxy Labs & AI models",
-                null,
-                () -> h.navigateToSubPage(new FullToolsSubFragments.SetupDownloadsFragment(),
-                        "Modules & downloads", "Official tools & links"));
-        MenuArtwork.icon(dlRow, R.drawable.ic_oui_download_circle_outline, MenuArtwork.Tint.MINT);
-
-        Preference overviewRow = addNavigationPref(startHere, R.drawable.ic_oui_home_outline,
-                "Setup overview & status",
-                running ? "Hooks active · Review phone readiness, quick actions & advisories"
-                        : "Check why hooks are paused and see what needs enabling",
-                null,
-                () -> h.navigateToSubPage(new HomeFragment(), "Setup overview", h.installedVersionName()));
-        MenuArtwork.icon(overviewRow, R.drawable.ic_oui_home_outline, MenuArtwork.Tint.PURPLE);
-
-        if (!running) {
-            Preference tourRow = addNavigationPref(startHere, R.drawable.ic_oui_info_outline,
-                    "Six-step installation tour",
-                    "Interactive walkthrough showing Vector scope and safe restart rules",
-                    null,
-                    () -> WelcomeTour.open(getParentFragmentManager()));
-            MenuArtwork.icon(tourRow, R.drawable.ic_oui_info_outline, MenuArtwork.Tint.ORANGE);
-        }
-
-        // 2. Beginner-friendly sub-menus grouping features in plain English.
-        browseCategories = addCategory(screen, "Explore features");
-
-        Preference aiMenu = addNavigationPref(browseCategories, R.drawable.ic_oui_star_outline,
-                "AI, Glows & Proactive",
-                "Now Bar & Headline glows, floating Proactive popup, Gemini Live, Now Brief, Bixby & Writing",
-                null,
-                () -> h.navigateToSubPage(CategorySubFragment.newInstance(CAT_AI_GLOWS),
-                        "AI, Glows & Proactive", "Glows, Gemini & assistants"));
-        MenuArtwork.icon(aiMenu, R.drawable.ic_oui_star_outline, MenuArtwork.Tint.PURPLE);
-
-        Preference mediaMenu = addNavigationPref(browseCategories, R.drawable.ic_oui_image_outline,
-                "Camera, Gallery & Apps",
-                "Camera ProScan & Open Gate, Photo Assist & Shorts, Calls & Browser, Samsung Health",
-                null,
-                () -> h.navigateToSubPage(CategorySubFragment.newInstance(CAT_CAMERA_APPS),
-                        "Camera, Gallery & Apps", "Camera, media & health"));
-        MenuArtwork.icon(mediaMenu, R.drawable.ic_oui_image_outline, MenuArtwork.Tint.PINK);
-
-        Preference sysMenu = addNavigationPref(browseCategories, R.drawable.ic_oui_settings_outline,
-                "System & Advanced",
-                "Feature sources, One UI 9.5 & wallpapers, Galaxy AI settings, other apps & unavailable items",
-                null,
-                () -> h.navigateToSubPage(CategorySubFragment.newInstance(CAT_SYSTEM_ADV),
-                        "System & Advanced", "Targets, presets & sources"));
-        MenuArtwork.icon(sysMenu, R.drawable.ic_oui_settings_outline, MenuArtwork.Tint.SKY);
-
-        // 3. Popular shortcuts (1 tap to Chris's most-used glowing & proactive pages).
-        quickAccess = addCategory(screen, "Popular shortcuts");
-        boolean proactiveOn = p.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE);
-        boolean popupOn = proactiveOn && p.getBoolean(Config.K_PROACTIVE_FLOATING_POPUP, Config.D_PROACTIVE_FLOATING_POPUP);
-        Preference proQuick = addNavigationPref(quickAccess, R.drawable.ic_oui_message_bot,
-                "Proactive Assistance & Floating Popup",
-                popupOn ? "On · Glowing floating card & notification chips active"
-                        : proactiveOn ? "On · Notification chips active (tap to enable floating popup)"
-                        : "Get glowing Gemini reply & action chips across your apps",
-                null,
-                () -> h.navigateToSubPage(new ProactiveAssistanceFragment(),
-                        "Proactive Assistance", "Gemini chips, popup & Bixby"));
-        MenuArtwork.icon(proQuick, R.drawable.ic_oui_message_bot, MenuArtwork.Tint.ORANGE);
-
+        // 1. System UI & Lock Screen
         boolean nowBarOn = p.getBoolean(Config.K_NOW_BAR_AGSL_GLOW, Config.D_NOW_BAR_AGSL_GLOW);
         boolean geminiOn = p.getBoolean(Config.K_HEADLINE_GEMINI_LIVE, Config.D_HEADLINE_GEMINI_LIVE);
-        Preference glowQuick = addNavigationPref(quickAccess, R.drawable.ic_oui_edge_light,
-                "Now Bar Glow & Gemini Live",
-                (nowBarOn ? "Now Bar glow On" : "Now Bar glow Off")
-                        + " · " + (geminiOn ? "Gemini Live On" : "Gemini Live Off"),
+        boolean hlPaused = SysUiCrashGuard.isPaused(requireContext());
+        Preference sysUiRow = addNavigationPref(appGroups, R.drawable.ic_oui_edge_light,
+                "System UI & Lock Screen",
+                hlPaused ? "Headline paused by crash-loop guard \u00b7 Tap to review"
+                        : "Now Bar glow, Gemini Live, Edge Panel, Edge Glow & Wallpapers ("
+                        + (nowBarOn ? "Now Bar On" : "Now Bar Off")
+                        + " \u00b7 " + (geminiOn ? "Gemini On" : "Gemini Off") + ")",
+                hlPaused ? R.color.oneui_error : null,
+                () -> h.navigateToSubPage(new FeatureHubFragments.SystemUiFeatureFragment(),
+                        "System UI & Lock Screen", "Glows, Headline, Edge & Wallpapers"));
+        MenuArtwork.icon(sysUiRow, R.drawable.ic_oui_edge_light, MenuArtwork.Tint.PURPLE);
+        if (hlPaused) sysUiRow.setDotVisibility(true);
+
+        // 2. Smart Suggestions & Proactive
+        boolean proOn = p.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE);
+        boolean popupOn = proOn && p.getBoolean(Config.K_PROACTIVE_FLOATING_POPUP, Config.D_PROACTIVE_FLOATING_POPUP);
+        Preference smartRow = addNavigationPref(appGroups, R.drawable.ic_oui_message_bot,
+                "Smart Suggestions & Proactive",
+                "Floating Proactive popup, Gemini API key, Smart Replies / Gemma 4 & Now Brief ("
+                        + (popupOn ? "Popup On" : proOn ? "Chips On" : "Off") + ")",
                 null,
-                () -> h.navigateToSubPage(new HeadlineSubFragment(),
-                        "Now Bar Glow & Gemini Live", "Lock screen & status bar"));
-        MenuArtwork.icon(glowQuick, R.drawable.ic_oui_edge_light, MenuArtwork.Tint.MINT);
+                () -> h.navigateToSubPage(new FeatureHubFragments.ProactiveSmartFeatureFragment(),
+                        "Smart Suggestions & Proactive", "Proactive popup, Gemini & Now Brief"));
+        MenuArtwork.icon(smartRow, R.drawable.ic_oui_message_bot, MenuArtwork.Tint.ORANGE);
+
+        // 3. Gallery
+        boolean galleryUsable = usable(h, "com.sec.android.gallery3d");
+        boolean editorUsable = usable(h, "com.sec.android.mimage.photoretouching");
+        String photoState = AppReadiness.gallery(galleryUsable, editorUsable,
+                p.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER),
+                h.isPresetOn("samsungapps"), h.isPresetOn("photoeditor"), running);
+        Preference galleryRow = addNavigationPref(appGroups, R.drawable.ic_oui_image_outline,
+                "Gallery",
+                "Photo Assist, Object Eraser, Shorts, Gen Video & Search Summary \u00b7 " + photoState,
+                null,
+                () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_PHOTO),
+                        "Gallery", "Photo Assist, Shorts & Gen Video"));
+        applyTopicIcon(requireContext(), galleryRow, AppTopic.GALLERY, "com.sec.android.gallery3d", R.drawable.ic_oui_image_outline);
+
+        // 4. Camera
+        Preference cameraRow = addNavigationPref(appGroups, R.drawable.ic_oui_image_outline,
+                "Camera",
+                "ProScan, Open Gate 4:3, 24 fps Portrait video, Torch Fix & presets",
+                null,
+                () -> h.navigateToSubPage(new CameraPrefsFragment(),
+                        "Camera", "ProScan, Open Gate & Portrait video"));
+        applyTopicIcon(requireContext(), cameraRow, AppTopic.CAMERA, BetaSupport.CAMERA, R.drawable.ic_oui_image_outline);
+
+        // 5. Samsung Keyboard & Writing
+        Preference writingRow = addNavigationPref(appGroups, R.drawable.ic_oui_edit,
+                "Samsung Keyboard & Writing",
+                "Writing Assist, Voice Recorder Transcript Assist & scheduled recording",
+                null,
+                () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_WRITING),
+                        "Samsung Keyboard & Writing", "Writing & Transcript Assist"));
+        applyTopicIcon(requireContext(), writingRow, AppTopic.WRITING, "com.samsung.android.honeyboard", R.drawable.ic_oui_edit);
+
+        // 6. Bixby & Samsung Internet
+        Preference bixbyRow = addNavigationPref(appGroups, R.drawable.ic_oui_bixby,
+                "Bixby & Samsung Internet",
+                "AI Select & Ask Bixby, Bixby Web Automation, Browser dev menu & PAC bridge",
+                null,
+                () -> h.navigateToSubPage(new FeatureHubFragments.BixbyInternetFeatureFragment(),
+                        "Bixby & Samsung Internet", "AI Select, automation & browser"));
+        applyTopicIcon(requireContext(), bixbyRow, AppTopic.SELECT, "com.samsung.android.bixby.agent", R.drawable.ic_oui_bixby);
+
+        // 7. Phone, Media & Health
+        Preference phoneRow = addNavigationPref(appGroups, R.drawable.ic_oui_call,
+                "Phone, Media & Health",
+                "Call Recording, Interpreter, Smart View & Cast, Samsung Health Assist & My Collection",
+                null,
+                () -> h.navigateToSubPage(new FeatureHubFragments.PhoneMediaHealthFragment(),
+                        "Phone, Media & Health", "Calls, Cast, Health & Collection"));
+        MenuArtwork.icon(phoneRow, R.drawable.ic_oui_call, MenuArtwork.Tint.MINT);
+
+        // 8. Other Samsung Apps
+        Preference otherRow = addNavigationPref(appGroups, R.drawable.ic_oui_apps_outline,
+                "Other Samsung Apps",
+                "Clock, Weather, Good Lock, Samsung Apps & unavailable apps on this phone",
+                null,
+                () -> h.navigateToSubPage(AppPresetsSubFragment.newInstance(false),
+                        "Other Samsung Apps", "Presets & unavailable apps"));
+        MenuArtwork.icon(otherRow, R.drawable.ic_oui_apps_outline, MenuArtwork.Tint.SKY);
+
+        // 9. Single dedicated bottom Advanced sub-menu
+        systemAdvancedGroup = addCategory(screen, "Advanced");
+        int activePatches = 0;
+        FloatingFeaturePatchHelper.PatchStatus ff = FloatingFeaturePatchHelper.probeReadOnly();
+        if (ff.aiPatched || ff.bindMounted) activePatches++;
+        TorchFixHelper.TorchStatus ts = TorchFixHelper.probeReadOnly();
+        if (ts.flagPresent || ts.bindMounted) activePatches++;
+        String patchBadge = activePatches > 0 ? (activePatches + " live") : "Targets & patches";
+        Preference sysPatchRow = addNavigationPref(systemAdvancedGroup, R.drawable.ic_oui_labs_outline,
+                "System Patches & Advanced",
+                "Live Galaxy AI XML Patcher, Torch Fix, Permanent Unlocks, Feature Sources, Version Targets & Experimental (" + patchBadge + ")",
+                null,
+                () -> h.navigateToSubPage(new FeatureHubFragments.SystemPatchesAdvancedFragment(),
+                        "System Patches & Advanced", "Live patches, targets & overlap"));
+        MenuArtwork.icon(sysPatchRow, R.drawable.ic_oui_labs_outline, MenuArtwork.Tint.GREY);
 
         // Hidden topic index used strictly during live search so every AppTopic remains searchable.
         searchTopics = addCategory(screen, "Matching pages");
-        registerSearchTopic(h, AppTopic.GEMINI, HeadlineSubFragment.GEMINI, R.drawable.ic_oui_notification_outline,
+        registerSearchTopic(AppTopic.GEMINI, HeadlineSubFragment.GEMINI, R.drawable.ic_oui_edge_light,
                 "Now Bar glow, Gemini Live and Headline pills",
-                () -> h.navigateToSubPage(new HeadlineSubFragment(), "Samsung Headline", "Gemini Live"));
-        registerSearchTopic(h, AppTopic.BRIEF, "com.samsung.android.smartsuggestions", R.drawable.ic_oui_wallpaper,
-                "Now Brief, Now Nudge and Ambient suggestions",
-                () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_NOW),
-                        AppTopic.BRIEF.title, "Now Nudge and Ambient"));
-        registerSearchTopic(h, AppTopic.SELECT, "com.samsung.android.app.smartcapture", R.drawable.ic_oui_bixby,
-                "AI Select and Ask Bixby tools",
-                () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_AI_SELECT),
-                        AppTopic.SELECT.title, "Ask Bixby"));
-        registerSearchTopic(h, AppTopic.WRITING, "com.samsung.android.honeyboard", R.drawable.ic_oui_edit,
+                () -> h.navigateToSubPage(new FeatureHubFragments.SystemUiFeatureFragment(),
+                        "System UI & Lock Screen", "Glows, Headline, Edge & Wallpapers"));
+        registerSearchTopic(AppTopic.BRIEF, "com.samsung.android.smartsuggestions", R.drawable.ic_oui_message_bot,
+                "Proactive Assistance, Now Brief, Now Nudge and Smart Replies",
+                () -> h.navigateToSubPage(new FeatureHubFragments.ProactiveSmartFeatureFragment(),
+                        "Smart Suggestions & Proactive", "Proactive popup, Gemini & Now Brief"));
+        registerSearchTopic(AppTopic.SELECT, "com.samsung.android.app.smartcapture", R.drawable.ic_oui_bixby,
+                "AI Select, Ask Bixby and Bixby Web Automation",
+                () -> h.navigateToSubPage(new FeatureHubFragments.BixbyInternetFeatureFragment(),
+                        "Bixby & Samsung Internet", "AI Select, automation & browser"));
+        registerSearchTopic(AppTopic.WRITING, "com.samsung.android.honeyboard", R.drawable.ic_oui_edit,
                 "Writing Assist and Voice Recorder transcripts",
                 () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_WRITING),
-                        AppTopic.WRITING.title, "Writing and transcripts"));
-        registerSearchTopic(h, AppTopic.COLLECTION, "com.samsung.android.app.memory", R.drawable.ic_oui_labs_outline,
+                        "Samsung Keyboard & Writing", "Writing & Transcript Assist"));
+        registerSearchTopic(AppTopic.COLLECTION, "com.samsung.android.app.memory", R.drawable.ic_oui_labs_outline,
                 "Manual AI provider settings for My Collection",
                 () -> h.navigateToSubPage(new MyCollectionsAiFragment(), "My Collection", "Manual AI tools"));
-        registerSearchTopic(h, AppTopic.CAMERA, BetaSupport.CAMERA, R.drawable.ic_oui_image_outline,
+        registerSearchTopic(AppTopic.CAMERA, BetaSupport.CAMERA, R.drawable.ic_oui_image_outline,
                 "ProScan, Open Gate and 24 fps Portrait video",
-                () -> h.navigateToSubPage(new CameraPrefsFragment(), "Camera", ""));
-        registerSearchTopic(h, AppTopic.GALLERY, "com.sec.android.gallery3d", R.drawable.ic_oui_image_outline,
+                () -> h.navigateToSubPage(new CameraPrefsFragment(), "Camera", "ProScan, Open Gate & Portrait video"));
+        registerSearchTopic(AppTopic.GALLERY, "com.sec.android.gallery3d", R.drawable.ic_oui_image_outline,
                 "Photo Assist, Shorts, Recompose and Gen video",
                 () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_PHOTO),
-                        "Gallery", "Photo Assist, Shorts and Gen video"));
-        registerSearchTopic(h, AppTopic.CALLS, "com.samsung.android.dialer", R.drawable.ic_oui_call,
-                "Call recording, Live Translate, Browser and Video",
-                () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_MORE_AI),
-                        AppTopic.CALLS.title, "Call recording, Interpreter and media"));
-        registerSearchTopic(h, AppTopic.HEALTH, "com.sec.android.app.shealth", R.drawable.ic_oui_samsung_health,
+                        "Gallery", "Photo Assist, Shorts & Gen Video"));
+        registerSearchTopic(AppTopic.CALLS, "com.samsung.android.dialer", R.drawable.ic_oui_call,
+                "Call recording, Live Translate, Smart View and Video",
+                () -> h.navigateToSubPage(new FeatureHubFragments.PhoneMediaHealthFragment(),
+                        "Phone, Media & Health", "Calls, Cast, Health & Collection"));
+        registerSearchTopic(AppTopic.HEALTH, "com.sec.android.app.shealth", R.drawable.ic_oui_samsung_health,
                 "Health Assist and Mood analysis",
                 () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_HEALTH),
-                        AppTopic.HEALTH.title, "Health Assist"));
-        registerSearchTopic(h, AppTopic.MODULES, "", R.drawable.ic_oui_info_outline,
+                        "Samsung Health", "Health Assist & Mood analysis"));
+        registerSearchTopic(AppTopic.MODULES, "", R.drawable.ic_oui_info_outline,
                 "See which app controls each feature",
                 () -> h.navigateToSubPage(new ModuleStatusFragment(), "Feature sources", "OneUi Pro and Galaxy Labs"));
-        registerSearchTopic(h, AppTopic.BETA, "", R.drawable.ic_oui_labs_outline,
-                "Proactive assistance, Bixby automation and wallpapers",
-                () -> h.navigateToSubPage(new BetaFeaturesFragment(), "One UI 9.5", "Galaxy Labs compatibility"));
-        registerSearchTopic(h, AppTopic.SETTINGS, "", R.drawable.ic_oui_star_outline,
-                "Version targets, edge glow and connected AI tools",
-                () -> h.navigateToSubPage(new GalaxyAiPrefsFragment(), "Galaxy AI",
+        registerSearchTopic(AppTopic.BETA, "", R.drawable.ic_oui_labs_outline,
+                "Proactive Assistance, Bixby automation and wallpapers",
+                () -> h.navigateToSubPage(new FeatureHubFragments.ProactiveSmartFeatureFragment(),
+                        "Smart Suggestions & Proactive", "Proactive popup, Gemini & Now Brief"));
+        registerSearchTopic(AppTopic.SETTINGS, "", R.drawable.ic_oui_star_outline,
+                "Version targets, AI Core and connected AI tools",
+                () -> h.navigateToSubPage(new GalaxyAiPrefsFragment(), "Version targets & AI Core",
                         FlavorUiBridge.buildGalaxyAiSubtitle(p)));
-        registerSearchTopic(h, AppTopic.OTHER, "", R.drawable.ic_oui_apps_outline,
+        registerSearchTopic(AppTopic.SYSTEM, "", R.drawable.ic_oui_labs_outline,
+                "Live Galaxy AI XML Patcher, Torch Fix and Permanent unlocks",
+                () -> h.navigateToSubPage(new FeatureHubFragments.SystemPatchesAdvancedFragment(),
+                        "System Patches & Advanced", "Live patches, targets & overlap"));
+        registerSearchTopic(AppTopic.OTHER, "", R.drawable.ic_oui_apps_outline,
                 "Clock, Weather, Good Lock and other Samsung apps",
-                () -> h.navigateToSubPage(AppPresetsSubFragment.newInstance(false), "App presets", "Other apps"));
+                () -> h.navigateToSubPage(AppPresetsSubFragment.newInstance(false),
+                        "Other Samsung Apps", "Presets & unavailable apps"));
 
         empty = addCategory(screen, null);
         addActionPref(empty, R.drawable.ic_oui_clear, getString(R.string.apps_no_match),
@@ -440,7 +628,11 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         applyFilter();
     }
 
-    private void registerSearchTopic(SettingsHost h, AppTopic topic, String pkg,
+    private boolean usable(SettingsHost h, String pkg) {
+        return h.pkgVersion(pkg) != null && !CompatChecker.isPackageDisabled(requireContext(), pkg);
+    }
+
+    private void registerSearchTopic(AppTopic topic, String pkg,
                                      int fallback, String summary, Runnable open) {
         Preference item = addNavigationPref(searchTopics, fallback, topic.title, summary, null, open);
         rows.put(topic, item);
@@ -468,186 +660,5 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
             default: tone = MenuArtwork.Tint.SKY;
         }
         MenuArtwork.icon(item, fallback, tone);
-    }
-
-    /** Dedicated plain-English sub-menu page for each Home category. */
-    public static final class CategorySubFragment extends BaseSeslPrefsFragment {
-        private static final String ARG_CAT = "apps_category";
-        private boolean expandedUnavailable;
-
-        static CategorySubFragment newInstance(String category) {
-            CategorySubFragment f = new CategorySubFragment();
-            Bundle b = new Bundle();
-            b.putString(ARG_CAT, category);
-            f.setArguments(b);
-            return f;
-        }
-
-        @Override
-        protected void buildPreferences(@NonNull PreferenceScreen screen) {
-            SettingsHost h = host();
-            if (h == null) return;
-            SharedPreferences p = h.getSpoofPrefs();
-            boolean running = h.isModuleHookActive() && p.getBoolean(Config.K_ENABLED, Config.D_ENABLED);
-            String cat = getArguments() != null ? getArguments().getString(ARG_CAT, CAT_AI_GLOWS) : CAT_AI_GLOWS;
-
-            if (CAT_AI_GLOWS.equals(cat)) {
-                buildAiCategory(screen, h, p, running);
-            } else if (CAT_CAMERA_APPS.equals(cat)) {
-                buildMediaCategory(screen, h, p, running);
-            } else {
-                buildSystemCategory(screen, h, p, running);
-            }
-        }
-
-        private void buildAiCategory(PreferenceScreen screen, SettingsHost h, SharedPreferences p, boolean running) {
-            PreferenceCategory glows = addCategory(screen, "Glows & Live Assistants");
-            boolean nowBarOn = p.getBoolean(Config.K_NOW_BAR_AGSL_GLOW, Config.D_NOW_BAR_AGSL_GLOW);
-            boolean geminiOn = p.getBoolean(Config.K_HEADLINE_GEMINI_LIVE, Config.D_HEADLINE_GEMINI_LIVE);
-            addTopicRow(glows, AppTopic.GEMINI, HeadlineSubFragment.GEMINI, R.drawable.ic_oui_notification_outline,
-                    "Now Bar Glow & Gemini Live",
-                    "Lock-screen Now Bar AGSL glow, Gemini Live pills, and status-bar AI effects ("
-                            + (nowBarOn ? "Now Bar On" : "Now Bar Off") + ", "
-                            + (geminiOn ? "Gemini Live On" : "Gemini Live Off") + ")",
-                    () -> h.navigateToSubPage(new HeadlineSubFragment(), "Samsung Headline", "Gemini Live"));
-
-            boolean proactiveOn = p.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE);
-            boolean popupOn = proactiveOn && p.getBoolean(Config.K_PROACTIVE_FLOATING_POPUP, Config.D_PROACTIVE_FLOATING_POPUP);
-            Preference proRow = addNavigationPref(glows, R.drawable.ic_oui_message_bot,
-                    "Proactive Assistance & Floating Popup",
-                    "Glowing Gemini reply & action chips, floating popup above apps, Bixby browser automation, and PAC ("
-                            + (popupOn ? "Popup On" : proactiveOn ? "Chips On" : "Off") + ")",
-                    null,
-                    () -> h.navigateToSubPage(new ProactiveAssistanceFragment(),
-                            "Proactive Assistance", "Gemini chips, popup & Bixby"));
-            MenuArtwork.icon(proRow, R.drawable.ic_oui_message_bot, MenuArtwork.Tint.ORANGE);
-
-            PreferenceCategory suites = addCategory(screen, "Samsung AI Suites");
-            addSuiteRow(suites, h, running, AppTopic.BRIEF, "com.samsung.android.smartsuggestions",
-                    R.drawable.ic_oui_wallpaper, CompatChecker.CAT_NOW_SUITE, AiSuiteSubFragment.SUITE_NOW,
-                    "Daily summaries, Now Nudge suggestions and Ambient widgets",
-                    p.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE)
-                            || p.getBoolean(Config.K_WEATHER_PDE, Config.D_WEATHER_PDE)
-                            || h.isPresetOn("now_suite"));
-            addSuiteRow(suites, h, running, AppTopic.SELECT, "com.samsung.android.app.smartcapture",
-                    R.drawable.ic_oui_bixby, CompatChecker.CAT_AI_SELECT, AiSuiteSubFragment.SUITE_AI_SELECT,
-                    "On-screen AI Select tools and Ask Bixby compatibility checks",
-                    h.isPresetOn("aiselect"));
-            addSuiteRow(suites, h, running, AppTopic.WRITING, "com.samsung.android.honeyboard",
-                    R.drawable.ic_oui_edit, CompatChecker.CAT_WRITING_TRANSCRIPT, AiSuiteSubFragment.SUITE_WRITING,
-                    "Samsung Keyboard Writing Assist and Voice Recorder AI transcripts",
-                    p.getBoolean(Config.K_AI_ASSIST_SUITE, Config.D_AI_ASSIST_SUITE)
-                            || h.isPresetOn("writing_assist") || h.isPresetOn("transcript_assist") || h.isPresetOn("bixby"));
-            addTopicRow(suites, AppTopic.COLLECTION, "com.samsung.android.app.memory", R.drawable.ic_oui_labs_outline,
-                    AppTopic.COLLECTION.title,
-                    "Connect your own Gemini, OpenAI, or Claude API key to My Collection ("
-                            + CollectionsKeyStore.buildEntrySummary(requireContext()) + ")",
-                    () -> h.navigateToSubPage(new MyCollectionsAiFragment(), "My Collection", "Manual AI tools"));
-        }
-
-        private void buildMediaCategory(PreferenceScreen screen, SettingsHost h, SharedPreferences p, boolean running) {
-            PreferenceCategory photoCat = addCategory(screen, "Camera & Gallery");
-            addTopicRow(photoCat, AppTopic.CAMERA, BetaSupport.CAMERA, R.drawable.ic_oui_image_outline,
-                    AppTopic.CAMERA.title,
-                    "Document ProScan, Open Gate 4:3 video, 24 fps Portrait video, and Cinematic look",
-                    () -> h.navigateToSubPage(new CameraPrefsFragment(), "Camera", ""));
-
-            boolean gallery = usable(h, "com.sec.android.gallery3d");
-            boolean editor = usable(h, "com.sec.android.mimage.photoretouching");
-            String photo = AppReadiness.gallery(gallery, editor,
-                    p.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER),
-                    h.isPresetOn("samsungapps"), h.isPresetOn("photoeditor"), running);
-            addTopicRow(photoCat, AppTopic.GALLERY, "com.sec.android.gallery3d", R.drawable.ic_oui_image_outline,
-                    "Gallery & Photo Assist",
-                    "Object Eraser, Recompose, Shorts, Gen video, and Creative Studio · " + photo,
-                    () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_PHOTO),
-                            "Gallery", "Photo Assist, Shorts and Gen video"));
-
-            PreferenceCategory appsCat = addCategory(screen, "Calls, Browser & Health");
-            addSuiteRow(appsCat, h, running, AppTopic.CALLS, "com.samsung.android.dialer",
-                    R.drawable.ic_oui_call, CompatChecker.CAT_MORE_AI, AiSuiteSubFragment.SUITE_MORE_AI,
-                    "Call recording in other apps, Live Translate, Browser dev menu, and Studio media",
-                    h.isPresetOn("galaxy_ai_more")
-                            || p.getBoolean(Config.K_CALL_RECORDING_OTHER_APPS, Config.D_CALL_RECORDING_OTHER_APPS)
-                            || p.getBoolean(Config.K_BROWSER_DEV_MENU, Config.D_BROWSER_DEV_MENU));
-            addSuiteRow(appsCat, h, running, AppTopic.HEALTH, "com.sec.android.app.shealth",
-                    R.drawable.ic_oui_samsung_health, CompatChecker.CAT_HEALTH_ASSIST, AiSuiteSubFragment.SUITE_HEALTH,
-                    "Energy Score, Health Assist, and Mood analysis shortcuts",
-                    p.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST) || h.isPresetOn("health_assist"));
-        }
-
-        private void buildSystemCategory(PreferenceScreen screen, SettingsHost h, SharedPreferences p, boolean running) {
-            PreferenceCategory sysCat = addCategory(screen, "System, Targets & Presets");
-            addTopicRow(sysCat, AppTopic.SETTINGS, "", R.drawable.ic_oui_star_outline,
-                    AppTopic.SETTINGS.title,
-                    "Set One UI / Galaxy AI version targets, screen-edge aurora glow, and connected tools",
-                    () -> h.navigateToSubPage(new GalaxyAiPrefsFragment(), "Galaxy AI",
-                            FlavorUiBridge.buildGalaxyAiSubtitle(p)));
-            addTopicRow(sysCat, AppTopic.BETA, "", R.drawable.ic_oui_labs_outline,
-                    "One UI 9.5 & Wallpapers",
-                    "Galaxy S27 wallpapers, Proactive Assistance hub, and Galaxy Labs compatibility",
-                    () -> h.navigateToSubPage(new BetaFeaturesFragment(), "One UI 9.5", "Galaxy Labs compatibility"));
-            addTopicRow(sysCat, AppTopic.MODULES, "", R.drawable.ic_oui_info_outline,
-                    AppTopic.MODULES.title,
-                    "Check whether OneUi Pro or Galaxy Labs controls each feature to avoid conflicts",
-                    () -> h.navigateToSubPage(new ModuleStatusFragment(), "Feature sources", "OneUi Pro and Galaxy Labs"));
-            addTopicRow(sysCat, AppTopic.OTHER, "", R.drawable.ic_oui_apps_outline,
-                    "Other Samsung apps",
-                    "Clock, Weather, Good Lock modules, SoundAssistant, Smart View, and Edge panels",
-                    () -> h.navigateToSubPage(AppPresetsSubFragment.newInstance(false), "App presets", "Other apps"));
-
-            PreferenceCategory unavailCat = addCategory(screen, "Unavailable on this phone");
-            java.util.List<String[]> missing = new java.util.ArrayList<>();
-            checkMissing(h, missing, "Gallery & Photo Editor", "com.sec.android.gallery3d");
-            checkMissing(h, missing, "Samsung Camera", BetaSupport.CAMERA);
-            checkMissing(h, missing, "Samsung Health", "com.sec.android.app.shealth");
-            checkMissing(h, missing, "Smart Suggestions (Now Brief)", "com.samsung.android.smartsuggestions");
-            checkMissing(h, missing, "My Collection (Memory)", "com.samsung.android.app.memory");
-            if (missing.isEmpty()) {
-                addActionPref(unavailCat, R.drawable.ic_oui_checkbox_checked_outline,
-                        "All core Samsung apps detected",
-                        "No missing companion packages on this device.", R.color.oneui_success, null);
-            } else {
-                addNavigationPref(unavailCat, R.drawable.ic_oui_apps_outline,
-                        expandedUnavailable ? "Hide unavailable apps"
-                                : "Show unavailable apps (" + missing.size() + ")",
-                        "Packages not installed or disabled on this phone",
-                        null, () -> {
-                            expandedUnavailable = !expandedUnavailable;
-                            reloadScreen();
-                        });
-                if (expandedUnavailable) {
-                    for (String[] m : missing) {
-                        addActionPref(unavailCat, R.drawable.ic_oui_info_outline, m[0],
-                                "Package missing or disabled: " + m[1], null, null);
-                    }
-                }
-            }
-        }
-
-        private void checkMissing(SettingsHost h, java.util.List<String[]> out, String label, String pkg) {
-            if (!usable(h, pkg)) out.add(new String[]{label, pkg});
-        }
-
-        private boolean usable(SettingsHost h, String pkg) {
-            return h.pkgVersion(pkg) != null && !CompatChecker.isPackageDisabled(requireContext(), pkg);
-        }
-
-        private void addTopicRow(PreferenceCategory cat, AppTopic topic, String pkg, int fallback,
-                                 String title, String summary, Runnable open) {
-            Preference item = addNavigationPref(cat, fallback, title, summary, null, open);
-            applyTopicIcon(requireContext(), item, topic, pkg, fallback);
-        }
-
-        private void addSuiteRow(PreferenceCategory cat, SettingsHost h, boolean running,
-                                 AppTopic topic, String pkg, int fallback, String category,
-                                 String suite, String detail, boolean selected) {
-            boolean supported = h.isCategoryAvailable(category);
-            String summary = supported
-                    ? AppReadiness.feature(true, selected, running) + " \u00b7 " + detail
-                    : h.unavailableBadge(category, "Check compatibility");
-            addTopicRow(cat, topic, pkg, fallback, topic.title, summary,
-                    () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(suite), topic.title, detail));
-        }
     }
 }

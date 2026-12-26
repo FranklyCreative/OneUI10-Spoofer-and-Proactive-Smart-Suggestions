@@ -293,6 +293,17 @@
 
         </androidx.appcompat.widget.SeslLinearLayoutCompat>
 
+        <!-- Collapsible 3-Step Setup Checklist Card (Full edition) -->
+        <androidx.appcompat.widget.SeslLinearLayoutCompat
+            android:id="@+id/home_setup_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/oneui_card_margin_h"
+            android:layout_marginBottom="@dimen/oneui_card_gap"
+            style="@style/Widget.FeaturesUnlocker.Sub.Card"
+            android:orientation="vertical"
+            android:visibility="gone" />
+
         <!-- Conditional Advisories Container (e.g. Possible module overlap) -->
         <LinearLayout
             android:id="@+id/home_tips_container"

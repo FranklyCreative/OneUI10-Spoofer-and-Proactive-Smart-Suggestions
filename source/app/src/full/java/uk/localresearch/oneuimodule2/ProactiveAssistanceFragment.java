@@ -86,7 +86,7 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
                 "Test proactive popup",
                 "Sends sample Calendar, Maps, and Copy chips through the live System UI bridge",
                 false,
-                () -> runProactivePopupSelfTest(ctx, h)));
+                () -> runProactivePopupSelfTest(this, ctx, h)));
         assist.addPreference(new GlowActionButtonPreference(
                 ctx,
                 AiGlowButtonFrame.Style.GEMINI,
@@ -120,7 +120,7 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
                     getString(R.string.proactive_open_personal_context),
                     getString(R.string.proactive_open_personal_context_summary),
                     null,
-                    () -> openPersonalContext(ctx));
+                    () -> openPersonalContext(this, ctx));
         }
 
         PreferenceCategory bixby = addCategory(screen, getString(R.string.proactive_cat_bixby));
@@ -250,7 +250,7 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
                 null, "Vector", null);
     }
 
-    private void runProactivePopupSelfTest(Context ctx, SettingsHost h) {
+    static void runProactivePopupSelfTest(BaseSeslPrefsFragment frag, Context ctx, SettingsHost h) {
         final Context appCtx = ctx.getApplicationContext();
         final boolean aiReady = AiRouter.canUseAi(appCtx);
         h.runBackground(() -> {
@@ -270,19 +270,19 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
                     aiReady ? "Live bridge + Gemini AI ready" : "Sample chips (add Gemini key for AI replies)",
                     sample,
                     1200L);
-            if (getActivity() != null) {
-                getActivity().runOnUiThread(() -> {
-                    if (!isAdded()) return;
+            if (frag.getActivity() != null) {
+                frag.getActivity().runOnUiThread(() -> {
+                    if (!frag.isAdded()) return;
                     h.showToast(ok
                             ? "Proactive popup sent (System UI bridge ACKed)."
                             : "System UI bridge did not reply. Tick System UI in Vector, enable Proactive Assistance, and restart System UI.");
-                    reloadScreen();
+                    frag.reloadScreen();
                 });
             }
         });
     }
 
-    private static boolean platformSdevicePresent() {
+    static boolean platformSdevicePresent() {
         try {
             return new java.io.File(BixbyBridgePolicy.PLATFORM_JAR).isFile();
         } catch (Throwable t) {
@@ -290,16 +290,16 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
         }
     }
 
-    private void openPersonalContext(Context ctx) {
+    static void openPersonalContext(BaseSeslPrefsFragment frag, Context ctx) {
         try {
             Intent i = new Intent(BetaSupport.PERSONAL);
-            startActivity(i);
+            frag.startActivity(i);
         } catch (RuntimeException blocked) {
-            if (host() != null) host().showToast(getString(R.string.proactive_open_personal_failed));
+            if (frag.host() != null) frag.host().showToast(frag.getString(R.string.proactive_open_personal_failed));
         }
     }
 
-    private static boolean personalContextResolves(Context ctx) {
+    static boolean personalContextResolves(Context ctx) {
         try {
             Intent i = new Intent(BetaSupport.PERSONAL);
             return i.resolveActivity(ctx.getPackageManager()) != null;
@@ -308,7 +308,7 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
         }
     }
 
-    private static String readAiVersion() {
+    static String readAiVersion() {
         try {
             Class<?> cls = Class.forName("com.samsung.android.feature.SemFloatingFeature");
             Object inst = cls.getMethod("getInstance").invoke(null);
@@ -325,7 +325,7 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
         }
     }
 
-    private static String versionOf(Context ctx, String pkg) {
+    static String versionOf(Context ctx, String pkg) {
         try {
             PackageInfo pi = ctx.getPackageManager().getPackageInfo(pkg, 0);
             return pi.versionName == null ? "installed" : pi.versionName;
@@ -334,11 +334,11 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
         }
     }
 
-    private static String browserVersions(Context ctx) {
+    static String browserVersions(Context ctx) {
         return versionOf(ctx, Config.BROWSER) + " / beta " + versionOf(ctx, Config.BROWSER_BETA);
     }
 
-    private static String sbrowserAutomationApi(Context ctx) {
+    static String sbrowserAutomationApi(Context ctx) {
         String[] pkgs = {Config.BROWSER, Config.BROWSER_BETA};
         for (String pkg : pkgs) {
             try {

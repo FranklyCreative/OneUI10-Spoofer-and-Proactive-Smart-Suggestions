@@ -14,6 +14,7 @@ import androidx.preference.PreferenceScreen;
 public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
 
     private static final String ARG_RISKY = "risky_mode";
+    private boolean expandedUnavailable;
 
     static AppPresetsSubFragment newInstance(boolean riskyMode) {
         AppPresetsSubFragment f = new AppPresetsSubFragment();
@@ -56,6 +57,44 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
                 "The list includes Android Settings, Galaxy Store, Samsung Pay, Samsung Wallet, Samsung Pass and Google Play services. It does not cover every banking app. Keep banking and authentication apps out of the module scope.",
                 null,
                 null);
+
+        PreferenceCategory unavailCat = addCategory(screen, "Unavailable on this phone");
+        java.util.List<String[]> missing = new java.util.ArrayList<>();
+        checkMissing(h, missing, "Gallery & Photo Editor", "com.sec.android.gallery3d");
+        checkMissing(h, missing, "Samsung Camera", BetaSupport.CAMERA);
+        checkMissing(h, missing, "Samsung Health", "com.sec.android.app.shealth");
+        checkMissing(h, missing, "Smart Suggestions (Now Brief)", "com.samsung.android.smartsuggestions");
+        checkMissing(h, missing, "Bixby Agent", "com.samsung.android.bixby.agent");
+        checkMissing(h, missing, "My Collection (Memory)", "com.samsung.android.app.memory");
+        if (missing.isEmpty()) {
+            addActionPref(unavailCat, R.drawable.ic_oui_checkbox_checked_outline,
+                    "All core Samsung apps detected",
+                    "No missing companion packages on this device.", R.color.oneui_success, null);
+        } else {
+            addNavigationPref(unavailCat, R.drawable.ic_oui_apps_outline,
+                    expandedUnavailable ? "Hide unavailable apps"
+                            : "Show unavailable apps (" + missing.size() + ")",
+                    "Packages not installed or disabled on this phone",
+                    null, () -> {
+                        expandedUnavailable = !expandedUnavailable;
+                        reloadScreen();
+                    });
+            if (expandedUnavailable) {
+                for (String[] m : missing) {
+                    addActionPref(unavailCat, R.drawable.ic_oui_info_outline, m[0],
+                            "Package missing or disabled: " + m[1], null, null);
+                }
+            }
+        }
+
+        FullToolsSubFragments.addContextualDownloadRow(this, screen, h,
+                FullToolsSubFragments.SEC_COMPANIONS,
+                "Companion Samsung APK Matrix, Galaxy Labs & built-in modules");
+    }
+
+    private void checkMissing(SettingsHost h, java.util.List<String[]> out, String label, String pkg) {
+        boolean ok = h.pkgVersion(pkg) != null && !CompatChecker.isPackageDisabled(requireContext(), pkg);
+        if (!ok) out.add(new String[]{label, pkg});
     }
 
     private void buildRiskyPresets(PreferenceScreen screen, SettingsHost h) {

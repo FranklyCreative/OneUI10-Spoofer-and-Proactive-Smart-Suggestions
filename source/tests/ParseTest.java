@@ -15,11 +15,11 @@ public class ParseTest {
   }
   static void testCreationTools() throws Exception {
     check("Release notes appear on upgrade and stay closed after dismissal",
-        WhatsNew.Policy.shouldShow(75, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(75, 74, 100L, 200L)
-        && !WhatsNew.Policy.shouldShow(75, 75, 100L, 200L) && !WhatsNew.Policy.shouldShow(75, 76, 100L, 200L));
+        WhatsNew.Policy.shouldShow(76, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(76, 75, 100L, 200L)
+        && !WhatsNew.Policy.shouldShow(76, 76, 100L, 200L) && !WhatsNew.Policy.shouldShow(76, 77, 100L, 200L));
     check("Fresh installs, invalid dates and other releases skip these notes",
-        !WhatsNew.Policy.shouldShow(75, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(75, 0, 0L, 100L)
-        && !WhatsNew.Policy.shouldShow(75, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(76, 0, 100L, 200L));
+        !WhatsNew.Policy.shouldShow(76, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(76, 0, 0L, 100L)
+        && !WhatsNew.Policy.shouldShow(76, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(77, 0, 100L, 200L));
     SnowDrift drift = new SnowDrift();
     drift.fit(240f);
     drift.deposit(.5f, 1f);
@@ -4602,20 +4602,67 @@ public class ParseTest {
         java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/AppsFragment.java"));
     String fullDownloadsSrc = java.nio.file.Files.readString(
         java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/FullToolsSubFragments.java"));
+    String fullBridgeUiSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/FlavorUiBridge.java"));
+    String featureHubSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/FeatureHubFragments.java"));
+    String bottomNavXml = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/full/res/menu/menu_bottom_nav.xml"));
+    String toolbarMenuXml = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/full/res/menu/menu_settings_toolbar.xml"));
     String playBridgeCheckSrc = java.nio.file.Files.readString(
         java.nio.file.Path.of("app/src/play/java/uk/localresearch/oneuimodule2/FlavorUiBridge.java"));
-    check("v4.8.20 bigger OneUi Pro hero title, beginner-friendly Home sub-menus, and official Full-only module download links",
+    check("v4.8.21 3-tab Full navigation (Home, Features, Settings), minimal toolbar, auto-collapsing checklist, 9 app groups, 4-category Download Hub, and 5-row Settings",
         HolidayTitle.expandedTitleSp(true, 412, false) == 44f
         && HolidayTitle.expandedTitleSp(true, 320, false) == 36f
         && HolidayTitle.expandedTitleSp(true, 800, true) == 36f
         && HolidayTitle.expandedTitleSp(false, 412, false) == 32f
-        && appsFragSrc.contains("\"Start here\"")
-        && appsFragSrc.contains("\"Guided setup (step by step)\"")
-        && appsFragSrc.contains("\"Download modules & tools\"")
-        && appsFragSrc.contains("\"AI, Glows & Proactive\"")
-        && appsFragSrc.contains("\"Camera, Gallery & Apps\"")
-        && appsFragSrc.contains("\"System & Advanced\"")
-        && appsFragSrc.contains("CategorySubFragment")
+        && HomeUiState.shouldAutoCollapseSetupChecklist(true, true, true, false)
+        && !HomeUiState.shouldAutoCollapseSetupChecklist(true, true, true, true)
+        && !HomeUiState.shouldAutoCollapseSetupChecklist(false, true, true, false)
+        && !HomeUiState.shouldAutoCollapseSetupChecklist(true, true, false, false)
+        && "4 installed \u00b7 All core tools detected".equals(HomeUiState.formatDownloadHubSummary(4, 0))
+        && "2 installed \u00b7 2 missing".equals(HomeUiState.formatDownloadHubSummary(2, 2))
+        && bottomNavXml.contains("@drawable/ic_oui_home_outline")
+        && bottomNavXml.contains("@string/sesl_nav_home")
+        && bottomNavXml.contains("@drawable/ic_oui_apps_outline")
+        && bottomNavXml.contains("@string/features_tab")
+        && bottomNavXml.contains("@drawable/ic_oui_settings_outline")
+        && bottomNavXml.contains("@string/settings_tab")
+        && toolbarMenuXml.contains("action_find_feature")
+        && toolbarMenuXml.contains("action_buy_me_coffee")
+        && toolbarMenuXml.contains("action_december_snow")
+        && toolbarMenuXml.contains("action_bug_report")
+        && !toolbarMenuXml.contains("action_install_tour")
+        && !toolbarMenuXml.contains("action_run_auto_setup")
+        && !toolbarMenuXml.contains("action_check_updates")
+        && fullBridgeUiSrc.contains("\"Setup complete \\u00b7 Tap to review\"")
+        && fullBridgeUiSrc.contains("\"1. Root & Hook Manager\"")
+        && fullBridgeUiSrc.contains("\"2. Enable & Tick Scope\"")
+        && fullBridgeUiSrc.contains("\"3. Restart Apps & Verify\"")
+        && fullBridgeUiSrc.contains("\"Download Modules & Tools\"")
+        && fullBridgeUiSrc.contains("\"Managed Apps (Scope Checklist)\"")
+        && fullBridgeUiSrc.contains("\"Restart & Verify\"")
+        && fullBridgeUiSrc.contains("\"Backup & Reset\"")
+        && fullBridgeUiSrc.contains("\"Logs & Diagnostics\"")
+        && fullBridgeUiSrc.contains("\"Appearance & Haptics\"")
+        && fullBridgeUiSrc.contains("\"Updates & Privacy\"")
+        && fullBridgeUiSrc.contains("\"About & Credits\"")
+        && appsFragSrc.contains("\"System UI & Lock Screen\"")
+        && appsFragSrc.contains("\"Smart Suggestions & Proactive\"")
+        && appsFragSrc.contains("\"Gallery\"")
+        && appsFragSrc.contains("\"Camera\"")
+        && appsFragSrc.contains("\"Samsung Keyboard & Writing\"")
+        && appsFragSrc.contains("\"Bixby & Samsung Internet\"")
+        && appsFragSrc.contains("\"Phone, Media & Health\"")
+        && appsFragSrc.contains("\"Other Samsung Apps\"")
+        && appsFragSrc.contains("\"System Patches & Advanced\"")
+        && featureHubSrc.contains("addContextualDownloadRow")
+        && fullDownloadsSrc.contains("\"Root Managers\"")
+        && fullDownloadsSrc.contains("\"Hook Frameworks & Shizuku\"")
+        && fullDownloadsSrc.contains("\"AI Models & Gemini Key\"")
+        && fullDownloadsSrc.contains("\"Companion APKs & Built-in Modules\"")
+        && fullDownloadsSrc.contains("\"Download or update required apps & modules\"")
         && fullDownloadsSrc.contains("https://github.com/KernelSU-Next/KernelSU-Next/releases")
         && fullDownloadsSrc.contains("https://shizuku.rikka.app/download/")
         && fullDownloadsSrc.contains("https://aistudio.google.com/apikey")
@@ -4626,6 +4673,9 @@ public class ParseTest {
         && fullDownloadsSrc.contains("Config.URL_LSPOSED")
         && fullDownloadsSrc.contains("Config.URL_GEMMA_MODEL")
         && fullDownloadsSrc.contains("ContributorLinks.LABS_RELEASE")
+        && !FeatureSearch.find("december snow", false, java.util.Collections.emptyMap()).isEmpty()
+        && !FeatureSearch.find("test proactive popup", false, java.util.Collections.emptyMap()).isEmpty()
+        && !FeatureSearch.find("kernelsu", false, java.util.Collections.emptyMap()).isEmpty()
         && !playBridgeCheckSrc.contains("KernelSU")
         && !playBridgeCheckSrc.contains("ZygiskNext")
         && !playBridgeCheckSrc.contains("LSPosed"));

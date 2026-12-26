@@ -1,29 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
-    <item android:id="@+id/action_find_feature" android:icon="@drawable/ic_oui_search"
-        android:title="@string/apps_search_hint" app:showAsAction="always" />
-    <item android:id="@+id/action_install_tour" android:icon="@drawable/ic_oui_help"
-        android:title="Installation guide" app:showAsAction="never" />
+    <item
+        android:id="@+id/action_find_feature"
+        android:icon="@drawable/ic_oui_search"
+        android:title="@string/apps_search_hint"
+        app:showAsAction="always" />
     <item
         android:id="@+id/action_buy_me_coffee"
         android:title="@string/coffee_title"
         app:showAsAction="always" />
     <item
-        android:id="@+id/action_run_auto_setup"
-        android:icon="@drawable/ic_oui_star_outline"
-        android:title="@string/menu_run_auto_setup"
+        android:id="@+id/action_december_snow"
+        android:checkable="true"
+        android:title="@string/snow_title"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_bug_report"
         android:icon="@drawable/ic_oui_report"
-        android:title="@string/sesl_menu_bug_report"
+        android:title="@string/menu_diagnostics_bug_report"
         app:showAsAction="never" />
-    <item
-        android:id="@+id/action_check_updates"
-        android:icon="@drawable/ic_oui_download_circle_outline"
-        android:title="@string/sesl_menu_check_updates"
-        app:showAsAction="never" />
-    <item android:id="@+id/action_december_snow" android:checkable="true"
-        android:title="@string/snow_title" app:showAsAction="never" />
 </menu>

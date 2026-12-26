@@ -26,6 +26,16 @@ public final class HomeFragment extends Fragment {
 
     private View rootView;
     private int dynamicBottomInsetPx = -1;
+    private boolean setupChecklistExpanded = false;
+
+    boolean isSetupChecklistExpanded() {
+        return setupChecklistExpanded;
+    }
+
+    void toggleSetupChecklistExpanded() {
+        setupChecklistExpanded = !setupChecklistExpanded;
+        refreshUi();
+    }
 
     @Nullable
     @Override

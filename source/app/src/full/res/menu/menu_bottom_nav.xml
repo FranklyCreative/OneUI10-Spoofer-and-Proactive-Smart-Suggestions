@@ -3,17 +3,17 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
         android:id="@+id/nav_home"
-        android:icon="@drawable/ic_oui_apps_outline"
-        android:title="@string/apps_tab"
+        android:icon="@drawable/ic_oui_home_outline"
+        android:title="@string/sesl_nav_home"
         app:showAsAction="always" />
     <item
         android:id="@+id/nav_system"
-        android:icon="@drawable/ic_oui_settings_outline"
-        android:title="@string/sesl_nav_system"
+        android:icon="@drawable/ic_oui_apps_outline"
+        android:title="@string/features_tab"
         app:showAsAction="always" />
     <item
         android:id="@+id/nav_tools"
-        android:icon="@drawable/ic_oui_tool_outline"
-        android:title="@string/sesl_nav_tools"
+        android:icon="@drawable/ic_oui_settings_outline"
+        android:title="@string/settings_tab"
         app:showAsAction="always" />
 </menu>

@@ -57,18 +57,17 @@ final class MenuArtwork {
 
     static void section(Preference row, String section) {
         String name = section.toLowerCase(Locale.ROOT);
-        if (name.contains("backup")) icon(row,R.drawable.ic_oui_accounts_backup,Tint.MINT);
-        else if (name.contains("privacy") || name.contains("crash"))
-            icon(row,R.drawable.ic_oui_security_outline,Tint.MINT);
-        else if (name.contains("setup")) icon(row,R.drawable.ic_oui_help,Tint.SKY);
-        else if (name.contains("haptic")) icon(row,R.drawable.ic_oui_vibrate,Tint.PURPLE);
-        else if (name.contains("reset")) icon(row,R.drawable.ic_oui_delete_outline,Tint.PINK);
-        else if (name.contains("diagnostic") || name.contains("maintenance"))
-            icon(row,R.drawable.ic_oui_labs_outline,Tint.ORANGE);
-        else if (name.contains("credit") || name.contains("thanks"))
-            icon(row,R.drawable.ic_oui_star_outline,Tint.PINK);
-        else if (name.contains("about") || name.contains("update") || name.contains("preview"))
-            icon(row,R.drawable.ic_oui_info_outline,Tint.SKY);
-        else icon(row,R.drawable.ic_oui_apps_outline,Tint.GREY);
+        if (name.contains("backup")) icon(row, R.drawable.ic_oui_accounts_backup, Tint.MINT);
+        else if (name.contains("logs") || name.contains("diagnostic") || name.contains("maintenance"))
+            icon(row, R.drawable.ic_oui_report, Tint.ORANGE);
+        else if (name.contains("appearance") || name.contains("haptic"))
+            icon(row, R.drawable.ic_oui_vibrate, Tint.PURPLE);
+        else if (name.contains("update") || name.contains("privacy") || name.contains("crash"))
+            icon(row, R.drawable.ic_oui_security_outline, Tint.SKY);
+        else if (name.contains("about") || name.contains("credit") || name.contains("thanks") || name.contains("preview"))
+            icon(row, R.drawable.ic_oui_info_outline, Tint.PINK);
+        else if (name.contains("setup")) icon(row, R.drawable.ic_oui_help, Tint.SKY);
+        else if (name.contains("reset")) icon(row, R.drawable.ic_oui_delete_outline, Tint.PINK);
+        else icon(row, R.drawable.ic_oui_apps_outline, Tint.GREY);
     }
 }

@@ -32,7 +32,7 @@ final class FeatureSearch {
         tool(setup,"Setup overview",null,"status");
         tool(setup,"Setup guide",null,"instructions");
         tool(setup,"Gemini setup helper",null,"troubleshoot ask help");
-        tool(setup,"Setup & downloads",null,"shizuku vector lsposed galaxy labs download eddie");
+        tool(setup,"Setup & downloads",null,"shizuku vector lsposed galaxy labs download eddie kernelsu magisk gemma gemini key root managers hook frameworks companion");
         tool(setup,"Managed apps",null,"scope");
         tool(setup,"Companion apps",null,"versions");
         tool(setup,"Device compatibility",null,"support");
@@ -44,7 +44,9 @@ final class FeatureSearch {
         tool("Crash reports & privacy","Automatic crash reports",Config.K_AUTO_CRASH_REPORTS,"");
         tool("Settings backup & restore","Backup settings (JSON)",null,"export");
         tool("Settings backup & restore","Restore settings (JSON)",null,"import");
+        tool("Settings backup & restore","Reset to safe defaults",null,"reset factory defaults");
         tool("Haptics","HD linear-motor haptics",Config.K_HAPTICS,"vibration");
+        tool("Haptics","December snow",null,"snow winter flakes appearance");
         String about=Config.IS_PREVIEW ? "Preview" : "Updates & about";
         tool(about,"Check for updates",null,"github version");
         tool(about,"Automatic update alerts",ALERT,"notifications");
@@ -72,7 +74,7 @@ final class FeatureSearch {
         new FeatureSearch(GALLERY,"Live wallpapers",Config.K_GALLERY_LIVE_WALLPAPER,"video wallpaper", GALLERY_MORE);
         new FeatureSearch(GALLERY,"Zoom Enhancer",Config.K_GALLERY_ZOOM_ENHANCER,"zoom enhance", GALLERY_MORE);
         new FeatureSearch(GALLERY,"Smart Lasso & Eraser",Config.K_GALLERY_SMART_LASSO,"", GALLERY_MORE);
-        new FeatureSearch(GALLERY,"Search result summary",Config.K_GALLERY_SEARCH_SUMMARY,"", GALLERY_MORE);
+        new FeatureSearch(GALLERY,"Search result summary",Config.K_GALLERY_SEARCH_SUMMARY,"");
         new FeatureSearch(GALLERY,"Create Movie (experimental)",Config.K_GALLERY_CREATE_MOVIE,"studio story editor", GALLERY_MORE);
         new FeatureSearch(CAMERA,"Enable ProScan",Config.K_PRO_SCAN,"pro scan document scanner pdf");
         new FeatureSearch(CAMERA,"Open Gate",Config.K_CAMERA_OPEN_GATE,"opengate torch 4:3 1920 1440 30 fps");
@@ -109,6 +111,8 @@ final class FeatureSearch {
         new FeatureSearch(BETA,"Galaxy S27 wallpapers",null,"infinity dex");
         new FeatureSearch(BETA,"Proactive Assistance (OneUi Pro)",Config.K_PROACTIVE_ASSISTANCE,"on-device suggestions allowlist quick panel");
         new FeatureSearch(BETA,"Floating Proactive popup",Config.K_PROACTIVE_FLOATING_POPUP,"proactive floating popup overlay gemini card nudge");
+        new FeatureSearch(BETA,"Test proactive popup",null,"proactive popup self test sample chips bridge");
+        new FeatureSearch(BETA,"Connect Gemini API key",null,"gemini api key studio proactive chips");
         new FeatureSearch(BETA,"Bixby web automation unlock",Config.K_BIXBY_WEB_AUTOMATION,"sbrowser automation");
         new FeatureSearch(BETA,"Bixby browser bridge",Config.K_BIXBY_BROWSER_BRIDGE,"sdevicecontrol web automation 5.0.20.14");
         new FeatureSearch(BETA,"PAC Gemini provider unlock",Config.K_PAC_GEMINI_PROVIDER,"google openai personal agent");

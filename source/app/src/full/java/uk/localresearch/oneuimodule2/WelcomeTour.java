@@ -31,11 +31,11 @@ public final class WelcomeTour extends DialogFragment {
         "If your phone is already rooted, use your active root manager. In BakaSU, tap Superuser → Search Apps → OneUi Pro. Check the app ID is " + Config.PKG + ".\n\n"
         + "Under App Profile, turn on Superuser only for a build you trust. This gives broad access until you turn it off.\n\n"
         + "Return here and tap Check root access. Your manager may ask for permission. No logs are collected. Skip this check if you only need Vector.",
-        "Open Vector → Modules and tap OneUi Pro. Turn on the switch at the top right. If you don’t have a working manager yet, see Tools → Setup & verification → Setup & downloads.",
+        "Open Vector \u2192 Modules and tap OneUi Pro. Turn on the switch at the top right. If you don\u2019t have a working manager yet, open Home \u2192 Download Modules & Tools.",
         "In Vector, select OneUi Pro for its own check. For Photo Assist, also select Gallery and Photo Editor. Missing an app? Tap the filter beside Search apps. Show System apps and Other modules. Clear What the module asks for if needed. Leave banking and sign-in apps out.",
-        "Reopen OneUi Pro. Go to Tools → Setup & verification → Verify module. Look for “Built-in Hook Active: YES”. If it says NO, check that Vector has OneUi Pro enabled and selected in its own app list.",
-        "Open Apps → Gallery → Photo Assist. Save your edits before restarting Gallery and Photo Editor.\n\nGalaxy Labs is optional. If you use it, turn on each feature in only one of the two apps.",
-        "Tap the magnifying glass to search across Apps, System and Tools. Try Photo Assist, then tap the result to highlight the switch. This demo won’t change it."
+        "Reopen OneUi Pro. Open Home \u2192 Restart & Verify \u2192 Verify module (Spoof Check). Look for \u201cBuilt-in Hook Active: YES\u201d. If it says NO, check that Vector has OneUi Pro enabled and selected in its own app list.",
+        "Open Features \u2192 Gallery \u2192 Photo Assist. Save your edits before restarting Gallery and Photo Editor.\n\nGalaxy Labs is optional. If you use it, turn on each feature in only one of the two apps.",
+        "Tap the magnifying glass to search across Features and Settings. Try Photo Assist, then tap the result to highlight the switch. This demo won\u2019t change it."
     };
     private int step;
     private ImageView picture, icon;
@@ -141,7 +141,7 @@ public final class WelcomeTour extends DialogFragment {
             if (step<DEMO.length-1) { step++; bind(); return; }
             SettingsActivity a=(SettingsActivity)requireActivity();
             dismiss();
-            a.selectTab(R.id.nav_home);
+            a.selectTab(R.id.nav_system);
             a.getSupportFragmentManager().setFragmentResult("practice_search",new Bundle());
         });
         bind();

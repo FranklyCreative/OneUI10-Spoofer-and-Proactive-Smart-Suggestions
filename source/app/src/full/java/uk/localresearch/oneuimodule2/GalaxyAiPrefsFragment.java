@@ -108,15 +108,15 @@ public final class GalaxyAiPrefsFragment extends BaseSeslPrefsFragment {
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
 
-        // Category 2: App features live in Apps (single canonical home, like Galaxy Labs)
+        // Category 2: App features live in Features tab
         PreferenceCategory appsCat = addCategory(screen, "App features");
         addNavigationPref(appsCat,
                 R.drawable.ic_oui_apps_outline,
-                "Manage app features in Apps",
+                "Browse Samsung app features",
                 FlavorUiBridge.countEnabledGalaxyAiSuites(prefs)
-                        + " of 6 suites configured \u00b7 AI Select, Gallery, Calls, Writing, Now Brief & Health",
+                        + " of 6 suites configured \u00b7 Open the Features tab to manage each Samsung app",
                 null,
-                () -> h.selectTab(R.id.nav_home));
+                () -> h.selectTab(R.id.nav_system));
 
         // Category 3: Connected AI & visuals
         PreferenceCategory connCat = addCategory(screen, "Connected AI & visuals");

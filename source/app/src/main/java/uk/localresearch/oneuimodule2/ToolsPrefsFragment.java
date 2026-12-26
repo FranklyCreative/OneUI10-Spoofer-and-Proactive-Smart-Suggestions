@@ -57,43 +57,63 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
             }
         }
         screen.removeAll();
-        PreferenceCategory links = addCategory(screen,null);
-        addNavigationPref(links,R.drawable.ic_oui_search,getString(R.string.find_tool),null,null,()->{
-            android.widget.LinearLayout box=new android.widget.LinearLayout(requireContext());
-            box.setOrientation(android.widget.LinearLayout.VERTICAL);
-            android.widget.EditText query=new androidx.appcompat.widget.AppCompatEditText(requireContext());
-            query.setHint(R.string.find_tool);
-            query.setSingleLine();
-            box.addView(query);
-            android.widget.ListView list=new android.widget.ListView(requireContext());
-            box.addView(list);
-            android.widget.ArrayAdapter<String> adapter=new android.widget.ArrayAdapter<>(requireContext(),
-                    android.R.layout.simple_list_item_1,new java.util.ArrayList<>(items));
-            list.setAdapter(adapter);
-            query.addTextChangedListener(new android.text.TextWatcher(){
-                public void beforeTextChanged(CharSequence s,int a,int b,int c){}
-                public void afterTextChanged(android.text.Editable s){}
-                public void onTextChanged(CharSequence s,int a,int b,int c){adapter.getFilter().filter(s);}
+        PreferenceCategory links = addCategory(screen, null);
+        if (BuildConfig.IS_PLAY_FLAVOR) {
+            addNavigationPref(links, R.drawable.ic_oui_search, getString(R.string.find_tool), null, null, () -> {
+                android.widget.LinearLayout box = new android.widget.LinearLayout(requireContext());
+                box.setOrientation(android.widget.LinearLayout.VERTICAL);
+                android.widget.EditText query = new androidx.appcompat.widget.AppCompatEditText(requireContext());
+                query.setHint(R.string.find_tool);
+                query.setSingleLine();
+                box.addView(query);
+                android.widget.ListView list = new android.widget.ListView(requireContext());
+                box.addView(list);
+                android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(requireContext(),
+                        android.R.layout.simple_list_item_1, new java.util.ArrayList<>(items));
+                list.setAdapter(adapter);
+                query.addTextChangedListener(new android.text.TextWatcher() {
+                    public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+                    public void afterTextChanged(android.text.Editable s) {}
+                    public void onTextChanged(CharSequence s, int a, int b, int c) { adapter.getFilter().filter(s); }
+                });
+                AlertDialog dlg = new AlertDialog.Builder(requireContext()).setView(box)
+                        .setNegativeButton(android.R.string.cancel, null).show();
+                list.setOnItemClickListener((parent, v, pos, id) -> {
+                    int index = items.indexOf(adapter.getItem(pos));
+                    if (index >= 0) { dlg.dismiss(); openSection(h, parents.get(index)); }
+                });
             });
-            AlertDialog dlg=new AlertDialog.Builder(requireContext()).setView(box)
-                    .setNegativeButton(android.R.string.cancel,null).show();
-            list.setOnItemClickListener((parent,v,pos,id)->{
-                int index=items.indexOf(adapter.getItem(pos));
-                if(index>=0){dlg.dismiss();openSection(h,parents.get(index));}
-            });
-        });
-        for(int i=0;i<sections.size();i++){
-            String title=sections.get(i);
-            androidx.preference.Preference link=addNavigationPref(links,R.drawable.ic_oui_apps_outline,
-                    title,null,null,()->openSection(h,title));
+        }
+        for (int i = 0; i < sections.size(); i++) {
+            String title = sections.get(i);
+            String sub = BuildConfig.IS_PLAY_FLAVOR ? null : sectionSubtitle(title);
+            androidx.preference.Preference link = addNavigationPref(links, R.drawable.ic_oui_apps_outline,
+                    title, sub, null, () -> openSection(h, title));
             MenuArtwork.section(link, title);
         }
     }
 
     private static String sectionTitle(String title) {
+        if (!BuildConfig.IS_PLAY_FLAVOR) {
+            if ("Special thanks".equals(title) || "On X".equals(title) || "Open-source credits".equals(title)) {
+                return "About & Credits";
+            }
+            if ("Reset".equals(title)) return "Backup & Reset";
+            if ("Crash reports & privacy".equals(title)) return "Updates & Privacy";
+            return title;
+        }
         if ("Special thanks".equals(title) || "On X".equals(title) || "Open-source credits".equals(title)) return "Credits";
         if ("OneUi Pro".equals(title) || "Updates & about".equals(title)) return "Updates & about";
         return title;
+    }
+
+    private static String sectionSubtitle(String title) {
+        if ("Backup & Reset".equals(title)) return "Backup JSON, restore backup & reset safe defaults";
+        if ("Logs & Diagnostics".equals(title)) return "Bug report, module logs, Spoof Check & app restarts";
+        if ("Appearance & Haptics".equals(title)) return "HD haptics, December snow & Galaxy AI edge glow";
+        if ("Updates & Privacy".equals(title)) return "Check updates, release alerts & anonymous crash reports";
+        if ("About & Credits".equals(title)) return "Version, GitHub Releases, special thanks & licences";
+        return null;
     }
 
     private void openSection(SettingsHost h,String title){
@@ -107,9 +127,14 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
     void addCrashReportSection(@NonNull PreferenceScreen screen,
                                @NonNull final SharedPreferences prefs,
                                @NonNull final SettingsHost h) {
-        final Context ctx = requireContext();
         PreferenceCategory crashCat = addCategory(screen, "Crash reports & privacy");
+        addCrashReportInto(crashCat, prefs, h);
+    }
 
+    void addCrashReportInto(@NonNull PreferenceCategory crashCat,
+                            @NonNull final SharedPreferences prefs,
+                            @NonNull final SettingsHost h) {
+        final Context ctx = requireContext();
         boolean autoCrash = prefs.getBoolean(Config.K_AUTO_CRASH_REPORTS, Config.D_AUTO_CRASH_REPORTS);
         addSwitchPref(crashCat,
                 R.drawable.ic_oui_security_outline,
@@ -165,6 +190,26 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
 
         PreferenceCategory resetCat = addCategory(screen, "Reset");
         addDestructivePref(resetCat,
+                R.drawable.ic_oui_delete_outline,
+                "Reset to safe defaults",
+                "Restores module switches and presets to safe defaults",
+                h::promptResetDefaults);
+    }
+
+    void addBackupAndResetInto(@NonNull PreferenceCategory cat, @NonNull final SettingsHost h) {
+        addActionPref(cat,
+                R.drawable.ic_oui_accounts_backup,
+                "Backup settings (JSON)",
+                "Export preferences via Android file picker (excludes private credentials)",
+                null,
+                h::startSettingsBackup);
+        addActionPref(cat,
+                R.drawable.ic_oui_import,
+                "Restore settings (JSON)",
+                "Import a saved OneUi Pro JSON backup",
+                null,
+                h::startSettingsRestore);
+        addDestructivePref(cat,
                 R.drawable.ic_oui_delete_outline,
                 "Reset to safe defaults",
                 "Restores module switches and presets to safe defaults",

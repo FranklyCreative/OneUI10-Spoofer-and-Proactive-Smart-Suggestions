@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="apps_tab">برنامه‌ها</string>
+    <string name="features_tab">قابلیت‌ها</string>
+    <string name="settings_tab">تنظیمات</string>
+    <string name="menu_diagnostics_bug_report">عیب‌یابی و گزارش اشکال</string>
 </resources>

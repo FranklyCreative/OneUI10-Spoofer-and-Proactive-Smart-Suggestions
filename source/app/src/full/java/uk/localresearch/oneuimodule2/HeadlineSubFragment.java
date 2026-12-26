@@ -18,8 +18,21 @@ import java.util.Collections;
  * and SysUiCrashGuard circuit-breaker status & recovery.
  */
 public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
+    private static final String ARG_ADVANCED = "advanced_only";
     static final String GOOGLE = "com.google.android.googlequicksearchbox";
     static final String GEMINI = "com.google.android.apps.bard";
+
+    static HeadlineSubFragment newAdvanced() {
+        HeadlineSubFragment f = new HeadlineSubFragment();
+        android.os.Bundle b = new android.os.Bundle();
+        b.putBoolean(ARG_ADVANCED, true);
+        f.setArguments(b);
+        return f;
+    }
+
+    private boolean isAdvancedOnly() {
+        return getArguments() != null && getArguments().getBoolean(ARG_ADVANCED, false);
+    }
     private static final String[] LIGHTING_KEYS = {
             "off", "nudge", "nowbar", "google_headline", "guiding_light", "google_nudge"
     };
@@ -121,32 +134,42 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
         if (h == null) return;
         final SharedPreferences prefs = h.getSpoofPrefs();
         final boolean unlocked = addAvailabilityGateIfNeeded(screen, CompatChecker.CAT_HEADLINE);
+        final boolean advOnly = isAdvancedOnly();
+        final boolean paused = SysUiCrashGuard.isPaused(requireContext());
 
-        if (SysUiCrashGuard.isPaused(requireContext())) {
+        if (paused || advOnly) {
             PreferenceCategory guardCat = addCategory(screen, "Crash-Loop Protection");
-            addActionPref(guardCat,
-                    "Headline automatically paused",
-                    "System UI restarted 3+ times within 30 seconds, so Headline entered safe-mode bypass to keep your phone safe.",
-                    R.color.oneui_error,
-                    null);
-            addActionPref(guardCat,
-                    "Clear crash-loop pause & retry",
-                    "Removes the safe-mode lock file so Headline can activate on next System UI restart",
-                    R.color.oneui_primary,
-                    () -> {
-                        if (!h.runExclusiveAsync(() -> {
-                            SysUiCrashGuard.clearPause(requireContext().getApplicationContext());
-                            if (getActivity() != null) {
-                                getActivity().runOnUiThread(() -> {
-                                    if (!isAdded()) return;
-                                    if (getListView() != null) OneUiHaptics.play(getListView(), OneUiHaptics.Effect.CONFIRM);
-                                    h.showToast("Safe-mode pause cleared. Restart System UI when ready.");
-                                    reloadScreen();
-                                });
-                            }
-                        })) return;
-                        h.showToast("Clearing safe-mode pause...");
-                    });
+            if (paused) {
+                addActionPref(guardCat,
+                        "Headline automatically paused",
+                        "System UI restarted 3+ times within 30 seconds, so Headline entered safe-mode bypass to keep your phone safe.",
+                        R.color.oneui_error,
+                        null);
+                addActionPref(guardCat,
+                        "Clear crash-loop pause & retry",
+                        "Removes the safe-mode lock file so Headline can activate on next System UI restart",
+                        R.color.oneui_primary,
+                        () -> {
+                            if (!h.runExclusiveAsync(() -> {
+                                SysUiCrashGuard.clearPause(requireContext().getApplicationContext());
+                                if (getActivity() != null) {
+                                    getActivity().runOnUiThread(() -> {
+                                        if (!isAdded()) return;
+                                        if (getListView() != null) OneUiHaptics.play(getListView(), OneUiHaptics.Effect.CONFIRM);
+                                        h.showToast("Safe-mode pause cleared. Restart System UI when ready.");
+                                        reloadScreen();
+                                    });
+                                }
+                            })) return;
+                            h.showToast("Clearing safe-mode pause...");
+                        });
+            } else {
+                addActionPref(guardCat,
+                        "Crash-loop guard standing by",
+                        "Healthy. If System UI ever restarts 3 times within 30 seconds, System UI hooks pause automatically.",
+                        R.color.oneui_success,
+                        null);
+            }
         }
 
         boolean google = h.pkgVersion(GOOGLE) != null && !CompatChecker.isPackageDisabled(requireContext(), GOOGLE);
@@ -156,65 +179,67 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                 prefs.getString(Config.K_HEADLINE_LIGHTING_PRESET, Config.D_HEADLINE_LIGHTING_PRESET));
         AiPresenceEffectView.Preset lightingPreset = AiPresenceEffectView.parsePreset(lightingKey);
 
-        PreferenceCategory live = addCategory(screen, "Gemini Live");
+        PreferenceCategory live = addCategory(screen, advOnly ? "Gemini Live diagnostics" : "Gemini Live");
         String state = saved == null ? "Checking Headline…" : AppReadiness.headline(
                 h.isCategoryAvailable(CompatChecker.CAT_HEADLINE), google, saved, selected);
         Intent launch = h.safeLaunchIntent(GEMINI);
-        addActionPref(live, state,
-                "Start Live in Gemini, then switch apps. Samsung needs an ongoing Live notification to show a pill. "
-                        + "The small assistant panel alone does not confirm a Live session.",
-                null, launch == null ? null : () -> open(launch));
-        live.addPreference(new GlowActionButtonPreference(
-                requireContext(),
-                AiGlowButtonFrame.Style.GEMINI,
-                launch != null ? "Open Gemini Live" : "Set up Gemini API key",
-                launch != null ? "Launch Gemini to start a live session"
-                        : "Connect your Gemini API key for Proactive Assistance pills",
-                true,
-                launch != null
-                        ? () -> open(launch)
-                        : () -> startActivity(new Intent(requireContext(), SuggestionsSettingsActivity.class)
-                                .putExtra("show_gemini_fallback", true))));
-        if (lightingPreset != AiPresenceEffectView.Preset.OFF) {
-            live.addPreference(new HeadlineLightingPreviewPreference(requireContext(), lightingPreset, true));
+        if (!advOnly) {
+            addActionPref(live, state,
+                    "Start Live in Gemini, then switch apps. Samsung needs an ongoing Live notification to show a pill. "
+                            + "The small assistant panel alone does not confirm a Live session.",
+                    null, launch == null ? null : () -> open(launch));
+            live.addPreference(new GlowActionButtonPreference(
+                    requireContext(),
+                    AiGlowButtonFrame.Style.GEMINI,
+                    launch != null ? "Open Gemini Live" : "Set up Gemini API key",
+                    launch != null ? "Launch Gemini to start a live session"
+                            : "Connect your Gemini API key for Proactive Assistance pills",
+                    true,
+                    launch != null
+                            ? () -> open(launch)
+                            : () -> startActivity(new Intent(requireContext(), SuggestionsSettingsActivity.class)
+                                    .putExtra("show_gemini_fallback", true))));
+            if (lightingPreset != AiPresenceEffectView.Preset.OFF) {
+                live.addPreference(new HeadlineLightingPreviewPreference(requireContext(), lightingPreset, true));
+            }
+            PreferenceCategory nowBarGlow = addCategory(screen, "Now Bar glow");
+            boolean nowBarGlowOn = prefs.getBoolean(Config.K_NOW_BAR_AGSL_GLOW, Config.D_NOW_BAR_AGSL_GLOW);
+            boolean nowBarSquircle = prefs.getBoolean(Config.K_NOW_BAR_AGSL_SQUIRCLE, Config.D_NOW_BAR_AGSL_SQUIRCLE);
+            boolean nowBarBlur = prefs.getBoolean(Config.K_NOW_BAR_AGSL_BLUR, Config.D_NOW_BAR_AGSL_BLUR);
+            addSwitchPref(nowBarGlow,
+                    "Now Bar AGSL glow",
+                    "Off by default. When on, System UI draws Samsung's extracted Now Bar AGSL glow around the lock-screen Now Bar. Tick com.android.systemui in Vector and restart System UI. This is separate from the in-app lighting preview.",
+                    nowBarGlowOn,
+                    unlocked,
+                    checked -> {
+                        prefs.edit().putBoolean(Config.K_NOW_BAR_AGSL_GLOW, checked).commit();
+                        h.onPrefChanged();
+                        if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                    });
+            addSwitchPref(nowBarGlow,
+                    "Squircle path",
+                    "Off uses agsl_now_bar_roundrect. On uses agsl_now_bar_squircle. Restart System UI after changing it.",
+                    nowBarSquircle,
+                    unlocked && nowBarGlowOn,
+                    checked -> {
+                        prefs.edit().putBoolean(Config.K_NOW_BAR_AGSL_SQUIRCLE, checked).commit();
+                        h.onPrefChanged();
+                    });
+            addSwitchPref(nowBarGlow,
+                    "Glow blur",
+                    "On by default when you enable the glow. Applies a crisp feathered hardware blur tuned from Pass 2's 0.015 uniform radius (never the raw 45 px blob). Turn off to skip blur; Pass 2 AGSL is never compiled with radius 0.",
+                    nowBarBlur,
+                    unlocked && nowBarGlowOn,
+                    checked -> {
+                        prefs.edit().putBoolean(Config.K_NOW_BAR_AGSL_BLUR, checked).commit();
+                        h.onPrefChanged();
+                    });
+            addActionPref(nowBarGlow,
+                    "How to test the Now Bar glow",
+                    "1. Leave this off unless you are testing. 2. Tick com.android.systemui in Vector. 3. Restart System UI only. Never use a KernelSU soft reboot while Galaxy Labs Full folders is on. 4. Wake the lock screen with a Now Bar activity. The glow pauses on Always On Display, screen off, Reduce Motion, and when the Now Bar is hidden.",
+                    null,
+                    null);
         }
-        PreferenceCategory nowBarGlow = addCategory(screen, "Now Bar glow");
-        boolean nowBarGlowOn = prefs.getBoolean(Config.K_NOW_BAR_AGSL_GLOW, Config.D_NOW_BAR_AGSL_GLOW);
-        boolean nowBarSquircle = prefs.getBoolean(Config.K_NOW_BAR_AGSL_SQUIRCLE, Config.D_NOW_BAR_AGSL_SQUIRCLE);
-        boolean nowBarBlur = prefs.getBoolean(Config.K_NOW_BAR_AGSL_BLUR, Config.D_NOW_BAR_AGSL_BLUR);
-        addSwitchPref(nowBarGlow,
-                "Now Bar AGSL glow",
-                "Off by default. When on, System UI draws Samsung's extracted Now Bar AGSL glow around the lock-screen Now Bar. Tick com.android.systemui in Vector and restart System UI. This is separate from the in-app lighting preview.",
-                nowBarGlowOn,
-                unlocked,
-                checked -> {
-                    prefs.edit().putBoolean(Config.K_NOW_BAR_AGSL_GLOW, checked).commit();
-                    h.onPrefChanged();
-                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
-        addSwitchPref(nowBarGlow,
-                "Squircle path",
-                "Off uses agsl_now_bar_roundrect. On uses agsl_now_bar_squircle. Restart System UI after changing it.",
-                nowBarSquircle,
-                unlocked && nowBarGlowOn,
-                checked -> {
-                    prefs.edit().putBoolean(Config.K_NOW_BAR_AGSL_SQUIRCLE, checked).commit();
-                    h.onPrefChanged();
-                });
-        addSwitchPref(nowBarGlow,
-                "Glow blur",
-                "On by default when you enable the glow. Applies a crisp feathered hardware blur tuned from Pass 2's 0.015 uniform radius (never the raw 45 px blob). Turn off to skip blur; Pass 2 AGSL is never compiled with radius 0.",
-                nowBarBlur,
-                unlocked && nowBarGlowOn,
-                checked -> {
-                    prefs.edit().putBoolean(Config.K_NOW_BAR_AGSL_BLUR, checked).commit();
-                    h.onPrefChanged();
-                });
-        addActionPref(nowBarGlow,
-                "How to test the Now Bar glow",
-                "1. Leave this off unless you are testing. 2. Tick com.android.systemui in Vector. 3. Restart System UI only. Never use a KernelSU soft reboot while Galaxy Labs Full folders is on. 4. Wake the lock screen with a Now Bar activity. The glow pauses on Always On Display, screen off, Reduce Motion, and when the Now Bar is hidden.",
-                null,
-                null);
 
         PreferenceCategory headlineGlow = addCategory(screen, "Headline pill glow");
         boolean headlineAgslOn = prefs.getBoolean(Config.K_HEADLINE_AGSL_GLOW, Config.D_HEADLINE_AGSL_GLOW);
@@ -249,27 +274,29 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                     prefs.edit().putBoolean(Config.K_HEADLINE_AGSL_BLUR, checked).commit();
                     h.onPrefChanged();
                 });
-        addSwitchPref(headlineGlow,
-                "Google Energy glow (Gemini & Nudge)",
-                "Off by default. Switches Proactive Assistance and Now Nudge chips (NudgeEnergyEffectView) to Google's native 16-stop Gemini AGSL shader and provides Google Energy fallback strictly on Google and Gemini Headline pills when no native effect is attached. Never injects onto Music, Call, Timer, or Sports Headline pills. Restart System UI after changing it.",
-                headlineGoogleEnergyOn,
-                unlocked,
-                checked -> {
-                    prefs.edit().putBoolean(Config.K_HEADLINE_GOOGLE_ENERGY, checked).commit();
-                    h.onPrefChanged();
-                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
+        if (!advOnly) {
+            addSwitchPref(headlineGlow,
+                    "Google Energy glow (Gemini & Nudge)",
+                    "Off by default. Switches Proactive Assistance and Now Nudge chips (NudgeEnergyEffectView) to Google's native 16-stop Gemini AGSL shader and provides Google Energy fallback strictly on Google and Gemini Headline pills when no native effect is attached. Never injects onto Music, Call, Timer, or Sports Headline pills. Restart System UI after changing it.",
+                    headlineGoogleEnergyOn,
+                    unlocked,
+                    checked -> {
+                        prefs.edit().putBoolean(Config.K_HEADLINE_GOOGLE_ENERGY, checked).commit();
+                        h.onPrefChanged();
+                        if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                    });
 
-        addSwitchPref(live,
-                "Gemini Live in Headline",
-                "Off by default. Works with native Headline or Permanent unlocks even when the Headline hook switch is off. Requests SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT, aligns NotiRune Gemini demo and agent effect flags plus BarRune.STATUS_BAR_HEADLINE after System UI initialises, enables AllowedOngoingActivityListManager.isRonAgentApp for Google and Gemini (GOOGLE_SHADER), and matches Google Live notifications (id 100/101). Restart System UI after changing it.",
-                geminiLiveOn,
-                unlocked,
-                checked -> {
-                    prefs.edit().putBoolean(Config.K_HEADLINE_GEMINI_LIVE, checked).commit();
-                    h.onPrefChanged();
-                    if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
+            addSwitchPref(live,
+                    "Gemini Live in Headline",
+                    "Off by default. Works with native Headline or Permanent unlocks even when the Headline hook switch is off. Requests SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT, aligns NotiRune Gemini demo and agent effect flags plus BarRune.STATUS_BAR_HEADLINE after System UI initialises, enables AllowedOngoingActivityListManager.isRonAgentApp for Google and Gemini (GOOGLE_SHADER), and matches Google Live notifications (id 100/101). Restart System UI after changing it.",
+                    geminiLiveOn,
+                    unlocked,
+                    checked -> {
+                        prefs.edit().putBoolean(Config.K_HEADLINE_GEMINI_LIVE, checked).commit();
+                        h.onPrefChanged();
+                        if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
+                    });
+        }
         addActionPref(live,
                 "Gemini Live in Headline readiness",
                 Config.describeGeminiLiveHeadlineReadiness(selected, geminiLiveOn, listenerGranted, liveNotificationPresent),
