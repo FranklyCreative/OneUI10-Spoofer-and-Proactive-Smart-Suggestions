@@ -15,11 +15,11 @@ public class ParseTest {
   }
   static void testCreationTools() throws Exception {
     check("Release notes appear on upgrade and stay closed after dismissal",
-        WhatsNew.Policy.shouldShow(77, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(77, 76, 100L, 200L)
-        && !WhatsNew.Policy.shouldShow(77, 77, 100L, 200L) && !WhatsNew.Policy.shouldShow(77, 78, 100L, 200L));
+        WhatsNew.Policy.shouldShow(78, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(78, 77, 100L, 200L)
+        && !WhatsNew.Policy.shouldShow(78, 78, 100L, 200L) && !WhatsNew.Policy.shouldShow(78, 79, 100L, 200L));
     check("Fresh installs, invalid dates and other releases skip these notes",
-        !WhatsNew.Policy.shouldShow(77, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(77, 0, 0L, 100L)
-        && !WhatsNew.Policy.shouldShow(77, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(78, 0, 100L, 200L));
+        !WhatsNew.Policy.shouldShow(78, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(78, 0, 0L, 100L)
+        && !WhatsNew.Policy.shouldShow(78, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(79, 0, 100L, 200L));
     SnowDrift drift = new SnowDrift();
     drift.fit(240f);
     drift.deposit(.5f, 1f);
@@ -4532,45 +4532,32 @@ public class ParseTest {
         && !playBtnProviderSrc.contains("NowBar")
         && !playBtnProviderSrc.contains("agsl_now_bar")
         && !playBtnProviderSrc.contains("xposed"));
-    String popupCtrlSrc = java.nio.file.Files.readString(
-        java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/ProactivePopupController.java"));
     String proactiveFragSrc = java.nio.file.Files.readString(
         java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/ProactiveAssistanceFragment.java"));
     String bixbyBridgeSrc = java.nio.file.Files.readString(
         java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/BixbyBrowserBridgeHooks.java"));
     String bixbyWebSrc = java.nio.file.Files.readString(
         java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/BixbyWebAutomationHooks.java"));
-    java.util.Map<String, Object> popupBk = new java.util.LinkedHashMap<>();
-    popupBk.put(Config.K_PROACTIVE_FLOATING_POPUP, Boolean.TRUE);
-    java.util.Map<String, Object> popupBkOut = SettingsBackupHelper.parseJson(SettingsBackupHelper.exportJson(popupBk));
-    check("v4.8.20 Floating Proactive popup policy, self-test GUS lock, zero secrets/network in System UI, and backup/search",
-        !Config.D_PROACTIVE_FLOATING_POPUP
-        && "proactive_floating_popup".equals(Config.K_PROACTIVE_FLOATING_POPUP)
-        && popupBkOut != null && Boolean.TRUE.equals(popupBkOut.get(Config.K_PROACTIVE_FLOATING_POPUP))
-        && !FeatureSearch.find("floating proactive popup", false, java.util.Collections.emptyMap()).isEmpty()
-        && SysUiPayload.isProactivePopupTestKey(SysUiPayload.PROACTIVE_POPUP_TEST_KEY)
-        && !SysUiPayload.validKey(SysUiPayload.PROACTIVE_POPUP_TEST_KEY)
-        && "Sam".equals(SysUiPayload.cleanPopupTitle("  Sam\n"))
-        && "".equals(SysUiPayload.cleanPopupPreview("javascript:alert(1)"))
-        && ProactivePopupController.shouldShowPopup(true, false, true, 2, false, false, false, "com.whatsapp", "com.sec.android.app.launcher", false, 2)
-        && !ProactivePopupController.shouldShowPopup(false, false, true, 2, false, false, false, "com.whatsapp", "com.sec.android.app.launcher", false, 2)
-        && !ProactivePopupController.shouldShowPopup(true, true, true, 2, false, false, false, "com.whatsapp", "com.sec.android.app.launcher", false, 2)
-        && !ProactivePopupController.shouldShowPopup(true, false, false, 2, false, false, false, "com.whatsapp", "com.sec.android.app.launcher", false, 2)
-        && !ProactivePopupController.shouldShowPopup(true, false, true, 3, false, false, false, "com.whatsapp", "com.sec.android.app.launcher", false, 2)
-        && !ProactivePopupController.shouldShowPopup(true, false, true, 2, true, false, false, "com.whatsapp", "com.sec.android.app.launcher", false, 2)
-        && !ProactivePopupController.shouldShowPopup(true, false, true, 2, false, true, false, "com.whatsapp", "com.sec.android.app.launcher", false, 2)
-        && !ProactivePopupController.shouldShowPopup(true, false, true, 2, false, false, true, "com.whatsapp", "com.sec.android.app.launcher", false, 2)
-        && !ProactivePopupController.shouldShowPopup(true, false, true, 2, false, false, false, "com.whatsapp", "com.android.settings", false, 2)
-        && !ProactivePopupController.shouldShowPopup(true, false, true, 2, false, false, false, "com.whatsapp", "com.samsung.android.wallet", false, 2)
-        && !ProactivePopupController.shouldShowPopup(true, false, true, 2, false, false, false, "com.whatsapp", "com.samsung.android.samsungpass", false, 2)
-        && !ProactivePopupController.shouldShowPopup(true, false, true, 2, false, false, false, "com.whatsapp", "com.sec.android.app.samsungapps", false, 2)
-        && !ProactivePopupController.shouldShowPopup(true, false, true, 2, false, false, false, "com.monzo.android", "com.sec.android.app.launcher", false, 2)
-        && !ProactivePopupController.shouldShowPopup(true, false, true, 2, false, false, false, "com.whatsapp", "com.sec.android.app.launcher", false, 0)
-        && ProactivePopupController.shouldShowPopup(true, false, true, 2, false, false, false, Config.PKG, Config.PKG, true, 3)
-        && !ProactivePopupController.shouldShowPopup(true, false, true, 2, false, false, false, Config.PKG, "com.android.settings", true, 3)
-        && !popupCtrlSrc.contains("GeminiAuthStore")
-        && !popupCtrlSrc.contains("GeminiFallbackClient")
-        && !popupCtrlSrc.contains("HttpURLConnection")
+    String configSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/main/java/uk/localresearch/oneuimodule2/Config.java"));
+    String featureHubCheckSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/FeatureHubFragments.java"));
+    check("v4.8.23 floating Proactive popup completely deleted while GUS self-test lock and in-notification chips stay intact",
+        !java.nio.file.Files.exists(
+            java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/ProactivePopupController.java"))
+        && !sysUiHooksSrc.contains("ProactivePopupController")
+        && !sysUiHooksSrc.contains("proactive_floating_popup")
+        && !sysUiHooksSrc.contains("EXTRA_PROACTIVE_POPUP")
+        && !fullBridgeSrc.contains("EXTRA_PROACTIVE_POPUP")
+        && !fullBridgeSrc.contains("pushProactivePopupTest")
+        && !fullBridgeSrc.contains("proactivePopupEnabled")
+        && !proactiveFragSrc.contains("proactive_floating_popup")
+        && !proactiveFragSrc.contains("Test proactive popup")
+        && !featureHubCheckSrc.contains("proactive_floating_popup")
+        && !featureHubCheckSrc.contains("Test proactive popup")
+        && !configSrc.contains("proactive_floating_popup")
+        && FeatureSearch.find("floating proactive popup", false, java.util.Collections.emptyMap()).isEmpty()
+        && FeatureSearch.find("test proactive popup", false, java.util.Collections.emptyMap()).isEmpty()
         && sysUiHooksSrc.contains("ACTION_SYSUI_GUS_TEST_ACK")
         && sysUiHooksSrc.contains("GUS glow self-test OK")
         && !sysUiHooksSrc.contains("CATEGORY_HOME")
@@ -4578,7 +4565,6 @@ public class ParseTest {
     check("v4.8.20 Bixby 5.0.20.14 bridge targets, SBrowser API_VERSION key, updateTaskAutomationMode, and SmartSuggestions NOW_NUDGE_VERSION lift",
         "com.samsung.android.sbrowser.automation.API_VERSION".equals(ProactiveAssistanceFragment.SBROWSER_API_VERSION_META_KEY)
         && proactiveFragSrc.contains("SBROWSER_API_VERSION_META_KEY")
-        && proactiveFragSrc.contains("Test proactive popup")
         && bixbyBridgeSrc.contains("com.samsung.android.libraries.sdevicecontrol.SDeviceControlCompat")
         && bixbyBridgeSrc.contains("com.samsung.android.libraries.sdevicecontrol.SDeviceControlExtensions")
         && bixbyBridgeSrc.contains("com.samsung.android.agentcore.sdk.automation.AutomationAgentSdk$Companion")
@@ -4674,7 +4660,6 @@ public class ParseTest {
         && fullDownloadsSrc.contains("Config.URL_GEMMA_MODEL")
         && fullDownloadsSrc.contains("ContributorLinks.LABS_RELEASE")
         && !FeatureSearch.find("december snow", false, java.util.Collections.emptyMap()).isEmpty()
-        && !FeatureSearch.find("test proactive popup", false, java.util.Collections.emptyMap()).isEmpty()
         && !FeatureSearch.find("kernelsu", false, java.util.Collections.emptyMap()).isEmpty()
         && !playBridgeCheckSrc.contains("KernelSU")
         && !playBridgeCheckSrc.contains("ZygiskNext")

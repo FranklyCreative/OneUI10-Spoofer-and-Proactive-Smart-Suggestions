@@ -327,8 +327,6 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                     page = new FeatureHubFragments.SystemUiFeatureFragment();
                     destTitle = "System UI & Lock Screen";
                 } else if (Config.K_PROACTIVE_ASSISTANCE.equals(hit.key)
-                        || Config.K_PROACTIVE_FLOATING_POPUP.equals(hit.key)
-                        || "Test proactive popup".equals(hit.title)
                         || "Connect Gemini API key".equals(hit.title)) {
                     page = new FeatureHubFragments.ProactiveSmartFeatureFragment();
                     destTitle = "Smart Suggestions & Proactive";
@@ -481,14 +479,13 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
 
         // 2. Smart Suggestions & Proactive
         boolean proOn = p.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE);
-        boolean popupOn = proOn && p.getBoolean(Config.K_PROACTIVE_FLOATING_POPUP, Config.D_PROACTIVE_FLOATING_POPUP);
         Preference smartRow = addNavigationPref(appGroups, R.drawable.ic_oui_message_bot,
                 "Smart Suggestions & Proactive",
-                "Floating Proactive popup, Gemini API key, Smart Replies / Gemma 4 & Now Brief ("
-                        + (popupOn ? "Popup On" : proOn ? "Chips On" : "Off") + ")",
+                "Proactive Assistance chips, Gemini API key, Smart Replies / Gemma 4 & Now Brief ("
+                        + (proOn ? "On" : "Off") + ")",
                 null,
                 () -> h.navigateToSubPage(new FeatureHubFragments.ProactiveSmartFeatureFragment(),
-                        "Smart Suggestions & Proactive", "Proactive popup, Gemini & Now Brief"));
+                        "Smart Suggestions & Proactive", "Proactive chips, Gemini & Now Brief"));
         MenuArtwork.icon(smartRow, R.drawable.ic_oui_message_bot, MenuArtwork.Tint.ORANGE);
 
         // 3. Gallery
@@ -575,7 +572,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         registerSearchTopic(AppTopic.BRIEF, "com.samsung.android.smartsuggestions", R.drawable.ic_oui_message_bot,
                 "Proactive Assistance, Now Brief, Now Nudge and Smart Replies",
                 () -> h.navigateToSubPage(new FeatureHubFragments.ProactiveSmartFeatureFragment(),
-                        "Smart Suggestions & Proactive", "Proactive popup, Gemini & Now Brief"));
+                        "Smart Suggestions & Proactive", "Proactive chips, Gemini & Now Brief"));
         registerSearchTopic(AppTopic.SELECT, "com.samsung.android.app.smartcapture", R.drawable.ic_oui_bixby,
                 "AI Select, Ask Bixby and Bixby Web Automation",
                 () -> h.navigateToSubPage(new FeatureHubFragments.BixbyInternetFeatureFragment(),
@@ -608,7 +605,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         registerSearchTopic(AppTopic.BETA, "", R.drawable.ic_oui_labs_outline,
                 "Proactive Assistance, Bixby automation and wallpapers",
                 () -> h.navigateToSubPage(new FeatureHubFragments.ProactiveSmartFeatureFragment(),
-                        "Smart Suggestions & Proactive", "Proactive popup, Gemini & Now Brief"));
+                        "Smart Suggestions & Proactive", "Proactive chips, Gemini & Now Brief"));
         registerSearchTopic(AppTopic.SETTINGS, "", R.drawable.ic_oui_star_outline,
                 "Version targets, AI Core and connected AI tools",
                 () -> h.navigateToSubPage(new GalaxyAiPrefsFragment(), "Version targets & AI Core",

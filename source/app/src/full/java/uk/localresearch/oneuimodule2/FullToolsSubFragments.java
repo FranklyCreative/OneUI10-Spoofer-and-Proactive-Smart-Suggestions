@@ -391,10 +391,10 @@ final class FullToolsSubFragments {
             PreferenceCategory setupCat = addCategory(screen, "Configure in OneUi Pro");
             addNavigationPref(setupCat, R.drawable.ic_oui_message_bot,
                     "Proactive Assistance & Gemini Key",
-                    "Enable the glowing floating popup, choose apps, and test live chips",
+                    "Enable Proactive Assistance notification chips and connect your Gemini key",
                     null,
                     () -> h.navigateToSubPage(new FeatureHubFragments.ProactiveSmartFeatureFragment(),
-                            "Smart Suggestions & Proactive", "Proactive popup, Gemini & Now Brief"));
+                            "Smart Suggestions & Proactive", "Proactive chips, Gemini & Now Brief"));
             addNavigationPref(setupCat, R.drawable.ic_oui_settings_outline,
                     "On-Device Smart Replies & Model Import",
                     "Import a .litertlm Gemma model, save your Gemini API key, and manage rules",

@@ -196,7 +196,6 @@ final class FeatureHubFragments {
             final Context ctx = requireContext();
 
             boolean proactiveOn = prefs.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE);
-            boolean popupOn = prefs.getBoolean(Config.K_PROACTIVE_FLOATING_POPUP, Config.D_PROACTIVE_FLOATING_POPUP);
             boolean aiReady = AiRouter.canUseAi(ctx);
 
             PreferenceCategory proCat = addCategory(screen, "Proactive Assistance");
@@ -214,16 +213,6 @@ final class FeatureHubFragments {
                         h.onPrefChanged();
                         if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                     });
-            addSwitchPref(proCat,
-                    R.drawable.ic_oui_edge_light,
-                    "Floating Proactive popup",
-                    "Shows a glowing One UI 9.5 floating card with actionable chips above apps via System UI (zero extra permissions; pauses on Lock Screen, keyboard & banking apps).",
-                    popupOn,
-                    proactiveOn,
-                    checked -> {
-                        prefs.edit().putBoolean(Config.K_PROACTIVE_FLOATING_POPUP, checked).commit();
-                        h.onPrefChanged();
-                    });
             proCat.addPreference(new GlowActionButtonPreference(
                     ctx,
                     AiGlowButtonFrame.Style.GEMINI,
@@ -233,13 +222,6 @@ final class FeatureHubFragments {
                     true,
                     () -> startActivity(new Intent(ctx, SuggestionsSettingsActivity.class)
                             .putExtra("show_gemini_fallback", true))));
-            proCat.addPreference(new GlowActionButtonPreference(
-                    ctx,
-                    AiGlowButtonFrame.Style.GEMINI,
-                    "Test proactive popup",
-                    "Sends sample Calendar, Maps, and Copy chips through the live System UI bridge",
-                    false,
-                    () -> ProactiveAssistanceFragment.runProactivePopupSelfTest(this, ctx, h)));
 
             PreferenceCategory repliesCat = addCategory(screen, "Smart Replies & Now Brief");
             boolean repliesOn = SuggestionsConfig.prefs(ctx).getBoolean(

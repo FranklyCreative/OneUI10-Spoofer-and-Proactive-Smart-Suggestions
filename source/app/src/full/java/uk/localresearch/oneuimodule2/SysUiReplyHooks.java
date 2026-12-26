@@ -96,7 +96,6 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
     private static final String EXTRA_REPLY_KEY = "reply_key";
     private static final String EXTRA_REPLY_TEXT = "reply_text";
     private static final String COPY_TOKEN = java.util.UUID.randomUUID().toString();
-    private static volatile boolean sProactivePopupEnabled;
     private static volatile Context sSysUiAppContext;
     private static final int MAX_SPARKLE_FRAMES = 6;
     private static volatile int sSparkleIconResId = Integer.MIN_VALUE;
@@ -152,9 +151,6 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
         boolean headlineAgslOn = p.getBoolean(Config.K_HEADLINE_AGSL_GLOW, Config.D_HEADLINE_AGSL_GLOW);
         boolean headlineGoogleEnergyOn = p.getBoolean(Config.K_HEADLINE_GOOGLE_ENERGY, Config.D_HEADLINE_GOOGLE_ENERGY);
         boolean proactiveOn = p.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE);
-        boolean proactivePopupOn = proactiveOn
-                && p.getBoolean(Config.K_PROACTIVE_FLOATING_POPUP, Config.D_PROACTIVE_FLOATING_POPUP);
-        sProactivePopupEnabled = proactivePopupOn;
         boolean verbose = p.getBoolean(Config.K_VERBOSE, Config.D_VERBOSE);
 
         if (!Config.anySysUiFeatureEnabled(headlineOn, nowSuiteOn, edgePanelOn, inlineRepliesOn,
@@ -175,8 +171,7 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
                 + ", nowBarGlow=" + nowBarGlowOn
                 + ", headlineAgsl=" + headlineAgslOn
                 + ", headlineGoogleEnergy=" + headlineGoogleEnergyOn
-                + ", proactive=" + proactiveOn
-                + ", proactivePopup=" + proactivePopupOn + ")");
+                + ", proactive=" + proactiveOn + ")");
 
         if (headlineOn || nowSuiteOn || edgePanelOn || geminiLiveOn || headlineGoogleEnergyOn) {
             setupHeadline(cl, p, headlineOn, nowSuiteOn, edgePanelOn, geminiLiveOn,
@@ -215,23 +210,6 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
                         try { register((Application) p2.args[0]); } catch (Throwable t) { Log.w(TAG, "register: " + t); }
                     }
                 }));
-
-        if (proactiveOn) {
-            safe("popupDozingSbsc", () -> {
-                Class<?> sbsc = XposedHelpers.findClassIfExists(
-                        "com.android.systemui.statusbar.StatusBarStateControllerImpl", cl);
-                if (sbsc == null) return;
-                XposedBridge.hookAllMethods(sbsc, "setIsDozing", new XC_MethodHook() {
-                    @Override protected void afterHookedMethod(MethodHookParam p2) {
-                        try {
-                            if (p2.args != null && p2.args.length > 0 && p2.args[0] instanceof Boolean) {
-                                ProactivePopupController.onDozingChanged((Boolean) p2.args[0]);
-                            }
-                        } catch (Throwable ignored) {}
-                    }
-                });
-            });
-        }
 
         if (!inlineRepliesOn && !proactiveOn) return;
 
@@ -1158,7 +1136,6 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
         rxHandler = rx;
         final Context appCtx = app.getApplicationContext() != null ? app.getApplicationContext() : app;
         sSysUiAppContext = appCtx;
-        ProactivePopupController.init(appCtx);
         rx.post(() -> preloadFramesAsync(appCtx));
         BroadcastReceiver r = new BroadcastReceiver() {
             @Override public void onReceive(Context ctx, Intent in) {
@@ -1249,15 +1226,12 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
         String state = in.getStringExtra(SysUiBridge.EXTRA_STATE);
         if (!SysUiPayload.validState(state) || SysUiPayload.STATE_PING.equals(state)) return;
         String key = in.getStringExtra(SysUiBridge.EXTRA_KEY);
-        boolean isPopupSelfTest = SysUiPayload.STATE_PROACTIVE.equals(state)
-                && SysUiPayload.isProactivePopupTestKey(key);
-        if (!isPopupSelfTest && !SysUiPayload.validKey(key)) return;
+        if (!SysUiPayload.validKey(key)) return;
         long now = System.currentTimeMillis();
         if (SysUiPayload.STATE_CLEAR.equals(state)) {
             clearKey(key, now);
-            ProactivePopupController.dismiss();
         } else if (SysUiPayload.STATE_PROACTIVE.equals(state)) {
-            if (!isPopupSelfTest && !SysUiPayload.shouldServeProactiveKey(key)) {
+            if (!SysUiPayload.shouldServeProactiveKey(key)) {
                 PROACTIVE_MAP.remove(key);
                 pruneProactiveMap(now);
                 return;
@@ -1267,23 +1241,10 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
                     in.getStringArrayExtra(SysUiBridge.EXTRA_PROACTIVE_LABELS),
                     in.getStringArrayExtra(SysUiBridge.EXTRA_PROACTIVE_PAYLOADS));
             if (chips.isEmpty()) {
-                if (!isPopupSelfTest) {
-                    PROACTIVE_MAP.remove(key);
-                    pruneProactiveMap(now);
-                }
+                PROACTIVE_MAP.remove(key);
+                pruneProactiveMap(now);
             } else {
-                if (!isPopupSelfTest) {
-                    putBoundedProactive(key, new ProactiveSt(chips, now + SysUiPayload.READY_TTL_MS), now);
-                }
-                boolean wantPopup = in.getBooleanExtra(SysUiBridge.EXTRA_PROACTIVE_POPUP, false);
-                if ((isPopupSelfTest || (sProactivePopupEnabled && wantPopup)) && sSysUiAppContext != null) {
-                    String srcPkg = in.getStringExtra(SysUiBridge.EXTRA_PROACTIVE_PKG);
-                    if (srcPkg == null || srcPkg.isEmpty()) srcPkg = pkgFromKey(key);
-                    String title = in.getStringExtra(SysUiBridge.EXTRA_PROACTIVE_TITLE);
-                    String preview = in.getStringExtra(SysUiBridge.EXTRA_PROACTIVE_PREVIEW);
-                    ProactivePopupController.show(sSysUiAppContext, key, srcPkg, title, preview,
-                            chips, isPopupSelfTest || sProactivePopupEnabled, isPopupSelfTest);
-                }
+                putBoundedProactive(key, new ProactiveSt(chips, now + SysUiPayload.READY_TTL_MS), now);
             }
         } else if (SysUiPayload.STATE_THINKING.equals(state)) {
             putBounded(key, new St(SysUiPayload.NUDGE_LOADING, new ArrayList<>(), now + SysUiPayload.THINKING_TTL_MS), now);

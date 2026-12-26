@@ -36,7 +36,6 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
         Context ctx = requireContext();
 
         boolean proactiveOn = prefs.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE);
-        boolean popupOn = prefs.getBoolean(Config.K_PROACTIVE_FLOATING_POPUP, Config.D_PROACTIVE_FLOATING_POPUP);
         PreferenceCategory assist = addCategory(screen, getString(R.string.proactive_cat_assistance));
         addSwitchPref(assist,
                 R.drawable.ic_oui_message_bot,
@@ -51,16 +50,6 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
                     }
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
-        addSwitchPref(assist,
-                R.drawable.ic_oui_edge_light,
-                "Floating Proactive popup",
-                "Off by default. Shows a glowing One UI 9.5 floating card with actionable chips above other apps via System UI (zero extra permissions; pauses on Lock Screen, keyboard, and blocked/banking apps). Restart System UI after changing it.",
-                popupOn,
-                proactiveOn,
-                checked -> {
-                    prefs.edit().putBoolean(Config.K_PROACTIVE_FLOATING_POPUP, checked).commit();
-                    h.onPrefChanged();
                 });
         addNavigationPref(assist,
                 R.drawable.ic_oui_apps_outline,
@@ -80,13 +69,6 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
                         + " · " + bridgeState,
                 aiReady ? "AI ready" : "Rules",
                 null);
-        assist.addPreference(new GlowActionButtonPreference(
-                ctx,
-                AiGlowButtonFrame.Style.GEMINI,
-                "Test proactive popup",
-                "Sends sample Calendar, Maps, and Copy chips through the live System UI bridge",
-                false,
-                () -> runProactivePopupSelfTest(this, ctx, h)));
         assist.addPreference(new GlowActionButtonPreference(
                 ctx,
                 AiGlowButtonFrame.Style.GEMINI,
@@ -248,38 +230,6 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
                 pacInstalled ? "Installed" : "Missing", null);
         addValuePref(pac, 0, getString(R.string.pac_scope_hint),
                 null, "Vector", null);
-    }
-
-    static void runProactivePopupSelfTest(BaseSeslPrefsFragment frag, Context ctx, SettingsHost h) {
-        final Context appCtx = ctx.getApplicationContext();
-        final boolean aiReady = AiRouter.canUseAi(appCtx);
-        h.runBackground(() -> {
-            List<Suggestion> sample = new ArrayList<>();
-            sample.add(new Suggestion("calendar", "Plan appointment", "Coffee with Sam tomorrow at 10:00",
-                    "Plan appointment", "calendar", "Coffee with Sam\nTomorrow 10:00",
-                    Config.PKG, "popup_test_cal"));
-            sample.add(new Suggestion("navigate", "Plan route", "14 Market Street, Leeds",
-                    "Plan route", "navigate", "14 Market Street, Leeds",
-                    Config.PKG, "popup_test_nav"));
-            sample.add(new Suggestion("otp", "Copy 4820", "4820",
-                    "Copy 4820", "copy", "4820",
-                    Config.PKG, "popup_test_copy"));
-            boolean ok = SysUiBridge.pushProactivePopupTest(
-                    appCtx,
-                    "Sam (Proactive test)",
-                    aiReady ? "Live bridge + Gemini AI ready" : "Sample chips (add Gemini key for AI replies)",
-                    sample,
-                    1200L);
-            if (frag.getActivity() != null) {
-                frag.getActivity().runOnUiThread(() -> {
-                    if (!frag.isAdded()) return;
-                    h.showToast(ok
-                            ? "Proactive popup sent (System UI bridge ACKed)."
-                            : "System UI bridge did not reply. Tick System UI in Vector, enable Proactive Assistance, and restart System UI.");
-                    frag.reloadScreen();
-                });
-            }
-        });
     }
 
     static boolean platformSdevicePresent() {

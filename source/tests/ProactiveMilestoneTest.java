@@ -82,17 +82,16 @@ public final class ProactiveMilestoneTest {
                         "android:icon=\"@drawable/ic_proactive_tile\"")
                 && sourceContains("app/src/full/AndroidManifest.xml",
                         "ProactiveAssistanceTileService"));
-        check("version is 4.8.22 / 77",
-                sourceContains("app/build.gradle.kts", "versionCode = 77")
-                && sourceContains("app/build.gradle.kts", "versionName = \"4.8.22\""));
+        check("version is 4.8.23 / 78",
+                sourceContains("app/build.gradle.kts", "versionCode = 78")
+                && sourceContains("app/build.gradle.kts", "versionName = \"4.8.23\""));
         check("v4.8.18 proactive bridge keeps keys and network out of System UI hooks",
                 !sourceContains("app/src/full/java/uk/localresearch/oneuimodule2/SysUiReplyHooks.java", "GeminiAuthStore")
                 && !sourceContains("app/src/full/java/uk/localresearch/oneuimodule2/SysUiReplyHooks.java", "GeminiFallbackClient")
                 && !sourceContains("app/src/full/java/uk/localresearch/oneuimodule2/SysUiReplyHooks.java", "HttpURLConnection")
                 && !sourceContains("app/src/full/java/uk/localresearch/oneuimodule2/ProactiveSysUiChips.java", "GeminiAuthStore")
                 && !sourceContains("app/src/full/java/uk/localresearch/oneuimodule2/ProactiveSysUiChips.java", "HttpURLConnection")
-                && !sourceContains("app/src/full/java/uk/localresearch/oneuimodule2/ProactivePopupController.java", "GeminiAuthStore")
-                && !sourceContains("app/src/full/java/uk/localresearch/oneuimodule2/ProactivePopupController.java", "HttpURLConnection")
+                && !Files.exists(Path.of("app/src/full/java/uk/localresearch/oneuimodule2/ProactivePopupController.java"))
                 && sourceContains("app/src/full/java/uk/localresearch/oneuimodule2/SysUiReplyHooks.java", "RECEIVER_NOT_EXPORTED")
                 && sourceContains("app/src/full/java/uk/localresearch/oneuimodule2/SysUiBridge.java", "pushProactive(")
                 && sourceContains("app/src/play/java/uk/localresearch/oneuimodule2/SysUiBridge.java", "pushProactive(")

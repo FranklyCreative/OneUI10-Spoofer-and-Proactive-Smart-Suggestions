@@ -18,10 +18,6 @@ final class SysUiBridge {
         return false;
     }
 
-    static boolean proactivePopupEnabled(Context c) {
-        return false;
-    }
-
     static boolean bridgeEnabled(Context c) {
         return false;
     }
@@ -37,11 +33,6 @@ final class SysUiBridge {
     }
 
     static boolean pushProactive(Context c, String key, List<Suggestion> actions, long waitMs) {
-        return false;
-    }
-
-    static boolean pushProactive(Context c, String key, String sourcePkg, String title,
-                                 String preview, List<Suggestion> actions, long waitMs) {
         return false;
     }
 

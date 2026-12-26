@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">What’s new in %1$s</string>
-    <string name="whats_new_body"><b>Cleaner utility &amp; restart buttons + simplified 3-tab Full navigation</b>\nRemoves the animated outer glow from all Restart and generic Home setup buttons (floating Restart now bar, Home setup/pending-restart buttons, and Restart System UI now actions) so in-app glows appear only on genuine Gemini/AI controls (Open Gemini Live, Connect Gemini API key, Test proactive popup) and the Glow Preview button. Keeps the simplified 3-tab Full layout (Home, Features, Settings), auto-collapsing 3-step setup checklist, 9 Samsung-app feature sub-menus, 4-category official Download Hub, and slim 5-row Settings hub. Never use a KernelSU soft reboot while Galaxy Labs Full folders is on.</string>
+    <string name="whats_new_body"><b>Floating Proactive popup removed &amp; cleaner Full experience</b>\nCompletely removes the floating Proactive Assistance popup overlay, its toggle switch, and self-test button from System UI and settings. In-notification Proactive Assistance chips, Gemini API key integration, native Samsung SmartSuggestions / Now Nudge lift, cleaner non-glowing restart and generic Home setup buttons, and the simplified 3-tab Full navigation (Home, Features, Settings) all remain intact. Never use a KernelSU soft reboot while Galaxy Labs Full folders is on.</string>
     <string name="whats_new_close">Close</string>
 </resources>

@@ -436,12 +436,6 @@ final class SysUiPayload {
     static final String GUS_SELF_TEST_TAG = "gus_nudge_test";
     static final String GUS_SELF_TEST_TITLE = "GUS nudge test";
     static final String GUS_SELF_TEST_TEXT = "Sam: in-app GUS chip test";
-    static final int PROACTIVE_POPUP_TEST_ID = 4820;
-    static final String PROACTIVE_POPUP_TEST_TAG = "proactive_popup_test";
-    static final String PROACTIVE_POPUP_TEST_KEY =
-            "0|" + Config.PKG + "|" + PROACTIVE_POPUP_TEST_ID + "|" + PROACTIVE_POPUP_TEST_TAG + "|0";
-    static final int MAX_POPUP_TITLE_LEN = 48;
-    static final int MAX_POPUP_PREVIEW_LEN = 96;
     static final int PHISHING_SEMANTIC_ACTION = 12;
 
     static String normalizeGusNudgeType(String raw) {
@@ -465,31 +459,6 @@ final class SysUiPayload {
     static boolean isGusSelfTestNotification(String pkg, int id, String tag) {
         if (!Config.PKG.equals(pkg)) return false;
         return id == GUS_SELF_TEST_ID || GUS_SELF_TEST_TAG.equals(tag);
-    }
-
-    static boolean isProactivePopupTestKey(String key) {
-        if (key == null || key.length() < 5 || key.length() > 400) return false;
-        String[] p = key.split("\\|", -1);
-        if (p.length < 4) return false;
-        if (!p[0].matches("-?\\d{1,6}")) return false;
-        if (!Config.PKG.equals(p[1])) return false;
-        return String.valueOf(PROACTIVE_POPUP_TEST_ID).equals(p[2])
-                || PROACTIVE_POPUP_TEST_TAG.equals(p[3]);
-    }
-
-    static String cleanPopupTitle(String raw) {
-        return cleanPopupLine(raw, MAX_POPUP_TITLE_LEN);
-    }
-
-    static String cleanPopupPreview(String raw) {
-        return cleanPopupLine(raw, MAX_POPUP_PREVIEW_LEN);
-    }
-
-    private static String cleanPopupLine(String raw, int maxLen) {
-        if (raw == null) return "";
-        String s = raw.replaceAll("[\\r\\n\\t]+", " ").replaceAll("\\s+", " ").trim();
-        if (s.isEmpty() || hasUnsafeScheme(s)) return "";
-        return s.length() > maxLen ? s.substring(0, maxLen).trim() : s;
     }
 
     /**
