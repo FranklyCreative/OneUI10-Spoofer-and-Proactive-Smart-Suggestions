@@ -114,7 +114,7 @@ public final class GalaxyAiPrefsFragment extends BaseSeslPrefsFragment {
                 R.drawable.ic_oui_apps_outline,
                 "Browse Samsung app features",
                 FlavorUiBridge.countEnabledGalaxyAiSuites(prefs)
-                        + " of 6 suites configured \u00b7 Open the Features tab to manage each Samsung app",
+                        + " of 7 suites configured \u00b7 Open the Features tab to manage each Samsung app",
                 null,
                 () -> h.selectTab(R.id.nav_system));
 

@@ -106,6 +106,16 @@ final class PendingRestartStore {
             nextFailedSysUi = false;
         }
 
+        // A one-app review may cover just one target from the current settings diff.
+        // Retain the remaining targets before advancing the baseline, including System UI.
+        if (!coveredFullPendingDiff && attemptedPlan != null && current != null
+                && result.succeededPackages != null && (!result.succeededPackages.isEmpty() || result.systemUiSucceeded)) {
+            RestartHelper.RestartPlan remaining = computePending(prior, current);
+            nextFailed.addAll(remaining.packagesToForceStop);
+            nextFailed.removeAll(result.succeededPackages);
+            if (remaining.needsSystemUiRestart && !result.systemUiSucceeded) nextFailedSysUi = true;
+            return new State(current, new ArrayList<>(nextFailed), nextFailedSysUi);
+        }
         RestartHelper.PrefsSnapshot nextBaseline = coveredFullPendingDiff ? current : prior.baseline;
         return new State(nextBaseline, new ArrayList<>(nextFailed), nextFailedSysUi);
     }

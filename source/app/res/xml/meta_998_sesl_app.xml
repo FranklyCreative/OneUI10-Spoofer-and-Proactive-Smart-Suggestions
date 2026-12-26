@@ -4,8 +4,8 @@
         Name="OneUi Pro"
         TargetApi="30"
         TargetPackageName="uk.localresearch.oneuimodule2"
-        VersionCode="27"
-        VersionName="4.0">
+        VersionCode="79"
+        VersionName="5.0.0">
         <Include RefName="SESL" />
     </AppMetaData>
 </ThemeMetaData>

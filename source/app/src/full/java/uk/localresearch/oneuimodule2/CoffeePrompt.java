@@ -124,6 +124,7 @@ public final class CoffeePrompt extends DialogFragment {
         badge.addView(icon, iconLp);
 
         FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(badgeSize, badgeSize, Gravity.CENTER);
+        container.setBackground(new CoffeeHalo(activity, container));
         container.addView(badge, badgeLp);
         container.setOnClickListener(v -> {
             OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ThemeMetaData FormatVersion="1.3" GuideVersion="1.4">
     <AppMetaData Name="OneUi Pro Preview" TargetApi="30"
-        TargetPackageName="uk.localresearch.oneuimodule2.preview" VersionCode="37" VersionName="4.5.0-preview">
+        TargetPackageName="uk.localresearch.oneuimodule2.preview" VersionCode="79" VersionName="5.0.0-preview">
         <Include RefName="SESL" />
     </AppMetaData>
 </ThemeMetaData>

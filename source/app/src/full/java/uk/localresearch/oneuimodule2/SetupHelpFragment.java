@@ -127,6 +127,7 @@ public final class SetupHelpFragment extends BaseSeslPrefsFragment {
                             model.lastAnswer));
         }
 
+        GalaxyCheckFragment.localSummary(this,screen,h);
         if (!hasKey) {
             PreferenceCategory empty = addCategory(screen, "Gemini setup helper");
             addNavigationPref(empty, R.drawable.ic_oui_security_outline,

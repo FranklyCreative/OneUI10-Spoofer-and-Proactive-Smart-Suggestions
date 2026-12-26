@@ -204,7 +204,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             SeslDesignHelper.applyPrimaryPill(pendingBarAction);
             pendingBarAction.setOnClickListener(v -> {
                 OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
-                applyPendingRestartsDirect();
+                openPendingRestartSheet();
             });
         }
 
@@ -363,6 +363,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         HolidayTitle.attach(collapsingToolbar, getString(R.string.dest_home), 6);
         restoredForSnow = savedInstanceState != null;
         final boolean isColdLaunch = (savedInstanceState == null);
+        coldStartOffer = isColdLaunch;
         settingsRoot.post(() -> {
             if (isColdLaunch) {
                 pulseGlow(AiEdgeGlowOverlay.PulseKind.OPEN);
@@ -391,6 +392,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     // onStop removes the overlay. A return from Home or Recents skips onCreate.
     private boolean restoredForSnow;
+    private boolean coldStartOffer;
+    boolean isColdStartOffer() { return coldStartOffer; }
 
     @Override
     protected void onStart() {
@@ -416,6 +419,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         startLaunchSnow(false);
         refreshAllState();
         FlavorUiBridge.resumeAlerts(this);
+        coldStartOffer = false;
     }
 
     @Override
@@ -492,6 +496,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             if (enabled) startLaunchSnow(false);
             item.setChecked(enabled);
             showToast(enabled ? getString(R.string.snow_summary) : "December snow is off.");
+            refreshCurrentFragment();
             return true;
         }
         if (FlavorUiBridge.handleToolbarOptionsItem(this, id)) {

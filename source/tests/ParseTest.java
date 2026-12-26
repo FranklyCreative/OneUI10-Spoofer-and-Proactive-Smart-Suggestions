@@ -15,11 +15,11 @@ public class ParseTest {
   }
   static void testCreationTools() throws Exception {
     check("Release notes appear on upgrade and stay closed after dismissal",
-        WhatsNew.Policy.shouldShow(78, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(78, 77, 100L, 200L)
-        && !WhatsNew.Policy.shouldShow(78, 78, 100L, 200L) && !WhatsNew.Policy.shouldShow(78, 79, 100L, 200L));
+        WhatsNew.Policy.shouldShow(79, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(79, 78, 100L, 200L)
+        && !WhatsNew.Policy.shouldShow(79, 79, 100L, 200L) && !WhatsNew.Policy.shouldShow(79, 80, 100L, 200L));
     check("Fresh installs, invalid dates and other releases skip these notes",
-        !WhatsNew.Policy.shouldShow(78, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(78, 0, 0L, 100L)
-        && !WhatsNew.Policy.shouldShow(78, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(79, 0, 100L, 200L));
+        !WhatsNew.Policy.shouldShow(79, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(79, 0, 0L, 100L)
+        && !WhatsNew.Policy.shouldShow(79, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(80, 0, 100L, 200L));
     SnowDrift drift = new SnowDrift();
     drift.fit(240f);
     drift.deposit(.5f, 1f);
@@ -56,11 +56,11 @@ public class ParseTest {
     drift.deposit(.25f, 1f);
     drift.clear();
     check("Removing a control clears its snow", drift.isEmpty() && drift.surface(.25f) == 0);
-    check("December micro-snow renders 50x-100x density on phones",
-        DecemberSnow.flakeCount(360) == 16_200 && DecemberSnow.flakeCount(412) == 18_540);
+    check("December snow stays gentle at phone widths",
+        DecemberSnow.flakeCount(360) == 252 && DecemberSnow.flakeCount(412) == 288);
     check("December micro-snow density is bounded on compact and wide windows",
-        DecemberSnow.flakeCount(0) == 12_000 && DecemberSnow.flakeCount(200) == 12_000
-        && DecemberSnow.flakeCount(600) == 24_000 && DecemberSnow.flakeCount(1440) == 24_000);
+        DecemberSnow.flakeCount(0) == 155 && DecemberSnow.flakeCount(200) == 155
+        && DecemberSnow.flakeCount(600) == 420 && DecemberSnow.flakeCount(1440) == 500);
     String decSnowSrc = java.nio.file.Files.readString(
         java.nio.file.Path.of("app/src/main/java/uk/localresearch/oneuimodule2/DecemberSnow.java"));
     String settingsActSrc = java.nio.file.Files.readString(
@@ -69,7 +69,7 @@ public class ParseTest {
         !decSnowSrc.contains("DURATION_MS")
         && decSnowSrc.contains("canvas.drawPoints(")
         && decSnowSrc.contains("Paint.Cap.ROUND")
-        && decSnowSrc.contains("disturbDriftsNear")
+        && decSnowSrc.contains("disturbDriftsNear") && decSnowSrc.contains("floor.traceTilt") && !decSnowSrc.contains("placeOff(") && !decSnowSrc.contains("drawPath(")
         && settingsActSrc.contains("DecemberSnow.onTouch(this, ev)"));
     check("Snow returns on reopen and process restore, but not rotation",
         DecemberSnow.freshStart(false, false) && DecemberSnow.freshStart(true, false)
@@ -2508,6 +2508,17 @@ public class ParseTest {
     check("v4.2 restart: computePending detects Now Suite diff targets",
         pending42.hasActions() && pending42.packagesToForceStop.contains("com.samsung.android.smartsuggestions"));
 
+    RestartHelper.ExecResult firstOnly = new RestartHelper.ExecResult(
+        true, 1, false, "single review", java.util.Collections.singletonList("com.samsung.android.smartsuggestions"),
+        java.util.Collections.emptyList(), false, false);
+    PendingRestartStore.State oneDone = PendingRestartStore.afterExecution(st42, snapNowOn,
+        RestartHelper.planForPackages(firstOnly.succeededPackages), firstOnly, false);
+    RestartHelper.RestartPlan left = PendingRestartStore.computePending(oneDone, snapNowOn);
+    check("5.0 individual review removes only a successful target and preserves the remaining changes",
+        !left.packagesToForceStop.contains("com.samsung.android.smartsuggestions")
+        && left.packagesToForceStop.size()==pending42.packagesToForceStop.size()-1
+        && left.needsSystemUiRestart==pending42.needsSystemUiRestart);
+
     // No-root failure must keep all targets pending (never clear baseline when root fails or is denied)
     RestartHelper.ExecResult noRootRes = new RestartHelper.ExecResult(
         false, 0, false, "no root",
@@ -4598,7 +4609,7 @@ public class ParseTest {
         java.nio.file.Path.of("app/src/full/res/menu/menu_settings_toolbar.xml"));
     String playBridgeCheckSrc = java.nio.file.Files.readString(
         java.nio.file.Path.of("app/src/play/java/uk/localresearch/oneuimodule2/FlavorUiBridge.java"));
-    check("v4.8.21 3-tab Full navigation (Home, Features, Settings), minimal toolbar, auto-collapsing checklist, 9 app groups, 4-category Download Hub, and 5-row Settings",
+    check("v5.0 four-tab Full navigation (Home, Features, Customise, Settings), minimal toolbar, auto-collapsing checklist, 9 app groups, 4-category Download Hub, and 5-row Settings",
         HolidayTitle.expandedTitleSp(true, 412, false) == 44f
         && HolidayTitle.expandedTitleSp(true, 320, false) == 36f
         && HolidayTitle.expandedTitleSp(true, 800, true) == 36f
@@ -4612,7 +4623,7 @@ public class ParseTest {
         && bottomNavXml.contains("@drawable/ic_oui_home_outline")
         && bottomNavXml.contains("@string/sesl_nav_home")
         && bottomNavXml.contains("@drawable/ic_oui_apps_outline")
-        && bottomNavXml.contains("@string/features_tab")
+        && bottomNavXml.contains("@string/features_tab") && bottomNavXml.contains("nav_customise")
         && bottomNavXml.contains("@drawable/ic_oui_settings_outline")
         && bottomNavXml.contains("@string/settings_tab")
         && toolbarMenuXml.contains("action_find_feature")

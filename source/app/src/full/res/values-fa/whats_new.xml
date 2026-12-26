@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">تازه‌های %1$s</string>
-    <string name="whats_new_body"><b>حذف کامل پنجره شناور Proactive و تجربه ساده‌تر نسخه کامل</b>\nپنجره شناور همپوشانی Proactive Assistance، کلید مربوطه و دکمه آزمایش آن به‌طور کامل از System UI و تنظیمات حذف شد. چیپ‌های درون‌اعلانی Proactive Assistance، اتصال کلید API جمینی، ارتقای بومی SmartSuggestions و Now Nudge، دکمه‌های آرام‌تر راه‌اندازی مجدد و ناوبری سه‌تب نسخه کامل (خانه، قابلیت‌ها، تنظیمات) همچنان دست‌نخورده و فعال باقی می‌مانند. وقتی پوشه‌های کامل Galaxy Labs روشن است هرگز از راه‌اندازی نرم KernelSU استفاده نکنید.</string>
+    <string name="whats_new_body"><b>OneUi Pro 5.0</b>\nبررسی محلی و مرور جداگانه تغییرات از صفحه اصلی در دسترس است. در زبانه شخصی‌سازی، پیش‌نمایش پاسخ‌ها، اعلان‌ها و تنظیمات نور را ببینید.\n\nبرف دسامبر به لمس و حرکت گوشی واکنش نشان می‌دهد. در Vector فقط یک نسخه را فعال کنید.</string>
     <string name="whats_new_close">بستن</string>
 </resources>

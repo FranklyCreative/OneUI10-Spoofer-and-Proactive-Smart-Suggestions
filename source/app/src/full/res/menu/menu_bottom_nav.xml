@@ -12,6 +12,11 @@
         android:title="@string/features_tab"
         app:showAsAction="always" />
     <item
+        android:id="@+id/nav_customise"
+        android:icon="@drawable/ic_oui_brush_outline"
+        android:title="Customise"
+        app:showAsAction="always" />
+    <item
         android:id="@+id/nav_tools"
         android:icon="@drawable/ic_oui_settings_outline"
         android:title="@string/settings_tab"

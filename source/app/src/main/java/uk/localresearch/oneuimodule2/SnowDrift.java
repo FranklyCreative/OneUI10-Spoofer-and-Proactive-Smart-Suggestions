@@ -190,4 +190,20 @@ final class SnowDrift {
         Arrays.fill(heights, 0f);
         empty = true;
     }
+    // Move settled powder in the same direction as the simulated gravity vector.
+    void traceTilt(float tilt,float limit) {
+        if(empty || last<2 || Math.abs(tilt)<.045f)return;
+        int down=tilt>0?1:-1;
+        for(int j=1;j<last;j++) {
+            int i=down>0?last-j:j;
+            int next=i+down;
+            if(next<=0||next>=last)continue;
+            float capacity=Math.min(limit,sampleLimit(next,width/last));
+            float available=Math.max(0f,capacity-heights[next]);
+            float amount=Math.min(available,Math.min(.53f*heights[i]*Math.abs(tilt),heights[i]));
+            heights[i]-=amount;
+            heights[next]+=amount;
+        }
+        relax();
+    }
 }
