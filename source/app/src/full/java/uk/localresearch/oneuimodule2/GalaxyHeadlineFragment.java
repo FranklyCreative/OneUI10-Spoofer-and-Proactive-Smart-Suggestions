@@ -91,8 +91,8 @@ public final class GalaxyHeadlineFragment extends BaseSeslPrefsFragment {
         feedback = null;
         reloadScreen();
         Runnable task = () -> {
-            String result = PermanentSettings.readHeadline(elevated);
-            main.post(() -> finishRead(token, elevated, result));
+            PermanentSettings.PropertyRead result = PermanentSettings.readHeadline(elevated);
+            main.post(() -> finishRead(token, elevated, result.value, result.timedOut));
         };
         if (!elevated) h.runBackground(task);
         else if (!h.runExclusiveAsync(task)) {
@@ -103,7 +103,7 @@ public final class GalaxyHeadlineFragment extends BaseSeslPrefsFragment {
         }
     }
 
-    void finishRead(int token, boolean elevated, String result) {
+    void finishRead(int token, boolean elevated, String result, boolean timedOut) {
         if (!current(token) || !working) return;
         working = false;
         // A Superuser prompt can pause the activity. A later ordinary read may confirm
@@ -111,9 +111,15 @@ public final class GalaxyHeadlineFragment extends BaseSeslPrefsFragment {
         checkedWithRoot = FLAG.accepts(result) && (elevated
                 || (checkedWithRoot && !result.isEmpty() && result.equals(value)));
         needsCheck = elevated && !checkedWithRoot;
-        value = result;
-        feedback = needsCheck ? "Couldn’t read Headline. Check OneUi Pro’s Superuser access and tap to retry." : null;
+        // An unsuccessful read must not make a previously saved On switch look turned off.
+        if (!needsCheck) value = result;
+        feedback = needsCheck ? (timedOut ? "The Superuser check timed out. " : "Couldn’t confirm access. ")
+                + "Check " + appName() + " in your Superuser manager, then tap to retry." : null;
         reloadScreen();
+    }
+
+    private static String appName() {
+        return Config.IS_PREVIEW ? "OneUi Pro Preview" : "OneUi Pro";
     }
 
     private boolean knownValue() {
@@ -144,10 +150,13 @@ public final class GalaxyHeadlineFragment extends BaseSeslPrefsFragment {
             return false; // Display only the value read back from the phone.
         });
 
-        String state = working ? "Checking phone setting…" : needsCheck ? "Check with Superuser"
+        String state = working && needsCheck ? "Waiting for Superuser…"
+                : working ? "Checking phone setting…" : needsCheck ? "Check with Superuser"
                 : !known ? "Check saved value"
                 : (checkedWithRoot ? "Verified with Superuser · " : "Saved value · ") + FLAG.describe(value);
-        String detail = feedback != null ? feedback : working ? "Please wait."
+        String detail = feedback != null ? feedback : working && needsCheck
+                ? "Check that the Superuser request names " + appName() + ". Allow it only if you trust this app."
+                : working ? "Please wait."
                 : needsCheck ? "The last action wasn’t confirmed. Tap to read the value without changing it."
                 : !known ? "Android may hide this setting. Tap to read it with Superuser before making changes."
                 : checkedWithRoot ? "Tap to check again. System UI may need a restart to show the change."

@@ -142,7 +142,7 @@ public class FullNavigationTest {
         org.robolectric.util.ReflectionHelpers.setField(page,"generation",token);
         org.robolectric.util.ReflectionHelpers.setField(page,"working",true);
         org.robolectric.util.ReflectionHelpers.setField(page,"needsCheck",elevated);
-        page.finishRead(token,elevated,result);
+        page.finishRead(token,elevated,result,false);
     }
     @Test public void headlineSeparatesSavedAndVerifiedValues(){
         GalaxyHeadlineFragment page=openHeadlineTestPage();
@@ -164,6 +164,44 @@ public class FullNavigationTest {
         assertTrue(find(page.getPreferenceScreen(),"Use Galaxy Headline").isEnabled());
         assertFalse(a.getSpoofPrefs().getBoolean(Config.K_SYSUI_HEADLINE,true));
     }
+    @Test public void headlineWaitsForThePhonePromptAndRejectsUntrustedResults(){
+        PermanentOption flag=PermanentOption.HEADLINE;
+        assertEquals(45L,PermanentSettings.propertyTimeoutSeconds(flag,true));
+        assertEquals(12L,PermanentSettings.propertyTimeoutSeconds(flag,false));
+        assertEquals(12L,PermanentSettings.propertyTimeoutSeconds(PermanentOption.BIXBY,true));
+        PermanentSettings.PropertyRead valid=new PermanentSettings.PropertyRead(flag,
+                new BugReportCollector.ProcResult(0,java.util.Collections.singletonList("true")));
+        assertEquals("true",valid.value);
+        assertFalse(valid.timedOut);
+        for(int code:new int[]{-2,-1,1,126}){
+            PermanentSettings.PropertyRead skipped=new PermanentSettings.PropertyRead(flag,
+                    new BugReportCollector.ProcResult(code,java.util.Collections.singletonList("true")));
+            assertNull(skipped.value);
+            assertEquals(code==-2,skipped.timedOut);
+        }
+        assertNull(new PermanentSettings.PropertyRead(flag,new BugReportCollector.ProcResult(
+                0,java.util.Arrays.asList("true","false"))).value);
+        assertNull(new PermanentSettings.PropertyRead(flag,new BugReportCollector.ProcResult(
+                0,java.util.Collections.singletonList("granted"))).value);
+    }
+    @Test public void timeoutPreservesTheLastKnownSwitchWithoutAllowingChanges(){
+        GalaxyHeadlineFragment page=openHeadlineTestPage();
+        headlineRead(page,76,false,"true");
+        org.robolectric.util.ReflectionHelpers.setField(page,"generation",77);
+        org.robolectric.util.ReflectionHelpers.setField(page,"working",true);
+        org.robolectric.util.ReflectionHelpers.setField(page,"needsCheck",true);
+        page.reloadScreen();
+        assertNotNull(find(page.getPreferenceScreen(),"Waiting for Superuser…"));
+        page.finishRead(77,true,null,true);
+        Preference status=find(page.getPreferenceScreen(),"Check with Superuser");
+        assertTrue(status.getSummary().toString().contains("timed out"));
+        androidx.preference.SwitchPreferenceCompat sw=(androidx.preference.SwitchPreferenceCompat)
+                find(page.getPreferenceScreen(),"Use Galaxy Headline");
+        assertTrue(sw.isChecked());
+        assertFalse(sw.isEnabled());
+        assertNull(find(page.getPreferenceScreen(),"Verified with Superuser · On"));
+        assertFalse(PermanentSettings.originals(a).contains(PermanentOption.HEADLINE.name()));
+    }
     @Test public void headlineDeniedOrInterruptedStaysUnconfirmedAcrossRecreation(){
         GalaxyHeadlineFragment page=openHeadlineTestPage();
         headlineRead(page,70,true,null);
@@ -175,7 +213,7 @@ public class FullNavigationTest {
         org.robolectric.util.ReflectionHelpers.setField(page,"generation",71);
         org.robolectric.util.ReflectionHelpers.setField(page,"working",true);
         resize("w744dp-h844dp-night-xhdpi");
-        page.finishRead(71,true,"true");
+        page.finishRead(71,true,"true",false);
         GalaxyHeadlineFragment restored=(GalaxyHeadlineFragment)current();
         assertNotSame(page,restored);
         assertNotNull(find(restored.getPreferenceScreen(),"Check with Superuser"));
