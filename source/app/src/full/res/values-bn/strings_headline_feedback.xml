@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headline_error_backup_failed">আসল মান সংরক্ষণ করা যায়নি। কিছুই বদলায়নি।</string>
+    <string name="headline_error_unverified">পরিবর্তনটি যাচাই করা যায়নি। আসল মান সংরক্ষিত আছে।</string>
+    <string name="headline_error_unavailable">Superuser অ্যাক্সেস পাওয়া যাচ্ছে না। %1$s-এর অনুমতিগুলো দেখুন।</string>
+    <string name="headline_preview_glow">আভার প্রিভিউ · %1$s</string>
+</resources>

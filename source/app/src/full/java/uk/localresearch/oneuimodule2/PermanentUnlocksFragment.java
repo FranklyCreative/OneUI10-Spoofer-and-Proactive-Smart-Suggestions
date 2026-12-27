@@ -85,8 +85,8 @@ public final class PermanentUnlocksFragment extends BaseSeslPrefsFragment {
         SettingsHost h = host();
         if (h == null) return;
         if (!supported()) {
-            addActionPref(addCategory(screen, "Permanent unlocks"), "Unavailable",
-                    "Open this page in the main profile on a Samsung phone.", null, null);
+            addActionPref(addCategory(screen, "Permanent unlocks"), getString(R.string.diag_state_unavailable),
+                    getString(R.string.ui_open_this_page_in_the_main_profile), null, null);
             return;
         }
 
@@ -97,7 +97,7 @@ public final class PermanentUnlocksFragment extends BaseSeslPrefsFragment {
         else if (state != RestartAccess.State.READY) help = state.message + " Tap for setup.";
         boolean start = state == RestartAccess.State.STOPPED && h.pkgVersion(RestartAccess.MANAGER) != null;
         if (start) help = "Start the service with root. Wireless debugging is available as a fallback.";
-        addActionPref(settings, busy ? "Checking settings…" : start ? "Start Shizuku" : "Shizuku", help, null,
+        addActionPref(settings, busy ? getString(R.string.ui_checking_settings) : start ? getString(R.string.ui_start_shizuku) : "Shizuku", help, null,
                 busy ? null : () -> {
                     if (start) {
                         RestartAccess.start(h, requireContext());
@@ -119,24 +119,24 @@ public final class PermanentUnlocksFragment extends BaseSeslPrefsFragment {
 
         PreferenceCategory root = addCategory(screen, "One-time root · Saved phone flags");
         GalaxyHeadlineFragment.addEntry(this, root);
-        addActionPref(root, "Check flags with root",
-                "Use if Android hides values. Each change needs root once. Firmware and app support still matter.",
+        addActionPref(root, getString(R.string.ui_check_flags_with_root),
+                getString(R.string.ui_use_if_android_hides_values_each_change),
                 null, busy ? null : () -> refresh(true));
         for (PermanentOption option : PermanentOption.values()) {
             if (option.needsRoot() && option != PermanentOption.HEADLINE) addOption(root, option, originals, true);
         }
-        addActionPref(root, "Review System UI restart",
-                "After changing Headline, restart System UI with root or wait for the next phone restart.",
+        addActionPref(root, getString(R.string.ui_review_system_ui_restart),
+                getString(R.string.ui_after_changing_headline_restart_system_ui_with),
                 null, busy ? null : () -> h.promptRestartPackages(Collections.emptyList(), true));
 
         PreferenceCategory runtime = addCategory(screen, "Root required · Runtime features");
-        addActionPref(runtime, "Version, model and Galaxy AI hooks",
-                "Saved switches need Vector or LSPosed running in the selected apps.", null,
+        addActionPref(runtime, getString(R.string.ui_version_model_and_galaxy_ai_hooks),
+                getString(R.string.ui_saved_switches_need_vector_or_lsposed_running), null,
                 () -> h.navigateToSubPage(AppPresetsSubFragment.newInstance(false), "App presets", "Hook targets"));
-        addActionPref(runtime, "Galaxy AI configuration",
-                "The live XML patch ends at reboot. A boot module requires a working root setup.",
+        addActionPref(runtime, getString(R.string.ui_galaxy_ai_configuration),
+                getString(R.string.ui_the_live_xml_patch_ends_at_reboot),
                 null, () -> h.navigateToSubPage(new AiXmlPatchSubFragment(), "Galaxy AI configuration", "Root required"));
-        addActionPref(runtime, "Torch fix", "The live camera patch also ends at reboot.",
+        addActionPref(runtime, getString(R.string.ui_torch_fix), getString(R.string.ui_the_live_camera_patch_also_ends_at),
                 null, () -> h.navigateToSubPage(new TorchFixSubFragment(), "Torch fix", "Root required"));
     }
 
@@ -186,7 +186,7 @@ public final class PermanentUnlocksFragment extends BaseSeslPrefsFragment {
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
                 .setTitle(option.title).setMessage(message)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(restore ? "Restore" : "Apply", (d, w) -> apply(option, before, target)));
+                .setPositiveButton(restore ? getString(R.string.ui_restore) : getString(R.string.apply_recommended), (d, w) -> apply(option, before, target)));
     }
 
     private void apply(PermanentOption option, String before, String target) {

@@ -79,13 +79,13 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
         // Group 1: Permissions & delivery
         PreferenceCategory permCat = new PreferenceCategory(ctx);
         permCat.setIconSpaceReserved(false);
-        permCat.setTitle("Permissions & delivery");
+        permCat.setTitle(getString(R.string.ui_permissions_delivery));
         screen.addPreference(permCat);
 
         accessPref = new Preference(ctx);
         accessPref.setPersistent(false);
         accessPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-        accessPref.setTitle("Notification access");
+        accessPref.setTitle(getString(R.string.ui_notification_access));
         accessPref.setIcon(SeslDesignHelper.tintedIcon(ctx, R.drawable.ic_oui_notification_outline, R.color.oneui_text_primary));
         accessPref.setOnPreferenceClickListener(p -> {
             SuggestionsSettingsActivity host = host();
@@ -101,7 +101,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             postNotifPref = new Preference(ctx);
             postNotifPref.setPersistent(false);
             postNotifPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-            postNotifPref.setTitle("Suggestion notifications");
+            postNotifPref.setTitle(getString(R.string.ui_suggestion_notifications));
             postNotifPref.setIcon(SeslDesignHelper.tintedIcon(ctx, R.drawable.ic_oui_notice, R.color.oneui_text_primary));
             postNotifPref.setOnPreferenceClickListener(p -> {
                 SuggestionsSettingsActivity host = host();
@@ -116,7 +116,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
 
         if (!BuildConfig.IS_PLAY_FLAVOR) {
             inlinePref = new SwitchPreferenceCompat(ctx);
-            inlinePref.setTitle("Inline notification replies");
+            inlinePref.setTitle(getString(R.string.ui_inline_notification_replies));
             inlinePref.setIcon(SeslDesignHelper.tintedIcon(ctx, R.drawable.ic_oui_message_chat, R.color.oneui_text_primary));
             inlinePref.setPersistent(false);
             inlinePref.setChecked(SysUiBridge.inlineEnabled(ctx));
@@ -127,10 +127,10 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                 if (host != null) {
                     OneUiHaptics.play(host, checked ? OneUiHaptics.Effect.TOGGLE_ON : OneUiHaptics.Effect.TOGGLE_OFF);
                     if (checked) {
-                        host.toast("Inline replies enabled. Tick System UI in Vector or LSPosed and restart System UI once.");
+                        host.toast(getString(R.string.ui_inline_replies_enabled_tick_system_ui_in));
                         host.pingSysUiBridgeAsync();
                     } else {
-                        host.toast("Switched to standalone suggestion cards (no System UI hook).");
+                        host.toast(getString(R.string.ui_switched_to_standalone_suggestion_cards_no_system));
                     }
                 }
                 refreshSummaries();
@@ -142,13 +142,13 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
         // Group 2: Intelligence & filtering
         PreferenceCategory engineCat = new PreferenceCategory(ctx);
         engineCat.setIconSpaceReserved(false);
-        engineCat.setTitle("Intelligence & filtering");
+        engineCat.setTitle(getString(R.string.ui_intelligence_filtering));
         screen.addPreference(engineCat);
 
         gemmaSummaryPref = new Preference(ctx);
         gemmaSummaryPref.setPersistent(false);
         gemmaSummaryPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-        gemmaSummaryPref.setTitle("Gemma 4 on-device model");
+        gemmaSummaryPref.setTitle(getString(R.string.ui_gemma_4_on_device_model));
         gemmaSummaryPref.setIcon(SeslDesignHelper.tintedIcon(ctx, R.drawable.ic_oui_star_outline, R.color.oneui_text_primary));
         gemmaSummaryPref.setOnPreferenceClickListener(p -> {
             SuggestionsSettingsActivity host = host();
@@ -163,7 +163,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
         geminiSummaryPref = new Preference(ctx);
         geminiSummaryPref.setPersistent(false);
         geminiSummaryPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-        geminiSummaryPref.setTitle("Gemini fallback (Gemma 4 first)");
+        geminiSummaryPref.setTitle(getString(R.string.ui_gemini_fallback_gemma_4_first));
         geminiSummaryPref.setIcon(SeslDesignHelper.tintedIcon(ctx, R.drawable.ic_oui_star_outline, R.color.oneui_text_primary));
         geminiSummaryPref.setOnPreferenceClickListener(p -> {
             SuggestionsSettingsActivity host = host();
@@ -179,7 +179,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
         chatgptSummaryPref = new Preference(ctx);
         chatgptSummaryPref.setPersistent(false);
         chatgptSummaryPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-        chatgptSummaryPref.setTitle("ChatGPT fallback (Gemma 4 first)");
+        chatgptSummaryPref.setTitle(getString(R.string.ui_chatgpt_fallback_gemma_4_first));
         chatgptSummaryPref.setIcon(SeslDesignHelper.tintedIcon(ctx, R.drawable.ic_oui_labs_outline, R.color.oneui_text_primary));
         chatgptSummaryPref.setOnPreferenceClickListener(p -> {
             SuggestionsSettingsActivity host = host();
@@ -195,7 +195,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
         appsSummaryPref = new Preference(ctx);
         appsSummaryPref.setPersistent(false);
         appsSummaryPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-        appsSummaryPref.setTitle("Allowed apps");
+        appsSummaryPref.setTitle(getString(R.string.ui_allowed_apps));
         appsSummaryPref.setIcon(SeslDesignHelper.tintedIcon(ctx, R.drawable.ic_oui_apps_outline, R.color.oneui_text_primary));
         appsSummaryPref.setOnPreferenceClickListener(p -> {
             SuggestionsSettingsActivity host = host();
@@ -210,7 +210,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
         gatesSummaryPref = new Preference(ctx);
         gatesSummaryPref.setPersistent(false);
         gatesSummaryPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-        gatesSummaryPref.setTitle("Rules, gates & quiet hours");
+        gatesSummaryPref.setTitle(getString(R.string.ui_rules_gates_quiet_hours));
         gatesSummaryPref.setIcon(SeslDesignHelper.tintedIcon(ctx, R.drawable.ic_oui_settings_outline, R.color.oneui_text_primary));
         gatesSummaryPref.setOnPreferenceClickListener(p -> {
             SuggestionsSettingsActivity host = host();
@@ -225,14 +225,14 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
         // Group 3: Testing & activity
         PreferenceCategory testCat = new PreferenceCategory(ctx);
         testCat.setIconSpaceReserved(false);
-        testCat.setTitle("Testing & activity");
+        testCat.setTitle(getString(R.string.ui_testing_activity));
         screen.addPreference(testCat);
 
         Preference liveTestPref = new Preference(ctx);
         liveTestPref.setPersistent(false);
-        liveTestPref.setTitle("Send live test notification");
+        liveTestPref.setTitle(getString(R.string.ui_send_live_test_notification));
         liveTestPref.setIcon(SeslDesignHelper.tintedIcon(ctx, R.drawable.ic_oui_send, R.color.oneui_text_primary));
-        liveTestPref.setSummary("Posts a local sample card and previews the quick-reply sheet");
+        liveTestPref.setSummary(getString(R.string.ui_posts_a_local_sample_card_and_previews));
         liveTestPref.setOnPreferenceClickListener(p -> {
             SuggestionsSettingsActivity host = host();
             if (host != null) {
@@ -245,7 +245,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
         logSummaryPref = new Preference(ctx);
         logSummaryPref.setPersistent(false);
         logSummaryPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-        logSummaryPref.setTitle("Recent suggestion log");
+        logSummaryPref.setTitle(getString(R.string.ui_recent_suggestion_log));
         logSummaryPref.setIcon(SeslDesignHelper.tintedIcon(ctx, R.drawable.ic_oui_list, R.color.oneui_text_primary));
         logSummaryPref.setOnPreferenceClickListener(p -> {
             SuggestionsSettingsActivity host = host();
@@ -262,8 +262,8 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
         caption.setLayoutResource(R.layout.sesl_preference_caption);
         caption.setSelectable(false);
         caption.setTitle(BuildConfig.IS_PLAY_FLAVOR
-                ? "Notifications and optional Gemma 4 run strictly on this phone with zero cloud uploads, analytics or accounts."
-                : "Notifications and optional Gemma 4 run strictly on this phone with zero cloud uploads or analytics. Standalone cards install no System UI hooks.");
+                ? getString(R.string.ui_notifications_and_optional_gemma_4_run_strictly_2)
+                : getString(R.string.ui_notifications_and_optional_gemma_4_run_strictly));
         screen.addPreference(caption);
 
         refreshSummaries();
@@ -297,16 +297,16 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
         if (accessPref != null && host != null) {
             boolean granted = host.hasListenerAccess();
             accessPref.setSummary(granted
-                    ? "Granted \u00b7 Manage in Android settings"
-                    : "Not granted \u00b7 Required to read chat notifications");
+                    ? getString(R.string.ui_granted_manage_in_android_settings)
+                    : getString(R.string.ui_not_granted_required_to_read_chat_notifications));
             accessPref.seslSetSummaryColor(granted ? neutralSecondary : warningColor);
         }
 
         if (postNotifPref != null && host != null) {
             boolean allowed = host.hasPostNotificationPermission();
             postNotifPref.setSummary(allowed
-                    ? "Allowed \u00b7 Standalone suggestion cards can appear"
-                    : "Not allowed \u00b7 Tap to allow notifications");
+                    ? getString(R.string.ui_allowed_standalone_suggestion_cards_can_appear)
+                    : getString(R.string.ui_not_allowed_tap_to_allow_notifications));
             postNotifPref.seslSetSummaryColor(allowed ? neutralSecondary : warningColor);
         }
 
@@ -315,7 +315,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             inlinePref.setChecked(inlineOn);
             inlinePref.setSummary(inlineOn
                     ? SysUiBridge.statusText()
-                    : "Uses standalone cards without hooking System UI");
+                    : getString(R.string.ui_uses_standalone_cards_without_hooking_system_ui));
         }
 
         if (gemmaSummaryPref != null) {
@@ -350,7 +350,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             Set<String> seen = SuggestionsConfig.seenApps(ctx);
             seen.addAll(SuggestionsConfig.allowlist(ctx));
             if (seen.isEmpty()) {
-                appsSummaryPref.setSummary("No apps discovered yet");
+                appsSummaryPref.setSummary(getString(R.string.ui_no_apps_discovered_yet));
             } else {
                 appsSummaryPref.setSummary(allowedCount + " allowed \u00b7 " + seen.size() + " discovered");
             }
@@ -407,7 +407,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             // Hero status card
             PreferenceCategory statusCat = new PreferenceCategory(ctx);
             statusCat.setIconSpaceReserved(false);
-            statusCat.setTitle("On-device model");
+            statusCat.setTitle(getString(R.string.ui_on_device_model));
             screen.addPreference(statusCat);
 
             statusCardPref = new GemmaStatusCardPreference(ctx);
@@ -416,7 +416,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             // Group 2: Model management
             PreferenceCategory actionsCat = new PreferenceCategory(ctx);
             actionsCat.setIconSpaceReserved(false);
-            actionsCat.setTitle("Model management");
+            actionsCat.setTitle(getString(R.string.ui_model_management));
             screen.addPreference(actionsCat);
 
             detailsPref = new Preference(ctx);
@@ -424,7 +424,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             detailsPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
             detailsPref.setTitle(R.string.gemma_model_details);
             detailsPref.setIcon(SeslDesignHelper.tintedIcon(ctx, R.drawable.ic_oui_info_outline, R.color.oneui_text_primary));
-            detailsPref.setSummary("File name, LiteRT-LM runtime, hardware mode and safety limits");
+            detailsPref.setSummary(getString(R.string.ui_file_name_litert_lm_runtime_hardware_mode));
             detailsPref.setOnPreferenceClickListener(p -> {
                 showModelDetailsDialog(ctx);
                 return true;
@@ -434,9 +434,9 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             importPref = new Preference(ctx);
             importPref.setPersistent(false);
             importPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-            importPref.setTitle("Import model from storage");
+            importPref.setTitle(getString(R.string.ui_import_model_from_storage));
             importPref.setIcon(SeslDesignHelper.tintedIcon(ctx, R.drawable.ic_oui_import, R.color.oneui_text_primary));
-            importPref.setSummary("Choose a .litertlm file using Android file picker");
+            importPref.setSummary(getString(R.string.ui_choose_a_litertlm_file_using_android_file));
             importPref.setOnPreferenceClickListener(p -> {
                 SuggestionsSettingsActivity host = host();
                 if (host != null) {
@@ -450,9 +450,9 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             Preference downloadPref = new Preference(ctx);
             downloadPref.setPersistent(false);
             downloadPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-            downloadPref.setTitle("Download Gemma 4 E2B");
+            downloadPref.setTitle(getString(R.string.ui_download_gemma_4_e2b));
             downloadPref.setIcon(SeslDesignHelper.tintedIcon(ctx, R.drawable.ic_oui_download_circle_outline, R.color.oneui_text_primary));
-            downloadPref.setSummary("Open Hugging Face model page in your browser");
+            downloadPref.setSummary(getString(R.string.ui_open_hugging_face_model_page_in_your));
             downloadPref.setOnPreferenceClickListener(p -> {
                 SuggestionsSettingsActivity host = host();
                 if (host != null) {
@@ -465,15 +465,15 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
 
             unloadPref = new Preference(ctx);
             unloadPref.setPersistent(false);
-            unloadPref.setTitle("Unload from memory");
+            unloadPref.setTitle(getString(R.string.ui_unload_from_memory));
             unloadPref.setIcon(SeslDesignHelper.tintedIcon(ctx, R.drawable.ic_oui_clear, R.color.oneui_text_primary));
-            unloadPref.setSummary("Free native LiteRT-LM RAM immediately");
+            unloadPref.setSummary(getString(R.string.ui_free_native_litert_lm_ram_immediately));
             unloadPref.setOnPreferenceClickListener(p -> {
                 GemmaRuntime.release();
                 SuggestionsSettingsActivity host = host();
                 if (host != null) {
                     OneUiHaptics.play(host, OneUiHaptics.Effect.CONFIRM);
-                    host.toast("Gemma unloaded");
+                    host.toast(getString(R.string.ui_gemma_unloaded));
                 }
                 refresh();
                 return true;
@@ -483,13 +483,13 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             // Group 3: Hardware acceleration
             PreferenceCategory hwCat = new PreferenceCategory(ctx);
             hwCat.setIconSpaceReserved(false);
-            hwCat.setTitle("Hardware acceleration");
+            hwCat.setTitle(getString(R.string.ui_hardware_acceleration));
             screen.addPreference(hwCat);
 
             backendPref = new Preference(ctx);
             backendPref.setPersistent(false);
             backendPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-            backendPref.setTitle("Hardware backend");
+            backendPref.setTitle(getString(R.string.ui_hardware_backend));
             backendPref.setIcon(SeslDesignHelper.tintedIcon(ctx, R.drawable.ic_oui_device_outline, R.color.oneui_text_primary));
             backendPref.setOnPreferenceClickListener(p -> {
                 showBackendPicker(ctx);
@@ -505,28 +505,28 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
 
             removePref = new DestructivePref(ctx);
             removePref.setPersistent(false);
-            removePref.setTitle("Remove imported model");
+            removePref.setTitle(getString(R.string.ui_remove_imported_model));
             removePref.setIcon(SeslDesignHelper.tintedIcon(ctx, R.drawable.ic_oui_delete_outline, R.color.oneui_error));
-            removePref.setSummary("Deletes the local model copy from app storage. Instant rules remain active.");
+            removePref.setSummary(getString(R.string.ui_deletes_the_local_model_copy_from_app));
             removePref.setOnPreferenceClickListener(p -> {
                 SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                        .setTitle("Remove imported model?")
-                        .setMessage("This deletes the imported .litertlm copy from app-private storage. Rules-based suggestions will continue to work locally.")
-                        .setPositiveButton("Remove", (d, w) -> {
+                        .setTitle(getString(R.string.ui_remove_imported_model_2))
+                        .setMessage(getString(R.string.ui_this_deletes_the_imported_litertlm_copy_from))
+                        .setPositiveButton(getString(R.string.ui_remove), (d, w) -> {
                             SuggestionsSettingsActivity host = host();
                             if (!ModelJobs.remove(ctx)) {
                                 if (host != null) host.toast(ModelJobs.busy()
-                                        ? "Wait for the current model task to finish."
-                                        : "Could not remove the local model.");
+                                        ? getString(R.string.ui_wait_for_the_current_model_task_to)
+                                        : getString(R.string.ui_could_not_remove_the_local_model));
                                 return;
                             }
                             if (host != null) {
                                 OneUiHaptics.play(host, OneUiHaptics.Effect.CONFIRM);
-                                host.toast("Model removed");
+                                host.toast(getString(R.string.ui_model_removed));
                             }
                             refresh();
                         })
-                        .setNegativeButton("Cancel", null));
+                        .setNegativeButton(getString(R.string.ui_cancel), null));
                 return true;
             });
             removeCat.addPreference(removePref);
@@ -534,7 +534,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             Preference note = new Preference(ctx);
             note.setLayoutResource(R.layout.sesl_preference_caption);
             note.setSelectable(false);
-            note.setTitle("Runs 100% locally with no network access. Requires at least 2.2 GB free RAM, unloads after 60 s idle, and pauses for 15 min after 2 consecutive failures.");
+            note.setTitle(getString(R.string.ui_runs_100_locally_with_no_network_access));
             screen.addPreference(note);
 
             refresh();
@@ -601,17 +601,17 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                         SuggestionsSettingsActivity host = host();
                         if (host != null) {
                             OneUiHaptics.play(host, OneUiHaptics.Effect.CONFIRM);
-                            host.toast("Model details copied");
+                            host.toast(getString(R.string.ui_model_details_copied));
                         }
                     })
-                    .setPositiveButton("Close", null));
+                    .setPositiveButton(getString(R.string.ui_common_coffee_close), null));
         }
 
         private void showBackendPicker(Context ctx) {
             final String[] values = {"auto", "cpu", "gpu"};
             final String[] labels = {
-                    "Auto (GPU with CPU fallback)",
-                    "CPU safe mode",
+                    getString(R.string.ui_auto_gpu_with_cpu_fallback),
+                    getString(R.string.ui_cpu_safe_mode),
                     "GPU"
             };
             String cur = SuggestionsConfig.gemmaBackend(ctx);
@@ -623,7 +623,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                 }
             }
             SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                    .setTitle("Hardware backend")
+                    .setTitle(getString(R.string.ui_hardware_backend))
                     .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                         SuggestionsConfig.setGemmaBackend(ctx, values[which]);
                         SuggestionsSettingsActivity host = host();
@@ -634,7 +634,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                         dialog.dismiss();
                         refresh();
                     })
-                    .setNegativeButton("Cancel", null));
+                    .setNegativeButton(getString(R.string.ui_cancel), null));
         }
 
         private void refresh() {
@@ -652,7 +652,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                 unloadPref.setEnabled(loaded && !busy);
                 unloadPref.setSummary(loaded
                         ? "Loaded on " + GemmaRuntime.activeBackend() + " \u00b7 Tap to free RAM now"
-                        : "Engine is currently idle");
+                        : getString(R.string.ui_engine_is_currently_idle));
             }
             if (removePref != null) {
                 boolean hasModel = ModelStore.current(ctx) != null || GemmaRuntime.pickModel(ctx) != null;
@@ -750,7 +750,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             AppCompatButton actionBtn = (AppCompatButton) holder.findViewById(R.id.gemma_card_action_btn);
             if (actionBtn != null) {
                 boolean busy = hostRef != null && (hostRef.gemmaTestRunning || hostRef.importActive);
-                actionBtn.setText(hostRef != null && hostRef.gemmaTestRunning ? "Testing..." : info.primaryActionLabel);
+                actionBtn.setText(hostRef != null && hostRef.gemmaTestRunning ? getContext().getString(R.string.ui_testing) : info.primaryActionLabel);
                 actionBtn.setEnabled(!busy && (info.hasUsableModel || GemmaRuntime.pickModel(ctx) == null));
                 if (info.hasUsableModel) {
                     SeslDesignHelper.applySecondaryPill(actionBtn);
@@ -777,7 +777,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                     bar.setIndeterminate(hostRef.importIndeterminate);
                     if (!hostRef.importIndeterminate) bar.setProgress(hostRef.importPercent);
                     note.setVisibility(View.VISIBLE);
-                    note.setText(hostRef.importMessage != null ? hostRef.importMessage : "Copying model...");
+                    note.setText(hostRef.importMessage != null ? hostRef.importMessage : getContext().getString(R.string.ui_copying_model));
                 } else if (hostRef != null && hostRef.importMessage != null) {
                     bar.setVisibility(View.GONE);
                     note.setVisibility(View.VISIBLE);
@@ -804,7 +804,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                             GemmaRuntime.resetCircuitBreaker();
                             if (hostRef != null) {
                                 OneUiHaptics.play(v, OneUiHaptics.Effect.CONFIRM);
-                                hostRef.toast("Safety pause cleared.");
+                                hostRef.toast(getContext().getString(R.string.ui_safety_pause_cleared));
                                 hostRef.notifyActiveFragment();
                             } else {
                                 notifyChanged();
@@ -845,13 +845,13 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
 
             appsCat = new PreferenceCategory(ctx);
             appsCat.setIconSpaceReserved(false);
-            appsCat.setTitle("Apps that may share notifications");
+            appsCat.setTitle(getString(R.string.ui_apps_that_may_share_notifications));
             screen.addPreference(appsCat);
 
             Preference note = new Preference(ctx);
             note.setLayoutResource(R.layout.sesl_preference_caption);
             note.setSelectable(false);
-            note.setTitle("Apps appear automatically after they post a notification with notification access granted. System, screenshot, and camera alerts are always skipped.");
+            note.setTitle(getString(R.string.ui_apps_appear_automatically_after_they_post_a));
             screen.addPreference(note);
 
             rebuildApps();
@@ -884,8 +884,8 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             if (pkgs.isEmpty()) {
                 Preference empty = new Preference(ctx);
                 empty.setSelectable(false);
-                empty.setTitle("No apps discovered yet");
-                empty.setSummary("Grant notification access, then use your phone as normal. Messaging apps appear here automatically.");
+                empty.setTitle(getString(R.string.ui_no_apps_discovered_yet));
+                empty.setSummary(getString(R.string.ui_grant_notification_access_then_use_your_phone));
                 appsCat.addPreference(empty);
                 return;
             }
@@ -915,7 +915,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                     if (checked) updated.add(pkg);
                     else updated.remove(pkg);
                     if (!SuggestionsConfig.prefs(ctx).edit().putStringSet(SuggestionsConfig.K_ALLOWLIST, updated).commit()) {
-                        android.widget.Toast.makeText(ctx, "Could not save this app. Try again.",
+                        android.widget.Toast.makeText(ctx, getString(R.string.ui_could_not_save_this_app_try_again),
                                 android.widget.Toast.LENGTH_SHORT).show();
                         return false;
                     }
@@ -952,12 +952,12 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
 
             PreferenceCategory schedCat = new PreferenceCategory(ctx);
             schedCat.setIconSpaceReserved(false);
-            schedCat.setTitle("Quiet hours & battery");
+            schedCat.setTitle(getString(R.string.ui_quiet_hours_battery));
             screen.addPreference(schedCat);
 
             quietSwitch = new SwitchPreferenceCompat(ctx);
-            quietSwitch.setTitle("Quiet hours");
-            quietSwitch.setSummary("Pause suggestions during selected times");
+            quietSwitch.setTitle(getString(R.string.ui_quiet_hours));
+            quietSwitch.setSummary(getString(R.string.ui_pause_suggestions_during_selected_times));
             quietSwitch.setPersistent(false);
             quietSwitch.setOnPreferenceChangeListener((p, v) -> {
                 boolean on = Boolean.TRUE.equals(v);
@@ -971,7 +971,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             quietStartPref = new Preference(ctx);
             quietStartPref.setPersistent(false);
             quietStartPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-            quietStartPref.setTitle("Quiet hours start");
+            quietStartPref.setTitle(getString(R.string.ui_quiet_hours_start));
             quietStartPref.setOnPreferenceClickListener(p -> {
                 pickTime(ctx, SuggestionsConfig.K_QUIET_START, SuggestionsConfig.D_QUIET_START);
                 return true;
@@ -981,7 +981,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             quietEndPref = new Preference(ctx);
             quietEndPref.setPersistent(false);
             quietEndPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-            quietEndPref.setTitle("Quiet hours end");
+            quietEndPref.setTitle(getString(R.string.ui_quiet_hours_end));
             quietEndPref.setOnPreferenceClickListener(p -> {
                 pickTime(ctx, SuggestionsConfig.K_QUIET_END, SuggestionsConfig.D_QUIET_END);
                 return true;
@@ -989,8 +989,8 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             schedCat.addPreference(quietEndPref);
 
             chargingSwitch = new SwitchPreferenceCompat(ctx);
-            chargingSwitch.setTitle("Only suggest while charging");
-            chargingSwitch.setSummary("Saves battery on older devices");
+            chargingSwitch.setTitle(getString(R.string.ui_only_suggest_while_charging));
+            chargingSwitch.setSummary(getString(R.string.ui_saves_battery_on_older_devices));
             chargingSwitch.setPersistent(false);
             chargingSwitch.setOnPreferenceChangeListener((p, v) -> {
                 boolean on = Boolean.TRUE.equals(v);
@@ -1002,13 +1002,13 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
 
             PreferenceCategory limitCat = new PreferenceCategory(ctx);
             limitCat.setIconSpaceReserved(false);
-            limitCat.setTitle("Rate limiter & retention");
+            limitCat.setTitle(getString(R.string.ui_rate_limiter_retention));
             screen.addPreference(limitCat);
 
             maxPerHourPref = new Preference(ctx);
             maxPerHourPref.setPersistent(false);
             maxPerHourPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-            maxPerHourPref.setTitle("Maximum suggestions per hour");
+            maxPerHourPref.setTitle(getString(R.string.ui_maximum_suggestions_per_hour));
             maxPerHourPref.setOnPreferenceClickListener(p -> {
                 promptNumber(ctx, "Maximum suggestions per hour", SuggestionsConfig.K_MAX_PER_HOUR,
                         SuggestionsConfig.D_MAX_PER_HOUR, 1, 120);
@@ -1019,7 +1019,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             debouncePref = new Preference(ctx);
             debouncePref.setPersistent(false);
             debouncePref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-            debouncePref.setTitle("Ignore repeats from same app");
+            debouncePref.setTitle(getString(R.string.ui_ignore_repeats_from_same_app));
             debouncePref.setOnPreferenceClickListener(p -> {
                 promptNumber(ctx, "Debounce window (seconds)", SuggestionsConfig.K_DEBOUNCE_SEC,
                         SuggestionsConfig.D_DEBOUNCE_SEC, 0, 3600);
@@ -1030,7 +1030,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             retentionPref = new Preference(ctx);
             retentionPref.setPersistent(false);
             retentionPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-            retentionPref.setTitle("Local log auto-delete");
+            retentionPref.setTitle(getString(R.string.ui_local_log_auto_delete));
             retentionPref.setOnPreferenceClickListener(p -> {
                 promptRetentionDays(ctx);
                 return true;
@@ -1039,25 +1039,25 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
 
             PreferenceCategory gatesCat = new PreferenceCategory(ctx);
             gatesCat.setIconSpaceReserved(false);
-            gatesCat.setTitle("Built-in safety gates");
+            gatesCat.setTitle(getString(R.string.ui_built_in_safety_gates));
             screen.addPreference(gatesCat);
 
             Preference convGate = new Preference(ctx);
             convGate.setSelectable(false);
-            convGate.setTitle("Conversation gate");
-            convGate.setSummary("Triggers replies only for messaging chats with free-form reply actions and skips likes, follows and digests.");
+            convGate.setTitle(getString(R.string.ui_conversation_gate));
+            convGate.setSummary(getString(R.string.ui_triggers_replies_only_for_messaging_chats_with));
             gatesCat.addPreference(convGate);
 
             Preference calGate = new Preference(ctx);
             calGate.setSelectable(false);
-            calGate.setTitle("Calendar & reminder gate");
-            calGate.setSummary("Suppresses duplicate calendar, reminder and alarm cards unless coordinating with a person or location.");
+            calGate.setTitle(getString(R.string.ui_calendar_reminder_gate));
+            calGate.setSummary(getString(R.string.ui_suppresses_duplicate_calendar_reminder_and_alarm_cards));
             gatesCat.addPreference(calGate);
 
             Preference rulesGate = new Preference(ctx);
             rulesGate.setSelectable(false);
-            rulesGate.setTitle("Instant rules & deduplication");
-            rulesGate.setSummary("Extracts OTP codes, parcel tracking, missed calls, UK addresses and reminders locally with duplicate suppression.");
+            rulesGate.setTitle(getString(R.string.ui_instant_rules_deduplication));
+            rulesGate.setSummary(getString(R.string.ui_extracts_otp_codes_parcel_tracking_missed_calls));
             gatesCat.addPreference(rulesGate);
 
             refresh();
@@ -1133,7 +1133,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
                     .setTitle(title)
                     .setView(wrap)
-                    .setPositiveButton("Save", (d, w) -> {
+                    .setPositiveButton(getString(R.string.ui_save), (d, w) -> {
                         try {
                             int v = Integer.parseInt(input.getText().toString().trim());
                             v = Math.max(minVal, Math.min(maxVal, v));
@@ -1142,26 +1142,26 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                             refresh();
                         } catch (Throwable ignored) {}
                     })
-                    .setNegativeButton("Cancel", null));
+                    .setNegativeButton(getString(R.string.ui_cancel), null));
         }
 
         private void promptRetentionDays(Context ctx) {
             final int[] daysOpts = {1, 3, 7, 14, 30};
-            final String[] labels = {"1 day", "3 days", "7 days (default)", "14 days", "30 days"};
+            final String[] labels = {getString(R.string.ui_1_day), getString(R.string.ui_3_days), getString(R.string.ui_7_days_default), getString(R.string.ui_14_days), getString(R.string.ui_30_days)};
             int cur = SuggestionsConfig.prefs(ctx).getInt(SuggestionsConfig.K_RETENTION_DAYS, SuggestionsConfig.D_RETENTION_DAYS);
             int idx = 2;
             for (int i = 0; i < daysOpts.length; i++) {
                 if (daysOpts[i] == cur) { idx = i; break; }
             }
             SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                    .setTitle("Local log auto-delete")
+                    .setTitle(getString(R.string.ui_local_log_auto_delete))
                     .setSingleChoiceItems(labels, idx, (d, which) -> {
                         SuggestionsConfig.prefs(ctx).edit().putInt(SuggestionsConfig.K_RETENTION_DAYS, daysOpts[which]).commit();
                         playHaptic(OneUiHaptics.Effect.CONFIRM);
                         d.dismiss();
                         refresh();
                     })
-                    .setNegativeButton("Cancel", null));
+                    .setNegativeButton(getString(R.string.ui_cancel), null));
         }
 
         private void playHaptic(OneUiHaptics.Effect effect) {
@@ -1188,14 +1188,14 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
 
             PreferenceCategory actCat = new PreferenceCategory(ctx);
             actCat.setIconSpaceReserved(false);
-            actCat.setTitle("Actions");
+            actCat.setTitle(getString(R.string.ui_actions));
             screen.addPreference(actCat);
 
             Preference testPref = new Preference(ctx);
             testPref.setPersistent(false);
-            testPref.setTitle("Post live test suggestion");
+            testPref.setTitle(getString(R.string.ui_post_live_test_suggestion));
             testPref.setIcon(SeslDesignHelper.tintedIcon(ctx, R.drawable.ic_oui_send, R.color.oneui_text_primary));
-            testPref.setSummary("Adds a sample entry and opens the quick-reply sheet");
+            testPref.setSummary(getString(R.string.ui_adds_a_sample_entry_and_opens_the));
             testPref.setOnPreferenceClickListener(p -> {
                 if (getActivity() instanceof SuggestionsSettingsActivity) {
                     ((SuggestionsSettingsActivity) getActivity()).sendLiveTestSuggestion(true);
@@ -1206,34 +1206,34 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
 
             entriesCat = new PreferenceCategory(ctx);
             entriesCat.setIconSpaceReserved(false);
-            entriesCat.setTitle("Recent local cards");
+            entriesCat.setTitle(getString(R.string.ui_recent_local_cards));
             screen.addPreference(entriesCat);
 
             PreferenceCategory clearCat = new PreferenceCategory(ctx);
             clearCat.setIconSpaceReserved(false);
-            clearCat.setTitle("Reset");
+            clearCat.setTitle(getString(R.string.ui_reset));
             screen.addPreference(clearCat);
 
             DestructivePref clearPref = new DestructivePref(ctx);
             clearPref.setPersistent(false);
-            clearPref.setTitle("Clear local suggestion log");
+            clearPref.setTitle(getString(R.string.ui_clear_local_suggestion_log));
             clearPref.setIcon(SeslDesignHelper.tintedIcon(ctx, R.drawable.ic_oui_delete_outline, R.color.oneui_error));
-            clearPref.setSummary("Deletes suggestion-log.json from app storage");
+            clearPref.setSummary(getString(R.string.ui_deletes_suggestion_log_json_from_app_storage));
             clearPref.setOnPreferenceClickListener(p -> {
                 SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                        .setTitle("Clear suggestion log?")
-                        .setMessage("Removes all locally recorded suggestion card entries from this device.")
-                        .setPositiveButton("Clear", (d, w) -> {
+                        .setTitle(getString(R.string.ui_clear_suggestion_log))
+                        .setMessage(getString(R.string.ui_removes_all_locally_recorded_suggestion_card_entries))
+                        .setPositiveButton(getString(R.string.ui_clear), (d, w) -> {
                             File f = new File(ctx.getFilesDir(), "suggestion-log.json");
                             if (f.isFile()) f.delete();
                             if (getActivity() instanceof SuggestionsSettingsActivity) {
                                 SuggestionsSettingsActivity host = (SuggestionsSettingsActivity) getActivity();
                                 OneUiHaptics.play(host, OneUiHaptics.Effect.CONFIRM);
-                                host.toast("Suggestion log cleared");
+                                host.toast(getString(R.string.ui_suggestion_log_cleared));
                             }
                             rebuildEntries();
                         })
-                        .setNegativeButton("Cancel", null));
+                        .setNegativeButton(getString(R.string.ui_cancel), null));
                 return true;
             });
             clearCat.addPreference(clearPref);
@@ -1266,8 +1266,8 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             if (arr.length() == 0) {
                 Preference empty = new Preference(ctx);
                 empty.setSelectable(false);
-                empty.setTitle("No recent suggestion cards");
-                empty.setSummary("Tap \"Post live test suggestion\" above or receive a message from an allowed app.");
+                empty.setTitle(getString(R.string.ui_no_recent_suggestion_cards));
+                empty.setSummary(getString(R.string.ui_tap_post_live_test_suggestion_above_or));
                 entriesCat.addPreference(empty);
                 return;
             }
@@ -1333,13 +1333,13 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
 
             PreferenceCategory orderCat = new PreferenceCategory(ctx);
             orderCat.setIconSpaceReserved(false);
-            orderCat.setTitle("Fallback routing (Gemma 4 first)");
+            orderCat.setTitle(getString(R.string.ui_fallback_routing_gemma_4_first));
             screen.addPreference(orderCat);
 
             enablePref = new SwitchPreferenceCompat(ctx);
             enablePref.setPersistent(false);
-            enablePref.setTitle("Enable ChatGPT fallback");
-            enablePref.setSummary("Off by default. Used only when you opt in and store a session or API key.");
+            enablePref.setTitle(getString(R.string.ui_enable_chatgpt_fallback));
+            enablePref.setSummary(getString(R.string.ui_off_by_default_used_only_when_you_2));
             enablePref.setOnPreferenceChangeListener((p, val) -> {
                 boolean checked = Boolean.TRUE.equals(val);
                 if (!checked) {
@@ -1353,24 +1353,22 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                     return true;
                 }
                 SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                        .setTitle("Enable optional ChatGPT fallback?")
-                        .setMessage("On-device Gemma 4 is always checked first by default.\n\n"
-                                + "When Gemma 4 cannot run (not imported, paused, or out of memory), only the specific notification text or note prompt is sent to OpenAI using your ChatGPT session or API key.\n\n"
-                                + "OpenAI account limits and privacy terms apply. Credentials are stored encrypted with Android Keystore and are excluded from backups and logs.")
-                        .setPositiveButton("I understand", (dlg, w) -> {
+                        .setTitle(getString(R.string.ui_enable_optional_chatgpt_fallback))
+                        .setMessage(getString(R.string.ui_on_device_gemma_4_is_always_checked))
+                        .setPositiveButton(getString(R.string.ui_i_understand), (dlg, w) -> {
                             ChatGptAuthStore.setPrivacyAcknowledged(ctx, true);
                             ChatGptAuthStore.setFallbackEnabled(ctx, true);
                             refresh();
                         })
-                        .setNegativeButton("Cancel", (dlg, w) -> refresh()));
+                        .setNegativeButton(getString(R.string.ui_cancel), (dlg, w) -> refresh()));
                 return false;
             });
             orderCat.addPreference(enablePref);
 
             gemmaFirstPref = new SwitchPreferenceCompat(ctx);
             gemmaFirstPref.setPersistent(false);
-            gemmaFirstPref.setTitle("Prefer on-device Gemma 4 first");
-            gemmaFirstPref.setSummary("Try local Gemma 4 before falling back to ChatGPT");
+            gemmaFirstPref.setTitle(getString(R.string.ui_prefer_on_device_gemma_4_first));
+            gemmaFirstPref.setSummary(getString(R.string.ui_try_local_gemma_4_before_falling_back));
             gemmaFirstPref.setOnPreferenceChangeListener((p, val) -> {
                 ChatGptAuthStore.setGemmaFirst(ctx, Boolean.TRUE.equals(val));
                 refresh();
@@ -1380,26 +1378,26 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
 
             PreferenceCategory connCat = new PreferenceCategory(ctx);
             connCat.setIconSpaceReserved(false);
-            connCat.setTitle("ChatGPT connection");
+            connCat.setTitle(getString(R.string.ui_chatgpt_connection));
             screen.addPreference(connCat);
 
             authModePref = new Preference(ctx);
             authModePref.setPersistent(false);
             authModePref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-            authModePref.setTitle("Authentication method");
+            authModePref.setTitle(getString(R.string.ui_authentication_method));
             authModePref.setOnPreferenceClickListener(p -> {
                 String cur = ChatGptAuthStore.getAuthMode(ctx);
                 final String[] modes = {ChatGptAuthStore.MODE_OAUTH, ChatGptAuthStore.MODE_API_KEY};
-                final String[] labels = {"ChatGPT account (Sign in)", "OpenAI API key"};
+                final String[] labels = {getString(R.string.ui_chatgpt_account_sign_in), getString(R.string.ui_openai_api_key)};
                 int idx = ChatGptAuthStore.MODE_API_KEY.equals(cur) ? 1 : 0;
                 SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                        .setTitle("Authentication method")
+                        .setTitle(getString(R.string.ui_authentication_method))
                         .setSingleChoiceItems(labels, idx, (dlg, which) -> {
                             ChatGptAuthStore.setAuthMode(ctx, modes[which]);
                             dlg.dismiss();
                             refresh();
                         })
-                        .setNegativeButton("Cancel", null));
+                        .setNegativeButton(getString(R.string.ui_cancel), null));
                 return true;
             });
             connCat.addPreference(authModePref);
@@ -1407,7 +1405,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             signInPref = new Preference(ctx);
             signInPref.setPersistent(false);
             signInPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-            signInPref.setTitle("Sign in with ChatGPT account");
+            signInPref.setTitle(getString(R.string.ui_sign_in_with_chatgpt_account));
             signInPref.setOnPreferenceClickListener(p -> {
                 startBrowserOAuth(ctx);
                 return true;
@@ -1417,7 +1415,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             apiKeyPref = new Preference(ctx);
             apiKeyPref.setPersistent(false);
             apiKeyPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-            apiKeyPref.setTitle("OpenAI API key (optional)");
+            apiKeyPref.setTitle(getString(R.string.ui_openai_api_key_optional));
             apiKeyPref.setOnPreferenceClickListener(p -> {
                 showApiKeyDialog(ctx);
                 return true;
@@ -1427,7 +1425,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             modelPref = new Preference(ctx);
             modelPref.setPersistent(false);
             modelPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-            modelPref.setTitle("ChatGPT model");
+            modelPref.setTitle(getString(R.string.ui_chatgpt_model));
             modelPref.setOnPreferenceClickListener(p -> {
                 showModelPicker(ctx);
                 return true;
@@ -1436,7 +1434,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
 
             testPref = new Preference(ctx);
             testPref.setPersistent(false);
-            testPref.setTitle("Test ChatGPT connection");
+            testPref.setTitle(getString(R.string.ui_test_chatgpt_connection));
             testPref.setOnPreferenceClickListener(p -> {
                 runTestConnection(ctx);
                 return true;
@@ -1445,12 +1443,12 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
 
             clearPref = new DestructivePref(ctx);
             clearPref.setPersistent(false);
-            clearPref.setTitle("Sign out / clear credentials");
-            clearPref.setSummary("Deletes saved ChatGPT tokens and API keys from Android Keystore storage");
+            clearPref.setTitle(getString(R.string.ui_sign_out_clear_credentials));
+            clearPref.setSummary(getString(R.string.ui_deletes_saved_chatgpt_tokens_and_api_keys));
             clearPref.setOnPreferenceClickListener(p -> {
                 ChatGptAuthStore.clearCredentials(ctx);
                 ChatGptAuthStore.setFallbackEnabled(ctx, false);
-                showToast(ctx, "ChatGPT credentials cleared.");
+                showToast(ctx, getString(R.string.ui_chatgpt_credentials_cleared));
                 refresh();
                 return true;
             });
@@ -1459,7 +1457,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             Preference caption = new Preference(ctx);
             caption.setLayoutResource(R.layout.sesl_preference_caption);
             caption.setSelectable(false);
-            caption.setTitle("Credentials live in app-private Android Keystore AES-256-GCM storage and are never included in backups or logs.");
+            caption.setTitle(getString(R.string.ui_credentials_live_in_app_private_android_keystore));
             screen.addPreference(caption);
 
             refresh();
@@ -1510,10 +1508,10 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                             Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
                             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                             startActivity(i);
-                            showToast(ctx, "Finish signing in with ChatGPT in your browser...");
+                            showToast(ctx, getString(R.string.ui_finish_signing_in_with_chatgpt_in_your));
                         } catch (Throwable t) {
                             cancelOAuth();
-                            showToast(ctx, "No browser available to open ChatGPT sign-in.");
+                            showToast(ctx, getString(R.string.ui_no_browser_available_to_open_chatgpt_sign));
                             refresh();
                         }
                     });
@@ -1539,13 +1537,13 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             wrap.setPadding(Math.round(24 * d), Math.round(12 * d), Math.round(24 * d), Math.round(4 * d));
 
             final EditText input = new androidx.appcompat.widget.AppCompatEditText(ctx);
-            input.setHint("Paste or type OpenAI API key (sk-...)");
+            input.setHint(getString(R.string.ui_paste_or_type_openai_api_key_sk));
             input.setSingleLine(true);
             input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
             wrap.addView(input);
 
             CheckBox show = new androidx.appcompat.widget.AppCompatCheckBox(ctx);
-            show.setText("Show key");
+            show.setText(getString(R.string.ui_show_key));
             show.setOnCheckedChangeListener((b, visible) -> {
                 int pos = input.getSelectionEnd();
                 input.setInputType(InputType.TYPE_CLASS_TEXT | (visible
@@ -1556,22 +1554,22 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             wrap.addView(show);
 
             SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                    .setTitle("OpenAI API key")
+                    .setTitle(getString(R.string.ui_openai_api_key))
                     .setView(wrap)
-                    .setPositiveButton("Save", (dlg, w) -> {
+                    .setPositiveButton(getString(R.string.ui_save), (dlg, w) -> {
                         String raw = input.getText().toString().trim();
                         if (raw.isEmpty()) {
-                            showToast(ctx, "Enter an API key first.");
+                            showToast(ctx, getString(R.string.ui_enter_an_api_key_first));
                             return;
                         }
                         if (ChatGptAuthStore.saveApiKey(ctx, raw)) {
-                            showToast(ctx, "Saved encrypted OpenAI API key.");
+                            showToast(ctx, getString(R.string.ui_saved_encrypted_openai_api_key));
                         } else {
-                            showToast(ctx, "Could not encrypt key in Android Keystore.");
+                            showToast(ctx, getString(R.string.ui_could_not_encrypt_key_in_android_keystore));
                         }
                         refresh();
                     })
-                    .setNegativeButton("Cancel", null));
+                    .setNegativeButton(getString(R.string.ui_cancel), null));
         }
 
         private void showModelPicker(Context ctx) {
@@ -1581,7 +1579,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             String cur = ChatGptAuthStore.getModel(ctx);
             int idx = ChatGptAuthStore.MODEL_PRESETS.indexOf(cur);
             SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                    .setTitle("ChatGPT model")
+                    .setTitle(getString(R.string.ui_chatgpt_model))
                     .setSingleChoiceItems(items, idx, (dlg, which) -> {
                         dlg.dismiss();
                         if (which < ChatGptAuthStore.MODEL_PRESETS.size()) {
@@ -1592,16 +1590,16 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                             et.setSingleLine(true);
                             et.setText(cur);
                             SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                                    .setTitle("Custom ChatGPT model ID")
+                                    .setTitle(getString(R.string.ui_custom_chatgpt_model_id))
                                     .setView(et)
-                                    .setPositiveButton("Save", (d2, w2) -> {
+                                    .setPositiveButton(getString(R.string.ui_save), (d2, w2) -> {
                                         ChatGptAuthStore.setModel(ctx, et.getText().toString());
                                         refresh();
                                     })
-                                    .setNegativeButton("Cancel", null));
+                                    .setNegativeButton(getString(R.string.ui_cancel), null));
                         }
                     })
-                    .setNegativeButton("Cancel", null));
+                    .setNegativeButton(getString(R.string.ui_cancel), null));
         }
 
         private void runTestConnection(Context ctx) {
@@ -1615,7 +1613,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                     testing = false;
                     if (!isAdded()) return;
                     SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                            .setTitle(res.ok ? "ChatGPT connected" : "ChatGPT connection check")
+                            .setTitle(res.ok ? getString(R.string.ui_chatgpt_connected) : getString(R.string.ui_chatgpt_connection_check))
                             .setMessage(res.message)
                             .setPositiveButton("OK", null));
                     refresh();
@@ -1638,17 +1636,17 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                 enablePref.setChecked(enabled);
                 enablePref.setSummary(enabled
                         ? AiRouter.activeRouteSummary(ctx)
-                        : "Off by default. Used only when Gemma 4 cannot run and you opt in.");
+                        : getString(R.string.ui_off_by_default_used_only_when_gemma));
             }
             if (gemmaFirstPref != null) gemmaFirstPref.setChecked(gemmaFirst);
             if (authModePref != null) {
                 authModePref.setSummary(ChatGptAuthStore.MODE_API_KEY.equals(mode)
-                        ? "OpenAI API key" : "ChatGPT account (Sign in)");
+                        ? getString(R.string.ui_openai_api_key) : getString(R.string.ui_chatgpt_account_sign_in));
             }
             if (signInPref != null) {
                 signInPref.setEnabled(!signingIn);
                 signInPref.setSummary(signingIn
-                        ? "Waiting for browser callback..."
+                        ? getString(R.string.ui_waiting_for_browser_callback)
                         : (ChatGptAuthStore.hasOAuthSession(ctx)
                                 ? ChatGptAuthStore.activeCredentialLabel(ctx) + " \u00b7 Tap to re-sign in"
                                 : "Opens chatgpt.com / auth.openai.com in your browser"));
@@ -1656,13 +1654,13 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             if (apiKeyPref != null) {
                 apiKeyPref.setSummary(ChatGptAuthStore.hasApiKey(ctx)
                         ? "Saved (•••" + ChatGptAuthStore.getApiKeyLast4(ctx) + ") \u00b7 Tap to replace"
-                        : "Not set");
+                        : getString(R.string.ui_not_set));
             }
             if (modelPref != null) modelPref.setSummary(model);
             if (testPref != null) {
                 testPref.setEnabled(!testing && hasCred);
                 String st = ChatGptAuthStore.getLastStatus(ctx);
-                testPref.setSummary(testing ? "Checking connection..." : (st.isEmpty() ? "Checks token/key without sending chat text" : st));
+                testPref.setSummary(testing ? getString(R.string.ui_checking_connection) : (st.isEmpty() ? getString(R.string.ui_checks_token_key_without_sending_chat_text) : st));
             }
             if (clearPref != null) clearPref.setEnabled(hasCred);
         }
@@ -1700,13 +1698,13 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
 
             PreferenceCategory orderCat = new PreferenceCategory(ctx);
             orderCat.setIconSpaceReserved(false);
-            orderCat.setTitle("Fallback routing (Gemma 4 first)");
+            orderCat.setTitle(getString(R.string.ui_fallback_routing_gemma_4_first));
             screen.addPreference(orderCat);
 
             enablePref = new SwitchPreferenceCompat(ctx);
             enablePref.setPersistent(false);
-            enablePref.setTitle("Enable Gemini fallback");
-            enablePref.setSummary("Off by default. Uses only a Gemini API key you type on this phone.");
+            enablePref.setTitle(getString(R.string.ui_enable_gemini_fallback));
+            enablePref.setSummary(getString(R.string.ui_off_by_default_uses_only_a_gemini));
             enablePref.setOnPreferenceChangeListener((p, val) -> {
                 boolean checked = Boolean.TRUE.equals(val);
                 if (!checked) {
@@ -1720,29 +1718,27 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                     return true;
                 }
                 SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                        .setTitle("Enable optional Gemini fallback?")
-                        .setMessage("On-device Gemma 4 is checked first by default.\n\n"
-                                + "When Gemma 4 cannot run, only the specific notification text or note prompt is sent to Google using the Gemini API key you type here.\n\n"
-                                + "Google account limits and privacy terms apply. The key is stored encrypted with Android Keystore and is excluded from backups and logs. OneUi Pro never ships a key.")
-                        .setPositiveButton("I understand", (dlg, w) -> {
+                        .setTitle(getString(R.string.ui_enable_optional_gemini_fallback))
+                        .setMessage(getString(R.string.ui_on_device_gemma_4_is_checked_first))
+                        .setPositiveButton(getString(R.string.ui_i_understand), (dlg, w) -> {
                             GeminiAuthStore.setPrivacyAcknowledged(ctx, true);
                             GeminiAuthStore.setFallbackEnabled(ctx, true);
                             refresh();
                         })
-                        .setNegativeButton("Cancel", (dlg, w) -> refresh()));
+                        .setNegativeButton(getString(R.string.ui_cancel), (dlg, w) -> refresh()));
                 return false;
             });
             orderCat.addPreference(enablePref);
 
             PreferenceCategory connCat = new PreferenceCategory(ctx);
             connCat.setIconSpaceReserved(false);
-            connCat.setTitle("Gemini connection");
+            connCat.setTitle(getString(R.string.ui_gemini_connection));
             screen.addPreference(connCat);
 
             apiKeyPref = new Preference(ctx);
             apiKeyPref.setPersistent(false);
             apiKeyPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-            apiKeyPref.setTitle("Gemini API key");
+            apiKeyPref.setTitle(getString(R.string.ui_gemini_api_key));
             apiKeyPref.setOnPreferenceClickListener(p -> {
                 showApiKeyDialog(ctx);
                 return true;
@@ -1752,7 +1748,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             modelPref = new Preference(ctx);
             modelPref.setPersistent(false);
             modelPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
-            modelPref.setTitle("Gemini model");
+            modelPref.setTitle(getString(R.string.ui_gemini_model));
             modelPref.setOnPreferenceClickListener(p -> {
                 showModelPicker(ctx);
                 return true;
@@ -1761,7 +1757,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
 
             testPref = new Preference(ctx);
             testPref.setPersistent(false);
-            testPref.setTitle("Test Gemini connection");
+            testPref.setTitle(getString(R.string.ui_test_gemini_connection));
             testPref.setOnPreferenceClickListener(p -> {
                 runTestConnection(ctx);
                 return true;
@@ -1771,7 +1767,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             heroCtaPref = new GlowActionButtonPreference(
                     ctx,
                     AiGlowButtonFrame.Style.GEMINI,
-                    "Save Gemini API key",
+                    getString(R.string.ui_save_gemini_api_key),
                     null,
                     true,
                     () -> showApiKeyDialog(ctx));
@@ -1779,12 +1775,12 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
 
             clearPref = new DestructivePref(ctx);
             clearPref.setPersistent(false);
-            clearPref.setTitle("Clear Gemini key");
-            clearPref.setSummary("Deletes the saved Gemini API key from Android Keystore storage");
+            clearPref.setTitle(getString(R.string.ui_clear_gemini_key));
+            clearPref.setSummary(getString(R.string.ui_deletes_the_saved_gemini_api_key_from));
             clearPref.setOnPreferenceClickListener(p -> {
                 GeminiAuthStore.clearCredentials(ctx);
                 GeminiAuthStore.setFallbackEnabled(ctx, false);
-                showToast(ctx, "Gemini key cleared.");
+                showToast(ctx, getString(R.string.ui_gemini_key_cleared));
                 refresh();
                 return true;
             });
@@ -1793,7 +1789,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             Preference caption = new Preference(ctx);
             caption.setLayoutResource(R.layout.sesl_preference_caption);
             caption.setSelectable(false);
-            caption.setTitle("The key lives in app-private Android Keystore AES-256-GCM storage and is never included in backups or logs. If no key is saved, Gemini requests fail with a clear message.");
+            caption.setTitle(getString(R.string.ui_the_key_lives_in_app_private_android));
             screen.addPreference(caption);
 
             refresh();
@@ -1823,13 +1819,13 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             wrap.setPadding(Math.round(24 * d), Math.round(12 * d), Math.round(24 * d), Math.round(4 * d));
 
             final EditText input = new androidx.appcompat.widget.AppCompatEditText(ctx);
-            input.setHint("Paste or type your Gemini API key");
+            input.setHint(getString(R.string.ui_paste_or_type_your_gemini_api_key));
             input.setSingleLine(true);
             input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
             wrap.addView(input);
 
             CheckBox show = new androidx.appcompat.widget.AppCompatCheckBox(ctx);
-            show.setText("Show key");
+            show.setText(getString(R.string.ui_show_key));
             show.setOnCheckedChangeListener((b, visible) -> {
                 int pos = input.getSelectionEnd();
                 input.setInputType(InputType.TYPE_CLASS_TEXT | (visible
@@ -1840,22 +1836,22 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             wrap.addView(show);
 
             SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                    .setTitle("Gemini API key")
+                    .setTitle(getString(R.string.ui_gemini_api_key))
                     .setView(wrap)
-                    .setPositiveButton("Save", (dlg, w) -> {
+                    .setPositiveButton(getString(R.string.ui_save), (dlg, w) -> {
                         String raw = input.getText().toString().trim();
                         if (raw.isEmpty()) {
-                            showToast(ctx, "Enter an API key first.");
+                            showToast(ctx, getString(R.string.ui_enter_an_api_key_first));
                             return;
                         }
                         if (GeminiAuthStore.saveApiKey(ctx, raw)) {
-                            showToast(ctx, "Saved encrypted Gemini API key.");
+                            showToast(ctx, getString(R.string.ui_saved_encrypted_gemini_api_key));
                         } else {
-                            showToast(ctx, "Could not encrypt key in Android Keystore.");
+                            showToast(ctx, getString(R.string.ui_could_not_encrypt_key_in_android_keystore));
                         }
                         refresh();
                     })
-                    .setNegativeButton("Cancel", null));
+                    .setNegativeButton(getString(R.string.ui_cancel), null));
         }
 
         private void showModelPicker(Context ctx) {
@@ -1865,7 +1861,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             String cur = GeminiAuthStore.getModel(ctx);
             int idx = GeminiAuthStore.MODEL_PRESETS.indexOf(cur);
             SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                    .setTitle("Gemini model")
+                    .setTitle(getString(R.string.ui_gemini_model))
                     .setSingleChoiceItems(items, idx, (dlg, which) -> {
                         dlg.dismiss();
                         if (which < GeminiAuthStore.MODEL_PRESETS.size()) {
@@ -1876,16 +1872,16 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                             et.setSingleLine(true);
                             et.setText(cur);
                             SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                                    .setTitle("Custom Gemini model ID")
+                                    .setTitle(getString(R.string.ui_custom_gemini_model_id))
                                     .setView(et)
-                                    .setPositiveButton("Save", (d2, w2) -> {
+                                    .setPositiveButton(getString(R.string.ui_save), (d2, w2) -> {
                                         GeminiAuthStore.setModel(ctx, et.getText().toString());
                                         refresh();
                                     })
-                                    .setNegativeButton("Cancel", null));
+                                    .setNegativeButton(getString(R.string.ui_cancel), null));
                         }
                     })
-                    .setNegativeButton("Cancel", null));
+                    .setNegativeButton(getString(R.string.ui_cancel), null));
         }
 
         private void runTestConnection(Context ctx) {
@@ -1899,7 +1895,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                     testing = false;
                     if (!isAdded()) return;
                     SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                            .setTitle(res.ok ? "Gemini connected" : "Gemini connection check")
+                            .setTitle(res.ok ? getString(R.string.ui_gemini_connected) : getString(R.string.ui_gemini_connection_check))
                             .setMessage(res.message)
                             .setPositiveButton("OK", null));
                     refresh();
@@ -1921,19 +1917,19 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                 enablePref.setSummary(enabled
                         ? (hasKey ? AiRouter.activeRouteSummary(ctx)
                         : GeminiFallbackClient.missingKeyMessage())
-                        : "Off by default. Used only when you opt in and save a key.");
+                        : getString(R.string.ui_off_by_default_used_only_when_you));
             }
             if (apiKeyPref != null) {
                 apiKeyPref.setSummary(hasKey
                         ? "Saved (•••" + GeminiAuthStore.getApiKeyLast4(ctx) + ") \u00b7 Tap to replace"
-                        : "Not set");
+                        : getString(R.string.ui_not_set));
             }
             if (modelPref != null) modelPref.setSummary(model);
             if (testPref != null) {
                 testPref.setEnabled(!testing && hasKey);
                 String st = GeminiAuthStore.getLastStatus(ctx);
-                testPref.setSummary(testing ? "Checking connection..."
-                        : (st.isEmpty() ? "Checks the key without sending chat text" : st));
+                testPref.setSummary(testing ? getString(R.string.ui_checking_connection)
+                        : (st.isEmpty() ? getString(R.string.ui_checks_the_key_without_sending_chat_text) : st));
             }
             if (heroCtaPref != null) {
                 if (hasKey) {

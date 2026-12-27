@@ -57,11 +57,11 @@ public final class GalaxyCheckFragment extends BaseSeslPrefsFragment {
                     label=pm.getApplicationLabel(pm.getApplicationInfo(pkg,0)).toString();
                 } catch(android.content.pm.PackageManager.NameNotFoundException ignored){}
                 addNavigationPref(pending,R.drawable.ic_oui_apps_outline,label,
-                        "Review restart. Save any unsaved work first.",null,
+                        getString(R.string.ui_review_restart_save_any_unsaved_work_first),null,
                         ()->h.promptRestartPackages(Collections.singletonList(pkg),false));
             }
-            if(plan.needsSystemUiRestart) addNavigationPref(pending,R.drawable.ic_oui_report,"System UI",
-                    "Review before reloading the status bar and notifications.",null,
+            if(plan.needsSystemUiRestart) addNavigationPref(pending,R.drawable.ic_oui_report,getString(R.string.ui_system_ui),
+                    getString(R.string.ui_review_before_reloading_the_status_bar_and),null,
                     ()->h.promptRestartPackages(Collections.emptyList(),true));
         }
         List<CompatChecker.DiagnosticTip> tips=h.getDiagnosticTips();
@@ -71,13 +71,13 @@ public final class GalaxyCheckFragment extends BaseSeslPrefsFragment {
                 if(!level.equals(tip.severity))continue;
                 if(section==null)section=addCategory(screen,level.equals("info")?"Information":level.equals("warn")?"Worth checking":"Needs attention");
                 addNavigationPref(section,level.equals("info")?R.drawable.ic_oui_info_outline:R.drawable.ic_oui_report,
-                        tip.title,"Details and next steps",null,()->review(h,tip));
+                        tip.title,getString(R.string.ui_details_and_next_steps),null,()->review(h,tip));
             }
         }
         localSummary(this,screen,h);
         PreferenceCategory more=addCategory(screen,"Next steps");
-        addActionPref(more,R.drawable.ic_oui_checkbox_checked_outline,"Check again","Refresh local results",null,h::refreshAllState);
-        addNavigationPref(more,R.drawable.ic_oui_help,"Setup help","Offline guide and optional Gemini help",
+        addActionPref(more,R.drawable.ic_oui_checkbox_checked_outline,getString(R.string.ui_check_again),getString(R.string.ui_refresh_local_results),null,h::refreshAllState);
+        addNavigationPref(more,R.drawable.ic_oui_help,getString(R.string.ui_setup_help),getString(R.string.ui_offline_guide_and_optional_gemini_help),
                 null,()->h.navigateToSubPage(new SetupHelpFragment(),"Setup help","Choose what to share"));
     }
 
@@ -86,17 +86,17 @@ public final class GalaxyCheckFragment extends BaseSeslPrefsFragment {
                 .setMessage(tip.detail).setNegativeButton(android.R.string.cancel,null);
         String title=tip.title.toLowerCase(Locale.ROOT);
         if("fix_risky".equals(tip.actionId)){
-            dialog.setPositiveButton("Review presets",(d,w)->reviewPresets(h));
+            dialog.setPositiveButton(getString(R.string.ui_review_presets),(d,w)->reviewPresets(h));
         }else if(title.contains("zoom enhancer")){
-            dialog.setPositiveButton("Gallery settings",(d,w)->shortcut(h,0));
+            dialog.setPositiveButton(getString(R.string.ui_gallery_settings),(d,w)->shortcut(h,0));
         }else if(title.contains("galaxy labs")){
-            dialog.setPositiveButton("Managed apps",(d,w)->h.navigateToSubPage(new ScopeChecklistFragment(),"Managed apps","Review overlap"));
+            dialog.setPositiveButton(getString(R.string.ui_managed_apps_2),(d,w)->h.navigateToSubPage(new ScopeChecklistFragment(),"Managed apps","Review overlap"));
         }else if(title.contains("sep_lite") || title.contains("live ai xml")){
-            dialog.setPositiveButton("Review settings",(d,w)->h.navigateToSubPage(new AiXmlPatchSubFragment(),"Live AI XML Patcher","Current status"));
+            dialog.setPositiveButton(getString(R.string.ui_review_settings),(d,w)->h.navigateToSubPage(new AiXmlPatchSubFragment(),"Live AI XML Patcher","Current status"));
         }else if(title.contains("companion")){
-            dialog.setPositiveButton("Downloads",(d,w)->h.navigateToSubPage(new FullToolsSubFragments.SetupDownloadsFragment(),"Download Modules & Tools","Official links"));
+            dialog.setPositiveButton(getString(R.string.ui_downloads),(d,w)->h.navigateToSubPage(new FullToolsSubFragments.SetupDownloadsFragment(),"Download Modules & Tools","Official links"));
         }else{
-            dialog.setPositiveButton("Setup guide",(d,w)->h.navigateToSubPage(new FullToolsSubFragments.WalkthroughFragment(),"Setup guide","Activation and access"));
+            dialog.setPositiveButton(getString(R.string.home_cta_setup_guide),(d,w)->h.navigateToSubPage(new FullToolsSubFragments.WalkthroughFragment(),"Setup guide","Activation and access"));
         }
         SeslGlassHelper.showGlassDialog(dialog);
     }
@@ -108,13 +108,13 @@ public final class GalaxyCheckFragment extends BaseSeslPrefsFragment {
         ArrayList<String> found=new ArrayList<>(),labels=new ArrayList<>();
         for(int i=0;i<keys.length;i++) if(p.getBoolean(keys[i],false)){found.add(keys[i]);labels.add(names[i]);}
         if(found.isEmpty()){h.refreshAllState();return;}
-        SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext()).setTitle("Choose a preset")
+        SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext()).setTitle(getString(R.string.ui_choose_a_preset))
                 .setItems(labels.toArray(new String[0]),(dlg,index)->
                     SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
                         .setTitle("Switch off "+labels.get(index)+"?")
-                        .setMessage("Only this preset will change. You can review any required restarts afterwards.")
+                        .setMessage(getString(R.string.ui_only_this_preset_will_change_you_can))
                         .setNegativeButton(android.R.string.cancel,null)
-                        .setPositiveButton("Switch off",(d,w)->{
+                        .setPositiveButton(getString(R.string.ui_switch_off),(d,w)->{
                             p.edit().putBoolean(found.get(index),false).apply();
                             h.onPrefChanged();
                             h.refreshAllState();
@@ -142,11 +142,11 @@ public final class GalaxyCheckFragment extends BaseSeslPrefsFragment {
             selected[i]=pinned(requireContext(),i);
             if(selected[i])addNavigationPref(cat,R.drawable.ic_oui_star_outline,NAMES[i],null,null,()->shortcut(h,id));
         }
-        addActionPref(cat,R.drawable.ic_oui_edit,"Edit favourites",null,null,()->{
+        addActionPref(cat,R.drawable.ic_oui_edit,getString(R.string.ui_edit_favourites),null,null,()->{
             boolean[] copy=selected.clone();
-            SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext()).setTitle("Favourites")
+            SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext()).setTitle(getString(R.string.ui_favourites))
                     .setMultiChoiceItems(NAMES,copy,(d,i,on)->copy[i]=on)
-                    .setNegativeButton(android.R.string.cancel,null).setPositiveButton("Save",(d,w)->{
+                    .setNegativeButton(android.R.string.cancel,null).setPositiveButton(getString(R.string.ui_save),(d,w)->{
                         SharedPreferences.Editor ed=DecemberSnow.preferences(requireContext()).edit();
                         for(int i=0;i<copy.length;i++)ed.putBoolean("pinned_"+i,copy[i]);
                         ed.apply();reloadScreen();

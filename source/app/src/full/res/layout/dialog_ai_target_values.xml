@@ -16,7 +16,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="4dp"
             android:fontFamily="sans-serif-medium"
-            android:text="Galaxy AI version (20271 unlocks One UI 10 AI UI)"
+            android:text="@string/dialog_version_ai"
             android:textColor="@color/oneui_text_secondary"
             android:textSize="13sp" />
 
@@ -37,7 +37,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="4dp"
             android:fontFamily="sans-serif-medium"
-            android:text="One UI version code (100000 = One UI 10.0)"
+            android:text="@string/dialog_version_ui"
             android:textColor="@color/oneui_text_secondary"
             android:textSize="13sp" />
 
@@ -58,7 +58,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="4dp"
             android:fontFamily="sans-serif-medium"
-            android:text="Samsung SEP platform code (190000 = One UI 10)"
+            android:text="@string/dialog_version_platform"
             android:textColor="@color/oneui_text_secondary"
             android:textSize="13sp" />
 

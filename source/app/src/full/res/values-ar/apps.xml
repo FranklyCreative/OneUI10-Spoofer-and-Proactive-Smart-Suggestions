@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apps_tab">التطبيقات</string>
+    <string name="features_tab">الميزات</string>
+    <string name="settings_tab">الضبط</string>
+    <string name="customise_tab">تخصيص</string>
+    <string name="coffee_reviews_summary">ادعم OneUi Pro أو أخفِ رابط مراجعات Galaxy من الرئيسية.</string>
+    <string name="galaxy_reviews">مراجعات Galaxy · FrankOneDigital</string>
+    <string name="galaxy_reviews_open">قراءة مراجعات Galaxy على FrankOneDigital في المتصفّح</string>
+    <string name="customise_title">التخصيص</string>
+    <string name="customise_summary">الإشعارات والإضاءة والتأثيرات</string>
+    <string name="coffee_banner_summary">ادعم OneUi Pro وأدِر الإعلانات وراجِع خيارات الخصوصية.</string>
+    <string name="menu_diagnostics_bug_report">التشخيص والإبلاغ عن خطأ</string>
+</resources>

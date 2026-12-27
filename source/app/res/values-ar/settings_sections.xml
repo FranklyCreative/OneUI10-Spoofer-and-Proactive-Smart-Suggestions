@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_backup">النسخ الاحتياطي وإعادة الضبط</string>
+    <string name="menu_logs">السجلات والتشخيص</string>
+    <string name="menu_appearance">المظهر والاهتزاز</string>
+    <string name="menu_updates">التحديثات والخصوصية</string>
+    <string name="menu_about">حول التطبيق والشكر</string>
+    <string name="menu_credits">شكر وتقدير</string>
+    <string name="menu_updates_about">التحديثات وحول التطبيق</string>
+    <string name="menu_verification">الإعداد والتحقق</string>
+</resources>

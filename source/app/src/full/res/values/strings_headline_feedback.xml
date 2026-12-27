@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headline_error_backup_failed">Couldn’t save the original value. Nothing changed.</string>
+    <string name="headline_error_unverified">Couldn’t verify the change. The original value is saved.</string>
+    <string name="headline_error_unavailable">Superuser access is unavailable. Check the permissions for %1$s.</string>
+    <string name="headline_preview_glow">Preview glow · %1$s</string>
+</resources>

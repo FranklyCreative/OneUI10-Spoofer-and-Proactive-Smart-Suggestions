@@ -121,11 +121,11 @@ public final class HomeFragment extends Fragment {
         if (ivChevron != null) {
             ivChevron.setVisibility(View.VISIBLE);
         }
-        tvTitle.setText(title);
-        tvSub.setText(subtitle);
+        tvTitle.setText(UiLabels.text(requireContext(), title));
+        tvSub.setText(UiLabels.text(requireContext(), subtitle));
         if (badgeText != null && !badgeText.isEmpty()) {
             tvBadge.setVisibility(View.VISIBLE);
-            tvBadge.setText(badgeText);
+            tvBadge.setText(UiLabels.text(requireContext(), badgeText));
             int bg = ContextCompat.getColor(requireContext(), badgeBgRes);
             int fg = (badgeFgRes == R.color.oneui_primary)
                     ? SeslDesignHelper.ensureReadableTextColor(

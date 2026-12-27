@@ -792,9 +792,12 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             MenuItem item = menu.getItem(i);
             if (!item.isVisible()) continue;
             TextView row = new androidx.appcompat.widget.AppCompatTextView(this);
-            row.setContentDescription(item.getTitle());
-            row.setTooltipText(item.getTitle());
-            row.setText(item.getTitle());
+            // The narrow bar can use a shorter localised label. The drawer has room for the full name.
+            CharSequence label = item.getContentDescription();
+            if (android.text.TextUtils.isEmpty(label)) label = item.getTitle();
+            row.setContentDescription(label);
+            row.setTooltipText(label);
+            row.setText(label);
             row.setTextSize(16);
             row.setTextColor(ContextCompat.getColor(this,R.color.oneui_text_primary));
             row.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
@@ -1115,7 +1118,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         if (BuildConfig.IS_PLAY_FLAVOR) return;
         RestartHelper.RestartPlan plan = getPendingRestartPlan();
         if (!plan.hasActions()) {
-            showToast("All settings are already applied.");
+            showToast(getString(R.string.ui_all_settings_are_already_applied));
             return;
         }
         showRestartReviewSheet(plan, true);
@@ -1126,7 +1129,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         if (BuildConfig.IS_PLAY_FLAVOR) return;
         RestartHelper.RestartPlan plan = getPendingRestartPlan();
         if (!plan.hasActions()) {
-            showToast("All settings are already applied.");
+            showToast(getString(R.string.ui_all_settings_are_already_applied));
             return;
         }
         if (plan.needsSystemUiRestart || RestartAccess.offerChoice(this)) {
@@ -1146,7 +1149,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         refreshHeaderAndChrome();
         refreshCurrentFragment();
         invalidateOptionsMenu();
-        showToast("Marked pending restarts as applied.");
+        showToast(getString(R.string.ui_marked_pending_restarts_as_applied));
     }
 
     @Override
@@ -1377,8 +1380,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     private void applyDestinationTitle(String title, String subtitle) {
         String safeTitle = (title != null && !title.trim().isEmpty())
-                ? title.trim() : getString(R.string.dest_home);
-        String safeSub = subtitle != null ? subtitle : "";
+                ? UiLabels.text(this, title.trim()) : getString(R.string.dest_home);
+        String safeSub = subtitle != null ? UiLabels.text(this, subtitle) : "";
         destinationTitle = safeTitle;
         collapsingToolbar.setTitle(safeTitle);
         collapsingToolbar.seslSetSubtitle(safeSub);
@@ -1480,7 +1483,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 .commit();
         onPrefChanged();
         refreshCurrentFragment();
-        showToast("Risky presets switched off.");
+        showToast(getString(R.string.ui_risky_presets_switched_off));
     }
 
     @Override
@@ -1490,14 +1493,14 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 ? enabledTargets(RestartHelper.computePlan(null, readSnapshot()))
                 : getPendingRestartPlan();
         if (!plan.hasActions() && forceAll) {
-            showToast("No scoped apps or System UI toggles are enabled.");
+            showToast(getString(R.string.ui_no_scoped_apps_or_system_ui_toggles));
             return;
         }
         if (!plan.hasActions()) {
             plan = enabledTargets(RestartHelper.computePlan(null, readSnapshot()));
         }
         if (!plan.hasActions()) {
-            showToast("No scoped apps or System UI toggles are enabled.");
+            showToast(getString(R.string.ui_no_scoped_apps_or_system_ui_toggles));
             return;
         }
         showRestartReviewSheet(plan, !forceAll);
@@ -1510,7 +1513,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 ? enabledTargets(RestartHelper.computePlan(null, readSnapshot()))
                 : enabledTargets(RestartHelper.planForPackages(pkgs, includeSystemUi));
         if (!plan.hasActions()) {
-            showToast("No apps need restarting for this feature.");
+            showToast(getString(R.string.ui_no_apps_need_restarting_for_this_feature));
             return;
         }
         showRestartReviewSheet(plan, false);
@@ -1605,7 +1608,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 if (!res.accessGranted) {
                     OneUiHaptics.play(toolbar, OneUiHaptics.Effect.REJECT);
                     SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
-                            .setTitle(appsOnly ? "App restart unavailable" : "Root permission needed")
+                            .setTitle(appsOnly ? getString(R.string.ui_app_restart_unavailable) : getString(R.string.ui_root_permission_needed))
                             .setMessage(res.message)
                             .setPositiveButton("OK", null));
                     return;
@@ -1623,14 +1626,14 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 } else {
                     OneUiHaptics.play(toolbar, OneUiHaptics.Effect.REJECT);
                     SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
-                            .setTitle("Some restarts could not finish")
+                            .setTitle(getString(R.string.ui_some_restarts_could_not_finish))
                             .setMessage(res.message)
-                            .setPositiveButton("Review pending", (d, w) -> openPendingRestartSheet())
-                            .setNegativeButton("Close", null));
+                            .setPositiveButton(getString(R.string.ui_review_pending), (d, w) -> openPendingRestartSheet())
+                            .setNegativeButton(getString(R.string.ui_common_coffee_close), null));
                 }
             });
         })) return;
-        showToast("Applying restarts...");
+        showToast(getString(R.string.ui_applying_restarts));
     }
 
     List<String> resolveFriendlyAppLabels(List<String> pkgs) {
@@ -1671,7 +1674,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 if (!BuildConfig.IS_PLAY_FLAVOR && RootLogBridge.isRootLogSupported()) {
                     AppCompatButton rootLogsBtn = (AppCompatButton) getLayoutInflater()
                             .inflate(R.layout.view_sesl_btn_secondary, wrap, false);
-                    rootLogsBtn.setText("Include root crash & Ask Bixby probes (su)");
+                    rootLogsBtn.setText(getString(R.string.ui_include_root_crash_ask_bixby_probes_su));
                     SeslDesignHelper.applySecondaryPill(rootLogsBtn);
                     LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -1696,13 +1699,13 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                                 if (isFinishing() || isDestroyed()) return;
                                 activeReport[0] = baseReport + "\n" + rootSection;
                                 tv.setText(activeReport[0]);
-                                rootLogsBtn.setText("Root probes & crash logs included");
+                                rootLogsBtn.setText(getString(R.string.ui_root_probes_crash_logs_included));
                                 rootLogsBtn.setAlpha(0.6f);
                                 OneUiHaptics.play(rootLogsBtn, OneUiHaptics.Effect.CONFIRM);
                             });
                         })) return;
                         rootLogsBtn.setEnabled(false);
-                        rootLogsBtn.setText("Collecting root probes & logs...");
+                        rootLogsBtn.setText(getString(R.string.ui_collecting_root_probes_logs));
                     });
                 } else {
                     ScrollView sv = new ScrollView(this);
@@ -1718,11 +1721,11 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 }
 
                 AlertDialog.Builder dlgBuilder = new AlertDialog.Builder(this)
-                        .setTitle(BuildConfig.IS_PLAY_FLAVOR ? "Device Diagnostics Report" : "Diagnostics & Bug Report")
+                        .setTitle(BuildConfig.IS_PLAY_FLAVOR ? getString(R.string.ui_device_diagnostics_report) : getString(R.string.ui_diagnostics_bug_report))
                         .setView(wrap)
-                        .setPositiveButton("Copy", (dlg, w) ->
+                        .setPositiveButton(getString(R.string.ui_copy), (dlg, w) ->
                                 copyToClipboard("OneUi Pro Report", activeReport[0], "Report copied to clipboard."))
-                        .setNeutralButton("Share", (dlg, w) -> {
+                        .setNeutralButton(getString(R.string.ui_share), (dlg, w) -> {
                             Intent send = new Intent(Intent.ACTION_SEND);
                             send.setType("text/plain");
                             send.putExtra(Intent.EXTRA_SUBJECT, "OneUi Pro v" + installedVer + " diagnostic report");
@@ -1730,23 +1733,23 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                             startActivity(Intent.createChooser(send, "Share diagnostic report"));
                         });
                 if (!BuildConfig.IS_PLAY_FLAVOR) {
-                    dlgBuilder.setNegativeButton("GitHub Issue", (dlg, w) -> {
+                    dlgBuilder.setNegativeButton(getString(R.string.ui_github_issue), (dlg, w) -> {
                         String issueTitle = "Report: " + Build.MODEL + " (v" + installedVer + ")";
                         openUrl(BugReportCollector.buildGitHubIssueUrl(issueTitle, activeReport[0]));
                     });
                 } else {
-                    dlgBuilder.setNegativeButton("Close", null);
+                    dlgBuilder.setNegativeButton(getString(R.string.ui_common_coffee_close), null);
                 }
                 SeslGlassHelper.showGlassDialog(dlgBuilder);
             });
         })) return;
-        showToast("Collecting privacy-sanitized diagnostic report...");
+        showToast(getString(R.string.ui_collecting_privacy_sanitized_diagnostic_report));
     }
 
     @Override
     public void runUpdateCheck() {
         if (!BuildConfig.ENABLE_GITHUB_OTA) {
-            showToast("Updates are delivered through Google Play.");
+            showToast(getString(R.string.ui_updates_are_delivered_through_google_play));
             return;
         }
         if (updateChecking) return;
@@ -1761,11 +1764,11 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                     updateStatusText = err;
                     refreshCurrentFragment();
                     SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
-                            .setTitle("Update check failed")
+                            .setTitle(getString(R.string.ui_update_check_failed))
                             .setMessage(err + "\n\nYou can still open GitHub Releases in your browser.")
-                            .setPositiveButton("GitHub Releases", (d, w) -> openUrl(Config.IS_PREVIEW
+                            .setPositiveButton(getString(R.string.ui_github_releases), (d, w) -> openUrl(Config.IS_PREVIEW
                                     ? Config.ALLOWED_RELEASE_PREFIX : Config.URL_LATEST_RELEASE))
-                            .setNegativeButton("Close", null));
+                            .setNegativeButton(getString(R.string.ui_common_coffee_close), null));
                     return;
                 }
                 final UpdateChecker.ReleaseInfo info = res.info;
@@ -1782,9 +1785,9 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                     SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
                             .setTitle("Update available: " + info.tagName)
                             .setMessage(msg.toString())
-                            .setPositiveButton("Download APK", (d, w) -> openUrl(dlUrl))
-                            .setNeutralButton("Release page", (d, w) -> openUrl(info.htmlUrl))
-                            .setNegativeButton("Later", null));
+                            .setPositiveButton(getString(R.string.ui_download_apk), (d, w) -> openUrl(dlUrl))
+                            .setNeutralButton(getString(R.string.ui_release_page), (d, w) -> openUrl(info.htmlUrl))
+                            .setNegativeButton(getString(R.string.pending_sheet_later), null));
                 } else {
                     updateStatusText = "Up to date (v" + installedVer + ", latest " + info.tagName + ")";
                     refreshCurrentFragment();
@@ -1808,7 +1811,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         try {
             startActivityForResult(i, REQ_EXPORT_AI_XML_ZIP);
         } catch (Throwable t) {
-            showToast("Could not open file saver.");
+            showToast(getString(R.string.ui_could_not_open_file_saver));
         }
     }
 
@@ -1823,7 +1826,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         try {
             startActivityForResult(i, REQ_EXPORT_TORCH_ZIP);
         } catch (Throwable t) {
-            showToast("Could not open file saver.");
+            showToast(getString(R.string.ui_could_not_open_file_saver));
         }
     }
 
@@ -1837,7 +1840,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         try {
             startActivityForResult(i, REQ_BACKUP_JSON);
         } catch (Throwable t) {
-            showToast("Could not open file saver.");
+            showToast(getString(R.string.ui_could_not_open_file_saver));
         }
     }
 
@@ -1851,25 +1854,25 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         try {
             startActivityForResult(i, REQ_RESTORE_JSON);
         } catch (Throwable t) {
-            showToast("Could not open file picker.");
+            showToast(getString(R.string.ui_could_not_open_file_picker));
         }
     }
 
     @Override
     public void promptResetDefaults() {
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
-                .setTitle("Reset to safe defaults?")
+                .setTitle(getString(R.string.ui_reset_to_safe_defaults_3))
                 .setMessage(BuildConfig.IS_PLAY_FLAVOR
-                        ? "This resets all OneUi Pro preferences to safe defaults."
-                        : "This resets all OneUi Pro spoof switches, presets, and manual overrides to safe defaults.")
-                .setPositiveButton("Reset", (d, w) -> {
+                        ? getString(R.string.ui_this_resets_all_oneui_pro_preferences_to)
+                        : getString(R.string.ui_this_resets_all_oneui_pro_spoof_switches))
+                .setPositiveButton(getString(R.string.ui_reset), (d, w) -> {
                     prefs.edit().clear().commit();
                     OneUiHaptics.setEnabledCache(Config.D_HAPTICS);
                     onPrefChanged();
                     refreshCurrentFragment();
-                    showToast("Reset to safe defaults.");
+                    showToast(getString(R.string.ui_reset_to_safe_defaults_2));
                 })
-                .setNegativeButton("Cancel", null));
+                .setNegativeButton(getString(R.string.ui_cancel), null));
     }
 
     @Override
@@ -1951,24 +1954,24 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                     }
                     if (finalParsed == null) {
                         OneUiHaptics.play(toolbar, OneUiHaptics.Effect.REJECT);
-                        showToast("Invalid backup file. Choose a OneUi Pro JSON backup.");
+                        showToast(getString(R.string.ui_invalid_backup_file_choose_a_oneui_pro));
                         return;
                     }
                     if (!BuildConfig.IS_PLAY_FLAVOR && SettingsBackupHelper.hasZoomEnhancerWarning(finalParsed)) {
                         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(SettingsActivity.this)
-                                .setTitle("Zoom Enhancer is enabled in this backup")
-                                .setMessage("Enabling Zoom Enhancer can crash Samsung Gallery on timeline load when Media Provider lacks the AI.zoom_enhancer column. Live XML ZOOM_2K does not confirm compatibility.\n\nRestore with Zoom Enhancer turned off?")
-                                .setPositiveButton("Restore with Zoom Enhancer off", (d, w) -> {
+                                .setTitle(getString(R.string.ui_zoom_enhancer_is_enabled_in_this_backup))
+                                .setMessage(getString(R.string.ui_enabling_zoom_enhancer_can_crash_samsung_gallery))
+                                .setPositiveButton(getString(R.string.ui_restore_with_zoom_enhancer_off), (d, w) -> {
                                     if (isFinishing() || isDestroyed()) return;
                                     Map<String, Object> safe = new LinkedHashMap<>(finalParsed);
                                     safe.put(Config.K_GALLERY_ZOOM_ENHANCER, Boolean.FALSE);
                                     finishRestorePrefs(safe);
                                 })
-                                .setNeutralButton("Keep Zoom Enhancer on", (d, w) -> {
+                                .setNeutralButton(getString(R.string.ui_keep_zoom_enhancer_on), (d, w) -> {
                                     if (isFinishing() || isDestroyed()) return;
                                     finishRestorePrefs(finalParsed);
                                 })
-                                .setNegativeButton("Cancel", null));
+                                .setNegativeButton(getString(R.string.ui_cancel), null));
                         return;
                     }
                     finishRestorePrefs(finalParsed);
@@ -2008,9 +2011,9 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         } catch (Throwable ignored) {}
         try {
             startActivity(new Intent(Settings.ACTION_SETTINGS));
-            showToast("Opened Settings. Look for Galaxy AI under Advanced features.");
+            showToast(getString(R.string.ui_opened_settings_look_for_galaxy_ai_under));
         } catch (Throwable t) {
-            showToast("Could not open device Settings.");
+            showToast(getString(R.string.ui_could_not_open_device_settings));
         }
     }
 
@@ -2024,7 +2027,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Throwable t) {
-            showToast("Could not open browser.");
+            showToast(getString(R.string.ui_could_not_open_browser_2));
         }
     }
 
@@ -2058,15 +2061,15 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setView(sv)
-                .setPositiveButton("Copy", (dlg, w) ->
+                .setPositiveButton(getString(R.string.ui_copy), (dlg, w) ->
                         copyToClipboard(copyLabel, body, "Copied to clipboard."))
-                .setNegativeButton("Close", null));
+                .setNegativeButton(getString(R.string.ui_common_coffee_close), null));
     }
 
     @Override
     public boolean runExclusiveAsync(final Runnable task) {
         if (!isBusy.compareAndSet(false, true)) {
-            showToast("Another action is still running. Please wait a moment.");
+            showToast(getString(R.string.ui_another_action_is_still_running_please_wait));
             return false;
         }
         try {

@@ -90,7 +90,7 @@ public final class ScopeChecklistFragment extends Fragment {
 
         if (installed.isEmpty()) {
             TextView empty = new androidx.appcompat.widget.AppCompatTextView(requireContext());
-            empty.setText("No matching installed apps yet. Enable a feature or run Auto-set up first.");
+            empty.setText(getString(R.string.ui_no_matching_installed_apps_yet_enable_a));
             empty.setTextSize(13.5f);
             empty.setTextColor(ContextCompat.getColor(requireContext(), R.color.oneui_text_secondary));
             int p = Math.round(20f * getResources().getDisplayMetrics().density);
@@ -134,12 +134,12 @@ public final class ScopeChecklistFragment extends Fragment {
         tvSub.setText(e.reason + "\n" + e.packageName);
         tvBadge.setVisibility(View.VISIBLE);
         if (muted) {
-            tvBadge.setText("Skip");
+            tvBadge.setText(getString(R.string.ui_skip));
             tvBadge.setTextColor(ContextCompat.getColor(requireContext(), R.color.oneui_text_secondary));
             tvBadge.setBackgroundTintList(ColorStateList.valueOf(
                     ContextCompat.getColor(requireContext(), R.color.oneui_surface_variant)));
         } else {
-            tvBadge.setText("Installed");
+            tvBadge.setText(getString(R.string.gemma_badge_installed));
             tvBadge.setTextColor(ContextCompat.getColor(requireContext(), R.color.oneui_success));
             tvBadge.setBackgroundTintList(ColorStateList.valueOf(
                     ContextCompat.getColor(requireContext(), R.color.oneui_success_container)));

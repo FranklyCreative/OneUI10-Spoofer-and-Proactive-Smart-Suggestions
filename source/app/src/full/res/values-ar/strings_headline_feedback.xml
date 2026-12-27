@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headline_error_backup_failed">تعذّر حفظ القيمة الأصلية. لم يتغيّر أي شيء.</string>
+    <string name="headline_error_unverified">تعذّر التحقّق من التغيير. القيمة الأصلية محفوظة.</string>
+    <string name="headline_error_unavailable">إذن Superuser غير متاح. راجع أذونات \u2068%1$s\u2069.</string>
+    <string name="headline_preview_glow">معاينة التوهّج · \u2068%1$s\u2069</string>
+</resources>

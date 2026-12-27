@@ -28,7 +28,7 @@
                 android:id="@+id/logs_search_input"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Search logs..."
+                android:hint="@string/logs_hint"
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:maxLines="1"
@@ -50,7 +50,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:minHeight="48dp"
-                    android:text="All" />
+                    android:text="@string/logs_filter_all" />
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btn_log_spoof"
@@ -59,7 +59,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:minHeight="48dp"
-                    android:text="Hooks" />
+                    android:text="@string/logs_filter_hooks" />
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btn_log_errors"
@@ -68,7 +68,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:minHeight="48dp"
-                    android:text="Errors" />
+                    android:text="@string/logs_filter_errors" />
             </uk.localresearch.oneuimodule2.LogActionRow>
 
             <!-- View Mode & Live Pause/Export Row -->
@@ -125,7 +125,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Include root logs (opt-in)"
+                        android:text="@string/logs_opt_in"
                         android:textColor="@color/oneui_text_primary"
                         android:textSize="@dimen/oneui_text_pref_title" />
 
@@ -133,7 +133,7 @@
                         style="@style/FeaturesUnlocker.SecondaryText"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Inspect system-wide Xposed hook and crash logs" />
+                        android:text="@string/logs_inspect" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.SwitchCompat

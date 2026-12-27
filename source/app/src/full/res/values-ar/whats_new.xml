@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">الجديد في \u2068%1$s\u2069</string>
+    <string name="whats_new_body"><b>الطيّ وتقسيم الشاشة</b>\nتتكيف القائمة والعنوان مع المساحة المتاحة. عند فتح هاتفك المطوي، ستحتفظ بموضعك في البحث ومعاينات الإشعارات. يستمر تساقط ثلوج ديسمبر بكثافة أقل عند توفير الطاقة.\n\n<b>Galaxy Headline</b>\nعلى الهواتف المدعومة، افتح تخصيص ← Galaxy Headline ووافِق على إذن Superuser. يمكنك إبقاء Vector متوقفًا.\n\n<b>مراجعات Galaxy</b>\nيفتح رابط صغير في نهاية الرئيسية موقع FrankOneDigital في المتصفّح. يمكنك إخفاؤه من قائمة القهوة.</string>
+    <string name="whats_new_close">إغلاق</string>
+</resources>

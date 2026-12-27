@@ -25,8 +25,8 @@ final class GusNudgeSelfTest {
             if (nm == null) return false;
             if (Build.VERSION.SDK_INT >= 26) {
                 NotificationChannel ch = new NotificationChannel(
-                        CHANNEL_ID, "GUS nudge test", NotificationManager.IMPORTANCE_DEFAULT);
-                ch.setDescription("Opt-in System UI GUS chip self-test");
+                        CHANNEL_ID, ctx.getString(R.string.ui_gus_nudge_test), NotificationManager.IMPORTANCE_DEFAULT);
+                ch.setDescription(ctx.getString(R.string.ui_opt_in_system_ui_gus_chip_self));
                 nm.createNotificationChannel(ch);
             }
             Intent open = new Intent(ctx, SettingsActivity.class);

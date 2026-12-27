@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_backup">காப்புப்பிரதியும் மீட்டமைப்பும்</string>
+    <string name="menu_logs">பதிவுகளும் கண்டறிதலும்</string>
+    <string name="menu_appearance">தோற்றமும் அதிர்வும்</string>
+    <string name="menu_updates">புதுப்பிப்புகளும் தனியுரிமையும்</string>
+    <string name="menu_about">அறிமுகமும் நன்றியும்</string>
+    <string name="menu_credits">நன்றி</string>
+    <string name="menu_updates_about">புதுப்பிப்புகளும் அறிமுகமும்</string>
+    <string name="menu_verification">அமைப்பும் சரிபார்ப்பும்</string>
+</resources>

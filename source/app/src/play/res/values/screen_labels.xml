@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_about">About</string>
+    <string name="ui_allow_notifications_so_suggestion_cards_can_appear">Allow notifications so suggestion cards can appear</string>
+    <string name="ui_allowed_messaging_apps">Allowed messaging apps</string>
+    <string name="ui_allowed_standalone_quick_reply_cards_can_appear">Allowed · Standalone quick-reply cards can appear</string>
+    <string name="ui_app_logs">App logs</string>
+    <string name="ui_appearance_haptics">Appearance &amp; haptics</string>
+    <string name="ui_companion">Companion</string>
+    <string name="ui_compatibility_diagnostics">Compatibility &amp; diagnostics</string>
+    <string name="ui_continue_to_settings">Continue to Settings</string>
+    <string name="ui_could_not_open_notification_access_settings">Could not open Notification Access settings.</string>
+    <string name="ui_device_diagnostics_report_2">Device diagnostics report</string>
+    <string name="ui_device_status">Device status</string>
+    <string name="ui_galaxy_s_z_and_a_series_one">Galaxy S, Z, and A-series One UI 3.1 to 9.5 overview</string>
+    <string name="ui_galaxy_s_z_and_a_series_support">Galaxy S, Z, and A-series support from One UI 3.1 to 9.5</string>
+    <string name="ui_gemma_4_model_settings">Gemma 4 model &amp; settings</string>
+    <string name="ui_google_play_edition">Google Play edition</string>
+    <string name="ui_granted_processes_allowlisted_chat_alerts_strictly_on">Granted · Processes allowlisted chat alerts strictly on your phone</string>
+    <string name="ui_guides_and_projects">Guides and projects</string>
+    <string name="ui_how_oneui_pro_keeps_notifications_and_diagnostics">How OneUi Pro keeps notifications and diagnostics private</string>
+    <string name="ui_how_smart_replies_handles_notifications">How Smart Replies handles notifications</string>
+    <string name="ui_messages_from_chosen_apps_are_processed_strictly">Messages from chosen apps are processed strictly locally using rules or an optional local Gemma 4 model. Notification text never leaves your phone.</string>
+    <string name="ui_notification_access_disclosure">Notification access disclosure</string>
+    <string name="ui_off_by_default_optional_fallback_if_gemma">Off by default · Optional fallback if Gemma 4 cannot run</string>
+    <string name="ui_off_by_default_uses_a_gemini_api">Off by default · Uses a Gemini API key you type on this phone</string>
+    <string name="ui_on_device_ai_engine">On-device AI engine</string>
+    <string name="ui_on_device_privacy">On-device privacy</string>
+    <string name="ui_permissions_privacy">Permissions &amp; privacy</string>
+    <string name="ui_privacy_sanitised_read_only_device_and_companion">Privacy-sanitised read-only device and companion report</string>
+    <string name="ui_recent_local_suggestion_log">Recent local suggestion log</string>
+    <string name="ui_release_news_and_one_ui_guides">Release news and One UI guides</string>
+    <string name="ui_required_for_smart_replies_review_disclosure_to">Required for Smart Replies · Review disclosure to enable</string>
+    <string name="ui_rules_quiet_hours_rate_limits">Rules, quiet hours &amp; rate limits</string>
+    <string name="ui_running_locally_on_this_device">Running locally on this device</string>
+    <string name="ui_sanitised_app_logs">Sanitised app logs</string>
+    <string name="ui_screen_edge_aurora_glow">Screen-edge aurora glow</string>
+    <string name="ui_set_up_smart_replies">Set up Smart Replies</string>
+    <string name="ui_structured_local_app_sandbox_logs_sanitised">Structured local app-sandbox logs (sanitised)</string>
+    <string name="ui_subtle_bezel_pulse_on_launch_and_major">Subtle bezel pulse on launch and major actions</string>
+    <string name="ui_turned_on_tap_notification_access_below_to">Turned on. Tap Notification access below to review the privacy disclosure and grant access.</string>
+    <string name="ui_zero_ads_zero_tracking_on_device_notification">Zero ads, zero tracking, on-device notification processing</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_title">Galaxy సమీక్షలు</string>
+    <string name="review_hide">Galaxy సమీక్షలు దాచు</string>
+    <string name="review_show">Galaxy సమీక్షలు చూపు</string>
+    <string name="review_options">OneUi Proకు మద్దతివ్వండి</string>
+    <string name="review_tip">కాఫీ కొనివ్వండి · టిప్ మాత్రమే</string>
+    <string name="review_preview_on">మద్దతుదారు మోడ్ ప్రివ్యూ</string>
+    <string name="review_preview_off">మద్దతుదారు ప్రివ్యూ ముగించు</string>
+    <string name="review_no_browser">ఈ లింక్ తెరవడానికి బ్రౌజర్ అందుబాటులో లేదు</string>
+</resources>

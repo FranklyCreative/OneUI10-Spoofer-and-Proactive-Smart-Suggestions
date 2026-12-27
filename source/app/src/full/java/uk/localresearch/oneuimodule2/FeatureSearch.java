@@ -157,21 +157,29 @@ final class FeatureSearch {
     }
 
     private static String normalize(String s) {
-        return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+"," ").trim();
+        return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{M}\\p{N}]+"," ").trim();
     }
 
     static List<FeatureSearch> find(String text, boolean only, Map<String,?> values) {
+        return find(null, text, only, values);
+    }
+
+    static List<FeatureSearch> find(android.content.Context context, String text, boolean only, Map<String,?> values) {
         String q=normalize(text);
         List<FeatureSearch> out=new ArrayList<>();
         if (q.isEmpty() && !only) return out;
         String[] words=q.split(" ");
         next: for (FeatureSearch item:INDEX) {
             if (only && !item.on(values)) continue;
-            for (String w:words) if (!(" "+item.terms).contains(" "+w)) continue next;
+            String terms = " " + item.terms;
+            if (context != null && !q.isEmpty()) {
+                terms += " " + normalize(UiLabels.text(context, item.title) + " " + UiLabels.text(context, item.group.title));
+            }
+            for (String w : words) if (!terms.contains(" " + w)) continue next;
             out.add(item);
         }
         if (!q.isEmpty()) out.sort(Comparator.comparingInt(i -> {
-            String name=normalize(i.title);
+            String name=normalize(context == null ? i.title : UiLabels.text(context, i.title));
             return name.equals(q) ? 0 : name.startsWith(q) ? 1 : name.contains(q) ? 2 : i.key!=null ? 3 : 4;
         }));
         return out;

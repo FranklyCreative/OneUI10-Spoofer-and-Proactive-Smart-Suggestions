@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headline_timeout">Superuser తనిఖీకి సమయం ముగిసింది. Superuser మేనేజర్‌లో %1$s తనిఖీ చేసి, మళ్లీ ప్రయత్నించడానికి నొక్కండి.</string>
+    <string name="headline_access">యాక్సెస్ నిర్ధారణ కాలేదు. Superuser మేనేజర్‌లో %1$s తనిఖీ చేసి, మళ్లీ ప్రయత్నించడానికి నొక్కండి.</string>
+    <string name="headline_waiting">Superuser కోసం వేచి ఉంది…</string>
+    <string name="headline_trust">Superuser అభ్యర్థనలో %1$s పేరు ఉందో చూడండి. ఈ యాప్‌ను నమ్మితే మాత్రమే అనుమతించండి.</string>
+    <string name="headline_checking">ఫోన్ సెట్టింగ్ తనిఖీ అవుతోంది…</string>
+    <string name="headline_check">Superuserతో తనిఖీ చేయండి</string>
+    <string name="headline_saved_check">సేవ్ చేసిన విలువను తనిఖీ చేయండి</string>
+    <string name="headline_verified">Superuserతో నిర్ధారించబడింది · %1$s</string>
+    <string name="headline_saved">సేవ్ చేసిన విలువ · %1$s</string>
+    <string name="headline_wait">దయచేసి వేచి ఉండండి.</string>
+    <string name="headline_unconfirmed">చివరి చర్య నిర్ధారణ కాలేదు. విలువ మార్చకుండా చూడటానికి నొక్కండి.</string>
+    <string name="headline_hidden">Android ఈ సెట్టింగ్‌ను దాచవచ్చు. మార్చే ముందు Superuserతో చదవడానికి నొక్కండి.</string>
+    <string name="headline_recheck">మళ్లీ తనిఖీ చేయడానికి నొక్కండి. మార్పు కనిపించేందుకు System UIని రీస్టార్ట్ చేయాల్సి రావచ్చు.</string>
+    <string name="headline_read_only">Superuserతో నిర్ధారించడానికి నొక్కండి. ఇది సెట్టింగ్‌ను చదవడం మాత్రమే చేస్తుంది.</string>
+    <string name="headline_original">మీ మొదటి మార్పుకు ముందు · %1$s</string>
+    <string name="headline_restore">పునరుద్ధరించండి</string>
+    <string name="headline_on">ఆన్ చేయండి</string>
+    <string name="headline_off">ఆఫ్ చేయండి</string>
+    <string name="headline_confirm_on">Galaxy Headlineను ఆన్ చేయాలా?</string>
+    <string name="headline_confirm_off">Galaxy Headlineను ఆఫ్ చేయాలా?</string>
+    <string name="headline_compare">%1$s → %2$s</string>
+    <string name="headline_consent">Superuser ఫోన్‌లో ఒక సెట్టింగ్ మార్చుతుంది. రీస్టార్ట్ లేదా అన్‌ఇన్‌స్టాల్ తర్వాత కూడా మార్పు ఉండవచ్చు. OneUi Pro ఫలితాన్ని తనిఖీ చేసి అసలు విలువను భద్రపరుస్తుంది.</string>
+    <string name="headline_caveat">Samsung సెట్టింగ్‌లు లేదా Vector ఓవర్‌రైడ్ వల్ల లైవ్ యాక్టివిటీలు ఇంకా కనిపించవచ్చు.</string>
+    <string name="headline_restart_note">మీరు సిద్ధంగా ఉన్నప్పుడు System UIని విడిగా రీస్టార్ట్ చేయండి.</string>
+    <string name="headline_success">Superuserతో నిర్ధారించబడింది. సిద్ధంగా ఉన్నప్పుడు కింద System UIని రీస్టార్ట్ చేయండి.</string>
+    <string name="headline_stale">విలువ మారింది లేదా Superuser చదవలేకపోయింది. Superuserతో తనిఖీ చేయడానికి నొక్కండి.</string>
+    <string name="headline_retry">%1$s Superuserతో తనిఖీ చేయడానికి నొక్కండి.</string>
+    <string name="headline_notice">Galaxy Headline · %1$s · నిర్ధారించబడింది</string>
+    <string name="headline_default">సిస్టమ్ డిఫాల్ట్</string>
+</resources>

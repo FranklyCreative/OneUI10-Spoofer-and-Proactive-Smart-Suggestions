@@ -30,7 +30,7 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
         // Category 1: One UI System Features (Edge Panel first for easy discovery!)
         PreferenceCategory sysCat = addCategory(screen, "One UI system features");
         addNavigationPref(sysCat, R.drawable.ic_oui_labs_outline,
-                "Permanent unlocks", "Check saved One UI settings and restore previous values", null,
+                getString(R.string.ui_permanent_unlocks), getString(R.string.ui_check_saved_one_ui_settings_and_restore), null,
                 () -> h.navigateToSubPage(new PermanentUnlocksFragment(),
                         "Permanent unlocks", "What survives a restart"));
 
@@ -50,7 +50,7 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
         }
         addSplitSuitePref(sysCat,
                 R.drawable.ic_oui_edge_panels,
-                "Edge panel",
+                getString(R.string.ui_edge_panel),
                 edgeSum,
                 null,
                 true,
@@ -77,7 +77,7 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
                 : "App Cast, D2D Quick Connect & Continuity inside Smart Mirroring";
         addSwitchPref(sysCat,
                 R.drawable.ic_oui_smart_view,
-                "Smart View & Cast",
+                getString(R.string.ui_smart_view_cast),
                 svSum,
                 svOn,
                 svAvail,
@@ -96,10 +96,10 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
                 SuggestionsConfig.K_ENABLED, SuggestionsConfig.D_ENABLED);
         addNavigationPref(repliesCat,
                 R.drawable.ic_oui_message_bot,
-                "Smart Replies",
+                getString(R.string.dest_smart_replies),
                 repliesOn
                         ? (AiRouter.activeRouteSummary(requireContext()))
-                        : "On-device reply suggestions with Gemma 4 and rules",
+                        : getString(R.string.ui_on_device_reply_suggestions_with_gemma_4_2),
                 null,
                 () -> startActivity(new Intent(requireContext(), SuggestionsSettingsActivity.class)));
 
@@ -115,7 +115,7 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
         if (sepLiteNeedsPatch) {
             xmlPref = addBadgeNavigationPref(patchCat,
                     R.drawable.ic_oui_labs_outline,
-                    "Galaxy AI configuration",
+                    getString(R.string.ui_galaxy_ai_configuration),
                     ffSummary,
                     getString(R.string.diag_state_needs_setup),
                     R.color.oneui_warning, R.color.oneui_warning_container,
@@ -125,7 +125,7 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
         } else {
             addNavigationPref(patchCat,
                     R.drawable.ic_oui_labs_outline,
-                    "Galaxy AI configuration",
+                    getString(R.string.ui_galaxy_ai_configuration),
                     ffSummary,
                     null,
                     () -> h.navigateToSubPage(new AiXmlPatchSubFragment(),
@@ -137,7 +137,7 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
         if (torchDim) {
             addBadgeNavigationPref(patchCat,
                     R.drawable.ic_oui_flashlight,
-                    "Torch fix",
+                    getString(R.string.ui_torch_fix),
                     h.unavailableBadge(CompatChecker.CAT_TORCH_FIX, "Camera XML missing"),
                     getString(R.string.diag_state_unavailable),
                     R.color.oneui_warning, R.color.oneui_warning_container,
@@ -146,7 +146,7 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
         } else {
             addNavigationPref(patchCat,
                     R.drawable.ic_oui_flashlight,
-                    "Torch fix",
+                    getString(R.string.ui_torch_fix),
                     ts.shortLabel(),
                     null,
                     () -> h.navigateToSubPage(new TorchFixSubFragment(),
@@ -162,9 +162,9 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
         if (riskyOn > 0) {
             Preference riskyPref = addBadgeNavigationPref(presetCat,
                     R.drawable.ic_oui_error,
-                    "Experimental presets",
+                    getString(R.string.ui_experimental_presets),
                     riskyOn + " risky option" + (riskyOn == 1 ? "" : "s") + " enabled",
-                    "Review",
+                    getString(R.string.pending_review),
                     R.color.oneui_warning, R.color.oneui_warning_container,
                     () -> h.navigateToSubPage(AppPresetsSubFragment.newInstance(true),
                             "Caution & experimental", "High-risk & custom scopes"));
@@ -172,8 +172,8 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
         } else {
             addNavigationPref(presetCat,
                     R.drawable.ic_oui_error,
-                    "Experimental presets",
-                    "All off (recommended) \u00b7 Samsung Camera and custom scope",
+                    getString(R.string.ui_experimental_presets),
+                    getString(R.string.ui_all_off_recommended_samsung_camera_and_custom),
                     null,
                     () -> h.navigateToSubPage(AppPresetsSubFragment.newInstance(true),
                             "Caution & experimental", "High-risk & custom scopes"));

@@ -52,34 +52,34 @@ public final class GalleryStudioFragment extends BaseSeslPrefsFragment {
             PreferenceCategory result = addCategory(screen,job.busy ? "Working" : "Result");
             Uri saved = job.saved;
             if (saved == null) addActionPref(result,message,null,null,null);
-            else addNavigationPref(result,R.drawable.ic_oui_image_outline,"Play video",message,null,() -> {
+            else addNavigationPref(result,R.drawable.ic_oui_image_outline,getString(R.string.ui_play_video),message,null,() -> {
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(saved,"video/mp4")
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
-                } catch (RuntimeException missing) { h.showToast("Open Gallery → OneUi Pro."); }
+                } catch (RuntimeException missing) { h.showToast(getString(R.string.ui_open_gallery_oneui_pro)); }
             });
         }
         if (job.busy) return;
         PreferenceCategory offline = addCategory(screen,"Shorts");
-        addActionPref(offline,R.drawable.ic_oui_image_outline,"Create from photos",
-                "Choose 5–30 photos for a silent vertical slideshow. Two seconds per photo with fades. Runs on this device.",
+        addActionPref(offline,R.drawable.ic_oui_image_outline,getString(R.string.ui_create_from_photos),
+                getString(R.string.ui_choose_5_30_photos_for_a_silent),
                 null, () -> slides.launch(new String[]{"image/*"}));
 
         boolean key = CollectionsKeyStore.hasApiKey(requireContext(),"gemini");
-        if (key) addActionPref(offline,R.drawable.ic_oui_star_outline,"Arrange with Gemini",
-                "Gemini Flash chooses the order. OneUi Pro makes the video on your phone. Review before sending previews.",
+        if (key) addActionPref(offline,R.drawable.ic_oui_star_outline,getString(R.string.ui_arrange_with_gemini),
+                getString(R.string.ui_gemini_flash_chooses_the_order_oneui_pro),
                 null, () -> assisted.launch(new String[]{"image/*"}));
-        else addActionPref(offline,"Arrange with Gemini","Save a Gemini key below to enable AI sequencing.",null,null);
+        else addActionPref(offline,getString(R.string.ui_arrange_with_gemini),getString(R.string.ui_save_a_gemini_key_below_to_enable),null,null);
         PreferenceCategory cloud = addCategory(screen,"Gen video with Gemini");
-        addNavigationPref(cloud,R.drawable.ic_oui_security_outline,"Gemini API key",
-                key ? "Saved on this device. Google’s video access and charges are separate."
-                        : "Choose Gemini on the provider page, then add your key. A paid project may be required.",
+        addNavigationPref(cloud,R.drawable.ic_oui_security_outline,getString(R.string.ui_gemini_api_key),
+                key ? getString(R.string.ui_saved_on_this_device_google_s_video)
+                        : getString(R.string.ui_choose_gemini_on_the_provider_page_then),
                 null, () -> h.navigateToSubPage(new MyCollectionsAiFragment(),"AI provider","Gemini settings"));
         if (!key) return;
         VideoEngine.PendingJob pending = StudioMedia.loadPendingJob(requireContext());
         if (pending != null && pending.hasWork()) {
-            addActionPref(cloud, R.drawable.ic_oui_sync, "Check pending video",
-                    "Fetch the in-progress video from Google without sending a new request.",
+            addActionPref(cloud, R.drawable.ic_oui_sync, getString(R.string.ui_check_pending_video),
+                    getString(R.string.ui_fetch_the_in_progress_video_from_google),
                     null, () -> {
                         if (!isResumed() || isHidden() || job.busy) return;
                         MediaJob work = job;
@@ -93,15 +93,15 @@ public final class GalleryStudioFragment extends BaseSeslPrefsFragment {
                             } finally { out.delete(); }
                         });
                     });
-            addActionPref(cloud, "Dismiss pending job",
-                    "Remove the saved link from this phone. This won’t cancel a request at Google.",
+            addActionPref(cloud, getString(R.string.ui_dismiss_pending_job),
+                    getString(R.string.ui_remove_the_saved_link_from_this_phone),
                     null, () -> {
                         if (!isResumed() || isHidden() || job.busy) return;
                         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
-                                .setTitle("Stop tracking this video?")
-                                .setMessage("You won’t be able to retrieve this video here. Google may still finish the request and charge your API project.")
-                                .setNegativeButton("Keep tracking", null)
-                                .setPositiveButton("Dismiss", (dialog, which) -> {
+                                .setTitle(getString(R.string.ui_stop_tracking_this_video))
+                                .setMessage(getString(R.string.ui_you_won_t_be_able_to_retrieve))
+                                .setNegativeButton(getString(R.string.ui_keep_tracking), null)
+                                .setPositiveButton(getString(R.string.ui_dismiss), (dialog, which) -> {
                                     if (!isResumed() || isHidden() || job.busy) return;
                                     StudioMedia.clearPendingJob(requireContext());
                                     job.messages.setValue(null);
@@ -109,17 +109,17 @@ public final class GalleryStudioFragment extends BaseSeslPrefsFragment {
                     });
             return;
         }
-        addActionPref(cloud,job.reference == null ? "Add a reference photo" : "Replace reference photo",
-                job.reference == null ? "Optional. You can also create a video from just a description."
-                        : "One photo selected for this request. Nothing has been uploaded.",
+        addActionPref(cloud,job.reference == null ? getString(R.string.ui_add_a_reference_photo) : getString(R.string.ui_replace_reference_photo),
+                job.reference == null ? getString(R.string.ui_optional_you_can_also_create_a_video)
+                        : getString(R.string.ui_one_photo_selected_for_this_request_nothing),
                 null, () -> source.launch(new String[]{"image/*"}));
-        if (job.reference != null) addActionPref(cloud,"Remove photo",null,null,() -> {
+        if (job.reference != null) addActionPref(cloud,getString(R.string.ui_remove_photo),null,null,() -> {
             job.reference = null;
             reloadScreen();
         });
-        addSwitchPref(cloud,"Vertical video","9:16 when on, 16:9 when off",job.portrait,true, value -> job.portrait=value);
-        addActionPref(cloud,R.drawable.ic_oui_star_outline,"Describe your video",
-                "Five seconds with Gemini Omni Flash. Review the request before sending.",null,this::ask);
+        addSwitchPref(cloud,getString(R.string.ui_vertical_video),getString(R.string.ui_9_16_when_on_16_9_when),job.portrait,true, value -> job.portrait=value);
+        addActionPref(cloud,R.drawable.ic_oui_star_outline,getString(R.string.ui_describe_your_video),
+                getString(R.string.ui_five_seconds_with_gemini_omni_flash_review),null,this::ask);
     }
 
     private void confirmShort(List<Uri> selected) { confirmShort(selected,false); }
@@ -134,8 +134,8 @@ public final class GalleryStudioFragment extends BaseSeslPrefsFragment {
         AlertDialog confirm = new AlertDialog.Builder(requireContext())
                 .setTitle("Create a " + photos.size()*2 + "-second Short?")
                 .setMessage(gemini ? "Send " + photos.size() + " JPEG previews (up to 256 px each) to Google Gemini Flash for sequencing? Your API project may be charged. OneUi Pro exports the MP4 locally using all selected photos." : photos.size() + " photos in the order returned by the picker. Saves a 720 × 1280 MP4 to Gallery.")
-                .setNegativeButton("Cancel",null)
-                .setPositiveButton(gemini ? "Send and create" : "Create",(d,w) -> {
+                .setNegativeButton(getString(R.string.ui_cancel),null)
+                .setPositiveButton(gemini ? getString(R.string.ui_send_and_create) : getString(R.string.ui_create),(d,w) -> {
                     if (!isResumed() || isHidden() || job.busy) return;
                     MediaJob work = job;
                     work.start(gemini ? "Gemini is arranging your Short… Keep this page open." : "Making your Short… Keep this page open.",
@@ -174,21 +174,21 @@ public final class GalleryStudioFragment extends BaseSeslPrefsFragment {
                 | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setMinLines(2);
         input.setMaxLines(5);
-        input.setHint("Describe the movement and scene");
+        input.setHint(getString(R.string.ui_describe_the_movement_and_scene));
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(VideoRequest.MAX_PROMPT)});
         AlertDialog dialog = new AlertDialog.Builder(requireContext())
-                .setTitle("Generate a 5-second video?")
+                .setTitle(getString(R.string.ui_generate_a_5_second_video))
                 .setMessage("Google will receive your description" + (uri == null ? "" : " and the selected photo")
                         + " for " + (portrait ? "vertical" : "landscape")
                         + " video (5 s, Gemini Omni Flash, paid API tier required). Your project may be charged. Leaving this page keeps tracking the active request.")
-                .setView(input).setNegativeButton("Cancel",null).setPositiveButton("Send to Google",null).create();
+                .setView(input).setNegativeButton(getString(R.string.ui_cancel),null).setPositiveButton(getString(R.string.ui_send_to_google),null).create();
         if (dialog.getWindow() != null) dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.show();
         SeslGlassHelper.styleDialog(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String prompt = input.getText().toString().trim();
-            if (prompt.isEmpty()) { input.setError("Enter a description"); return; }
+            if (prompt.isEmpty()) { input.setError(getString(R.string.ui_enter_a_description)); return; }
             if (!isResumed() || isHidden() || job.busy) return;
             dialog.dismiss();
             MediaJob work = job;

@@ -28,6 +28,11 @@ import java.util.Set;
 public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
     static final String SBROWSER_API_VERSION_META_KEY = "com.samsung.android.sbrowser.automation.API_VERSION";
 
+    static void openAllowlist(SettingsHost host) {
+        host.navigateToSubPage(new AllowlistSubFragment(), "Notification sharing allowlist",
+                "Banking, Wallet, Pass, Settings and Galaxy Store stay blocked");
+    }
+
     @Override
     protected void buildPreferences(@NonNull PreferenceScreen screen) {
         SettingsHost h = host();
@@ -56,25 +61,23 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
                 getString(R.string.proactive_allowlist_title),
                 getString(R.string.proactive_allowlist_summary),
                 null,
-                () -> h.navigateToSubPage(new AllowlistSubFragment(),
-                        getString(R.string.proactive_allowlist_title),
-                        getString(R.string.proactive_allowlist_subtitle)));
+                () -> openAllowlist(h));
         boolean aiReady = AiRouter.canUseAi(ctx);
         String bridgeState = SysUiBridge.bridgeConfirmed
                 ? "System UI bridge ACKed"
                 : "System UI bridge not verified yet";
         addValuePref(assist, R.drawable.ic_oui_info_outline,
-                "Proactive pipeline status",
+                getString(R.string.ui_proactive_pipeline_status),
                 (aiReady ? AiRouter.activeRouteSummary(ctx) : "Instant rules active (add a Gemini API key for AI replies)")
                         + " · " + bridgeState,
-                aiReady ? "AI ready" : "Rules",
+                aiReady ? getString(R.string.ui_ai_ready) : getString(R.string.ui_rules),
                 null);
         assist.addPreference(new GlowActionButtonPreference(
                 ctx,
                 AiGlowButtonFrame.Style.GEMINI,
-                aiReady ? "Manage Gemini AI key" : "Connect Gemini API key",
+                aiReady ? getString(R.string.ui_manage_gemini_ai_key) : getString(R.string.ui_connect_gemini_api_key),
                 aiReady ? AiRouter.activeRouteSummary(ctx)
-                        : "Save your Gemini API key so allowlisted chats get glowing Gemini chips",
+                        : getString(R.string.ui_save_your_gemini_api_key_so_allowlisted),
                 true,
                 () -> {
                     Intent i = new Intent(ctx, SuggestionsSettingsActivity.class)
@@ -180,12 +183,12 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
                     SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
                             .setTitle(getString(R.string.bixby_bridge_consent_warning_title))
                             .setMessage(getString(R.string.bixby_bridge_consent_warning))
-                            .setPositiveButton("I understand", (dlg, w) -> {
+                            .setPositiveButton(getString(R.string.ui_i_understand), (dlg, w) -> {
                                 prefs.edit().putBoolean(Config.K_BIXBY_SBROWSER_CONSENT, true).commit();
                                 h.onPrefChanged();
                                 reloadScreen();
                             })
-                            .setNegativeButton("Cancel", (dlg, w) -> reloadScreen()));
+                            .setNegativeButton(getString(R.string.ui_cancel), (dlg, w) -> reloadScreen()));
                 });
         addSwitchPref(bixby,
                 R.drawable.ic_oui_labs_outline,
@@ -204,7 +207,7 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
                         "not installed".equals(bixVer) ? null : bixVer,
                         bridgeOn,
                         platformSdevicePresent()),
-                bridgeOn ? "On" : "Off", null);
+                bridgeOn ? getString(R.string.proactive_tile_on) : getString(R.string.proactive_tile_off), null);
 
         PreferenceCategory pac = addCategory(screen, getString(R.string.proactive_cat_pac));
         addSwitchPref(pac,
@@ -227,7 +230,7 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
                         pacInstalled ? pacVer : null,
                         readAiVersion(),
                         prefs.getBoolean(Config.K_PAC_GEMINI_PROVIDER, Config.D_PAC_GEMINI_PROVIDER)),
-                pacInstalled ? "Installed" : "Missing", null);
+                pacInstalled ? getString(R.string.gemma_badge_installed) : getString(R.string.ui_missing), null);
         addValuePref(pac, 0, getString(R.string.pac_scope_hint),
                 null, "Vector", null);
     }

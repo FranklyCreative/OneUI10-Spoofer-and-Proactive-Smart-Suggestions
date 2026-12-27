@@ -372,7 +372,7 @@ public class FullNavigationTest {
     }
 
     // Optional renders of native views for local visual review. Never capture user data.
-    private void render(String name) {
+    void render(String name) {
         render(name,a.getWindow().getDecorView());
     }
     private void render(String name, View root) {

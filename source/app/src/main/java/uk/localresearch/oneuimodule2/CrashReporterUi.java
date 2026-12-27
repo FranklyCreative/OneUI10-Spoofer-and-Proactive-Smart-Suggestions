@@ -51,26 +51,26 @@ final class CrashReporterUi {
                     : "\n\nNo upload endpoint is configured in this build. You can copy the sanitized report or dismiss it.");
 
             AlertDialog.Builder b = new AlertDialog.Builder(activity)
-                    .setTitle("App crashed last time")
+                    .setTitle(activity.getString(R.string.ui_app_crashed_last_time))
                     .setMessage(msg);
 
             if (hasEndpoint) {
-                b.setPositiveButton("Send once", (d, w) ->
+                b.setPositiveButton(activity.getString(R.string.ui_send_once), (d, w) ->
                         sendAsync(activity, payload, endpoint, bgExec, true));
-                b.setNeutralButton("Always send", (d, w) -> {
+                b.setNeutralButton(activity.getString(R.string.ui_always_send), (d, w) -> {
                     prefs.edit().putBoolean(Config.K_AUTO_CRASH_REPORTS, true).commit();
                     sendAsync(activity, payload, endpoint, bgExec, true);
                 });
-                b.setNegativeButton("Dismiss", (d, w) -> {
+                b.setNegativeButton(activity.getString(R.string.ui_dismiss), (d, w) -> {
                     CrashReporter.deletePendingCrash(activity);
                     CrashReporter.recordStatus(activity, "Pending crash dismissed by user");
                 });
             } else {
-                b.setPositiveButton("Copy report", (d, w) -> {
+                b.setPositiveButton(activity.getString(R.string.ui_copy_report), (d, w) -> {
                     activity.copyToClipboard("Sanitized Crash Report", payload, "Sanitized crash report copied.");
                     CrashReporter.deletePendingCrash(activity);
                 });
-                b.setNegativeButton("Dismiss", (d, w) -> {
+                b.setNegativeButton(activity.getString(R.string.ui_dismiss), (d, w) -> {
                     CrashReporter.deletePendingCrash(activity);
                     CrashReporter.recordStatus(activity, "Pending crash dismissed by user");
                 });
@@ -96,7 +96,7 @@ final class CrashReporterUi {
                 if (notifyUser) {
                     activity.runOnUiThread(() -> {
                         if (activity.isFinishing() || activity.isDestroyed()) return;
-                        activity.showToast(res.ok ? "Anonymous crash report sent. Thank you!" : res.message);
+                        activity.showToast(res.ok ? activity.getString(R.string.ui_anonymous_crash_report_sent_thank_you) : res.message);
                     });
                 }
             });

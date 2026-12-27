@@ -4568,7 +4568,9 @@ public class ParseTest {
         && nowBarHooksSrc.contains("detachFromHost()")
         && nowBarHooksSrc.contains("getLocationInWindow(")
         && nowBarHooksSrc.contains("LinearLayout")
-        && headlineFragSrc.contains("\"Headline pill AGSL glow (test)\""));
+        && headlineFragSrc.contains("getString(R.string.ui_headline_pill_agsl_glow_test)")
+        && java.nio.file.Files.readString(java.nio.file.Path.of("app/src/full/res/values/screen_labels.xml"))
+            .contains("<string name=\"ui_headline_pill_agsl_glow_test\">Headline pill AGSL glow (test)</string>"));
     String fullBtnProviderSrc = java.nio.file.Files.readString(
         java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/InAppButtonGlowProvider.java"));
     String playBtnProviderSrc = java.nio.file.Files.readString(
@@ -4628,7 +4630,11 @@ public class ParseTest {
         && FeatureSearch.find("floating proactive popup", false, java.util.Collections.emptyMap()).isEmpty()
         && FeatureSearch.find("test proactive popup", false, java.util.Collections.emptyMap()).isEmpty()
         && sysUiHooksSrc.contains("ACTION_SYSUI_GUS_TEST_ACK")
-        && sysUiHooksSrc.contains("GUS glow self-test OK")
+        && sysUiHooksSrc.contains("toastCtx.createPackageContext(Config.PKG, 0)")
+        && sysUiHooksSrc.contains("module.getString(R.string.ui_gus_glow_self_test_ok)")
+        && sysUiHooksSrc.contains("message = \"GUS glow self-test OK\"")
+        && java.nio.file.Files.readString(java.nio.file.Path.of("app/src/full/res/values/screen_labels.xml"))
+            .contains("<string name=\"ui_gus_glow_self_test_ok\">GUS glow self-test OK</string>")
         && !sysUiHooksSrc.contains("CATEGORY_HOME")
         && !sysUiHooksSrc.contains("dummyIntent("));
     check("v4.8.20 Bixby 5.0.20.14 bridge targets, SBrowser API_VERSION key, updateTaskAutomationMode, and SmartSuggestions NOW_NUDGE_VERSION lift",
@@ -4743,7 +4749,10 @@ public class ParseTest {
         && !headlineFragSrc.contains("Style.MUSIC,\n                \"Restart System UI now\"")
         && featureHubSrc.contains("AiGlowButtonFrame.Style.GEMINI")
         && headlineFragSrc.contains("AiGlowButtonFrame.Style.GEMINI")
-        && headlineFragSrc.contains("\"Preview glow: \""));
+        && headlineFragSrc.contains("getString(R.string.headline_preview_glow, lightingLabel(lightingPreset))")
+        && headlineFragSrc.contains("putString(Config.K_HEADLINE_LIGHTING_PRESET, LIGHTING_KEYS[which])")
+        && java.nio.file.Files.readString(java.nio.file.Path.of("app/src/full/res/values/strings_headline_feedback.xml"))
+            .contains("<string name=\"headline_preview_glow\">Preview glow · %1$s</string>"));
         check("Persian resources include proactive strings and keep technical identifiers",
             faAll.contains("proactive_toggle_title")
             && faAll.contains("GOOGLE_OPENAI")

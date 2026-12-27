@@ -38,7 +38,7 @@
                 android:id="@+id/sheet_big_star"
                 android:layout_width="38dp"
                 android:layout_height="38dp"
-                android:contentDescription="Galaxy AI sparkle"
+                android:contentDescription="@string/sheet_ai_sparkle"
                 android:src="@drawable/sparkle_vec" />
 
             <LinearLayout
@@ -74,7 +74,7 @@
                 android:layout_height="48dp"
                 android:layout_marginStart="4dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Open conversation"
+                android:contentDescription="@string/sheet_open_conversation"
                 android:padding="12dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_oui_edit"
@@ -86,7 +86,7 @@
                 android:layout_height="48dp"
                 android:layout_marginStart="2dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Close"
+                android:contentDescription="@string/sheet_close"
                 android:padding="12dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_oui_close"
@@ -125,7 +125,7 @@
                     android:id="@+id/sheet_card_star"
                     android:layout_width="20dp"
                     android:layout_height="20dp"
-                    android:contentDescription="Suggestion indicator"
+                    android:contentDescription="@string/sheet_hint_indicator"
                     android:src="@drawable/sparkle_vec" />
 
                 <TextView

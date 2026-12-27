@@ -106,7 +106,7 @@ public final class CustomisationFragment extends BaseSeslPrefsFragment {
     private void fillSample(View root, boolean chips, boolean shortStyle,
                             int choice, java.util.function.IntConsumer onChoose) {
         TextView heading = root.findViewById(R.id.sheet_title);
-        heading.setText(chips ? "Sam · Meeting tomorrow at 6 pm" : "Sam · Can we meet at six?");
+        heading.setText(chips ? getString(R.string.ui_sam_meeting_tomorrow_at_6_pm) : getString(R.string.ui_sam_can_we_meet_at_six));
         ImageView star=root.findViewById(R.id.sheet_card_star);
         if(!(star instanceof OneUiSparkleView)){
             ViewGroup parent=(ViewGroup) star.getParent();
@@ -118,13 +118,13 @@ public final class CustomisationFragment extends BaseSeslPrefsFragment {
         }
         LinearLayout answers=root.findViewById(R.id.sheet_chips);
         answers.removeAllViews();
-        String[] labels=chips?new String[]{"Add event","Add reminder"}:
-                shortStyle?new String[]{"Sounds good","Maybe later"}:new String[]{"Yes, six works","How about seven?"};
+        String[] labels=chips?new String[]{getString(R.string.chip_add_event),getString(R.string.chip_add_reminder)}:
+                shortStyle?new String[]{getString(R.string.ui_sounds_good),getString(R.string.coffee_later)}:new String[]{getString(R.string.ui_yes_six_works),getString(R.string.ui_how_about_seven)};
         for (int i = 0; i < labels.length; i++) {
             final int index = i;
             String label = labels[i];
-            String result = chips ? (i == 0 ? "Event · Tomorrow at 6 pm" : "Reminder · Tomorrow at 5 pm")
-                    : "Draft · " + label;
+            String result = chips ? getString(i == 0 ? R.string.sample_event : R.string.sample_reminder)
+                    : getString(R.string.sample_draft, label);
             if (i == choice) heading.setText(result);
             TextView option=createChip(label,chips?0:R.drawable.ic_oui_send);
             // Let the parent measure each pill against the same padded content box.
@@ -142,7 +142,7 @@ public final class CustomisationFragment extends BaseSeslPrefsFragment {
                 OneUiHaptics.play(v,OneUiHaptics.Effect.TAP);
                 onChoose.accept(index);
                 heading.setText(result);
-                heading.announceForAccessibility("Preview only. "+label);
+                heading.announceForAccessibility(getString(R.string.sample_preview, label));
                 a().pulseGlow(AiEdgeGlowOverlay.PulseKind.APPLY);
             });
             answers.addView(option);
@@ -166,23 +166,25 @@ public final class CustomisationFragment extends BaseSeslPrefsFragment {
         preview.addPreference(sample);
         PreferenceCategory alerts=addCategory(s,"Notifications");
         GalaxyHeadlineFragment.addEntry(this, alerts);
-        nav(alerts,R.drawable.ic_oui_message_bot,"Smart Replies",chips?"Reply style and suggestions":
-            prefs().getBoolean("short",false)?"Showing brief replies":"Showing conversational replies",()->showStyle(false));
-        nav(alerts,R.drawable.ic_oui_star_outline,"Action chips",chips?"Showing events and reminders":"Events, reminders and more",()->showStyle(true));
+        nav(alerts,R.drawable.ic_oui_message_bot,getString(R.string.dest_smart_replies),chips?getString(R.string.ui_reply_style_and_suggestions):
+            prefs().getBoolean("short",false)?getString(R.string.ui_showing_brief_replies):getString(R.string.ui_showing_conversational_replies),()->showStyle(false));
+        nav(alerts,R.drawable.ic_oui_star_outline,getString(R.string.ui_action_chips),chips?getString(R.string.ui_showing_events_and_reminders):getString(R.string.ui_events_reminders_and_more),()->showStyle(true));
         boolean repliesOn=SuggestionsConfig.enabled(requireContext());
         boolean actionsOn=host().getSpoofPrefs().getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE);
-        nav(alerts,R.drawable.ic_oui_settings_outline,"Notification settings",
-                "Smart Replies " + (repliesOn?"on":"off") + " · Proactive Assistance " + (actionsOn?"on":"off"),
+        nav(alerts,R.drawable.ic_oui_settings_outline,getString(R.string.ui_notification_settings),
+                getString(R.string.sample_status,
+                        getString(repliesOn ? R.string.sesl_switchbar_on : R.string.sesl_switchbar_off),
+                        getString(actionsOn ? R.string.sesl_switchbar_on : R.string.sesl_switchbar_off)),
                 ()->openSettings(true));
         PreferenceCategory effects=addCategory(s,"Lighting and effects");
-        nav(effects,R.drawable.ic_oui_edge_light,"Now Bar and Gemini Live","Lighting and animations",this::openLighting);
+        nav(effects,R.drawable.ic_oui_edge_light,getString(R.string.ui_now_bar_and_gemini_live),getString(R.string.ui_lighting_and_animations),this::openLighting);
         snowToggle(effects);
-        addSwitchPref(effects,R.drawable.ic_buy_me_coffee,"Coffee glow","Gently light up the toolbar icon",
+        addSwitchPref(effects,R.drawable.ic_buy_me_coffee,getString(R.string.ui_coffee_glow),getString(R.string.ui_gently_light_up_the_toolbar_icon),
                 prefs().getBoolean("coffee_glow",true),true,b->change("coffee_glow",b)).setIcon(R.drawable.ic_buy_me_coffee);
         SharedPreferences coffee = requireContext().getSharedPreferences(CoffeePrompt.PREFS, android.content.Context.MODE_PRIVATE);
-        addSwitchPref(effects, R.drawable.ic_oui_info_outline, "Coffee reminder", "At startup, at most once every three days",
+        addSwitchPref(effects, R.drawable.ic_oui_info_outline, getString(R.string.ui_coffee_reminder), getString(R.string.ui_at_startup_at_most_once_every_three),
                 !coffee.getBoolean("dismissed",false), true, b->coffee.edit().putBoolean("dismissed",!b).apply());
-        nav(effects,R.drawable.ic_oui_palette,"Appearance and haptics","Feedback, animations and vibration",this::openAppearance);
+        nav(effects,R.drawable.ic_oui_palette,getString(R.string.ui_appearance_and_haptics),getString(R.string.ui_feedback_animations_and_vibration),this::openAppearance);
     }
     private void showStyle(boolean chips){
         FragmentManager manager = getChildFragmentManager();
@@ -239,7 +241,7 @@ public final class CustomisationFragment extends BaseSeslPrefsFragment {
         bar.gravity=Gravity.CENTER_HORIZONTAL;
         stack.addView(grip,bar);
         TextView title=new androidx.appcompat.widget.AppCompatTextView(a());
-        title.setText(chips?"Action chips":"Smart Replies");
+        title.setText(chips?getString(R.string.ui_action_chips):getString(R.string.dest_smart_replies));
         title.setTextColor(color(R.color.oneui_text_primary));
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextSize(20);
@@ -252,7 +254,7 @@ public final class CustomisationFragment extends BaseSeslPrefsFragment {
             androidx.appcompat.widget.SwitchCompat toggle=new androidx.appcompat.widget.SwitchCompat(a());
             toggle.setId(R.id.preview_brief);
             toggle.setSaveEnabled(false);
-            toggle.setText("Brief replies");
+            toggle.setText(getString(R.string.ui_brief_replies));
             toggle.setTextSize(17);
             toggle.setMinHeight(dp(54));
             toggle.setChecked(editor.brief);
@@ -264,14 +266,14 @@ public final class CustomisationFragment extends BaseSeslPrefsFragment {
             });
         }
         TextView hint=new TextView(a());
-        hint.setText(chips?"Tap a chip to preview it. This sample can’t create events or reminders.":
-                "Tap a reply to try it. Your messages stay private.");
+        hint.setText(chips?getString(R.string.ui_tap_a_chip_to_preview_it_this):
+                getString(R.string.ui_tap_a_reply_to_try_it_your));
         hint.setTextColor(color(R.color.oneui_text_secondary));
         hint.setPadding(dp(4),dp(8),dp(4),dp(16));
         stack.addView(hint);
         Button apply=new androidx.appcompat.widget.AppCompatButton(a());
         apply.setId(R.id.preview_apply);
-        apply.setText("Use this preview");
+        apply.setText(getString(R.string.ui_use_this_preview));
         apply.setAllCaps(false);
         apply.setSingleLine(false);
         apply.setOnClickListener(v->{
@@ -290,7 +292,7 @@ public final class CustomisationFragment extends BaseSeslPrefsFragment {
         apply.setPadding(dp(32),dp(10),dp(32),dp(10));
         stack.addView(apply,btn);
         Button settings=new androidx.appcompat.widget.AppCompatButton(a());
-        settings.setText(chips?"Action chip settings":"Smart Reply settings");
+        settings.setText(chips?getString(R.string.ui_action_chip_settings):getString(R.string.ui_smart_reply_settings));
         settings.setAllCaps(false);
         settings.setSingleLine(false);
         settings.setMinHeight(dp(48));

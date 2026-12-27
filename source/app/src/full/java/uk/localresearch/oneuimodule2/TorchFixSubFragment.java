@@ -38,19 +38,19 @@ public final class TorchFixSubFragment extends BaseSeslPrefsFragment {
         else if (openGateOn) gateColor = R.color.oneui_warning;
         PreferenceCategory statusCat = addCategory(screen, "Camera XML Status");
         addActionPref(statusCat,
-                "Flashlight toggle status",
+                getString(R.string.ui_flashlight_toggle_status),
                 ts.shortLabel(),
                 (ts.flagPresent || ts.bindMounted) ? R.color.oneui_success : R.color.oneui_warning,
                 null);
         addActionPref(statusCat,
-                "Open Gate XML status (1920\u00d71440)",
+                getString(R.string.ui_open_gate_xml_status_1920_1440),
                 openGateXml
-                        ? "Active in camera-feature.xml (normal lens)"
-                        : (openGateOn ? "Enabled \u2014 tap Apply live to merge into XML" : "Off in camera-feature.xml"),
+                        ? getString(R.string.ui_active_in_camera_feature_xml_normal_lens)
+                        : (openGateOn ? getString(R.string.ui_enabled_tap_apply_live_to_merge_into) : getString(R.string.ui_off_in_camera_feature_xml)),
                 gateColor,
                 null);
         addActionPref(statusCat,
-                "System camera feature XML",
+                getString(R.string.ui_system_camera_feature_xml),
                 TorchFixHelper.CAMERA_FEATURE_PATH + (ts.xmlExists ? " (Present)" : " (Missing)"),
                 ts.xmlExists ? R.color.oneui_success : R.color.oneui_error,
                 null);
@@ -58,14 +58,14 @@ public final class TorchFixSubFragment extends BaseSeslPrefsFragment {
         PreferenceCategory optCat = addCategory(screen, "Open Gate Video (Opt-in)");
         if (glOpenGate) {
             addActionPref(optCat,
-                    "Galaxy Labs camera.opengate active",
-                    "Avoid running two bind-mounts on camera-feature.xml at the same time. Turn off Galaxy Labs Open Gate before applying here.",
+                    getString(R.string.ui_galaxy_labs_camera_opengate_active),
+                    getString(R.string.ui_avoid_running_two_bind_mounts_on_camera),
                     R.color.oneui_warning,
                     null);
         }
         addSwitchPref(optCat,
-                "Open Gate video (1920\u00d71440)",
-                "Shared with Apps → Camera. On the supported build, select Samsung Camera in Vector and restart Camera first. Applying a live XML patch below is separate and also changes flashlight settings.",
+                getString(R.string.ui_open_gate_video_1920_1440),
+                getString(R.string.ui_shared_with_apps_camera_on_the_supported),
                 openGateOn,
                 openGateOn || (unlocked && !glOpenGate),
                 checked -> {
@@ -76,32 +76,32 @@ public final class TorchFixSubFragment extends BaseSeslPrefsFragment {
 
         PreferenceCategory actCat = addCategory(screen, "Actions");
         addActionPref(actCat,
-                openGateOn ? "Apply Torch Fix + Open Gate live (no reboot)" : "Apply Torch Fix live (no reboot)",
+                openGateOn ? getString(R.string.ui_apply_torch_fix_open_gate_live_no) : getString(R.string.ui_apply_torch_fix_live_no_reboot),
                 openGateOn
-                        ? "Re-patches stock camera-feature.xml with flashlight + 1920\u00d71440 Open Gate in one bind-mount (DirtyFrag-safe)"
-                        : "Bind-mounts patched camera-feature.xml live in the global mount namespace (DirtyFrag-safe)",
+                        ? getString(R.string.ui_re_patches_stock_camera_feature_xml_with)
+                        : getString(R.string.ui_bind_mounts_patched_camera_feature_xml_live),
                 unlocked && !glOpenGate ? R.color.oneui_primary : null,
                 unlocked && !glOpenGate ? () -> runLive(h, openGateOn) : null);
         addActionPref(actCat,
-                "Install persistent boot module",
-                "Installs the Torch Fix root module v2.1 for permanent root setups",
+                getString(R.string.ui_install_persistent_boot_module),
+                getString(R.string.ui_installs_the_torch_fix_root_module_v2),
                 null,
                 unlocked ? () -> runInstall(h) : null);
         addActionPref(actCat,
-                "Save module ZIP",
+                getString(R.string.ui_save_module_zip),
                 "Export " + TorchFixHelper.ZIP_FILENAME + " to flash manually",
                 null,
                 unlocked ? h::startTorchZipExport : null);
         addActionPref(actCat,
-                "Remove live Camera XML patch",
-                "Restores stock camera-feature.xml right away with zero reboot",
+                getString(R.string.ui_remove_live_camera_xml_patch),
+                getString(R.string.ui_restores_stock_camera_feature_xml_right_away),
                 unlocked ? R.color.oneui_error : null,
                 unlocked ? () -> runRemove(h) : null);
 
         PreferenceCategory noteCat = addCategory(screen, "Temporary Root & DirtyFrag Safety");
         addActionPref(noteCat,
-                "Single bind-mount, zero reboot",
-                "Patches a copy of your phone's own stock camera-feature.xml and bind-mounts it immediately with zero reboot. Torch Fix and Open Gate share one mount so they never collide. Never full-reboot or soft-reboot if your root is temporary.",
+                getString(R.string.ui_single_bind_mount_zero_reboot),
+                getString(R.string.ui_patches_a_copy_of_your_phone_s),
                 null,
                 null);
     }
@@ -115,15 +115,15 @@ public final class TorchFixSubFragment extends BaseSeslPrefsFragment {
                 getActivity().runOnUiThread(() -> {
                     if (!isAdded()) return;
                     showResultDialog(h,
-                            r.ok ? (includeOpenGate ? "Torch Fix + Open Gate active" : "Torch Fix active")
-                                    : "Camera XML patch",
+                            r.ok ? (includeOpenGate ? getString(R.string.ui_torch_fix_open_gate_active) : getString(R.string.ui_torch_fix_active))
+                                    : getString(R.string.ui_camera_xml_patch),
                             r.ok, r.message);
                 });
             }
         })) return;
         h.showToast(includeOpenGate
-                ? "Applying Torch Fix + Open Gate live (no reboot)..."
-                : "Applying Torch Fix live (no reboot)...");
+                ? getString(R.string.ui_applying_torch_fix_open_gate_live_no)
+                : getString(R.string.ui_applying_torch_fix_live_no_reboot));
     }
 
     private void runInstall(final SettingsHost h) {
@@ -135,19 +135,19 @@ public final class TorchFixSubFragment extends BaseSeslPrefsFragment {
                 getActivity().runOnUiThread(() -> {
                     if (!isAdded()) return;
                     showResultDialog(h,
-                            r.ok ? "Torch Fix installed" : "Torch Fix install", r.ok, r.message);
+                            r.ok ? getString(R.string.ui_torch_fix_installed) : getString(R.string.ui_torch_fix_install), r.ok, r.message);
                 });
             }
         })) return;
-        h.showToast("Installing Torch Fix v2.1...");
+        h.showToast(getString(R.string.ui_installing_torch_fix_v2_1));
     }
 
     private void runRemove(final SettingsHost h) {
         if (!isAdded()) return;
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
-                .setTitle("Remove live Camera XML patch?")
-                .setMessage("This restores your stock camera-feature.xml immediately with no reboot needed and removes any installed boot module.")
-                .setPositiveButton("Remove", (d, w) -> {
+                .setTitle(getString(R.string.ui_remove_live_camera_xml_patch_2))
+                .setMessage(getString(R.string.ui_this_restores_your_stock_camera_feature_xml))
+                .setPositiveButton(getString(R.string.ui_remove), (d, w) -> {
                     if (!isAdded()) return;
                     if (!h.runExclusiveAsync(() -> {
                         final TorchFixHelper.ActionResult r = TorchFixHelper.removeWithRoot();
@@ -155,14 +155,14 @@ public final class TorchFixSubFragment extends BaseSeslPrefsFragment {
                             getActivity().runOnUiThread(() -> {
                                 if (!isAdded()) return;
                                 showResultDialog(h,
-                                        r.ok ? "Camera XML patch removed" : "Remove Camera XML patch",
+                                        r.ok ? getString(R.string.ui_camera_xml_patch_removed) : getString(R.string.ui_remove_camera_xml_patch),
                                         r.ok, r.message);
                             });
                         }
                     })) return;
-                    h.showToast("Removing Camera XML patch live...");
+                    h.showToast(getString(R.string.ui_removing_camera_xml_patch_live));
                 })
-                .setNegativeButton("Cancel", null));
+                .setNegativeButton(getString(R.string.ui_cancel), null));
     }
 
     private void showResultDialog(SettingsHost h, String title, boolean ok, String message) {

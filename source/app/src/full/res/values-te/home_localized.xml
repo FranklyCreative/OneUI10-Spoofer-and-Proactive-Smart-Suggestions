@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_manager_active">మాడ్యూల్ ఇక్కడ లోడ్ అయింది. మీ మేనేజర్‌లో సెట్టింగ్‌ల షేరింగ్ తనిఖీ చేయండి. Galaxy Headline కోసం అనుకూలీకరించు తెరిచి Superuser మాత్రమే ఉపయోగించండి.</string>
+    <string name="home_manager_inactive">Vector లేదా LSPosedలో యాక్టివేషన్ తనిఖీ చేయండి. Galaxy Headline కోసం అనుకూలీకరించు తెరిచి Superuser మాత్రమే ఉపయోగించండి.</string>
+    <string name="home_open_lsposed">LSPosed తెరవండి</string>
+    <string name="home_open_xposed">Xposed మేనేజర్ తెరవండి</string>
+    <string name="home_ready_on">%1$sలో సిద్ధం</string>
+    <string name="home_group_count">%1$d గ్రూప్‌లు</string>
+    <string name="home_review_count">%1$d సమీక్షించాలి</string>
+    <string name="home_suites">7 Galaxy AI సూట్‌లలో %1$d ఆన్‌లో ఉన్నాయి · %2$d సరిపోలే యాప్‌లు.</string>
+    <string name="home_suites_single">7 Galaxy AI సూట్‌లలో %1$d ఆన్‌లో ఉన్నాయి · %2$d సరిపోలే యాప్.</string>
+    <string name="sample_event">ఈవెంట్ · రేపు సాయంత్రం 6 గంటలకు</string>
+    <string name="sample_reminder">రిమైండర్ · రేపు సాయంత్రం 5 గంటలకు</string>
+    <string name="sample_draft">డ్రాఫ్ట్ · %1$s</string>
+    <string name="sample_preview">ప్రివ్యూ మాత్రమే. %1$s</string>
+    <string name="sample_status">స్మార్ట్ ప్రత్యుత్తరాలు %1$s · ముందస్తు సహాయం %2$s</string>
+    <string name="home_scope_activate">Vector లేదా LSPosedలో %1$sని ఆన్ చేయండి. ఈ యాప్‌ను పరిధిలో చేర్చండి.</string>
+    <string name="home_scope_share">ఇక్కడ మాడ్యూల్ లోడ్ అయింది. యాప్ పరిధిని తనిఖీ చేసే ముందు సెట్టింగ్‌ల షేరింగ్ చూడండి.</string>
+    <string name="home_scope_enable">మాడ్యూల్ లోడ్ అయింది. ఇతర యాప్‌లలో వాడేందుకు హోమ్‌లో మాడ్యూల్ హుక్‌లను ఆన్ చేయండి.</string>
+    <string name="home_scope_review">ఈ యాప్‌లో యాక్టివ్‌గా ఉంది. ఇన్‌స్టాల్ చేసిన %1$d యాప్‌ల పరిధిని చూడండి.</string>
+    <string name="home_installed_count">ఇన్‌స్టాల్ చేసిన యాప్‌లు %1$d</string>
+</resources>

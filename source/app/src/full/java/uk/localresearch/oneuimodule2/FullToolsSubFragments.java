@@ -209,7 +209,7 @@ final class FullToolsSubFragments {
                     R.drawable.ic_oui_download_circle_outline,
                     title,
                     label,
-                    checking ? "Checking" : (status.detected ? "Installed" : "Missing"),
+                    checking ? getString(R.string.ui_checking) : (status.detected ? getString(R.string.gemma_badge_installed) : getString(R.string.ui_missing)),
                     status.detected ? R.color.oneui_success : R.color.oneui_warning,
                     status.detected ? R.color.oneui_success_container : R.color.oneui_warning_container,
                     () -> h.openUrl(url));
@@ -241,11 +241,11 @@ final class FullToolsSubFragments {
             addActionPref(statusCat,
                     R.drawable.ic_oui_info_outline,
                     HomeUiState.formatDownloadHubSummary(ov.installedCount, ov.missingCount),
-                    "All links open official HTTPS pages in your browser. OneUi Pro never runs background downloads.",
+                    getString(R.string.ui_all_links_open_official_https_pages_in),
                     ov.missingCount == 0 ? R.color.oneui_success : R.color.oneui_primary,
                     null);
             addNavigationPref(statusCat, R.drawable.ic_oui_help,
-                    "3-Step Guided Setup",
+                    getString(R.string.ui_3_step_guided_setup),
                     "New here? Open the plain-English walkthrough for " + SeslDesignHelper.friendlyCurrentDeviceName(),
                     null,
                     () -> h.navigateToSubPage(new WalkthroughFragment(),
@@ -255,9 +255,9 @@ final class FullToolsSubFragments {
 
             Preference rootPref = addBadgeNavigationPref(hubs,
                     R.drawable.ic_oui_security_outline,
-                    "Root Managers",
-                    "KernelSU, KernelSU Next, BakaSU / OneSU & Magisk",
-                    ov.hasRootManager ? "Installed" : "Missing",
+                    getString(R.string.ui_root_managers),
+                    getString(R.string.ui_kernelsu_kernelsu_next_bakasu_onesu_magisk),
+                    ov.hasRootManager ? getString(R.string.gemma_badge_installed) : getString(R.string.ui_missing),
                     ov.hasRootManager ? R.color.oneui_success : R.color.oneui_warning,
                     ov.hasRootManager ? R.color.oneui_success_container : R.color.oneui_warning_container,
                     () -> h.navigateToSubPage(newSection(SEC_ROOT),
@@ -266,9 +266,9 @@ final class FullToolsSubFragments {
 
             Preference hooksPref = addBadgeNavigationPref(hubs,
                     R.drawable.ic_oui_labs_outline,
-                    "Hook Frameworks & Shizuku",
-                    "ZygiskNext, Vector (recommended), LSPosed JingMatrix & Shizuku",
-                    ov.hasHookOrShizuku ? "Installed" : "Missing",
+                    getString(R.string.ui_hook_frameworks_shizuku),
+                    getString(R.string.ui_zygisknext_vector_recommended_lsposed_jingmatrix_shizuku),
+                    ov.hasHookOrShizuku ? getString(R.string.gemma_badge_installed) : getString(R.string.ui_missing),
                     ov.hasHookOrShizuku ? R.color.oneui_success : R.color.oneui_warning,
                     ov.hasHookOrShizuku ? R.color.oneui_success_container : R.color.oneui_warning_container,
                     () -> h.navigateToSubPage(newSection(SEC_HOOKS),
@@ -277,9 +277,9 @@ final class FullToolsSubFragments {
 
             Preference aiPref = addBadgeNavigationPref(hubs,
                     R.drawable.ic_oui_star_outline,
-                    "AI Models & Gemini Key",
-                    "Google AI Studio free Gemini API key, Gemma 4 E2B & Smart Replies",
-                    ov.hasAiConfigured ? "Ready" : "Optional",
+                    getString(R.string.ui_ai_models_gemini_key),
+                    getString(R.string.ui_google_ai_studio_free_gemini_api_key_2),
+                    ov.hasAiConfigured ? getString(R.string.ui_ready) : getString(R.string.proactive_tile_hint_value),
                     ov.hasAiConfigured ? R.color.oneui_success : R.color.oneui_primary,
                     ov.hasAiConfigured ? R.color.oneui_success_container : R.color.oneui_surface_variant,
                     () -> h.navigateToSubPage(newSection(SEC_AI),
@@ -288,9 +288,9 @@ final class FullToolsSubFragments {
 
             Preference compPref = addBadgeNavigationPref(hubs,
                     R.drawable.ic_oui_apps_outline,
-                    "Companion APKs & Built-in Modules",
-                    "OneUi Pro Releases, Galaxy Labs, Companion Matrix, XML Patcher & Torch Fix",
-                    ov.hasCompanionOrPatch ? "Installed" : "View",
+                    getString(R.string.ui_companion_apks_built_in_modules),
+                    getString(R.string.ui_oneui_pro_releases_galaxy_labs_companion_matrix),
+                    ov.hasCompanionOrPatch ? getString(R.string.gemma_badge_installed) : getString(R.string.ui_view),
                     ov.hasCompanionOrPatch ? R.color.oneui_success : R.color.oneui_primary,
                     ov.hasCompanionOrPatch ? R.color.oneui_success_container : R.color.oneui_surface_variant,
                     () -> h.navigateToSubPage(newSection(SEC_COMPANIONS),
@@ -313,7 +313,7 @@ final class FullToolsSubFragments {
                         R.drawable.ic_oui_security_outline,
                         RootManager.displayName(pkg, label),
                         "Version " + version + " \u00b7 Tap to open and manage root access for OneUi Pro",
-                        "Installed", R.color.oneui_success, R.color.oneui_success_container,
+                        getString(R.string.gemma_badge_installed), R.color.oneui_success, R.color.oneui_success_container,
                         () -> openManager(h, pkg));
             }
             if (found == 0) {
@@ -322,24 +322,24 @@ final class FullToolsSubFragments {
 
             PreferenceCategory rootCat = addCategory(screen, "Official root managers");
             addDownloadRow(rootCat, h, "KernelSU",
-                    "Official kernel-based root manager (Samsung OneSU uses this package ID)",
+                    getString(R.string.ui_official_kernel_based_root_manager_samsung_onesu),
                     h.pkgVersion(RootManager.KSU), Config.URL_KERNELSU);
-            addDownloadRow(rootCat, h, "KernelSU Next",
-                    "Official KernelSU Next releases for supported Samsung kernels",
+            addDownloadRow(rootCat, h, getString(R.string.ui_kernelsu_next),
+                    getString(R.string.ui_official_kernelsu_next_releases_for_supported_samsung),
                     h.pkgVersion(RootManager.NEXT), URL_KERNELSU_NEXT);
             addActionPref(rootCat,
-                    "BakaSU / OneSU on Samsung",
-                    "OneSU and BakaSU share KernelSU module compatibility. Grant superuser access to OneUi Pro inside your installed manager.",
+                    getString(R.string.ui_bakasu_onesu_on_samsung),
+                    getString(R.string.ui_onesu_and_bakasu_share_kernelsu_module_compatibility),
                     null,
                     null);
             addDownloadRow(rootCat, h, "Magisk",
-                    "Alternative permanent root manager (official GitHub releases)",
+                    getString(R.string.ui_alternative_permanent_root_manager_official_github_releases),
                     h.pkgVersion("com.topjohnwu.magisk"), Config.URL_MAGISK);
 
             PreferenceCategory probeCat = addCategory(screen, "Optional module probe");
-            addSwitchPref(probeCat, "Check modules with root",
-                    rootUnavailable ? "Root check unavailable. Showing standard results. Toggle off and on to retry."
-                            : "Allow a read-only root check for ZygiskNext and Vector when viewing Hook Frameworks.",
+            addSwitchPref(probeCat, getString(R.string.ui_check_modules_with_root),
+                    rootUnavailable ? getString(R.string.ui_root_check_unavailable_showing_standard_results_toggle)
+                            : getString(R.string.ui_allow_a_read_only_root_check_for_2),
                     scanSettings().getBoolean(ROOT_CHECK, false), true, enabled -> {
                         scanSettings().edit().putBoolean(ROOT_CHECK, enabled).apply();
                         refreshModules(enabled);
@@ -348,9 +348,9 @@ final class FullToolsSubFragments {
 
         private void buildHooksSection(PreferenceScreen screen, SettingsHost h) {
             PreferenceCategory xposedCat = addCategory(screen, "Xposed & Hook Frameworks");
-            addSwitchPref(xposedCat, "Check modules with root",
-                    rootUnavailable ? "Root check unavailable. Showing standard results. Toggle off and on to retry."
-                            : "Allow a read-only root check for ZygiskNext and Vector each time this page opens.",
+            addSwitchPref(xposedCat, getString(R.string.ui_check_modules_with_root),
+                    rootUnavailable ? getString(R.string.ui_root_check_unavailable_showing_standard_results_toggle)
+                            : getString(R.string.ui_allow_a_read_only_root_check_for),
                     scanSettings().getBoolean(ROOT_CHECK, false), true, enabled -> {
                         scanSettings().edit().putBoolean(ROOT_CHECK, enabled).apply();
                         refreshModules(enabled);
@@ -358,8 +358,8 @@ final class FullToolsSubFragments {
             moduleRow(xposedCat, h, "ZygiskNext", ModuleProbe.NEXT, null, Config.URL_ZYGISKNEXT);
             moduleRow(xposedCat, h, "Vector (recommended)", ModuleProbe.VECTOR,
                     firstVer(h, "org.matrix.vector.manager", "org.lsposed.vector"), Config.URL_VECTOR);
-            addDownloadRow(xposedCat, h, "LSPosed (JingMatrix)",
-                    "Maintained LSPosed fork for Android 14-17",
+            addDownloadRow(xposedCat, h, getString(R.string.ui_lsposed_jingmatrix),
+                    getString(R.string.ui_maintained_lsposed_fork_for_android_14_17),
                     firstVer(h, "org.lsposed.manager", "io.github.jingmatrix.lsposed"), Config.URL_LSPOSED);
 
             PreferenceCategory shizukuCat = addCategory(screen, "Shizuku (non-root helper)");
@@ -368,15 +368,15 @@ final class FullToolsSubFragments {
                 boolean ready = status == RestartAccess.State.READY;
                 addBadgeNavigationPref(shizukuCat,
                         R.drawable.ic_oui_apps_outline,
-                        "Shizuku (installed)",
+                        getString(R.string.ui_shizuku_installed),
                         status.message,
-                        ready ? "Ready" : "Open",
+                        ready ? getString(R.string.ui_ready) : getString(R.string.ui_open),
                         ready ? R.color.oneui_success : R.color.oneui_primary,
                         ready ? R.color.oneui_success_container : R.color.oneui_surface_variant,
                         () -> openManager(h, RestartAccess.MANAGER));
             }
-            addDownloadRow(shizukuCat, h, "Shizuku Official Download",
-                    "Change supported One UI settings and stop selected apps without root",
+            addDownloadRow(shizukuCat, h, getString(R.string.ui_shizuku_official_download),
+                    getString(R.string.ui_change_supported_one_ui_settings_and_stop),
                     h.pkgVersion(RestartAccess.MANAGER), URL_SHIZUKU);
         }
 
@@ -389,36 +389,36 @@ final class FullToolsSubFragments {
             PreferenceCategory keysCat = addCategory(screen, "Cloud & On-Device Models");
             addBadgeNavigationPref(keysCat,
                     R.drawable.ic_oui_star_outline,
-                    "Google AI Studio (Free Gemini API Key)",
-                    "Get a free Gemini API key for glowing Proactive Assistance chips and replies",
-                    hasGeminiKey ? "Saved" : "Missing",
+                    getString(R.string.ui_google_ai_studio_free_gemini_api_key),
+                    getString(R.string.ui_get_a_free_gemini_api_key_for),
+                    hasGeminiKey ? getString(R.string.ui_saved) : getString(R.string.ui_missing),
                     hasGeminiKey ? R.color.oneui_success : R.color.oneui_warning,
                     hasGeminiKey ? R.color.oneui_success_container : R.color.oneui_warning_container,
                     () -> h.openUrl(URL_GOOGLE_AI_STUDIO));
             addBadgeNavigationPref(keysCat,
                     R.drawable.ic_oui_download_circle_outline,
-                    "Gemma 4 E2B Model (Hugging Face)",
-                    "Optional offline on-device Smart Replies (~2.58 GB, Apache 2.0)",
-                    hasGemma ? "Installed" : "Optional",
+                    getString(R.string.ui_gemma_4_e2b_model_hugging_face),
+                    getString(R.string.ui_optional_offline_on_device_smart_replies_2),
+                    hasGemma ? getString(R.string.gemma_badge_installed) : getString(R.string.proactive_tile_hint_value),
                     hasGemma ? R.color.oneui_success : R.color.oneui_primary,
                     hasGemma ? R.color.oneui_success_container : R.color.oneui_surface_variant,
                     () -> h.openUrl(Config.URL_GEMMA_MODEL));
 
             PreferenceCategory setupCat = addCategory(screen, "Configure in OneUi Pro");
             addNavigationPref(setupCat, R.drawable.ic_oui_message_bot,
-                    "Proactive Assistance & Gemini Key",
-                    "Enable Proactive Assistance notification chips and connect your Gemini key",
+                    getString(R.string.ui_proactive_assistance_gemini_key),
+                    getString(R.string.ui_enable_proactive_assistance_notification_chips_and_connect),
                     null,
                     () -> h.navigateToSubPage(new FeatureHubFragments.ProactiveSmartFeatureFragment(),
                             "Smart Suggestions & Proactive", "Proactive chips, Gemini & Now Brief"));
             addNavigationPref(setupCat, R.drawable.ic_oui_settings_outline,
-                    "On-Device Smart Replies & Model Import",
-                    "Import a .litertlm Gemma model, save your Gemini API key, and manage rules",
+                    getString(R.string.ui_on_device_smart_replies_model_import),
+                    getString(R.string.ui_import_a_litertlm_gemma_model_save_your),
                     null,
                     () -> startActivity(new Intent(ctx, SuggestionsSettingsActivity.class)));
             addNavigationPref(setupCat, R.drawable.ic_oui_apps_outline,
-                    "Companion Samsung APK Matrix",
-                    "Check recommended Smart Suggestions & Samsung AI APK versions",
+                    getString(R.string.ui_companion_samsung_apk_matrix),
+                    getString(R.string.ui_check_recommended_smart_suggestions_samsung_ai_apk),
                     null,
                     () -> h.navigateToSubPage(new CompanionMatrixFragment(),
                             "Companion APK Matrix", "Tailored to " + Build.MODEL));
@@ -430,21 +430,21 @@ final class FullToolsSubFragments {
             PreferenceCategory releasesCat = addCategory(screen, "OneUi Pro & Companions");
             addBadgeNavigationPref(releasesCat,
                     R.drawable.ic_oui_download_circle_outline,
-                    "OneUi Pro GitHub Releases",
+                    getString(R.string.ui_oneui_pro_github_releases),
                     "Installed: v" + h.installedVersionName() + " \u00b7 Browse all signed Full releases & changelogs",
                     "v" + h.installedVersionName(),
                     R.color.oneui_primary, R.color.oneui_surface_variant,
                     () -> h.openUrl(Config.URL_RELEASES));
             addActionPref(releasesCat,
-                    "Latest Public Release",
-                    "Jump straight to the newest public APK and SHA-256 checksum",
+                    getString(R.string.ui_latest_public_release),
+                    getString(R.string.ui_jump_straight_to_the_newest_public_apk),
                     R.color.oneui_primary,
                     () -> h.openUrl(Config.URL_LATEST_RELEASE));
-            addDownloadRow(releasesCat, h, "Galaxy Labs (by Eddie)",
-                    "Optional companion module. Enable one module per feature to avoid overlap.",
+            addDownloadRow(releasesCat, h, getString(R.string.ui_galaxy_labs_by_eddie),
+                    getString(R.string.ui_optional_companion_module_enable_one_module_per),
                     h.pkgVersion(BetaSupport.LABS), ContributorLinks.LABS_RELEASE);
             addNavigationPref(releasesCat, R.drawable.ic_oui_apps_outline,
-                    "Companion Samsung APK Matrix",
+                    getString(R.string.ui_companion_samsung_apk_matrix),
                     "Recommended Samsung APK versions for Android SDK " + (device != null ? device.sdkInt : Build.VERSION.SDK_INT),
                     null,
                     () -> h.navigateToSubPage(new CompanionMatrixFragment(),
@@ -454,11 +454,11 @@ final class FullToolsSubFragments {
             boolean xmlActive = device != null && device.floatingXmlMounted;
             addBadgeNavigationPref(builtIn,
                     R.drawable.ic_oui_labs_outline,
-                    "Live Galaxy AI XML Patcher",
+                    getString(R.string.ui_live_galaxy_ai_xml_patcher),
                     xmlActive
                             ? "Active \u00b7 Live bind-mounted (" + FloatingFeaturePatchHelper.SAFE_AI_TAGS.size() + " safe tags)"
-                            : "Zero reboot \u00b7 Keeps temporary root & DirtyFrag intact",
-                    xmlActive ? "Installed" : "Off",
+                            : getString(R.string.ui_zero_reboot_keeps_temporary_root_dirtyfrag_intact),
+                    xmlActive ? getString(R.string.gemma_badge_installed) : getString(R.string.proactive_tile_off),
                     xmlActive ? R.color.oneui_success : R.color.oneui_primary,
                     xmlActive ? R.color.oneui_success_container : R.color.oneui_surface_variant,
                     () -> h.navigateToSubPage(new AiXmlPatchSubFragment(),
@@ -466,11 +466,11 @@ final class FullToolsSubFragments {
             boolean torchActive = device != null && (device.torchBindMounted || device.torchFlagPresent);
             addBadgeNavigationPref(builtIn,
                     R.drawable.ic_oui_flashlight,
-                    "Built-in Camera Assistant Torch Fix",
+                    getString(R.string.ui_built_in_camera_assistant_torch_fix),
                     torchActive
-                            ? "Active on this phone"
-                            : "Zero reboot \u00b7 Keeps temporary root & DirtyFrag intact",
-                    torchActive ? "Installed" : "Off",
+                            ? getString(R.string.ui_active_on_this_phone)
+                            : getString(R.string.ui_zero_reboot_keeps_temporary_root_dirtyfrag_intact),
+                    torchActive ? getString(R.string.gemma_badge_installed) : getString(R.string.proactive_tile_off),
                     torchActive ? R.color.oneui_success : R.color.oneui_primary,
                     torchActive ? R.color.oneui_success_container : R.color.oneui_surface_variant,
                     () -> h.navigateToSubPage(new TorchFixSubFragment(),
@@ -485,7 +485,7 @@ final class FullToolsSubFragments {
                     return;
                 } catch (android.content.ActivityNotFoundException | SecurityException ignored) {}
             }
-            h.showToast("Open the manager from your apps screen.");
+            h.showToast(getString(R.string.ui_open_the_manager_from_your_apps_screen));
         }
 
         private void addDownloadRow(PreferenceCategory cat, SettingsHost h,
@@ -496,7 +496,7 @@ final class FullToolsSubFragments {
                     R.drawable.ic_oui_download_circle_outline,
                     title,
                     sum,
-                    installed ? "Installed" : "Missing",
+                    installed ? getString(R.string.gemma_badge_installed) : getString(R.string.ui_missing),
                     installed ? R.color.oneui_success : R.color.oneui_warning,
                     installed ? R.color.oneui_success_container : R.color.oneui_warning_container,
                     () -> h.openUrl(url));
@@ -516,11 +516,11 @@ final class FullToolsSubFragments {
             PreferenceCategory restartCat = addCategory(screen, "Restart apps");
             addBadgeNavigationPref(restartCat,
                     R.drawable.ic_oui_restart,
-                    hasPending ? "Apply pending restarts" : "Restart managed apps",
+                    hasPending ? getString(R.string.ui_apply_pending_restarts) : getString(R.string.ui_restart_managed_apps),
                     hasPending
                             ? HomeUiState.formatPendingCardSummary(plan.packagesToForceStop.size(), plan.needsSystemUiRestart)
-                            : "Force-stop active target apps and reload System UI if needed",
-                    hasPending ? "Pending" : "Ready",
+                            : getString(R.string.ui_force_stop_active_target_apps_and_reload),
+                    hasPending ? getString(R.string.ui_pending) : getString(R.string.ui_ready),
                     hasPending ? R.color.oneui_warning : R.color.oneui_success,
                     hasPending ? R.color.oneui_warning_container : R.color.oneui_success_container,
                     () -> {
@@ -531,16 +531,16 @@ final class FullToolsSubFragments {
             PreferenceCategory verifyCat = addCategory(screen, "Verify & Troubleshoot");
             addNavigationPref(verifyCat,
                     R.drawable.ic_oui_security_outline,
-                    "Verify module (Spoof Check)",
-                    "Check live One UI 10, AI 20271 & hook status in :spoofcheck",
+                    getString(R.string.ui_verify_module_spoof_check),
+                    getString(R.string.ui_check_live_one_ui_10_ai_20271),
                     R.color.oneui_success,
                     () -> startActivity(new Intent(ctx, SpoofTestActivity.class)));
             boolean hasGeminiKey = CollectionsKeyStore.hasApiKey(ctx, CollectionsKeyStore.PROVIDER_GEMINI);
             addNavigationPref(verifyCat,
                     R.drawable.ic_oui_star_outline,
-                    "Gemini setup helper",
-                    hasGeminiKey ? "Ask Gemini for tailored setup and troubleshooting steps"
-                            : "Add a Gemini key for tailored help (offline guide works without one)",
+                    getString(R.string.ui_gemini_setup_helper),
+                    hasGeminiKey ? getString(R.string.ui_ask_gemini_for_tailored_setup_and_troubleshooting)
+                            : getString(R.string.ui_add_a_gemini_key_for_tailored_help),
                     null,
                     () -> h.navigateToSubPage(new SetupHelpFragment(),
                             "Gemini setup helper", "AI-guided setup & troubleshooting"));
@@ -552,8 +552,8 @@ final class FullToolsSubFragments {
                     h::runOneTapAutoSetup);
             addNavigationPref(verifyCat,
                     R.drawable.ic_oui_help,
-                    "Replay 6-step installation tour",
-                    "Interactive walkthrough covering root, Vector scope & safe restarts",
+                    getString(R.string.ui_replay_6_step_installation_tour),
+                    getString(R.string.ui_interactive_walkthrough_covering_root_vector_scope_safe),
                     null,
                     () -> WelcomeTour.open(getParentFragmentManager()));
         }
@@ -575,34 +575,34 @@ final class FullToolsSubFragments {
 
             PreferenceCategory step1 = addCategory(screen, "Step 1 of 3 \u00b7 Root & Hook Manager");
             addActionPref(step1,
-                    "Check BakaSU, OneSU, KernelSU or Magisk and Vector",
-                    "Open Download Modules & Tools for official HTTPS links and optional Shizuku access.",
+                    getString(R.string.ui_check_bakasu_onesu_kernelsu_or_magisk_and),
+                    getString(R.string.ui_open_download_modules_tools_for_official_https),
                     R.color.oneui_primary,
                     () -> h.navigateToSubPage(new SetupDownloadsFragment(),
                             "Download Modules & Tools", "Official HTTPS links only"));
 
             PreferenceCategory step2 = addCategory(screen, "Step 2 of 3 \u00b7 Enable & Tick Scope");
             addActionPref(step2,
-                    "Auto-set up for my phone",
+                    getString(R.string.ui_auto_set_up_for_my_phone),
                     "Enables only compatible, safe switches for " + Build.MODEL,
                     R.color.oneui_primary,
                     h::runOneTapAutoSetup);
             addActionPref(step2,
-                    "Open Managed Apps (Scope Checklist)",
-                    "Tick the matching installed apps inside Vector or LSPosed",
+                    getString(R.string.ui_open_managed_apps_scope_checklist),
+                    getString(R.string.ui_tick_the_matching_installed_apps_inside_vector),
                     null,
                     () -> h.navigateToSubPage(new ScopeChecklistFragment(),
                             "Managed Apps", "Installed apps to tick"));
 
             PreferenceCategory step3 = addCategory(screen, "Step 3 of 3 \u00b7 Restart Apps & Verify");
             addActionPref(step3,
-                    "Apply & restart scoped apps",
-                    "Stop apps with root or Shizuku. Reopen them to apply changes.",
+                    getString(R.string.ui_apply_restart_scoped_apps),
+                    getString(R.string.ui_stop_apps_with_root_or_shizuku_reopen),
                     R.color.oneui_primary,
                     () -> h.promptRestartAllOrPending(false));
             addActionPref(step3,
-                    "Open Built-in Spoof Check",
-                    "Verify One UI 10 & AI 20271 values live in :spoofcheck",
+                    getString(R.string.ui_open_built_in_spoof_check),
+                    getString(R.string.ui_verify_one_ui_10_ai_20271_values),
                     R.color.oneui_success,
                     () -> startActivity(new Intent(requireContext(), SpoofTestActivity.class)));
         }

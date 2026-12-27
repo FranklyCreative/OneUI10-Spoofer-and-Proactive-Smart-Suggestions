@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="permission_suggestions">إرسال اقتراحات الرد إلى واجهة النظام</string>
+    <string name="action_summarise">تلخيص باستخدام OneUi Pro</string>
+    <string name="action_video">فيديو OneUi Pro</string>
+    <string name="action_verify">فحص OneUi Pro</string>
+    <string name="check_copy">نسخ التقرير</string>
+    <string name="check_refresh">تحديث</string>
+    <string name="check_standalone">فتح تطبيق الفحص المستقل</string>
+    <string name="scope_title">حدّد هذه التطبيقات في Vector أو LSPosed</string>
+    <string name="scope_copy">نسخ قائمة التحقق</string>
+    <string name="scope_open">فتح Vector</string>
+    <string name="scope_warning">نصيحة للأمان</string>
+    <string name="scope_warning_body">لا تحدّد «كاميرا Samsung» إلا إذا طلبت منك صفحة «الكاميرا» ذلك صراحةً لإصدار مدعوم. لا تحدّد «ضبط Android» أو Galaxy Store أو «الهاتف» أو Knox أو Samsung Pay في Vector أو LSPosed. ولخيار الضبط ← Galaxy AI، راجع «مصحّح Galaxy AI XML المباشر».</string>
+    <string name="home_check_phone">فحص هاتفي Galaxy</string>
+    <string name="dialog_model_number">رقم الطراز (SM-S958B = Galaxy S27 Ultra)</string>
+    <string name="dialog_marketing_name">الاسم التجاري (اتركه فارغًا للاحتفاظ بالاسم الحقيقي)</string>
+    <string name="dialog_device_code">الاسم الرمزي للجهاز (أحرف صغيرة مثل m3q، اتركه فارغًا للاحتفاظ بالاسم الحقيقي)</string>
+    <string name="dialog_product_code">اسم المنتج (أحرف صغيرة مثل s3qxxx، اتركه فارغًا للاحتفاظ بالاسم الحقيقي)</string>
+    <string name="dialog_version_ai">إصدار Galaxy AI (يفعّل 20271 واجهة الذكاء الاصطناعي في One UI 10)</string>
+    <string name="dialog_version_ui">رمز إصدار One UI (100000 = One UI 10.0)</string>
+    <string name="dialog_version_platform">رمز منصة Samsung SEP (190000 = One UI 10)</string>
+    <string name="tour_counter">البدء · %1$d من %2$d</string>
+    <string name="tour_root_title">التحقق من صلاحية الروت</string>
+    <string name="tour_enable_title">تفعيل OneUi Pro</string>
+    <string name="tour_apps_title">اختيار التطبيقات</string>
+    <string name="tour_verify_title">التحقّق من الوحدة</string>
+    <string name="tour_photo_title">تجربة مساعد الصور</string>
+    <string name="tour_find_title">البحث عن مفتاح</string>
+    <string name="tour_root">إذا كان هاتفك يتمتّع بصلاحية الروت، فاستخدم مدير الروت النشط. في BakaSU، انقر على \u2066Superuser → Search Apps → OneUi Pro\u2069. تحقّق من أن معرّف التطبيق هو \u2068%1$s\u2069.\n\nضمن App Profile، فعّل Superuser فقط لإصدار تثق به. يمنح ذلك صلاحيات واسعة إلى أن توقفه.\n\nعُد إلى هنا وانقر على التحقّق من صلاحية الروت. قد يطلب المدير إذنًا منك. لا تُجمع أي سجلات. تخطَّ الفحص إذا كنت تحتاج إلى Vector فقط.</string>
+    <string name="tour_enable">افتح \u2066Vector → Modules\u2069 وانقر على OneUi Pro. شغّل المفتاح أعلى اليمين. إذا لم يكن لديك مدير يعمل، فافتح الرئيسية ← تنزيل الوحدات والأدوات.</string>
+    <string name="tour_apps">في Vector، حدّد OneUi Pro لإجراء الفحص الذاتي. لاستخدام «مساعد الصور» (Photo Assist)، حدّد أيضًا الاستوديو ومحرّر الصور. إذا غاب تطبيق، فانقر على عامل التصفية بجانب البحث عن التطبيقات. أظهر تطبيقات النظام والوحدات الأخرى. عند الحاجة، ألغِ تحديد فلتر «\u2066What the module asks for\u2069». استبعِد التطبيقات المصرفية وتطبيقات تسجيل الدخول.</string>
+    <string name="tour_verify">أعد فتح OneUi Pro. انتقل إلى الرئيسية ← إعادة التشغيل والتحقّق ← التحقّق من الوحدة (فحص المحاكاة). ابحث عن ‎“Built-in Hook Active: YES”‎. إذا ظهرت NO، فتحقّق من تفعيل OneUi Pro في Vector وتحديده في قائمة تطبيقاته.</string>
+    <string name="tour_photo">افتح الميزات ← الاستوديو ← مساعد الصور. احفظ تعديلاتك قبل إعادة تشغيل الاستوديو ومحرّر الصور.\n\nاستخدام Galaxy Labs اختياري. إذا استخدمته، فشغّل كل ميزة في تطبيق واحد فقط من التطبيقين.</string>
+    <string name="tour_find">انقر على العدسة للبحث في الميزات والضبط. جرّب البحث عن «مساعد الصور»، ثم انقر على النتيجة لتمييز المفتاح. لن تغيّر التجربة حالته.</string>
+    <string name="tour_try_again">تعذّر فحص هذه الجلسة. أعد المحاولة بعد قليل.</string>
+    <string name="tour_verified">تم التحقّق من صلاحية الروت. انقر على التالي لإعداد Vector بشكل منفصل.</string>
+    <string name="tour_incomplete">لم يكتمل فحص الروت. \u2068%1$s\u2069\n\nتحقّق من منح الإذن للتطبيق \u2068%2$s\u2069 في المدير النشط. إذا لم تجد Superuser، فتأكّد من تشغيل المدير وتوافقه.</string>
+    <string name="tour_wait">قد تكون إجراءات أخرى قيد التنفيذ. أعد المحاولة بعد قليل.</string>
+</resources>

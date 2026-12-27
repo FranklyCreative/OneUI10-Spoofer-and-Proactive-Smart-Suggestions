@@ -35,17 +35,23 @@ enum AppTopic {
 
     private static String normalize(String value) {
         if (value == null) return "";
-        return value.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+        return value.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{M}\\p{N}]+", " ").trim();
     }
 
     boolean matches(String query, boolean selectedOnly, boolean selected) {
+        return matches(null, query, selectedOnly, selected);
+    }
+
+    boolean matches(android.content.Context context, String query, boolean selectedOnly, boolean selected) {
         if (selectedOnly && !selected) return false;
         String words = normalize(query);
         if (words.isEmpty()) return true;
         // A query for the named assistant should not match Gemini video plus Gallery's Live effect.
         if (this == GALLERY && (" " + words + " ").contains(" gemini ")
                 && (" " + words + " ").contains(" live ")) return false;
+        String translated = context == null ? "" : " " + normalize(UiLabels.text(context, title));
         for (String word : words.split(" ")) {
+            if (translated.contains(" " + word)) continue;
             boolean matched = false;
             for (String token : tokens) {
                 if (token.startsWith(word)) {

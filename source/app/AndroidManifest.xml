@@ -57,6 +57,11 @@
         android:largeHeap="true"
         android:supportsRtl="true"
         android:localeConfig="@xml/locales_config">
+        <!-- SESL AppCompat remembers the selected language on Android 11 and 12. -->
+        <service android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false" android:exported="false">
+            <meta-data android:name="autoStoreLocales" android:value="true" />
+        </service>
         <!-- Enable Samsung One UI 9 Color Palette / SESL9 native theming -->
         <meta-data android:name="theming-meta" android:value="meta_998_sesl_app" />
         <uses-native-library android:name="libvndksupport.so" android:required="false"/>
@@ -69,11 +74,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".SuggestionsSettingsActivity" android:exported="false" android:label="Proactive suggestions" android:theme="@style/Theme.FeaturesUnlocker" />
+        <activity android:name=".SuggestionsSettingsActivity" android:exported="false" android:label="@string/listener_label" android:theme="@style/Theme.FeaturesUnlocker" />
         <activity
             android:name=".SuggestionSheetActivity"
             android:exported="false"
-            android:label="Suggestions"
+            android:label="@string/sheet_suggestions_title"
             android:theme="@style/Theme.FeaturesUnlocker.Sheet"
             android:launchMode="singleTop"
             android:excludeFromRecents="true"

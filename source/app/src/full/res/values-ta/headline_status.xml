@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headline_timeout">Superuser சரிபார்ப்புக்கான நேரம் முடிந்தது. Superuser நிர்வாகியில் %1$s ஐச் சரிபார்த்து மீண்டும் முயலத் தட்டவும்.</string>
+    <string name="headline_access">அணுகலை உறுதிப்படுத்த முடியவில்லை. Superuser நிர்வாகியில் %1$s ஐச் சரிபார்த்து மீண்டும் முயலத் தட்டவும்.</string>
+    <string name="headline_waiting">Superuser க்காகக் காத்திருக்கிறது…</string>
+    <string name="headline_trust">Superuser கோரிக்கையில் %1$s என்று உள்ளதா என்று பாருங்கள். இந்தச் செயலியை நம்பினால் மட்டுமே அனுமதி அளிக்கவும்.</string>
+    <string name="headline_checking">ஃபோன் அமைப்பைச் சரிபார்க்கிறது…</string>
+    <string name="headline_check">Superuser மூலம் சரிபார்க்கவும்</string>
+    <string name="headline_saved_check">சேமித்த மதிப்பைச் சரிபார்க்கவும்</string>
+    <string name="headline_verified">Superuser மூலம் சரிபார்க்கப்பட்டது · %1$s</string>
+    <string name="headline_saved">சேமித்த மதிப்பு · %1$s</string>
+    <string name="headline_wait">காத்திருக்கவும்.</string>
+    <string name="headline_unconfirmed">கடைசிச் செயல் உறுதியாகவில்லை. மதிப்பை மாற்றாமல் படிக்கத் தட்டவும்.</string>
+    <string name="headline_hidden">Android இந்த அமைப்பை மறைக்கலாம். மாற்றும் முன் Superuser மூலம் படிக்கத் தட்டவும்.</string>
+    <string name="headline_recheck">மீண்டும் சரிபார்க்கத் தட்டவும். மாற்றம் தெரிய System UI ஐ மீண்டும் தொடங்க வேண்டியிருக்கலாம்.</string>
+    <string name="headline_read_only">Superuser மூலம் சரிபார்க்கத் தட்டவும். இது அமைப்பைப் படிக்க மட்டுமே செய்யும்.</string>
+    <string name="headline_original">முதல் மாற்றத்துக்கு முன் · %1$s</string>
+    <string name="headline_restore">மீட்டெடு</string>
+    <string name="headline_on">இயக்கு</string>
+    <string name="headline_off">முடக்கு</string>
+    <string name="headline_confirm_on">Galaxy Headline ஐ இயக்கவா?</string>
+    <string name="headline_confirm_off">Galaxy Headline ஐ முடக்கவா?</string>
+    <string name="headline_compare">%1$s → %2$s</string>
+    <string name="headline_consent">Superuser ஒரு ஃபோன் அமைப்பை மாற்றும். மீண்டும் தொடங்கினாலும் செயலியை அகற்றினாலும் மாற்றம் நீடிக்கலாம். OneUi Pro முடிவைச் சரிபார்த்து அசல் மதிப்பைச் சேமிக்கும்.</string>
+    <string name="headline_caveat">Samsung அமைப்புகள் அல்லது Vector மேலெழுதலால் நேரலைச் செயல்பாடுகள் இன்னும் தெரியலாம்.</string>
+    <string name="headline_restart_note">தயாரானதும் System UI ஐத் தனியாக மீண்டும் தொடங்கவும்.</string>
+    <string name="headline_success">Superuser மூலம் சரிபார்க்கப்பட்டது. தயாரானதும் கீழே System UI ஐ மீண்டும் தொடங்கவும்.</string>
+    <string name="headline_stale">மதிப்பு மாறியது அல்லது Superuser ஆல் படிக்க முடியவில்லை. Superuser மூலம் சரிபார்க்கத் தட்டவும்.</string>
+    <string name="headline_retry">%1$s Superuser மூலம் சரிபார்க்கத் தட்டவும்.</string>
+    <string name="headline_notice">Galaxy Headline · %1$s · சரிபார்க்கப்பட்டது</string>
+    <string name="headline_default">இயல்புநிலை அமைப்பு</string>
+</resources>

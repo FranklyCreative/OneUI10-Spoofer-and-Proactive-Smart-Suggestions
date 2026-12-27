@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_suggestions_title">सुझाव</string>
+    <string name="sheet_ai_sparkle">Galaxy AI की चमक</string>
+    <string name="sheet_open_conversation">बातचीत खोलें</string>
+    <string name="sheet_hint_indicator">सुझाव का संकेत</string>
+    <string name="logs_hint">लॉग खोजें…</string>
+    <string name="logs_filter_all">सभी</string>
+    <string name="logs_filter_hooks">हुक</string>
+    <string name="logs_filter_errors">गड़बड़ियाँ</string>
+    <string name="logs_opt_in">रूट लॉग शामिल करें (वैकल्पिक)</string>
+    <string name="logs_inspect">पूरे सिस्टम के Xposed हुक और क्रैश लॉग देखें</string>
+    <string name="safety_resume">सुरक्षा के लिए लगाया विराम रीसेट करें</string>
+    <string name="headline_preview_description">सिर्फ़ ऐप में प्रीव्यू। System UI के Headline संकेत नहीं बदलेंगे।</string>
+    <string name="app_language">ऐप की भाषा</string>
+    <string name="follow_device_language">सिस्टम की भाषा</string>
+    <string name="section_backup_detail">JSON बैकअप, बैकअप से वापसी और सुरक्षित डिफ़ॉल्ट सेटिंग्स</string>
+    <string name="section_logs_detail">बग रिपोर्ट, मॉड्यूल लॉग, स्पूफ़ जाँच और ऐप रीस्टार्ट</string>
+    <string name="section_appearance_detail">HD वाइब्रेशन, दिसंबर की बर्फ़ और Galaxy AI की एज लाइटिंग</string>
+    <string name="section_updates_detail">अपडेट जाँचें, रिलीज़ अलर्ट और बिना पहचान वाली क्रैश रिपोर्ट</string>
+    <string name="section_credits_detail">वर्शन, GitHub रिलीज़, विशेष धन्यवाद और लाइसेंस</string>
+    <string name="sheet_close">बंद करें</string>
+</resources>

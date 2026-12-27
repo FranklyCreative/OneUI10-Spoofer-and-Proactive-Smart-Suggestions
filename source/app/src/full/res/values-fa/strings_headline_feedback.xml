@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headline_error_backup_failed">ذخیرهٔ مقدار اولیه ممکن نشد. هیچ تغییری انجام نشد.</string>
+    <string name="headline_error_unverified">تغییر تأیید نشد. مقدار اولیه ذخیره شده است.</string>
+    <string name="headline_error_unavailable">دسترسی Superuser در دسترس نیست. مجوزهای \u2068%1$s\u2069 را بررسی کنید.</string>
+    <string name="headline_timeout">مهلت بررسی با Superuser تمام شد. در برنامهٔ مدیریت Superuser، مجوز \u2068%1$s\u2069 را بررسی کنید و برای خواندن دوبارهٔ مقدار ضربه بزنید.</string>
+    <string name="headline_access">دسترسی تأیید نشد. در برنامهٔ مدیریت Superuser، مجوز \u2068%1$s\u2069 را بررسی کنید و برای خواندن دوبارهٔ مقدار ضربه بزنید.</string>
+    <string name="headline_waiting">در انتظار پاسخ Superuser…</string>
+    <string name="headline_trust">مطمئن شوید نام \u2068%1$s\u2069 در درخواست Superuser آمده است. فقط در صورتی اجازه دهید که به این برنامه اعتماد دارید.</string>
+    <string name="headline_checking">در حال بررسی تنظیم گوشی…</string>
+    <string name="headline_check">بررسی با Superuser</string>
+    <string name="headline_saved_check">بررسی مقدار ذخیره‌شده</string>
+    <string name="headline_verified">تأییدشده با Superuser · \u2068%1$s\u2069</string>
+    <string name="headline_saved">مقدار ذخیره‌شده · \u2068%1$s\u2069</string>
+    <string name="headline_wait">لطفاً صبر کنید.</string>
+    <string name="headline_unconfirmed">عملیات قبلی تأیید نشد. برای خواندن مقدار بدون تغییر آن ضربه بزنید.</string>
+    <string name="headline_hidden">ممکن است Android این تنظیم را پنهان کند. پیش از تغییر، برای خواندن مقدار با Superuser ضربه بزنید.</string>
+    <string name="headline_recheck">برای بررسی دوباره ضربه بزنید. شاید برای دیدن تغییر لازم باشد رابط کاربری سیستم را دوباره راه‌اندازی کنید.</string>
+    <string name="headline_read_only">برای بررسی با Superuser ضربه بزنید. فقط مقدار تنظیم خوانده می‌شود.</string>
+    <string name="headline_original">پیش از اولین تغییر شما · \u2068%1$s\u2069</string>
+    <string name="headline_restore">بازگردانی</string>
+    <string name="headline_on">روشن کردن</string>
+    <string name="headline_off">خاموش کردن</string>
+    <string name="headline_confirm_on">Galaxy Headline روشن شود؟</string>
+    <string name="headline_confirm_off">Galaxy Headline خاموش شود؟</string>
+    <string name="headline_compare">\u2068%1$s\u2069 ← \u2068%2$s\u2069</string>
+    <string name="headline_consent">با دسترسی Superuser یک تنظیم گوشی تغییر می‌کند. این تغییر ممکن است پس از راه‌اندازی دوباره یا حذف برنامه باقی بماند. OneUi Pro نتیجه را بررسی می‌کند و مقدار اولیه را نگه می‌دارد.</string>
+    <string name="headline_caveat">ممکن است به دلیل تنظیمات Samsung یا تنظیم جایگزین Vector همچنان فعالیت‌های زنده را ببینید.</string>
+    <string name="headline_restart_note">هر زمان آماده بودید، رابط کاربری سیستم را جداگانه راه‌اندازی مجدد کنید.</string>
+    <string name="headline_success">با Superuser تأیید شد. هر وقت آماده بودید، از گزینهٔ زیر برای راه‌اندازی مجدد رابط کاربری سیستم استفاده کنید.</string>
+    <string name="headline_stale">مقدار تغییر کرده است یا Superuser نتوانست آن را بخواند. برای بررسی با Superuser ضربه بزنید.</string>
+    <string name="headline_retry">\u2068%1$s\u2069 برای خواندن مقدار با Superuser بدون تغییر آن ضربه بزنید.</string>
+    <string name="headline_notice">Galaxy Headline · \u2068%1$s\u2069 · تأیید شد</string>
+    <string name="headline_default">پیش‌فرض سیستم</string>
+    <string name="headline_preview_glow">پیش‌نمایش درخشش · \u2068%1$s\u2069</string>
+    <string name="ui_headline_lighting">نورپردازی Headline</string>
+    <string name="ui_headline_lighting_preview">پیش‌نمایش نورپردازی Headline</string>
+    <string name="ui_tap_to_switch_the_in_app_lighting">برای تغییر جلوهٔ نور در پیش‌نمایش برنامه ضربه بزنید</string>
+    <string name="ui_google_headline_approx">\u2068Google Headline\u2069 (تقریبی)</string>
+    <string name="ui_guiding_light_in_app">نور راهنما (درون برنامه)</string>
+    <string name="ui_google_nudge_glow_approx">درخشش پیشنهاد Google (تقریبی)</string>
+</resources>

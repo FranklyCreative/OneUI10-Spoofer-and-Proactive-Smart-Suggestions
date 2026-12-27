@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apps_search_hint">البحث في الميزات والضبط</string>
+    <string name="apps_selected">المفعّلة فقط</string>
+    <string name="apps_selected_hint">عرض المفاتيح المشغّلة في OneUi Pro فقط</string>
+    <string name="apps_selected_group">محدّد في OneUi Pro</string>
+    <string name="apps_selected_unavailable">محدّد ولكن غير متاح</string>
+    <string name="apps_no_match">لا توجد ميزات مطابقة</string>
+    <string name="apps_no_selection">لا توجد مفاتيح مفعّلة مطابقة</string>
+    <string name="apps_reset_hint">مسح البحث وعرض كل التطبيقات</string>
+    <string name="apps_clear_query">مسح البحث</string>
+</resources>

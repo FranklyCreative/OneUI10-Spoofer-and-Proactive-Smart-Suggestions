@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apps_tab">अॅप्स</string>
+    <string name="features_tab">वैशिष्ट्ये</string>
+    <string name="settings_tab">सेटिंग्ज</string>
+    <string name="customise_tab">सानुकूलित करा</string>
+    <string name="nav_compact_customise">सानुकूल</string>
+    <string name="coffee_reviews_summary">OneUi Pro ला मदत करा किंवा होमवरील Galaxy परीक्षणांची लिंक लपवा.</string>
+    <string name="galaxy_reviews">Galaxy परीक्षणे · FrankOneDigital</string>
+    <string name="galaxy_reviews_open">ब्राउझरमध्ये FrankOneDigital वरील Galaxy परीक्षणे वाचा</string>
+    <string name="customise_title">सानुकूलन</string>
+    <string name="customise_summary">सूचना, प्रकाश आणि इफेक्ट</string>
+    <string name="coffee_banner_summary">OneUi Pro ला मदत करा, जाहिराती व्यवस्थापित करा आणि गोपनीयतेचे पर्याय तपासा.</string>
+    <string name="menu_diagnostics_bug_report">निदान आणि बग रिपोर्ट</string>
+</resources>

@@ -88,7 +88,7 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
 
     private final ActivityResultLauncher<String> postPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
-                toast(granted ? "Suggestion notifications allowed." : "Notification permission not granted.");
+                toast(granted ? getString(R.string.ui_suggestion_notifications_allowed) : getString(R.string.ui_notification_permission_not_granted));
                 notifyActiveFragment();
             });
 
@@ -153,7 +153,7 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
                 syncHeaderForCurrentPage();
                 notifyActiveFragment();
                 if (checked && !hasListenerAccess()) {
-                    toast("Turned on. Grant notification access below to start receiving suggestions.");
+                    toast(getString(R.string.ui_turned_on_grant_notification_access_below_to));
                 }
             });
         }
@@ -265,10 +265,10 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
     }
 
     private void applyHeader(String title, String subtitle, boolean showSwitchBar) {
-        String safeTitle = title != null && !title.isEmpty() ? title : getString(R.string.dest_smart_replies);
+        String safeTitle = title != null && !title.isEmpty() ? UiLabels.text(this, title) : getString(R.string.dest_smart_replies);
         if (collapsingToolbar != null) {
             collapsingToolbar.setTitle(safeTitle);
-            collapsingToolbar.seslSetSubtitle(subtitle != null ? subtitle : "");
+            collapsingToolbar.seslSetSubtitle(subtitle != null ? UiLabels.text(this, subtitle) : "");
         }
         if (toolbar != null) {
             toolbar.setTitle(safeTitle);
@@ -294,7 +294,7 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
             try {
                 startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
             } catch (Throwable t) {
-                toast("Could not open notification access settings");
+                toast(getString(R.string.ui_could_not_open_notification_access_settings_2));
             }
         });
     }
@@ -348,7 +348,7 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
         try {
             modelPickerLauncher.launch(i);
         } catch (Throwable t) {
-            toast("Could not open the file picker");
+            toast(getString(R.string.ui_could_not_open_the_file_picker));
         }
     }
 
@@ -356,13 +356,13 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Config.URL_GEMMA_MODEL)));
         } catch (Throwable t) {
-            toast("Could not open browser");
+            toast(getString(R.string.ui_could_not_open_browser));
         }
     }
 
     private void reportBusy() {
         OneUiHaptics.play(this, OneUiHaptics.Effect.REJECT);
-        toast("A model task is already running. Please wait a moment.");
+        toast(getString(R.string.ui_a_model_task_is_already_running_please));
     }
 
     private void renderModelJob(ModelJobs.State state) {
@@ -381,7 +381,7 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
             OneUiHaptics.play(this, failed ? OneUiHaptics.Effect.REJECT : OneUiHaptics.Effect.CONFIRM);
             if (!test) {
                 if (!failed) pulseGlow(AiEdgeGlowOverlay.PulseKind.SETUP);
-                toast(failed ? "Import failed" : "Model imported");
+                toast(failed ? getString(R.string.ui_import_failed) : getString(R.string.ui_model_imported));
             }
         }
         if (!state.busy()) syncHeaderForCurrentPage();
@@ -421,9 +421,9 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
                     .putExtra(SuggestionSheetActivity.EXTRA_ID, entry.id);
             startActivity(sheet);
         } else if (!hasPostNotificationPermission()) {
-            toast("Test entry created. Allow suggestion notifications to see cards in the shade.");
+            toast(getString(R.string.ui_test_entry_created_allow_suggestion_notifications_to));
         } else {
-            toast("Live test suggestion posted. Pull down notifications or tap it to preview.");
+            toast(getString(R.string.ui_live_test_suggestion_posted_pull_down_notifications));
         }
     }
 

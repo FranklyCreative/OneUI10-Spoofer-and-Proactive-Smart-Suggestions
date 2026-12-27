@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="permission_suggestions">Send reply suggestions to System UI</string>
+    <string name="action_summarise">Summarise with OneUi Pro</string>
+    <string name="action_video">OneUi Pro video</string>
+    <string name="action_verify">OneUi Pro Check</string>
+    <string name="check_copy">Copy report</string>
+    <string name="check_refresh">Refresh</string>
+    <string name="check_standalone">Open standalone check app</string>
+    <string name="scope_title">Tick these apps in Vector or LSPosed</string>
+    <string name="scope_copy">Copy checklist</string>
+    <string name="scope_open">Open Vector</string>
+    <string name="scope_warning">Safety tip</string>
+    <string name="scope_warning_body">Leave Samsung Camera unselected unless the Camera page specifically requests it for a supported build. Keep Android Settings, Galaxy Store, Phone, Knox and Samsung Pay out of Vector and LSPosed. For Settings &gt; Galaxy AI, review Live Galaxy AI XML Patcher.</string>
+    <string name="home_check_phone">Check my Galaxy</string>
+    <string name="dialog_model_number">Model number (SM-S958B = Galaxy S27 Ultra)</string>
+    <string name="dialog_marketing_name">Marketing name (blank keeps real)</string>
+    <string name="dialog_device_code">Device codename (lowercase, e.g. m3q; blank keeps real)</string>
+    <string name="dialog_product_code">Product name (lowercase, e.g. s3qxxx; blank keeps real)</string>
+    <string name="dialog_version_ai">Galaxy AI version (20271 unlocks One UI 10 AI UI)</string>
+    <string name="dialog_version_ui">One UI version code (100000 = One UI 10.0)</string>
+    <string name="dialog_version_platform">Samsung SEP platform code (190000 = One UI 10)</string>
+    <string name="tour_counter">Getting started   ·   %1$d of %2$d</string>
+    <string name="tour_root_title">Check root access</string>
+    <string name="tour_enable_title">Enable OneUi Pro</string>
+    <string name="tour_apps_title">Choose apps</string>
+    <string name="tour_verify_title">Verify the module</string>
+    <string name="tour_photo_title">Try Photo Assist</string>
+    <string name="tour_find_title">Find a switch</string>
+    <string name="tour_root">If your phone is already rooted, use your active root manager. In BakaSU, tap Superuser → Search Apps → OneUi Pro. Check the app ID is %1$s.\n\nUnder App Profile, turn on Superuser only for a build you trust. This gives broad access until you turn it off.\n\nReturn here and tap Check root access. Your manager may ask for permission. No logs are collected. Skip this check if you only need Vector.</string>
+    <string name="tour_enable">Open Vector → Modules and tap OneUi Pro. Turn on the switch at the top right. If you don’t have a working manager yet, open Home → Download Modules &amp; Tools.</string>
+    <string name="tour_apps">In Vector, select OneUi Pro for its own check. For Photo Assist, also select Gallery and Photo Editor. Missing an app? Tap the filter beside Search apps. Show System apps and Other modules. Clear What the module asks for if needed. Leave banking and sign-in apps out.</string>
+    <string name="tour_verify">Reopen OneUi Pro. Open Home → Restart &amp; Verify → Verify module (Spoof Check). Look for “Built-in Hook Active: YES”. If it says NO, check that Vector has OneUi Pro enabled and selected in its own app list.</string>
+    <string name="tour_photo">Open Features → Gallery → Photo Assist. Save your edits before restarting Gallery and Photo Editor.\n\nGalaxy Labs is optional. If you use it, turn on each feature in only one of the two apps.</string>
+    <string name="tour_find">Tap the magnifying glass to search across Features and Settings. Try Photo Assist, then tap the result to highlight the switch. This demo won’t change it.</string>
+    <string name="tour_try_again">Couldn’t check this session. Try again in a moment.</string>
+    <string name="tour_verified">Root access verified. Tap Next to set up Vector separately.</string>
+    <string name="tour_incomplete">Root check incomplete. %1$s\n\nCheck the grant for %2$s in your active manager. If Superuser is missing, check the manager is running and compatible.</string>
+    <string name="tour_wait">Another action may still be running. Try again in a moment.</string>
+</resources>

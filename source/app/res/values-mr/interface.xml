@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_suggestions_title">शिफारसी</string>
+    <string name="sheet_ai_sparkle">Galaxy AI ची चमक</string>
+    <string name="sheet_open_conversation">संभाषण उघडा</string>
+    <string name="sheet_hint_indicator">शिफारस निर्देशक</string>
+    <string name="logs_hint">लॉग शोधा…</string>
+    <string name="logs_filter_all">सर्व</string>
+    <string name="logs_filter_hooks">हुक</string>
+    <string name="logs_filter_errors">त्रुटी</string>
+    <string name="logs_opt_in">रूट लॉग समाविष्ट करा (ऐच्छिक)</string>
+    <string name="logs_inspect">संपूर्ण सिस्टमचे Xposed हुक आणि क्रॅश लॉग तपासा</string>
+    <string name="safety_resume">सुरक्षा विराम रीसेट करा</string>
+    <string name="headline_preview_description">फक्त अॅपमधील प्रिव्ह्यू. System UI मधील Headline पिल बदलणार नाहीत.</string>
+    <string name="app_language">अॅपची भाषा</string>
+    <string name="follow_device_language">सिस्टमची डीफॉल्ट भाषा</string>
+    <string name="section_backup_detail">JSON बॅकअप, पुनर्संचय आणि सुरक्षित डीफॉल्टवर रीसेट</string>
+    <string name="section_logs_detail">बग रिपोर्ट, मॉड्यूल लॉग, स्पूफ तपासणी आणि अॅप रीस्टार्ट</string>
+    <string name="section_appearance_detail">HD हॅप्टिक प्रतिसाद, डिसेंबरची हिमवृष्टी आणि Galaxy AI ची कडेची झळाळी</string>
+    <string name="section_updates_detail">अपडेट तपासणी, नवीन आवृत्तीच्या सूचना आणि निनावी क्रॅश रिपोर्ट</string>
+    <string name="section_credits_detail">आवृत्ती, GitHub Releases, विशेष आभार आणि परवाने</string>
+    <string name="sheet_close">बंद करा</string>
+</resources>

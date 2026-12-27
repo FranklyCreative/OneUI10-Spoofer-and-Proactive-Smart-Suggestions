@@ -356,7 +356,7 @@ public final class LiveLogsFragment extends Fragment {
                 .setMessage(entry.rawLine)
                 .setPositiveButton(R.string.logs_copy_entry, (d, w) ->
                         h.copyToClipboard("Module log entry", entry.rawLine, "Log entry copied."))
-                .setNegativeButton("Close", null));
+                .setNegativeButton(getString(R.string.ui_common_coffee_close), null));
     }
 
     private void exportSanitisedLogs(View anchor) {
@@ -364,23 +364,23 @@ public final class LiveLogsFragment extends Fragment {
         SettingsHost h = (SettingsHost) getActivity();
         if (renderedRawText == null || renderedRawText.trim().isEmpty()) {
             OneUiHaptics.play(anchor, OneUiHaptics.Effect.REJECT);
-            h.showToast("No log lines to export yet.");
+            h.showToast(getString(R.string.ui_no_log_lines_to_export_yet));
             return;
         }
         OneUiHaptics.play(anchor, OneUiHaptics.Effect.TAP);
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
-                .setTitle("Export sanitised logs")
-                .setMessage("All exported logs are privacy-redacted and never include private API keys or notification content.")
-                .setPositiveButton("Copy all", (d, w) ->
+                .setTitle(getString(R.string.ui_export_sanitised_logs))
+                .setMessage(getString(R.string.ui_all_exported_logs_are_privacy_redacted_and))
+                .setPositiveButton(getString(R.string.ui_copy_all), (d, w) ->
                         h.copyToClipboard("OneUi Pro Logs", renderedRawText, "Sanitised logs copied."))
-                .setNeutralButton("Share", (d, w) -> {
+                .setNeutralButton(getString(R.string.ui_share), (d, w) -> {
                     Intent send = new Intent(Intent.ACTION_SEND);
                     send.setType("text/plain");
                     send.putExtra(Intent.EXTRA_SUBJECT, "OneUi Pro sanitised logs");
                     send.putExtra(Intent.EXTRA_TEXT, renderedRawText);
                     startActivity(Intent.createChooser(send, "Share sanitised logs"));
                 })
-                .setNegativeButton("Cancel", null));
+                .setNegativeButton(getString(R.string.ui_cancel), null));
     }
 
     private static final class LogAdapter extends RecyclerView.Adapter<LogAdapter.VH> {

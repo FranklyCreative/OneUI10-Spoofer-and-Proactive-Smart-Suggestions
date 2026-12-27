@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="snow_title">ثلوج ديسمبر</string>
+    <string name="snow_summary">تتساقط الثلوج في ديسمبر. أمِل هاتفك أو أزِل الثلج عن الحافة السفلية بإصبعك.</string>
+    <string name="snow_power_saving">تتساقط ثلوج أقل في ديسمبر عند تشغيل توفير الطاقة. أمِل هاتفك أو أزِل الثلج بإصبعك.</string>
+    <string name="snow_reduced_motion">يتوقف تساقط الثلج مؤقتًا عند إيقاف تأثيرات الحركة على هاتفك.</string>
+    <string name="snow_disabled">ميزة ثلوج ديسمبر متوقفة.</string>
+    <string name="snow_off">إيقاف ثلوج ديسمبر</string>
+</resources>

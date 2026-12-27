@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alert_title">تنبيهات التحديث التلقائية</string>
+    <string name="alert_prompt">هل تريد تلقي إشعار بالإصدارات الجديدة؟</string>
+    <string name="alert_detail">يتحقق التطبيق من GitHub مرة يوميًا تقريبًا عند الاتصال بالإنترنت. أنت من يختار وقت التنزيل والتثبيت. يمكنك تغيير ذلك من الضبط ← التحديثات والخصوصية.</string>
+    <string name="alert_yes">تنبيهي</string>
+    <string name="alert_no">ليس الآن</string>
+    <string name="alert_blocked">الإشعارات محظورة. انقر لإدارتها في الضبط.</string>
+    <string name="alert_failed">تعذّرت جدولة التحديثات. أعد المحاولة من الضبط ← التحديثات والخصوصية.</string>
+    <string name="alert_version">يتوفّر OneUi Pro \u2068%1$s\u2069</string>
+    <string name="alert_body">اعرض التغييرات ونزّل التحديث من GitHub.</string>
+    <string name="alert_checked">آخر تحقّق \u2068%1$s\u2069</string>
+    <string name="alert_daily">يتحقق من GitHub مرة يوميًا تقريبًا</string>
+</resources>

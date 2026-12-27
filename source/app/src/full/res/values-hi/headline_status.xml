@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headline_timeout">Superuser जाँच का समय खत्म हुआ। Superuser मैनेजर में %1$s जाँचें, फिर कोशिश करने के लिए टैप करें।</string>
+    <string name="headline_access">ऐक्सेस की पुष्टि नहीं हुई। Superuser मैनेजर में %1$s जाँचें, फिर कोशिश करने के लिए टैप करें।</string>
+    <string name="headline_waiting">Superuser का इंतज़ार है…</string>
+    <string name="headline_trust">देखें कि Superuser अनुरोध में %1$s लिखा है। इस ऐप पर भरोसा हो तो ही अनुमति दें।</string>
+    <string name="headline_checking">फ़ोन सेटिंग जाँची जा रही है…</string>
+    <string name="headline_check">Superuser से जाँचें</string>
+    <string name="headline_saved_check">सेव किया मान जाँचें</string>
+    <string name="headline_verified">Superuser से पुष्टि हुई · %1$s</string>
+    <string name="headline_saved">सेव किया मान · %1$s</string>
+    <string name="headline_wait">कृपया इंतज़ार करें।</string>
+    <string name="headline_unconfirmed">पिछली कार्रवाई की पुष्टि नहीं हुई। मान बदले बिना पढ़ने के लिए टैप करें।</string>
+    <string name="headline_hidden">Android यह सेटिंग छिपा सकता है। बदलने से पहले Superuser से पढ़ने के लिए टैप करें।</string>
+    <string name="headline_recheck">फिर जाँचने के लिए टैप करें। बदलाव देखने के लिए System UI रीस्टार्ट करना पड़ सकता है।</string>
+    <string name="headline_read_only">Superuser से पुष्टि के लिए टैप करें। इससे सेटिंग सिर्फ़ पढ़ी जाती है।</string>
+    <string name="headline_original">आपके पहले बदलाव से पहले · %1$s</string>
+    <string name="headline_restore">रिस्टोर करें</string>
+    <string name="headline_on">चालू करें</string>
+    <string name="headline_off">बंद करें</string>
+    <string name="headline_confirm_on">Galaxy Headline चालू करें?</string>
+    <string name="headline_confirm_off">Galaxy Headline बंद करें?</string>
+    <string name="headline_compare">%1$s → %2$s</string>
+    <string name="headline_consent">Superuser फ़ोन की एक सेटिंग बदलेगा। रीस्टार्ट या ऐप अनइंस्टॉल करने के बाद भी बदलाव रह सकता है। OneUi Pro नतीजा जाँचकर मूल मान आपके लिए रखता है।</string>
+    <string name="headline_caveat">Samsung की अपनी सेटिंग्स या Vector ओवरराइड से लाइव गतिविधियाँ अब भी दिख सकती हैं।</string>
+    <string name="headline_restart_note">तैयार होने पर System UI अलग से रीस्टार्ट करें।</string>
+    <string name="headline_success">Superuser से पुष्टि हुई। तैयार होने पर नीचे System UI रीस्टार्ट करें।</string>
+    <string name="headline_stale">मान बदल गया या Superuser इसे पढ़ नहीं सका। Superuser से जाँचने के लिए टैप करें।</string>
+    <string name="headline_retry">%1$s Superuser से जाँचने के लिए टैप करें।</string>
+    <string name="headline_notice">Galaxy Headline · %1$s · पुष्टि हुई</string>
+    <string name="headline_default">सिस्टम डिफ़ॉल्ट</string>
+</resources>

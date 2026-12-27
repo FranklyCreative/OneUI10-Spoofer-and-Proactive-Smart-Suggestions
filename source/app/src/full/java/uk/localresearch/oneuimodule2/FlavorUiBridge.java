@@ -299,7 +299,7 @@ final class FlavorUiBridge {
                 } catch (Throwable ignored) {}
             }
         }
-        act.showToast("Vector or LSPosed app was not found. Opening Setup & Downloads.");
+        act.showToast(act.getString(R.string.ui_vector_or_lsposed_app_was_not_found));
         act.navigateToSubPage(new FullToolsSubFragments.SetupDownloadsFragment(),
                 "Setup & Downloads", "Root managers & bundled fixes");
     }
@@ -326,6 +326,16 @@ final class FlavorUiBridge {
         if (!enabled) return "Module loaded here. Turn on Module hooks on Home to use it in other apps.";
         return "Active in this app. Review scope for " + installed
                 + (installed == 1 ? " installed app." : " installed apps.");
+    }
+
+    private static String localizedScope(Context ctx, boolean active, boolean readable, boolean enabled, int count) {
+        if (!active) return ctx.getString(R.string.home_scope_activate, ctx.getString(R.string.app_label));
+        if (!readable) return ctx.getString(R.string.home_scope_share);
+        if (!enabled) return ctx.getString(R.string.home_scope_enable);
+        if (count == 1 && "en".equals(ctx.getResources().getConfiguration().getLocales().get(0).getLanguage())) {
+            return scopeSummary(true, true, true, count);
+        }
+        return ctx.getString(R.string.home_scope_review, count);
     }
 
     static void bindHomeFragment(final HomeFragment frag, final View rootView, final SettingsHost host) {
@@ -386,8 +396,8 @@ final class FlavorUiBridge {
                 styleBadge(ctx, badge, ctx.getString(R.string.home_status_blocked),
                         R.color.oneui_error, R.color.oneui_error_container);
                 if (sparkleHost != null) sparkleHost.setVisibility(View.GONE);
-                headline.setText("Reinstall required for Vector");
-                detail.setText("This app was installed in incremental mode, which Vector cannot read. Reinstall normally to enable module hooks.");
+                headline.setText(rootView.getContext().getString(R.string.ui_reinstall_required_for_vector));
+                detail.setText(rootView.getContext().getString(R.string.ui_this_app_was_installed_in_incremental_mode));
                 final String adbCmd = "adb install --no-incremental -r oneuimodule2-v" + host.installedVersionName() + ".apk";
                 heroActions.setVisibility(View.VISIBLE);
                 btnPrimary.setVisibility(View.VISIBLE);
@@ -396,7 +406,7 @@ final class FlavorUiBridge {
                 btnPrimary.setOnClickListener(v -> {
                     OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
                     host.showMonospaceDialog(
-                            "Reinstall without incremental mode",
+                            rootView.getContext().getString(R.string.ui_reinstall_without_incremental_mode),
                             "Option 1: Install the APK directly from Samsung My Files.\n\n"
                                     + "Option 2: Run this ADB command from a computer:\n\n"
                                     + adbCmd + "\n\nNo reboot is required.",
@@ -418,15 +428,13 @@ final class FlavorUiBridge {
                 styleBadge(ctx, badge, ctx.getString(R.string.home_status_inactive),
                         R.color.oneui_warning, R.color.oneui_warning_container);
                 if (sparkleHost != null) sparkleHost.setVisibility(View.GONE);
-                headline.setText(activeHere ? "Settings sharing is unavailable" : "Module hooks are inactive");
-                detail.setText((activeHere ? "The module loaded here. Check settings sharing in your manager."
-                        : "Check activation in Vector or LSPosed.")
-                        + " For Galaxy Headline, open Customise and use Superuser alone.");
+                headline.setText(activeHere ? rootView.getContext().getString(R.string.ui_settings_sharing_is_unavailable) : rootView.getContext().getString(R.string.ui_module_hooks_are_inactive));
+                detail.setText(activeHere ? R.string.home_manager_active : R.string.home_manager_inactive);
                 String mgrLabel = (host.safeLaunchIntent("org.matrix.vector.manager") != null
-                        || host.safeLaunchIntent("org.lsposed.vector") != null) ? "Open Vector"
+                        || host.safeLaunchIntent("org.lsposed.vector") != null) ? ctx.getString(R.string.scope_open)
                         : (host.safeLaunchIntent("org.lsposed.manager") != null
                                 || host.safeLaunchIntent("io.github.jingmatrix.lsposed") != null)
-                                ? "Open LSPosed" : "Open Xposed manager";
+                                ? ctx.getString(R.string.home_open_lsposed) : ctx.getString(R.string.home_open_xposed);
                 heroActions.setVisibility(View.VISIBLE);
                 btnPrimary.setVisibility(View.VISIBLE);
                 btnPrimary.setText(mgrLabel);
@@ -453,7 +461,7 @@ final class FlavorUiBridge {
                         R.color.oneui_warning, R.color.oneui_warning_container);
                 if (sparkleHost != null) sparkleHost.setVisibility(View.VISIBLE);
                 headline.setText(summary.headline);
-                detail.setText("Configure safe Galaxy AI features tailored to your phone in one step.");
+                detail.setText(rootView.getContext().getString(R.string.ui_configure_safe_galaxy_ai_features_tailored_to));
                 heroActions.setVisibility(View.VISIBLE);
                 btnPrimary.setVisibility(View.VISIBLE);
                 btnPrimary.setText(R.string.home_cta_setup);
@@ -504,10 +512,10 @@ final class FlavorUiBridge {
                 if (sparkleHost != null) sparkleHost.setVisibility(View.VISIBLE);
                 headline.setText(summary.portRom
                         ? summary.headline
-                        : ("Ready on " + formatDeviceSoftwareShort(device)));
+                        : ctx.getString(R.string.home_ready_on, formatDeviceSoftwareShort(device)));
                 int suitesOn = countEnabledGalaxyAiSuites(prefs);
-                detail.setText(suitesOn + " of 7 Galaxy AI suites enabled \u00b7 "
-                        + finalInstalledScope + (finalInstalledScope == 1 ? " matching app." : " matching apps."));
+                detail.setText(ctx.getString(finalInstalledScope == 1 ? R.string.home_suites_single : R.string.home_suites,
+                        suitesOn, finalInstalledScope));
                 heroActions.setVisibility(View.GONE);
                 compatDivider.setVisibility(View.VISIBLE);
                 compatRow.setVisibility(View.VISIBLE);
@@ -518,7 +526,7 @@ final class FlavorUiBridge {
         btnPrimary.setPaddingRelative(pad,btnPrimary.getPaddingTop(),pad,btnPrimary.getPaddingBottom());
         btnSecondary.setPaddingRelative(pad,btnSecondary.getPaddingTop(),pad,btnSecondary.getPaddingBottom());
         if (scopeCountView != null) {
-            scopeCountView.setText(summary.availableCount + " groups");
+            scopeCountView.setText(ctx.getString(R.string.home_group_count, summary.availableCount));
         }
         compatRow.setOnClickListener(v -> {
             OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
@@ -613,12 +621,12 @@ final class FlavorUiBridge {
                 frag.addQuickRow(setupCard,
                         R.drawable.ic_oui_checkbox_checked_outline,
                         "2. Enable & Tick Scope",
-                        scopeSummary(activeHere, readable, enabled, finalInstalledScope),
+                        localizedScope(ctx, activeHere, readable, enabled, finalInstalledScope),
                         activeNow ? "Review" : "Step 2",
                         activeNow ? R.color.oneui_primary : R.color.oneui_warning,
                         activeNow ? R.color.oneui_surface_variant : R.color.oneui_warning_container,
                         () -> host.navigateToSubPage(new ScopeChecklistFragment(),
-                                "Managed Apps", finalInstalledScope + " installed apps"),
+                                "Managed Apps", ctx.getString(R.string.home_installed_count, finalInstalledScope)),
                         true);
 
                 boolean hasPending = pending != null && pending.hasActions();
@@ -650,7 +658,7 @@ final class FlavorUiBridge {
         rootView.findViewById(R.id.home_tips_container).setVisibility(View.GONE);
         TextView count = rootView.findViewById(R.id.home_check_count);
         int issues = GalaxyCheckFragment.attentionCount(host);
-        count.setText(issues == 0 ? "" : issues + " to review");
+        count.setText(issues == 0 ? "" : ctx.getString(R.string.home_review_count, issues));
         rootView.findViewById(R.id.home_check_row).setOnClickListener(v -> {
             OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
             GalaxyCheckFragment.open(host);

@@ -73,13 +73,13 @@ public final class SuggestionActionReceiver extends BroadcastReceiver {
                 new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                     try {
                         if (finalRes == ReplySender.Result.CONFIRMED) {
-                            toast(app, "Sent");
+                            toast(app, c.getString(R.string.ui_sent));
                         } else {
                             ClipboardManager cm = (ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE);
                             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Reply", text));
                             toast(app, finalRes == ReplySender.Result.UNCONFIRMED
-                                    ? "Passed to the app but not confirmed, so it's copied too"
-                                    : "Couldn't send directly, copied instead");
+                                    ? c.getString(R.string.ui_passed_to_the_app_but_not_confirmed)
+                                    : c.getString(R.string.ui_couldn_t_send_directly_copied_instead));
                         }
                     } finally {
                         if (done != null) done.run();
@@ -171,7 +171,7 @@ public final class SuggestionActionReceiver extends BroadcastReceiver {
                     break;
             }
         } catch (Throwable t) {
-            toast(context, "Could not run that action");
+            toast(context, context.getString(R.string.ui_could_not_run_that_action));
         }
         try {
             NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -199,10 +199,10 @@ public final class SuggestionActionReceiver extends BroadcastReceiver {
                 context.startActivity(clock);
                 toast(context, "Open Clock to set a reminder for: " + title);
             } else {
-                toast(context, "No calendar app to set a reminder");
+                toast(context, context.getString(R.string.ui_no_calendar_app_to_set_a_reminder));
             }
         } catch (Throwable t) {
-            toast(context, "Could not set a reminder");
+            toast(context, context.getString(R.string.ui_could_not_set_a_reminder));
         }
     }
 

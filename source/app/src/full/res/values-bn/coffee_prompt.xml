@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coffee_url">https://buymeacoffee.com/frankonedigital</string>
+    <string name="coffee_title">Buy Me a Coffee</string>
+    <string name="coffee_popup_title">OneUi Pro-কে সহায়তা করুন</string>
+    <string name="coffee_popup_body">OneUi Pro বিনামূল্যের ও ওপেন সোর্স। এটি আপনার Galaxy ব্যবহারে কাজে লাগলে One UI-এর নিয়মিত আপডেট ও উন্নতিতে সহায়তার জন্য Chris-কে এক কাপ কফি কিনে দিতে পারেন।</string>
+    <string name="coffee_cta">Buy Me a Coffee</string>
+    <string name="coffee_later">পরে দেখা যাবে</string>
+    <string name="coffee_never">আর দেখাবেন না</string>
+    <string name="coffee_close">বন্ধ করুন</string>
+</resources>

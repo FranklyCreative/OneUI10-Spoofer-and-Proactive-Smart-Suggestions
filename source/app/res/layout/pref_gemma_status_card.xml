@@ -121,7 +121,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="Reset safety pause" />
+            android:text="@string/safety_resume" />
     </LinearLayout>
 
     <!-- Monospace benchmark / test output -->

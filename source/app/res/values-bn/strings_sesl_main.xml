@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sesl_main_title">OneUi Pro</string>
+    <string name="sesl_nav_home">হোম</string>
+    <string name="sesl_nav_galaxy_ai">Galaxy AI</string>
+    <string name="sesl_nav_system">সিস্টেম</string>
+    <string name="sesl_nav_tools">টুল</string>
+    <string name="sesl_switchbar_on">চালু</string>
+    <string name="sesl_switchbar_off">বন্ধ</string>
+    <string name="sesl_menu_apply">প্রয়োগ করে রিস্টার্ট করুন</string>
+    <string name="sesl_menu_bug_report">বাগ রিপোর্ট</string>
+    <string name="sesl_menu_check_updates">আপডেট দেখুন</string>
+</resources>

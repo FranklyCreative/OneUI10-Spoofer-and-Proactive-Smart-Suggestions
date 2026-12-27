@@ -20,7 +20,7 @@ final class OfflineNote {
         Activity activity = page.requireActivity();
         Context app = activity.getApplicationContext();
         if (!AiRouter.canUseAi(app)) {
-            host.showToast("Import a Gemma 4 model, or enable Gemini or ChatGPT fallback under System → Proactive Smart Replies.");
+            host.showToast(page.getString(R.string.ui_import_a_gemma_4_model_or_enable));
             return;
         }
         boolean gemmaPrimary = AiRouter.isGemmaAvailableNow(app) && ChatGptAuthStore.isGemmaFirst(app);
@@ -36,22 +36,22 @@ final class OfflineNote {
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(NoteTask.MAX)});
         input.setMinLines(3);
         input.setMaxLines(6);
-        input.setHint(mood ? "Enter 80–900 characters" : "Enter 10–900 characters");
+        input.setHint(mood ? page.getString(R.string.ui_enter_80_900_characters) : page.getString(R.string.ui_enter_10_900_characters));
         AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle(mood ? "Reflect with AI" : "Summarise with AI")
+                .setTitle(mood ? page.getString(R.string.ui_reflect_with_ai) : page.getString(R.string.ui_summarise_with_ai))
                 .setMessage(gemmaPrimary
-                        ? (mood ? "Runs on-device Gemma 4 first (Gemini or ChatGPT fallback only if opted in and Gemma cannot run). Cannot assess your health."
-                                : "Runs on-device Gemma 4 first. Only this text is processed. Check the result for mistakes.")
+                        ? (mood ? page.getString(R.string.ui_runs_on_device_gemma_4_first_gemini)
+                                : page.getString(R.string.ui_runs_on_device_gemma_4_first_only))
                         : (mood ? "Gemma 4 is unavailable locally, so your opted-in " + cloudName + " fallback will process only this note. Cannot assess your health."
                                 : "Gemma 4 is unavailable locally, so your opted-in " + cloudName + " fallback will process only this note."))
                 .setView(input)
-                .setNeutralButton("Try sample", null)
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton(mood ? "Reflect" : "Summarise", null).create();
+                .setNeutralButton(page.getString(R.string.ui_try_sample), null)
+                .setNegativeButton(page.getString(R.string.ui_cancel), null)
+                .setPositiveButton(mood ? page.getString(R.string.ui_reflect) : page.getString(R.string.ui_summarise), null).create();
         secureShow(dialog);
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
             if (input.length() == 0) input.setText(NoteTask.SAMPLE);
-            else host.showToast("Clear your note first to load the sample.");
+            else host.showToast(page.getString(R.string.ui_clear_your_note_first_to_load_the));
         });
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String text = input.getText().toString().trim();
@@ -67,12 +67,12 @@ final class OfflineNote {
                             || activity.isDestroyed()) return;
                     secureShow(new AlertDialog.Builder(activity)
                             .setTitle((mood ? "Tone of the note · " : "Summary · ") + outcome.sourceLabel)
-                            .setMessage(outcome.result).setPositiveButton("Done", null).create());
+                            .setMessage(outcome.result).setPositiveButton(page.getString(R.string.ui_done), null).create());
                 });
             })) {
                 dialog.dismiss();
                 host.showToast(gemmaPrimary
-                        ? "Running Gemma on this phone. Stay on this page for the result."
+                        ? page.getString(R.string.ui_running_gemma_on_this_phone_stay_on)
                         : "Running AI note (" + cloudName + " fallback). Stay on this page for the result.");
             }
         });

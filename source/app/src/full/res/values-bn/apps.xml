@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apps_tab">অ্যাপ</string>
+    <string name="features_tab">ফিচার</string>
+    <string name="settings_tab">সেটিংস</string>
+    <string name="customise_tab">সাজান</string>
+    <string name="coffee_reviews_summary">OneUi Pro-কে সহায়তা করুন অথবা হোম থেকে Galaxy রিভিউ লিঙ্ক লুকিয়ে রাখুন।</string>
+    <string name="galaxy_reviews">Galaxy রিভিউ · FrankOneDigital</string>
+    <string name="galaxy_reviews_open">ব্রাউজারে FrankOneDigital-এ Galaxy রিভিউ পড়ুন</string>
+    <string name="customise_title">নিজের মতো সাজান</string>
+    <string name="customise_summary">বিজ্ঞপ্তি, আলো ও ইফেক্ট</string>
+    <string name="coffee_banner_summary">OneUi Pro-কে সহায়তা করুন, বিজ্ঞাপন নিয়ন্ত্রণ করুন ও গোপনীয়তার বিকল্প দেখুন।</string>
+    <string name="menu_diagnostics_bug_report">পরীক্ষা ও বাগ রিপোর্ট</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_title">مراجعات Galaxy</string>
+    <string name="review_hide">إخفاء مراجعات Galaxy</string>
+    <string name="review_show">عرض مراجعات Galaxy</string>
+    <string name="review_options">دعم OneUi Pro</string>
+    <string name="review_tip">إهداء قهوة · إكرامية فقط</string>
+    <string name="review_preview_on">معاينة وضع الداعم</string>
+    <string name="review_preview_off">إنهاء معاينة وضع الداعم</string>
+    <string name="review_no_browser">لا يوجد متصفّح لفتح هذا الرابط</string>
+</resources>

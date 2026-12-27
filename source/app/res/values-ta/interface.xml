@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_suggestions_title">பரிந்துரைகள்</string>
+    <string name="sheet_ai_sparkle">Galaxy AI மினுமினுப்பு</string>
+    <string name="sheet_open_conversation">உரையாடலைத் திற</string>
+    <string name="sheet_hint_indicator">பரிந்துரைக் குறி</string>
+    <string name="logs_hint">பதிவுகளைத் தேடு…</string>
+    <string name="logs_filter_all">அனைத்தும்</string>
+    <string name="logs_filter_hooks">ஹூக்குகள்</string>
+    <string name="logs_filter_errors">பிழைகள்</string>
+    <string name="logs_opt_in">ரூட் பதிவுகளைச் சேர் (விருப்பம்)</string>
+    <string name="logs_inspect">சிஸ்டம் முழுவதும் Xposed ஹூக் மற்றும் செயலிழப்புப் பதிவுகளைப் பார்</string>
+    <string name="safety_resume">பாதுகாப்பு இடைநிறுத்தத்தை மீட்டமை</string>
+    <string name="headline_preview_description">செயலியில் முன்னோட்டம் மட்டும். சிஸ்டம் UI Headline குறிகள் மாறாது.</string>
+    <string name="app_language">செயலியின் மொழி</string>
+    <string name="follow_device_language">சிஸ்டம் இயல்புநிலை</string>
+    <string name="section_backup_detail">JSON காப்புப்பிரதி, மீட்டெடுத்தல், பாதுகாப்பான இயல்புநிலைகளுக்கு மீட்டமைத்தல்</string>
+    <string name="section_logs_detail">பிழை அறிக்கை, மாட்யூல் பதிவுகள், பதிப்பு மாற்றச் சோதனை, செயலி மறுதொடக்கங்கள்</string>
+    <string name="section_appearance_detail">HD தொடு அதிர்வு, டிசம்பர் பனிப்பொழிவு, Galaxy AI விளிம்பு ஒளிர்வு</string>
+    <string name="section_updates_detail">புதுப்பிப்புச் சோதனை, வெளியீட்டு விழிப்பூட்டல்கள், அடையாளமற்ற செயலிழப்பு அறிக்கைகள்</string>
+    <string name="section_credits_detail">பதிப்பு, GitHub வெளியீடுகள், சிறப்பு நன்றி, உரிமங்கள்</string>
+    <string name="sheet_close">மூடு</string>
+</resources>

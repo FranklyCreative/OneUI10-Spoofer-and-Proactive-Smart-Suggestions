@@ -27,7 +27,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
-                android:text="Tick these apps in Vector or LSPosed"
+                android:text="@string/scope_title"
                 android:textColor="@color/oneui_text_primary"
                 android:textSize="16sp" />
 
@@ -52,7 +52,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:text="Copy checklist" />
+                    android:text="@string/scope_copy" />
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btn_scope_open_mgr"
@@ -61,7 +61,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
-                    android:text="Open Vector" />
+                    android:text="@string/scope_open" />
             </LinearLayout>
         </androidx.appcompat.widget.SeslLinearLayoutCompat>
 
@@ -117,7 +117,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
-                android:text="Safety tip"
+                android:text="@string/scope_warning"
                 android:textColor="@color/oneui_text_primary"
                 android:textSize="14.5sp" />
 
@@ -125,7 +125,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Never tick Samsung Camera, Android Settings, Galaxy Store, Phone, Knox, or Samsung Pay in Vector or LSPosed. Use Live Galaxy AI XML Patcher to unlock Settings > Galaxy AI safely."
+                android:text="@string/scope_warning_body"
                 android:textColor="@color/oneui_text_secondary"
                 android:textSize="13sp" />
         </androidx.appcompat.widget.SeslLinearLayoutCompat>

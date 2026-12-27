@@ -12,6 +12,12 @@ Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector m
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
 
+### App languages in this Preview branch
+
+Choose **Settings → App language** to follow the phone or select English, Persian, Arabic, Bengali, Hindi, Marathi, Tamil or Telugu. This changes OneUi Pro’s interface without changing the language of your phone or other apps. You can also search for a setting using its English name. Some diagnostic messages, system output and provider responses remain in their original language.
+
+The optional language APK is signed for the same OneUi Pro Preview package. Installing it updates that copy in place and leaves the separate Full edition alone. The language picker does not grant Superuser access, change your Vector selections or enable any Galaxy features.
+
 **Use at your own risk.** This is a personal test module, not an official or supported tool, and it is not affiliated with Samsung or Google.
 
 ### Find a feature (Full and Preview)
@@ -426,6 +432,7 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 
 ## Changelog
 
+- **5.0.2 Preview, optional language build (code 81)** adds Arabic, Bengali, Hindi, Marathi, Tamil and Telugu. Search also accepts English feature names. Compact tabs keep their full accessibility labels, and folded and unfolded views use the same app language.
 - **5.0.2 Preview (code 81)** improves Fold and split-screen layouts, restores search and preview state after resizing, preserves December snow through rotation and adds an optional Galaxy reviews link at the end of Home.
 - **5.0.1 Preview (code 80)** gives Galaxy Headline its own Superuser control, verification, restore and separate restart review. Auto setup preserves the optional Vector override.
 

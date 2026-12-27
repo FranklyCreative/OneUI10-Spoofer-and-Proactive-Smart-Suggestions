@@ -165,9 +165,9 @@ public final class SuggestionSheetActivity extends AppCompatActivity {
         SuggestionStore.Entry e = SuggestionStore.get(id);
         if (e == null) {
             setThinking(false, false);
-            headline.setText("Suggestions");
+            headline.setText(getString(R.string.sheet_suggestions_title));
             subline.setText("");
-            context.setText("This suggestion has expired.");
+            context.setText(getString(R.string.ui_this_suggestion_has_expired));
             plainTitle("Open the conversation to reply");
             openBtn.setVisibility(View.GONE);
             chips.removeAllViews();
@@ -176,7 +176,7 @@ public final class SuggestionSheetActivity extends AppCompatActivity {
         }
 
         headline.setText(e.who == null || e.who.isEmpty()
-                ? (e.sourceLabel == null ? "Suggestions" : e.sourceLabel) : e.who);
+                ? (e.sourceLabel == null ? getString(R.string.sheet_suggestions_title) : e.sourceLabel) : e.who);
         subline.setText(e.preview == null || e.preview.isEmpty() ? e.subtitle : "\u201c" + e.preview + "\u201d");
         context.setText(SuggestionNotifier.contextLine(e));
 
@@ -192,8 +192,8 @@ public final class SuggestionSheetActivity extends AppCompatActivity {
                 gradientTitle(e.isMessage ? "Writing replies\u2026" : "Looking for suggestions\u2026");
                 chips.removeAllViews();
                 footer.setText(AiRouter.isGemmaAvailableNow(this)
-                        ? "Running on this phone. Nothing leaves the device."
-                        : "Generating suggestion (Gemma 4 first)...");
+                        ? getString(R.string.ui_running_on_this_phone_nothing_leaves_the)
+                        : getString(R.string.ui_generating_suggestion_gemma_4_first));
                 setThinking(true, false);
                 shownState = SuggestionStore.THINKING;
             }

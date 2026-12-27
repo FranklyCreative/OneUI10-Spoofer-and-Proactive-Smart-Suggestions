@@ -44,15 +44,15 @@ public final class PlaySmartRepliesTabFragment extends BaseSeslPrefsFragment {
         if (listenerGranted) {
             addNavigationPref(permCat,
                     R.drawable.ic_oui_notification_outline,
-                    "Notification access",
-                    "Granted \u00b7 Processes allowlisted chat alerts strictly on your phone",
+                    getString(R.string.ui_notification_access),
+                    getString(R.string.ui_granted_processes_allowlisted_chat_alerts_strictly_on),
                     null,
                     () -> openListenerWithDisclosure(ctx, true, h));
         } else {
             addBadgeNavigationPref(permCat,
                     R.drawable.ic_oui_notification_outline,
-                    "Notification access",
-                    "Required for Smart Replies \u00b7 Review disclosure to enable",
+                    getString(R.string.ui_notification_access),
+                    getString(R.string.ui_required_for_smart_replies_review_disclosure_to),
                     getString(R.string.diag_state_needs_setup),
                     R.color.oneui_warning, R.color.oneui_warning_container,
                     () -> openListenerWithDisclosure(ctx, false, h));
@@ -62,15 +62,15 @@ public final class PlaySmartRepliesTabFragment extends BaseSeslPrefsFragment {
             if (postAllowed) {
                 addNavigationPref(permCat,
                         R.drawable.ic_oui_notice,
-                        "Suggestion notifications",
-                        "Allowed \u00b7 Standalone quick-reply cards can appear",
+                        getString(R.string.ui_suggestion_notifications),
+                        getString(R.string.ui_allowed_standalone_quick_reply_cards_can_appear),
                         null,
                         () -> startActivity(new Intent(ctx, SuggestionsSettingsActivity.class)));
             } else {
                 addBadgeNavigationPref(permCat,
                         R.drawable.ic_oui_notice,
-                        "Suggestion notifications",
-                        "Allow notifications so suggestion cards can appear",
+                        getString(R.string.ui_suggestion_notifications),
+                        getString(R.string.ui_allow_notifications_so_suggestion_cards_can_appear),
                         getString(R.string.diag_state_needs_setup),
                         R.color.oneui_warning, R.color.oneui_warning_container,
                         () -> startActivity(new Intent(ctx, SuggestionsSettingsActivity.class)));
@@ -84,7 +84,7 @@ public final class PlaySmartRepliesTabFragment extends BaseSeslPrefsFragment {
         if (gemmaInfo.badgeState == DiagState.WARNING) {
             addBadgeNavigationPref(aiCat,
                     R.drawable.ic_oui_star_outline,
-                    "Gemma 4 model & settings",
+                    getString(R.string.ui_gemma_4_model_settings),
                     SmartRepliesUiModel.gemmaCompactSummary(ctx),
                     gemmaInfo.badgeText,
                     R.color.oneui_warning, R.color.oneui_warning_container,
@@ -92,7 +92,7 @@ public final class PlaySmartRepliesTabFragment extends BaseSeslPrefsFragment {
         } else {
             addNavigationPref(aiCat,
                     R.drawable.ic_oui_star_outline,
-                    "Gemma 4 model & settings",
+                    getString(R.string.ui_gemma_4_model_settings),
                     SmartRepliesUiModel.gemmaCompactSummary(ctx),
                     null,
                     () -> startActivity(new Intent(ctx, SuggestionsSettingsActivity.class)));
@@ -100,19 +100,19 @@ public final class PlaySmartRepliesTabFragment extends BaseSeslPrefsFragment {
 
         addNavigationPref(aiCat,
                 R.drawable.ic_oui_star_outline,
-                "Gemini fallback (Gemma 4 first)",
+                getString(R.string.ui_gemini_fallback_gemma_4_first),
                 GeminiAuthStore.isFallbackActive(ctx)
                         ? AiRouter.activeRouteSummary(ctx)
-                        : "Off by default \u00b7 Uses a Gemini API key you type on this phone",
+                        : getString(R.string.ui_off_by_default_uses_a_gemini_api),
                 null,
                 () -> startActivity(new Intent(ctx, SuggestionsSettingsActivity.class)));
 
         addNavigationPref(aiCat,
                 R.drawable.ic_oui_labs_outline,
-                "ChatGPT fallback (Gemma 4 first)",
+                getString(R.string.ui_chatgpt_fallback_gemma_4_first),
                 ChatGptAuthStore.isFallbackActive(ctx)
                         ? AiRouter.activeRouteSummary(ctx)
-                        : "Off by default \u00b7 Optional fallback if Gemma 4 cannot run",
+                        : getString(R.string.ui_off_by_default_optional_fallback_if_gemma),
                 null,
                 () -> startActivity(new Intent(ctx, SuggestionsSettingsActivity.class)));
 
@@ -124,14 +124,14 @@ public final class PlaySmartRepliesTabFragment extends BaseSeslPrefsFragment {
                 : (allowed.size() + " allowed \u00b7 " + seen.size() + " discovered");
         addNavigationPref(aiCat,
                 R.drawable.ic_oui_apps_outline,
-                "Allowed messaging apps",
+                getString(R.string.ui_allowed_messaging_apps),
                 appsSummary,
                 null,
                 () -> startActivity(new Intent(ctx, SuggestionsSettingsActivity.class)));
 
         addNavigationPref(aiCat,
                 R.drawable.ic_oui_settings_outline,
-                "Rules, quiet hours & rate limits",
+                getString(R.string.ui_rules_quiet_hours_rate_limits),
                 SmartRepliesUiModel.gatesCompactSummary(sp),
                 null,
                 () -> startActivity(new Intent(ctx, SuggestionsSettingsActivity.class)));
@@ -139,7 +139,7 @@ public final class PlaySmartRepliesTabFragment extends BaseSeslPrefsFragment {
         int logCount = SuggestionLog.size(ctx);
         addNavigationPref(aiCat,
                 R.drawable.ic_oui_list,
-                "Recent local suggestion log",
+                getString(R.string.ui_recent_local_suggestion_log),
                 logCount + " auto-pruned local card" + (logCount == 1 ? "" : "s"),
                 null,
                 () -> startActivity(new Intent(ctx, SuggestionsSettingsActivity.class)));
@@ -148,8 +148,8 @@ public final class PlaySmartRepliesTabFragment extends BaseSeslPrefsFragment {
         PreferenceCategory privCat = addCategory(screen, "On-device privacy");
         addNavigationPref(privCat,
                 R.drawable.ic_oui_security_outline,
-                "How Smart Replies handles notifications",
-                "Messages from chosen apps are processed strictly locally using rules or an optional local Gemma 4 model. Notification text never leaves your phone.",
+                getString(R.string.ui_how_smart_replies_handles_notifications),
+                getString(R.string.ui_messages_from_chosen_apps_are_processed_strictly),
                 null,
                 () -> h.openUrl(Config.URL_PRIVACY_POLICY));
     }
@@ -159,7 +159,7 @@ public final class PlaySmartRepliesTabFragment extends BaseSeslPrefsFragment {
             try {
                 startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
             } catch (Throwable t) {
-                h.showToast("Could not open Notification Access settings.");
+                h.showToast(getString(R.string.ui_could_not_open_notification_access_settings));
             }
         });
     }

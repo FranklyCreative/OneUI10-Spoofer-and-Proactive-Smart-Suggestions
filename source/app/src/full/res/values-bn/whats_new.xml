@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">%1$s-এ নতুন কী আছে</string>
+    <string name="whats_new_body"><b>ফোল্ড ও স্প্লিট স্ক্রিন</b>\nমেনু ও শিরোনাম জায়গা অনুযায়ী বদলায়। ফোনের ভাঁজ খুললে অনুসন্ধান ও বিজ্ঞপ্তির প্রিভিউতে আগের জায়গাতেই থাকবেন। বিদ্যুৎ সাশ্রয়ের সময় ডিসেম্বরের তুষার কম পড়ে।\n\n<b>Galaxy Headline</b>\nসমর্থিত ফোনে সাজান → Galaxy Headline খুলে Superuser-এর অনুমতি দিন। Vector বন্ধ রাখতে পারেন।\n\n<b>Galaxy রিভিউ</b>\nহোমের শেষে ছোট লিঙ্ক ব্রাউজারে FrankOneDigital খোলে। কফি মেনু থেকে এটি লুকিয়ে রাখতে পারেন।</string>
+    <string name="whats_new_close">বন্ধ করুন</string>
+</resources>

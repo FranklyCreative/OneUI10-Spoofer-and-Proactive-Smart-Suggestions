@@ -25,18 +25,10 @@ public final class WelcomeTour extends DialogFragment {
     private static final int[] ICON={R.drawable.ic_oui_security_outline,R.drawable.ic_oui_apps_outline,
             R.drawable.ic_oui_image_outline,R.drawable.ic_oui_help,R.drawable.ic_oui_settings_outline,R.drawable.ic_oui_search};
     private static final int ROOT=0, PHOTO_ASSIST=4;
-    private static final String[] TITLE={"Check root access","Enable OneUi Pro","Choose apps","Verify the module",
-            "Try Photo Assist","Find a switch"};
-    private static final String[] BODY={
-        "If your phone is already rooted, use your active root manager. In BakaSU, tap Superuser → Search Apps → OneUi Pro. Check the app ID is " + Config.PKG + ".\n\n"
-        + "Under App Profile, turn on Superuser only for a build you trust. This gives broad access until you turn it off.\n\n"
-        + "Return here and tap Check root access. Your manager may ask for permission. No logs are collected. Skip this check if you only need Vector.",
-        "Open Vector \u2192 Modules and tap OneUi Pro. Turn on the switch at the top right. If you don\u2019t have a working manager yet, open Home \u2192 Download Modules & Tools.",
-        "In Vector, select OneUi Pro for its own check. For Photo Assist, also select Gallery and Photo Editor. Missing an app? Tap the filter beside Search apps. Show System apps and Other modules. Clear What the module asks for if needed. Leave banking and sign-in apps out.",
-        "Reopen OneUi Pro. Open Home \u2192 Restart & Verify \u2192 Verify module (Spoof Check). Look for \u201cBuilt-in Hook Active: YES\u201d. If it says NO, check that Vector has OneUi Pro enabled and selected in its own app list.",
-        "Open Features \u2192 Gallery \u2192 Photo Assist. Save your edits before restarting Gallery and Photo Editor.\n\nGalaxy Labs is optional. If you use it, turn on each feature in only one of the two apps.",
-        "Tap the magnifying glass to search across Features and Settings. Try Photo Assist, then tap the result to highlight the switch. This demo won\u2019t change it."
-    };
+    private static final int[] TITLE={R.string.tour_root_title, R.string.tour_enable_title, R.string.tour_apps_title,
+            R.string.tour_verify_title, R.string.tour_photo_title, R.string.tour_find_title};
+    private static final int[] BODY={R.string.tour_root, R.string.tour_enable, R.string.tour_apps,
+            R.string.tour_verify, R.string.tour_photo, R.string.tour_find};
     private int step;
     private ImageView picture, icon;
     private TextView counter, heading, detail;
@@ -87,7 +79,7 @@ public final class WelcomeTour extends DialogFragment {
         icon.setColorFilter(c.getColor(R.color.oneui_text_primary));
         row.addView(icon,dp(24),dp(24));
         counter=text(14,R.color.oneui_text_secondary,true);
-        counter.setPadding(dp(10),0,0,0);
+        counter.setPaddingRelative(dp(10),0,0,0);
         row.addView(counter);
         column.addView(row);
         heading=text(24,R.color.oneui_text_primary,true);
@@ -135,8 +127,8 @@ public final class WelcomeTour extends DialogFragment {
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         column.addView(status);
         return new AlertDialog.Builder(c).setView(scroll)
-                .setNegativeButton("Skip",null).setNeutralButton("Back",null)
-                .setPositiveButton("Next",null).create();
+                .setNegativeButton(getString(R.string.ui_skip),null).setNeutralButton(getString(R.string.ui_back),null)
+                .setPositiveButton(getString(R.string.ui_next),null).create();
     }
 
     @Override public void onStart() {
@@ -163,11 +155,9 @@ public final class WelcomeTour extends DialogFragment {
         boolean started=host.runExclusiveAsync(() -> {
             String issue;
             try { issue=RootLogBridge.rootIssue(); }
-            catch (RuntimeException unavailable) { issue="Couldn’t check this session. Try again in a moment."; }
-            String message=issue==null
-                    ? "Root access verified. Tap Next to set up Vector separately."
-                    : "Root check incomplete. " + issue + "\n\nCheck the grant for " + Config.PKG
-                      + " in your active manager. If Superuser is missing, check the manager is running and compatible.";
+            catch (RuntimeException unavailable) { issue=host.getString(R.string.tour_try_again); }
+            String message=issue==null ? host.getString(R.string.tour_verified)
+                    : host.getString(R.string.tour_incomplete, issue, Config.PKG);
             host.runOnUiThread(() -> {
                 if (!isAdded() || getActivity()!=host || getDialog()==null) return;
                 checking=false;
@@ -180,7 +170,7 @@ public final class WelcomeTour extends DialogFragment {
         });
         if (!started) {
             checking=false;
-            lastCheck="Another action may still be running. Try again in a moment.";
+            lastCheck=getString(R.string.tour_wait);
             bindAction();
         }
     }
@@ -189,9 +179,9 @@ public final class WelcomeTour extends DialogFragment {
         boolean root=step==ROOT && !Config.IS_PREVIEW;
         action.setVisibility(step==ROOT || step==PHOTO_ASSIST ? View.VISIBLE : View.GONE);
         action.setEnabled(!root || !checking);
-        action.setText(step==PHOTO_ASSIST ? "Download Galaxy Labs"
-                : Config.IS_PREVIEW ? "Open Galaxy Headline"
-                : checking ? "Checking…" : lastCheck==null ? "Check root access" : "Check again");
+        action.setText(step==PHOTO_ASSIST ? getString(R.string.ui_download_galaxy_labs)
+                : Config.IS_PREVIEW ? getString(R.string.ui_open_galaxy_headline)
+                : checking ? getString(R.string.ui_checking_2) : lastCheck==null ? getString(R.string.tour_root_title) : getString(R.string.ui_check_again));
         status.setVisibility(root && lastCheck!=null ? View.VISIBLE : View.GONE);
         status.setText(root ? lastCheck : null);
     }
@@ -199,17 +189,16 @@ public final class WelcomeTour extends DialogFragment {
     private void bind() {
         AlertDialog dialog=(AlertDialog)requireDialog();
         dialog.getButton(-3).setVisibility(step==0 ? View.GONE : View.VISIBLE);
-        dialog.getButton(-2).setText(step==DEMO.length-1 ? "Done" : "Skip");
-        dialog.getButton(-1).setText(step==DEMO.length-1 ? "Try search" : "Next");
+        dialog.getButton(-2).setText(step==DEMO.length-1 ? getString(R.string.ui_done) : getString(R.string.ui_skip));
+        dialog.getButton(-1).setText(step==DEMO.length-1 ? getString(R.string.ui_try_search) : getString(R.string.ui_next));
         icon.setImageResource(ICON[step]);
-        counter.setText("Getting started   ·   "+(step+1)+" of "+DEMO.length);
+        counter.setText(getString(R.string.tour_counter, step + 1, DEMO.length));
         bindAction();
         boolean previewIntro = step == ROOT && Config.IS_PREVIEW;
-        heading.setText(previewIntro ? "OneUi Pro Preview" : TITLE[step]);
+        heading.setText(previewIntro ? "OneUi Pro Preview" : getString(TITLE[step]));
         detail.setText(previewIntro
-                ? "Galaxy Headline only needs Superuser on supported phones. Open it here or in Customise. "
-                    + "Tap Next for features that use Vector.\n\nPreview has separate settings and updates."
-                : BODY[step]);
+                ? getString(R.string.ui_galaxy_headline_only_needs_superuser_on_supported)
+                : getString(BODY[step], Config.PKG));
         stopDemo();
         if (previewIntro) {
             picture.setImageDrawable(requireContext().getApplicationInfo().loadIcon(requireContext().getPackageManager()));

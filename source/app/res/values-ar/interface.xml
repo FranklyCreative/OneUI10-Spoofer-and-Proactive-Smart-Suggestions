@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_suggestions_title">الاقتراحات</string>
+    <string name="sheet_ai_sparkle">وميض Galaxy AI</string>
+    <string name="sheet_open_conversation">فتح المحادثة</string>
+    <string name="sheet_hint_indicator">مؤشر الاقتراحات</string>
+    <string name="logs_hint">البحث في السجلات…</string>
+    <string name="logs_filter_all">الكل</string>
+    <string name="logs_filter_hooks">آليات الربط</string>
+    <string name="logs_filter_errors">الأخطاء</string>
+    <string name="logs_opt_in">تضمين سجلات الروت (اختياري)</string>
+    <string name="logs_inspect">فحص سجلات ربط Xposed والأعطال على مستوى النظام</string>
+    <string name="safety_resume">إعادة ضبط الإيقاف الوقائي</string>
+    <string name="headline_preview_description">معاينة داخل التطبيق فقط. تبقى مؤشرات Headline في واجهة النظام كما هي.</string>
+    <string name="app_language">لغة التطبيق</string>
+    <string name="follow_device_language">لغة النظام</string>
+    <string name="section_backup_detail">نسخ JSON احتياطيًا واستعادة نسخة أو الرجوع إلى الإعدادات الآمنة</string>
+    <string name="section_logs_detail">الإبلاغ عن خطأ وسجلات الوحدة واختبار المحاكاة وإعادة تشغيل التطبيقات</string>
+    <string name="section_appearance_detail">اهتزازات عالية الدقة وثلوج ديسمبر وإضاءة حواف Galaxy AI</string>
+    <string name="section_updates_detail">التحقق من التحديثات وتنبيهات الإصدارات وتقارير الأعطال المجهولة</string>
+    <string name="section_credits_detail">الإصدار وإصدارات GitHub والشكر والتراخيص</string>
+    <string name="sheet_close">إغلاق</string>
+</resources>

@@ -49,7 +49,7 @@ final class HeadlineLightingPreviewPreference extends Preference {
         }
         if (label != null) {
             if (preset == AiPresenceEffectView.Preset.OFF) {
-                label.setText("Lighting off");
+                label.setText(getContext().getString(R.string.ui_lighting_off));
             } else if (geminiLiveGlow && preset == AiPresenceEffectView.Preset.GOOGLE_HEADLINE) {
                 label.setText("Gemini Live");
             } else {
@@ -58,13 +58,13 @@ final class HeadlineLightingPreviewPreference extends Preference {
         }
         if (caption != null) {
             if (preset == AiPresenceEffectView.Preset.GOOGLE_HEADLINE) {
-                caption.setText("Google Headline is an approximation of the Gemini Live pill glow.");
+                caption.setText(getContext().getString(R.string.ui_google_headline_is_an_approximation_of_the));
             } else if (preset == AiPresenceEffectView.Preset.GUIDING_LIGHT) {
-                caption.setText("In-app Guiding Light simulation. Native PDI needs SDK 35. This is not a stock capture.");
+                caption.setText(getContext().getString(R.string.ui_in_app_guiding_light_simulation_native_pdi));
             } else if (preset == AiPresenceEffectView.Preset.GOOGLE_NUDGE) {
-                caption.setText("Approximate Google nudge energy dots. Not a stock System UI capture.");
+                caption.setText(getContext().getString(R.string.ui_approximate_google_nudge_energy_dots_not_a));
             } else {
-                caption.setText("In-app preview only. System UI Headline pills stay unchanged.");
+                caption.setText(getContext().getString(R.string.headline_preview_description));
             }
         }
         if (stage != null) {

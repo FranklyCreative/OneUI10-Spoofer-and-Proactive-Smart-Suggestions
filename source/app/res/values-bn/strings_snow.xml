@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="snow_title">ডিসেম্বরের তুষার</string>
+    <string name="snow_summary">ডিসেম্বরে তুষার পড়ে। ফোন কাত করুন বা নীচের কিনারা থেকে তুষার সরিয়ে দিন।</string>
+    <string name="snow_power_saving">বিদ্যুৎ সাশ্রয় চালু থাকলে ডিসেম্বরে কম তুষার পড়ে। ফোন কাত করুন বা তুষার সরিয়ে দিন।</string>
+    <string name="snow_reduced_motion">ফোনে অ্যানিমেশন বন্ধ থাকলে তুষার পড়া থেমে যায়।</string>
+    <string name="snow_disabled">ডিসেম্বরের তুষার বন্ধ আছে।</string>
+    <string name="snow_off">ডিসেম্বরের তুষার বন্ধ করুন</string>
+</resources>

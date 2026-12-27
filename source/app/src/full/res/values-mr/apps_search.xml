@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apps_search_hint">वैशिष्ट्ये आणि सेटिंग्ज शोधा</string>
+    <string name="apps_selected">फक्त सुरू असलेले</string>
+    <string name="apps_selected_hint">OneUi Pro मध्ये फक्त सुरू असलेले स्विच दाखवा</string>
+    <string name="apps_selected_group">OneUi Pro मध्ये निवडलेले</string>
+    <string name="apps_selected_unavailable">निवडलेले पण अनुपलब्ध</string>
+    <string name="apps_no_match">जुळणारे वैशिष्ट्य नाही</string>
+    <string name="apps_no_selection">जुळणारा कोणताही स्विच सुरू नाही</string>
+    <string name="apps_reset_hint">शोध साफ करून सर्व अॅप्स दाखवा</string>
+    <string name="apps_clear_query">शोध साफ करा</string>
+</resources>

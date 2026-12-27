@@ -23,7 +23,7 @@
         android:layout_height="20dp"
         android:layout_marginStart="6dp"
         android:contentDescription="@null"
-        android:src="@drawable/ic_oui_keyboard_arrow_right"
+        android:src="@drawable/nav_chevron"
         android:visibility="gone"
         app:tint="@color/oneui_text_secondary" />
 </LinearLayout>

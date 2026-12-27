@@ -131,7 +131,8 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
             Preference item=adapter.getItem(i);
             if (item==null || item.getTitle()==null) continue;
             String label=item.getTitle().toString();
-            if (!label.equals(title) && !label.startsWith(title+" (AI ")) continue;
+            if (!label.equals(title) && !label.equals(UiLabels.text(requireContext(), title))
+                    && !label.startsWith(title+" (AI ")) continue;
             // Prefer the control if it shares its title with a heading. Headline
             // lighting and other custom rows have only a named section.
             match = i;
@@ -182,7 +183,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         if (attempt<4) list.postDelayed(() -> revealSearchRow(title,attempt+1),100);
         else {
             args.remove("search_row");
-            if (host()!=null) host().showToast("This option is unavailable on this device.");
+            if (host()!=null) host().showToast(getString(R.string.ui_this_option_is_unavailable_on_this_device));
         }
     }
 
@@ -192,7 +193,8 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         PreferenceCategory cat = new PreferenceCategory(requireContext());
         cat.setIconSpaceReserved(false);
         if (title != null && !title.isEmpty()) {
-            cat.setTitle(title);
+            cat.getExtras().putString("section_source", title);
+            cat.setTitle(UiLabels.text(requireContext(), title));
         }
         screen.addPreference(cat);
         return cat;
@@ -224,8 +226,8 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             p.setIconSpaceReserved(false);
         }
-        p.setTitle(title);
-        if (summary != null) p.setSummary(summary);
+        p.setTitle(UiLabels.text(requireContext(), title));
+        if (summary != null) p.setSummary(UiLabels.text(requireContext(), summary));
         if (summaryColorRes != null) {
             p.seslSetSummaryColor(resolveSemanticSummaryColor(summaryColorRes));
         }
@@ -264,8 +266,8 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             p.setIconSpaceReserved(false);
         }
-        p.setTitle(title);
-        if (summary != null && !summary.isEmpty()) p.setSummary(summary);
+        p.setTitle(UiLabels.text(requireContext(), title));
+        if (summary != null && !summary.isEmpty()) p.setSummary(UiLabels.text(requireContext(), summary));
         if (summaryColorRes != null) {
             p.seslSetSummaryColor(resolveSemanticSummaryColor(summaryColorRes));
         }
@@ -301,8 +303,8 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             p.setIconSpaceReserved(false);
         }
-        p.setTitle(title);
-        if (summary != null && !summary.isEmpty()) p.setSummary(summary);
+        p.setTitle(UiLabels.text(requireContext(), title));
+        if (summary != null && !summary.isEmpty()) p.setSummary(UiLabels.text(requireContext(), summary));
         if (onClick != null) {
             p.setOnPreferenceClickListener(pref -> {
                 View rv = getListView();
@@ -337,9 +339,9 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             p.setIconSpaceReserved(false);
         }
-        p.setTitle(title);
+        p.setTitle(UiLabels.text(requireContext(), title));
         if (summary != null && !summary.isEmpty()) {
-            p.setSummary(summary);
+            p.setSummary(UiLabels.text(requireContext(), summary));
         }
         cat.addPreference(p);
         return p;
@@ -399,7 +401,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         p.setPersistent(false);
         p.setIconSpaceReserved(true);
         p.setIcon(SeslDesignHelper.tintedIconColor(requireContext(), iconRes, tintColor));
-        p.setTitle(title);
+        p.setTitle(UiLabels.text(requireContext(), title));
         p.setSummary(resultSummary);
         if (onInspectDetails != null) {
             p.setOnPreferenceClickListener(pref -> {
@@ -431,8 +433,8 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             p.setIconSpaceReserved(false);
         }
-        p.setTitle(title);
-        if (summary != null && !summary.isEmpty()) p.setSummary(summary);
+        p.setTitle(UiLabels.text(requireContext(), title));
+        if (summary != null && !summary.isEmpty()) p.setSummary(UiLabels.text(requireContext(), summary));
         p.setOnPreferenceClickListener(pref -> {
             View rv = getListView();
             if (rv != null) OneUiHaptics.play(rv, OneUiHaptics.Effect.TAP);
@@ -490,8 +492,8 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             sw.setIconSpaceReserved(false);
         }
-        sw.setTitle(title);
-        if (summary != null) sw.setSummary(summary);
+        sw.setTitle(UiLabels.text(requireContext(), title));
+        if (summary != null) sw.setSummary(UiLabels.text(requireContext(), summary));
         sw.setChecked(checked);
         sw.setEnabled(enabled);
         if (onChange != null) {
@@ -550,8 +552,8 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             sw.setIconSpaceReserved(false);
         }
-        sw.setTitle(title);
-        sw.setSummary(summary);
+        sw.setTitle(UiLabels.text(requireContext(), title));
+        sw.setSummary(UiLabels.text(requireContext(), summary));
         if (summaryColorRes != null) {
             sw.seslSetSummaryColor(resolveSemanticSummaryColor(summaryColorRes));
         }
@@ -708,7 +710,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
             if (tvBadge != null) {
                 if (badgeText != null && !badgeText.isEmpty()) {
                     tvBadge.setVisibility(View.VISIBLE);
-                    tvBadge.setText(badgeText);
+                    tvBadge.setText(UiLabels.text(getContext(), badgeText));
                     int bg = ContextCompat.getColor(getContext(), badgeBgRes);
                     int fg = badgeFgRes == R.color.oneui_primary
                             ? SeslDesignHelper.ensureReadableTextColor(

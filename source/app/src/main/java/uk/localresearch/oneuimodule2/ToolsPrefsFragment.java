@@ -32,8 +32,9 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
             String section = requireArguments().getString("section");
             for (int i = screen.getPreferenceCount()-1; i >= 0; i--) {
                 androidx.preference.Preference group = screen.getPreference(i);
-                if (!android.text.TextUtils.equals(group.getTitle(), section)
-                        && !android.text.TextUtils.equals(sectionTitle(String.valueOf(group.getTitle())), section)) {
+                String source = group.getExtras().getString("section_source", String.valueOf(group.getTitle()));
+                if (!android.text.TextUtils.equals(source, section)
+                        && !android.text.TextUtils.equals(sectionTitle(source), section)) {
                     screen.removePreference(group);
                 }
             }
@@ -44,14 +45,14 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
         java.util.List<String> parents = new java.util.ArrayList<>();
         for (int i=0; i<screen.getPreferenceCount(); i++) {
             androidx.preference.PreferenceGroup group = (androidx.preference.PreferenceGroup)screen.getPreference(i);
-            String title = String.valueOf(group.getTitle());
+            String title = group.getExtras().getString("section_source", String.valueOf(group.getTitle()));
             if (group.getPreferenceCount()==0) continue;
             String destination = sectionTitle(title);
             if (!sections.contains(destination)) sections.add(destination);
             for (int k=0;k<group.getPreferenceCount();k++) {
                 androidx.preference.Preference child=group.getPreference(k);
                 if(child.isVisible() && child.getTitle()!=null) {
-                    items.add(child.getTitle()+"  ·  "+title);
+                    items.add(child.getTitle()+"  ·  "+group.getTitle());
                     parents.add(destination);
                 }
             }
@@ -84,6 +85,9 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
                 });
             });
         }
+        addNavigationPref(links, R.drawable.ic_oui_settings_outline,
+                getString(R.string.app_language), AppLanguage.currentLabel(requireContext()), null,
+                () -> AppLanguage.show(requireContext()));
         for (int i = 0; i < sections.size(); i++) {
             String title = sections.get(i);
             String sub = BuildConfig.IS_PLAY_FLAVOR ? null : sectionSubtitle(title);
@@ -107,12 +111,12 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
         return title;
     }
 
-    private static String sectionSubtitle(String title) {
-        if ("Backup & Reset".equals(title)) return "Backup JSON, restore backup & reset safe defaults";
-        if ("Logs & Diagnostics".equals(title)) return "Bug report, module logs, Spoof Check & app restarts";
-        if ("Appearance & Haptics".equals(title)) return "HD haptics, December snow & Galaxy AI edge glow";
-        if ("Updates & Privacy".equals(title)) return "Check updates, release alerts & anonymous crash reports";
-        if ("About & Credits".equals(title)) return "Version, GitHub Releases, special thanks & licences";
+    private String sectionSubtitle(String title) {
+        if ("Backup & Reset".equals(title)) return getString(R.string.section_backup_detail);
+        if ("Logs & Diagnostics".equals(title)) return getString(R.string.section_logs_detail);
+        if ("Appearance & Haptics".equals(title)) return getString(R.string.section_appearance_detail);
+        if ("Updates & Privacy".equals(title)) return getString(R.string.section_updates_detail);
+        if ("About & Credits".equals(title)) return getString(R.string.section_credits_detail);
         return null;
     }
 
@@ -138,8 +142,8 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
         boolean autoCrash = prefs.getBoolean(Config.K_AUTO_CRASH_REPORTS, Config.D_AUTO_CRASH_REPORTS);
         addSwitchPref(crashCat,
                 R.drawable.ic_oui_security_outline,
-                "Automatic crash reports",
-                "Off by default \u00b7 Sends anonymous, PII-redacted crash traces only after an app crash (zero GMS)",
+                getString(R.string.ui_automatic_crash_reports),
+                getString(R.string.ui_off_by_default_sends_anonymous_pii_redacted),
                 autoCrash,
                 true,
                 checked -> {
@@ -149,7 +153,7 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
 
         addNavigationPref(crashCat,
                 R.drawable.ic_oui_info_outline,
-                "Report status & privacy",
+                getString(R.string.ui_report_status_privacy),
                 CrashReporter.formatStatusSummary(ctx, prefs),
                 CrashReporter.hasPendingCrash(ctx) ? R.color.oneui_warning : null,
                 () -> showCrashPrivacyDialog(ctx, prefs, h));
@@ -159,14 +163,14 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
                                         @NonNull SharedPreferences prefs,
                                         @NonNull SettingsHost h) {
         AlertDialog.Builder b = new AlertDialog.Builder(ctx)
-                .setTitle("Crash Report Status & Privacy")
+                .setTitle(getString(R.string.ui_crash_report_status_privacy))
                 .setMessage(CrashReporter.buildPrivacyStatusBody(ctx, prefs))
-                .setPositiveButton("Close", null)
-                .setNeutralButton("Privacy Policy", (d, w) -> h.openUrl(Config.URL_PRIVACY_POLICY));
+                .setPositiveButton(getString(R.string.ui_common_coffee_close), null)
+                .setNeutralButton(getString(R.string.ui_privacy_policy), (d, w) -> h.openUrl(Config.URL_PRIVACY_POLICY));
         if (CrashReporter.hasPendingCrash(ctx)) {
-            b.setNegativeButton("Delete pending", (d, w) -> {
+            b.setNegativeButton(getString(R.string.ui_delete_pending), (d, w) -> {
                 CrashReporter.deletePendingCrash(ctx);
-                h.showToast("Pending crash report deleted.");
+                h.showToast(getString(R.string.ui_pending_crash_report_deleted));
                 reloadScreen();
             });
         }
@@ -177,42 +181,42 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
         PreferenceCategory backupCat = addCategory(screen, "Settings backup & restore");
         addActionPref(backupCat,
                 R.drawable.ic_oui_accounts_backup,
-                "Backup settings (JSON)",
-                "Export preferences via Android file picker (excludes private credentials)",
+                getString(R.string.ui_backup_settings_json),
+                getString(R.string.ui_export_preferences_via_android_file_picker_excludes),
                 null,
                 h::startSettingsBackup);
         addActionPref(backupCat,
                 R.drawable.ic_oui_import,
-                "Restore settings (JSON)",
-                "Import a saved OneUi Pro JSON backup",
+                getString(R.string.ui_restore_settings_json),
+                getString(R.string.ui_import_a_saved_oneui_pro_json_backup),
                 null,
                 h::startSettingsRestore);
 
         PreferenceCategory resetCat = addCategory(screen, "Reset");
         addDestructivePref(resetCat,
                 R.drawable.ic_oui_delete_outline,
-                "Reset to safe defaults",
-                "Restores module switches and presets to safe defaults",
+                getString(R.string.ui_reset_to_safe_defaults),
+                getString(R.string.ui_restores_module_switches_and_presets_to_safe),
                 h::promptResetDefaults);
     }
 
     void addBackupAndResetInto(@NonNull PreferenceCategory cat, @NonNull final SettingsHost h) {
         addActionPref(cat,
                 R.drawable.ic_oui_accounts_backup,
-                "Backup settings (JSON)",
-                "Export preferences via Android file picker (excludes private credentials)",
+                getString(R.string.ui_backup_settings_json),
+                getString(R.string.ui_export_preferences_via_android_file_picker_excludes),
                 null,
                 h::startSettingsBackup);
         addActionPref(cat,
                 R.drawable.ic_oui_import,
-                "Restore settings (JSON)",
-                "Import a saved OneUi Pro JSON backup",
+                getString(R.string.ui_restore_settings_json),
+                getString(R.string.ui_import_a_saved_oneui_pro_json_backup),
                 null,
                 h::startSettingsRestore);
         addDestructivePref(cat,
                 R.drawable.ic_oui_delete_outline,
-                "Reset to safe defaults",
-                "Restores module switches and presets to safe defaults",
+                getString(R.string.ui_reset_to_safe_defaults),
+                getString(R.string.ui_restores_module_switches_and_presets_to_safe),
                 h::promptResetDefaults);
     }
 
@@ -224,8 +228,8 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
     void addHapticsPreferencesInto(@NonNull PreferenceCategory cat, @NonNull final SharedPreferences prefs) {
         addSwitchPref(cat,
                 R.drawable.ic_oui_vibrate,
-                "HD linear-motor haptics",
-                "Crisp Samsung tactile primitives on switches, taps, and aurora pulses",
+                getString(R.string.ui_hd_linear_motor_haptics),
+                getString(R.string.ui_crisp_samsung_tactile_primitives_on_switches_taps),
                 prefs.getBoolean(Config.K_HAPTICS, Config.D_HAPTICS),
                 true,
                 checked -> {
@@ -238,8 +242,8 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
                 });
         addActionPref(cat,
                 R.drawable.ic_oui_sound_vibrate,
-                "Test haptics showcase",
-                "Feel tap, toggle, aurora pulse, and confirmation primitives",
+                getString(R.string.ui_test_haptics_showcase),
+                getString(R.string.ui_feel_tap_toggle_aurora_pulse_and_confirmation),
                 R.color.oneui_primary,
                 () -> {
                     View rv = getListView();

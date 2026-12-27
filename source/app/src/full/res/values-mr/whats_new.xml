@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">%1$s मध्ये नवीन काय आहे</string>
+    <string name="whats_new_body"><b>Fold आणि स्प्लिट स्क्रीन</b>\nउपलब्ध जागेनुसार मेनू आणि शीर्षक बदलतात. फोन उघडल्यावर शोध आणि सूचना प्रिव्ह्यूमधील तुमचे स्थान कायम राहते. वीज बचत सुरू असतानाही डिसेंबरची हिमवृष्टी सुरू राहते, फक्त बर्फ कमी पडतो.\n\n<b>Galaxy Headline</b>\nसमर्थित फोनवर सानुकूलित करा → Galaxy Headline उघडा आणि Superuser परवानगी द्या. Vector बंद ठेवू शकता.\n\n<b>Galaxy परीक्षणे</b>\nहोमच्या शेवटी असलेली छोटी लिंक ब्राउझरमध्ये FrankOneDigital उघडते. कॉफी मेनूमधून ती लपवता येते.</string>
+    <string name="whats_new_close">बंद करा</string>
+</resources>

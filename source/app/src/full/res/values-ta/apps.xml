@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apps_tab">செயலிகள்</string>
+    <string name="features_tab">அம்சங்கள்</string>
+    <string name="settings_tab">அமைப்புகள்</string>
+    <string name="customise_tab">தனிப்பயனாக்கு</string>
+    <string name="nav_compact_features">அம்சம்</string>
+    <string name="nav_compact_customise">மாற்று</string>
+    <string name="nav_compact_settings">அமைவு</string>
+    <string name="coffee_reviews_summary">OneUi Pro ஐ ஆதரிக்கவும் அல்லது முகப்பில் Galaxy மதிப்புரைகள் இணைப்பை மறைக்கவும்.</string>
+    <string name="galaxy_reviews">Galaxy மதிப்புரைகள் · FrankOneDigital</string>
+    <string name="galaxy_reviews_open">உலாவியில் FrankOneDigital தளத்தின் Galaxy மதிப்புரைகளைப் படிக்கவும்</string>
+    <string name="customise_title">தனிப்பயனாக்கம்</string>
+    <string name="customise_summary">அறிவிப்புகள், ஒளி, விளைவுகள்</string>
+    <string name="coffee_banner_summary">OneUi Pro ஐ ஆதரிக்கவும், விளம்பரங்களை நிர்வகிக்கவும், தனியுரிமை விருப்பங்களைச் சரிபார்க்கவும்.</string>
+    <string name="menu_diagnostics_bug_report">கண்டறிதலும் பிழை அறிக்கையும்</string>
+</resources>

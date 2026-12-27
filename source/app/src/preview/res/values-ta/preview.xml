@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_label">OneUi Pro முன்னோட்டம்</string>
+    <string name="listener_label">முன்கூட்டிய பரிந்துரைகள் (முன்னோட்டம்)</string>
+    <string name="dest_home">OneUi Pro முன்னோட்டம்</string>
+    <string name="drawer_heading">OneUi Pro முன்னோட்டம்</string>
+    <string name="sesl_main_title">OneUi Pro முன்னோட்டம்</string>
+</resources>

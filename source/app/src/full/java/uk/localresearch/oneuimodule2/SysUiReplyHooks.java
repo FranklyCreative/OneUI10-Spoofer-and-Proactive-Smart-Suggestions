@@ -1201,7 +1201,15 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
                         if (h != null) {
                             h.post(() -> {
                                 try {
-                                    android.widget.Toast.makeText(toastCtx, "GUS glow self-test OK",
+                                    // System UI owns toastCtx. Resolve the label against this edition's resources.
+                                    String message;
+                                    try {
+                                        Context module = toastCtx.createPackageContext(Config.PKG, 0);
+                                        message = module.getString(R.string.ui_gus_glow_self_test_ok);
+                                    } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException unavailable) {
+                                        message = "GUS glow self-test OK";
+                                    }
+                                    android.widget.Toast.makeText(toastCtx, message,
                                             android.widget.Toast.LENGTH_SHORT).show();
                                 } catch (Throwable ignored) {}
                             });

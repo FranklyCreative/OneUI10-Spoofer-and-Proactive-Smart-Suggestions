@@ -476,12 +476,13 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
             return;
         }
 
-        found = FeatureSearch.find(query, selectedOnly, saved);
+        found = FeatureSearch.find(requireContext(), query, selectedOnly, saved);
         matches.removeAll();
         java.util.EnumSet<AppTopic> covered = java.util.EnumSet.noneOf(AppTopic.class);
         for (FeatureSearch hit : found) {
             covered.add(hit.group);
-            String detail = hit.group.title + (hit.key == null ? "" : hit.on(saved) ? "  \u00b7  On" : "  \u00b7  Off");
+            String detail = UiLabels.text(requireContext(), hit.group.title) + (hit.key == null ? ""
+                    : "  ·  " + getString(hit.on(saved) ? R.string.sesl_switchbar_on : R.string.sesl_switchbar_off));
             Preference match = addNavigationPref(matches, 0, hit.title, detail, null, () -> openResult(hit));
             match.setSingleLineTitle(false);
             Drawable specific = searchIcon(hit);
@@ -499,12 +500,12 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 MenuArtwork.section(match, hit.group.title);
             }
         }
-        matches.setTitle(selectedOnly ? "Enabled switches" : "Features and settings");
+        matches.setTitle(selectedOnly ? getString(R.string.ui_enabled_switches) : getString(R.string.ui_features_and_settings));
         matches.setVisible(!found.isEmpty());
 
         boolean hasTopics = false;
         for (AppTopic topic : rows.keySet()) {
-            boolean show = !selectedOnly && !covered.contains(topic) && topic.matches(query, false, false);
+            boolean show = !selectedOnly && !covered.contains(topic) && topic.matches(requireContext(), query, false, false);
             rows.get(topic).setVisible(show);
             if (show) hasTopics = true;
         }
@@ -546,8 +547,8 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         boolean geminiOn = p.getBoolean(Config.K_HEADLINE_GEMINI_LIVE, Config.D_HEADLINE_GEMINI_LIVE);
         boolean hlPaused = SysUiCrashGuard.isPaused(requireContext());
         Preference sysUiRow = addNavigationPref(appGroups, R.drawable.ic_oui_edge_light,
-                "System UI & Lock Screen",
-                hlPaused ? "Headline paused by crash-loop guard \u00b7 Tap to review"
+                getString(R.string.ui_system_ui_lock_screen),
+                hlPaused ? getString(R.string.ui_headline_paused_by_crash_loop_guard_tap)
                         : "Now Bar glow, Gemini Live, Edge Panel, Edge Glow & Wallpapers ("
                         + (nowBarOn ? "Now Bar On" : "Now Bar Off")
                         + " \u00b7 " + (geminiOn ? "Gemini On" : "Gemini Off") + ")",
@@ -560,7 +561,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         // 2. Smart Suggestions & Proactive
         boolean proOn = p.getBoolean(Config.K_PROACTIVE_ASSISTANCE, Config.D_PROACTIVE_ASSISTANCE);
         Preference smartRow = addNavigationPref(appGroups, R.drawable.ic_oui_message_bot,
-                "Smart Suggestions & Proactive",
+                getString(R.string.ui_smart_suggestions_proactive),
                 "Proactive Assistance chips, Gemini API key, Smart Replies / Gemma 4 & Now Brief ("
                         + (proOn ? "On" : "Off") + ")",
                 null,
@@ -575,7 +576,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 p.getBoolean(Config.K_OBJECT_ERASER, Config.D_OBJECT_ERASER),
                 h.isPresetOn("samsungapps"), h.isPresetOn("photoeditor"), running);
         Preference galleryRow = addNavigationPref(appGroups, R.drawable.ic_oui_image_outline,
-                "Gallery",
+                getString(R.string.ui_gallery),
                 "Photo Assist, Object Eraser, Shorts, Gen Video & Search Summary \u00b7 " + photoState,
                 null,
                 () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_PHOTO),
@@ -584,8 +585,8 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
 
         // 4. Camera
         Preference cameraRow = addNavigationPref(appGroups, R.drawable.ic_oui_camera_outline,
-                "Camera",
-                "ProScan, Open Gate 4:3, 24 fps Portrait video, Torch Fix & presets",
+                getString(R.string.ui_camera),
+                getString(R.string.ui_proscan_open_gate_4_3_24_fps),
                 null,
                 () -> h.navigateToSubPage(new CameraPrefsFragment(),
                         "Camera", "ProScan, Open Gate & Portrait video"));
@@ -593,8 +594,8 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
 
         // 5. Samsung Keyboard & Writing
         Preference writingRow = addNavigationPref(appGroups, R.drawable.ic_oui_keyboard,
-                "Samsung Keyboard & Writing",
-                "Writing Assist, Voice Recorder Transcript Assist & scheduled recording",
+                getString(R.string.ui_samsung_keyboard_writing),
+                getString(R.string.ui_writing_assist_voice_recorder_transcript_assist_scheduled),
                 null,
                 () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_WRITING),
                         "Samsung Keyboard & Writing", "Writing & Transcript Assist"));
@@ -602,8 +603,8 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
 
         // 6. Bixby & Samsung Internet
         Preference bixbyRow = addNavigationPref(appGroups, R.drawable.ic_oui_bixby,
-                "Bixby & Samsung Internet",
-                "AI Select & Ask Bixby, Bixby Web Automation, Browser dev menu & PAC bridge",
+                getString(R.string.ui_bixby_samsung_internet),
+                getString(R.string.ui_ai_select_ask_bixby_bixby_web_automation),
                 null,
                 () -> h.navigateToSubPage(new FeatureHubFragments.BixbyInternetFeatureFragment(),
                         "Bixby & Samsung Internet", "AI Select, automation & browser"));
@@ -611,8 +612,8 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
 
         // 7. Phone, Media & Health
         Preference phoneRow = addNavigationPref(appGroups, R.drawable.ic_oui_call,
-                "Phone, Media & Health",
-                "Call Recording, Interpreter, Smart View & Cast, Samsung Health Assist & My Collection",
+                getString(R.string.ui_phone_media_health),
+                getString(R.string.ui_call_recording_interpreter_smart_view_cast_samsung),
                 null,
                 () -> h.navigateToSubPage(new FeatureHubFragments.PhoneMediaHealthFragment(),
                         "Phone, Media & Health", "Calls, Cast, Health & Collection"));
@@ -620,8 +621,8 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
 
         // 8. Other Samsung Apps
         Preference otherRow = addNavigationPref(appGroups, R.drawable.ic_oui_apps_outline,
-                "Other Samsung Apps",
-                "Clock, Weather, Good Lock, Samsung Apps & unavailable apps on this phone",
+                getString(R.string.ui_other_samsung_apps),
+                getString(R.string.ui_clock_weather_good_lock_samsung_apps_unavailable),
                 null,
                 () -> h.navigateToSubPage(AppPresetsSubFragment.newInstance(false),
                         "Other Samsung Apps", "Presets & unavailable apps"));
@@ -636,7 +637,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         if (ts.flagPresent || ts.bindMounted) activePatches++;
         String patchBadge = activePatches > 0 ? (activePatches + " live") : "Targets & patches";
         Preference sysPatchRow = addNavigationPref(systemAdvancedGroup, R.drawable.ic_oui_labs_outline,
-                "System Patches & Advanced",
+                getString(R.string.ui_system_patches_advanced),
                 "Live Galaxy AI XML Patcher, Torch Fix, Permanent Unlocks, Feature Sources, Version Targets & Experimental (" + patchBadge + ")",
                 null,
                 () -> h.navigateToSubPage(new FeatureHubFragments.SystemPatchesAdvancedFragment(),
@@ -646,56 +647,56 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         // Hidden topic index used strictly during live search so every AppTopic remains searchable.
         searchTopics = addCategory(screen, "Matching pages");
         registerSearchTopic(AppTopic.GEMINI, HeadlineSubFragment.GEMINI, R.drawable.ic_oui_edge_light,
-                "Now Bar glow, Gemini Live and Headline pills",
+                getString(R.string.ui_now_bar_glow_gemini_live_and_headline),
                 () -> h.navigateToSubPage(new FeatureHubFragments.SystemUiFeatureFragment(),
                         "System UI & Lock Screen", "Glows, Headline, Edge & Wallpapers"));
         registerSearchTopic(AppTopic.BRIEF, "com.samsung.android.smartsuggestions", R.drawable.ic_oui_message_bot,
-                "Proactive Assistance, Now Brief, Now Nudge and Smart Replies",
+                getString(R.string.ui_proactive_assistance_now_brief_now_nudge_and),
                 () -> h.navigateToSubPage(new FeatureHubFragments.ProactiveSmartFeatureFragment(),
                         "Smart Suggestions & Proactive", "Proactive chips, Gemini & Now Brief"));
         registerSearchTopic(AppTopic.SELECT, "com.samsung.android.app.smartcapture", R.drawable.ic_oui_bixby,
-                "AI Select, Ask Bixby and Bixby Web Automation",
+                getString(R.string.ui_ai_select_ask_bixby_and_bixby_web),
                 () -> h.navigateToSubPage(new FeatureHubFragments.BixbyInternetFeatureFragment(),
                         "Bixby & Samsung Internet", "AI Select, automation & browser"));
         registerSearchTopic(AppTopic.WRITING, InstalledAppIcons.KEYBOARD, R.drawable.ic_oui_keyboard,
-                "Writing Assist and Voice Recorder transcripts",
+                getString(R.string.ui_writing_assist_and_voice_recorder_transcripts),
                 () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_WRITING),
                         "Samsung Keyboard & Writing", "Writing & Transcript Assist"));
         registerSearchTopic(AppTopic.COLLECTION, "com.samsung.android.app.memory", R.drawable.ic_oui_labs_outline,
-                "Manual AI provider settings for My Collection",
+                getString(R.string.ui_manual_ai_provider_settings_for_my_collection),
                 () -> h.navigateToSubPage(new MyCollectionsAiFragment(), "My Collection", "Manual AI tools"));
         registerSearchTopic(AppTopic.CAMERA, BetaSupport.CAMERA, R.drawable.ic_oui_camera_outline,
-                "ProScan, Open Gate and 24 fps Portrait video",
+                getString(R.string.ui_proscan_open_gate_and_24_fps_portrait),
                 () -> h.navigateToSubPage(new CameraPrefsFragment(), "Camera", "ProScan, Open Gate & Portrait video"));
         registerSearchTopic(AppTopic.GALLERY, "com.sec.android.gallery3d", R.drawable.ic_oui_image_outline,
-                "Photo Assist, Shorts, Recompose and Gen video",
+                getString(R.string.ui_photo_assist_shorts_recompose_and_gen_video),
                 () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_PHOTO),
                         "Gallery", "Photo Assist, Shorts & Gen Video"));
         registerSearchTopic(AppTopic.CALLS, "com.samsung.android.dialer", R.drawable.ic_oui_call,
-                "Call recording, Live Translate, Smart View and Video",
+                getString(R.string.ui_call_recording_live_translate_smart_view_and),
                 () -> h.navigateToSubPage(new FeatureHubFragments.PhoneMediaHealthFragment(),
                         "Phone, Media & Health", "Calls, Cast, Health & Collection"));
         registerSearchTopic(AppTopic.HEALTH, "com.sec.android.app.shealth", R.drawable.ic_oui_samsung_health,
-                "Health Assist and Mood analysis",
+                getString(R.string.ui_health_assist_and_mood_analysis),
                 () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_HEALTH),
                         "Samsung Health", "Health Assist & Mood analysis"));
         registerSearchTopic(AppTopic.MODULES, "", R.drawable.ic_oui_info_outline,
-                "See which app controls each feature",
+                getString(R.string.ui_see_which_app_controls_each_feature),
                 () -> h.navigateToSubPage(new ModuleStatusFragment(), "Feature sources", "OneUi Pro and Galaxy Labs"));
         registerSearchTopic(AppTopic.BETA, "", R.drawable.ic_oui_labs_outline,
-                "Proactive Assistance, Bixby automation and wallpapers",
+                getString(R.string.ui_proactive_assistance_bixby_automation_and_wallpapers),
                 () -> h.navigateToSubPage(new FeatureHubFragments.ProactiveSmartFeatureFragment(),
                         "Smart Suggestions & Proactive", "Proactive chips, Gemini & Now Brief"));
         registerSearchTopic(AppTopic.SETTINGS, "", R.drawable.ic_oui_star_outline,
-                "Version targets, AI Core and connected AI tools",
+                getString(R.string.ui_version_targets_ai_core_and_connected_ai),
                 () -> h.navigateToSubPage(new GalaxyAiPrefsFragment(), "Version targets & AI Core",
                         FlavorUiBridge.buildGalaxyAiSubtitle(p)));
         registerSearchTopic(AppTopic.SYSTEM, "", R.drawable.ic_oui_labs_outline,
-                "Live Galaxy AI XML Patcher, Torch Fix and Permanent unlocks",
+                getString(R.string.ui_live_galaxy_ai_xml_patcher_torch_fix),
                 () -> h.navigateToSubPage(new FeatureHubFragments.SystemPatchesAdvancedFragment(),
                         "System Patches & Advanced", "Live patches, targets & overlap"));
         registerSearchTopic(AppTopic.OTHER, "", R.drawable.ic_oui_apps_outline,
-                "Clock, Weather, Good Lock and other Samsung apps",
+                getString(R.string.ui_clock_weather_good_lock_and_other_samsung),
                 () -> h.navigateToSubPage(AppPresetsSubFragment.newInstance(false),
                         "Other Samsung Apps", "Presets & unavailable apps"));
 

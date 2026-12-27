@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_about">حول</string>
+    <string name="ui_allow_notifications_so_suggestion_cards_can_appear">السماح بالإشعارات لعرض بطاقات الاقتراحات</string>
+    <string name="ui_allowed_messaging_apps">تطبيقات المراسلة المسموح بها</string>
+    <string name="ui_allowed_standalone_quick_reply_cards_can_appear">مسموح · يمكن عرض بطاقات مستقلة للرد السريع</string>
+    <string name="ui_app_logs">سجلات التطبيق</string>
+    <string name="ui_appearance_haptics">المظهر والاهتزاز</string>
+    <string name="ui_companion">مرافق</string>
+    <string name="ui_compatibility_diagnostics">التوافق والتشخيص</string>
+    <string name="ui_continue_to_settings">المتابعة إلى الضبط</string>
+    <string name="ui_could_not_open_notification_access_settings">تعذّر فتح إعدادات الوصول إلى الإشعارات.</string>
+    <string name="ui_device_diagnostics_report_2">تقرير تشخيص الجهاز</string>
+    <string name="ui_device_status">حالة الجهاز</string>
+    <string name="ui_galaxy_s_z_and_a_series_one">نظرة عامة على سلاسل Galaxy S وZ وA من One UI 3.1 إلى 9.5</string>
+    <string name="ui_galaxy_s_z_and_a_series_support">دعم سلاسل Galaxy S وZ وA من One UI 3.1 إلى 9.5</string>
+    <string name="ui_gemma_4_model_settings">نموذج Gemma 4 وإعداداته</string>
+    <string name="ui_google_play_edition">نسخة Google Play</string>
+    <string name="ui_granted_processes_allowlisted_chat_alerts_strictly_on">تم منح الإذن · معالجة تنبيهات المحادثات المسموح بها على هاتفك فقط</string>
+    <string name="ui_guides_and_projects">الأدلّة والمشاريع</string>
+    <string name="ui_how_oneui_pro_keeps_notifications_and_diagnostics">كيف يحمي OneUi Pro خصوصية الإشعارات وبيانات التشخيص</string>
+    <string name="ui_how_smart_replies_handles_notifications">كيف تتعامل الردود الذكية مع الإشعارات</string>
+    <string name="ui_messages_from_chosen_apps_are_processed_strictly">تتم معالجة رسائل التطبيقات المختارة على الهاتف فقط باستخدام القواعد أو نموذج Gemma 4 المحلي الاختياري. لا يغادر نص الإشعار هاتفك مطلقاً.</string>
+    <string name="ui_notification_access_disclosure">إفصاح بشأن الوصول إلى الإشعارات</string>
+    <string name="ui_off_by_default_optional_fallback_if_gemma">متوقف افتراضياً · بديل اختياري عند تعذّر تشغيل Gemma 4</string>
+    <string name="ui_off_by_default_uses_a_gemini_api">متوقف افتراضياً · يستخدم مفتاح Gemini API الذي تُدخله على هذا الهاتف</string>
+    <string name="ui_on_device_ai_engine">محرّك الذكاء الاصطناعي على الجهاز</string>
+    <string name="ui_on_device_privacy">الخصوصية على الجهاز</string>
+    <string name="ui_permissions_privacy">الأذونات والخصوصية</string>
+    <string name="ui_privacy_sanitised_read_only_device_and_companion">تقرير للقراءة فقط عن الجهاز والتطبيقات المرافقة بعد حجب البيانات الخاصة</string>
+    <string name="ui_recent_local_suggestion_log">سجل الاقتراحات المحلية الأخيرة</string>
+    <string name="ui_release_news_and_one_ui_guides">أخبار الإصدارات وأدلّة One UI</string>
+    <string name="ui_required_for_smart_replies_review_disclosure_to">مطلوب للردود الذكية · راجع الإفصاح للتفعيل</string>
+    <string name="ui_rules_quiet_hours_rate_limits">القواعد وساعات الهدوء وحدود المعدّل</string>
+    <string name="ui_running_locally_on_this_device">يعمل محلياً على هذا الجهاز</string>
+    <string name="ui_sanitised_app_logs">سجلات التطبيق بعد حجب البيانات الخاصة</string>
+    <string name="ui_screen_edge_aurora_glow">توهّج الشفق على حواف الشاشة</string>
+    <string name="ui_set_up_smart_replies">إعداد الردود الذكية</string>
+    <string name="ui_structured_local_app_sandbox_logs_sanitised">سجلات محلية منظّمة ضمن مساحة التطبيق المعزولة بعد حجب البيانات الخاصة</string>
+    <string name="ui_subtle_bezel_pulse_on_launch_and_major">نبضة خفيفة للحواف عند الفتح والإجراءات الرئيسية</string>
+    <string name="ui_turned_on_tap_notification_access_below_to">تم التفعيل. انقر على «الوصول إلى الإشعارات» أدناه لمراجعة إفصاح الخصوصية ومنح الإذن.</string>
+    <string name="ui_zero_ads_zero_tracking_on_device_notification">بلا إعلانات أو تتبّع، وتُعالج الإشعارات على الجهاز</string>
+</resources>

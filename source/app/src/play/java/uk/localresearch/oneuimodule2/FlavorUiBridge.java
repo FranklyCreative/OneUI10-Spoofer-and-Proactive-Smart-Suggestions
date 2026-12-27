@@ -97,7 +97,7 @@ final class FlavorUiBridge {
         act.refreshHeaderAndChrome();
         act.refreshCurrentFragmentPublic();
         if (checked && !PlaySmartRepliesTabFragment.hasListenerAccess(act)) {
-            act.showToast("Turned on. Tap Notification access below to review the privacy disclosure and grant access.");
+            act.showToast(act.getString(R.string.ui_turned_on_tap_notification_access_below_to));
         }
     }
 
@@ -161,12 +161,12 @@ final class FlavorUiBridge {
                 + "\u2022 100% on-device processing. Notification content is NEVER uploaded, shared with third parties, or included in crash reports.\n"
                 + "\u2022 You can turn off Smart Replies or revoke Notification Access at any time in Android Settings.";
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                .setTitle("Notification access disclosure")
+                .setTitle(ctx.getString(R.string.ui_notification_access_disclosure))
                 .setMessage(disclosure)
-                .setPositiveButton("Continue to Settings", (d, w) -> {
+                .setPositiveButton(ctx.getString(R.string.ui_continue_to_settings), (d, w) -> {
                     if (openSystemSettings != null) openSystemSettings.run();
                 })
-                .setNegativeButton("Cancel", null));
+                .setNegativeButton(ctx.getString(R.string.ui_cancel), null));
     }
 
     static String[][] compatGuideRows() {
@@ -220,7 +220,7 @@ final class FlavorUiBridge {
 
         boolean repliesReady = SuggestionsConfig.enabled(ctx)
                 && PlaySmartRepliesTabFragment.hasListenerAccess(ctx);
-        badge.setText(repliesReady ? "Ready" : "Companion");
+        badge.setText(repliesReady ? rootView.getContext().getString(R.string.ui_ready) : rootView.getContext().getString(R.string.ui_companion));
         int bg = ContextCompat.getColor(ctx,
                 repliesReady ? R.color.oneui_success_container : R.color.oneui_surface_variant);
         int fg = repliesReady
@@ -236,7 +236,7 @@ final class FlavorUiBridge {
         if (!repliesReady) {
             heroActions.setVisibility(View.VISIBLE);
             btnPrimary.setVisibility(View.VISIBLE);
-            btnPrimary.setText("Set up Smart Replies");
+            btnPrimary.setText(rootView.getContext().getString(R.string.ui_set_up_smart_replies));
             SeslDesignHelper.applyPrimaryPill(btnPrimary);
             btnPrimary.setOnClickListener(v -> {
                 OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);

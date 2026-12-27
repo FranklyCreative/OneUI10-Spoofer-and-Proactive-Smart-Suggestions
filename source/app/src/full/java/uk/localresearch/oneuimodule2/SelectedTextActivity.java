@@ -58,7 +58,7 @@ public final class SelectedTextActivity extends AppCompatActivity {
             return;
         }
         if (session.text == null || session.text.isEmpty()) {
-            notice("Select some text", "Share 1–6,000 characters of plain text.");
+            notice(getString(R.string.ui_select_some_text), getString(R.string.ui_share_1_6_000_characters_of_plain));
             return;
         }
         String provider = CollectionsKeyStore.getActiveProvider(this);
@@ -66,7 +66,7 @@ public final class SelectedTextActivity extends AppCompatActivity {
         String label = CollectionsKeyStore.providerDisplayName(provider);
         if (!CollectionsKeyStore.hasApiKey(this, provider)
                 || ManualPrompt.endpoint(provider, model) == null) {
-            notice("Set up a provider", "Open OneUi Pro → Apps → My Collection. Choose Gemini, OpenAI or Claude, then select a model and add your API key. Nothing was sent.");
+            notice(getString(R.string.ui_set_up_a_provider), getString(R.string.ui_open_oneui_pro_apps_my_collection_choose));
             return;
         }
         EditText input = new androidx.appcompat.widget.AppCompatEditText(this);
@@ -79,16 +79,16 @@ public final class SelectedTextActivity extends AppCompatActivity {
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6000)});
         input.setMaxLines(7);
         input.setText(session.text);
-        show(new AlertDialog.Builder(this).setTitle("Review shared text")
+        show(new AlertDialog.Builder(this).setTitle(getString(R.string.ui_review_shared_text))
                 .setMessage("Send the text below to " + label + " (" + model
                         + ") for a summary? API charges may apply. Remove any private details first.")
                 .setView(input)
-                .setNegativeButton("Cancel", (d, w) -> finish())
-                .setPositiveButton("Send", null));
+                .setNegativeButton(getString(R.string.ui_cancel), (d, w) -> finish())
+                .setPositiveButton(getString(R.string.ui_send), null));
         panel.getButton(AlertDialog.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);
         panel.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String text = input.getText().toString().trim();
-            if (text.isEmpty()) { input.setError("Enter some text"); return; }
+            if (text.isEmpty()) { input.setError(getString(R.string.ui_enter_some_text)); return; }
             if (session.started || isFinishing() || isDestroyed()) return;
             session.started = true;
             session.text = null;
@@ -117,17 +117,17 @@ public final class SelectedTextActivity extends AppCompatActivity {
     }
 
     private void waitForReply() {
-        notice("Summarising…", "Closing this window will hide the result. A submitted request may still be billed.");
+        notice(getString(R.string.ui_summarising), getString(R.string.ui_closing_this_window_will_hide_the_result));
         session.reply.observe(this, result -> {
             if (isFinishing()) return;
             panel.dismiss();
-            notice("Provider response", result);
+            notice(getString(R.string.ui_provider_response), result);
         });
     }
 
     private void notice(String title, String message) {
         show(new AlertDialog.Builder(this).setTitle(title).setMessage(message)
-                .setPositiveButton("Close", (d, w) -> finish()));
+                .setPositiveButton(getString(R.string.ui_common_coffee_close), (d, w) -> finish()));
     }
 
     private void show(AlertDialog.Builder builder) {

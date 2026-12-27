@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ad_title">OneUi Proకు మద్దతివ్వండి</string>
+    <string name="ad_demo">OneUi Proకు మద్దతివ్వండి</string>
+    <string name="show_reviews">బదులుగా Galaxy సమీక్షలు చూపు</string>
+    <string name="show_test_ad">Google పరీక్ష ప్రకటన ప్రివ్యూ చూడు</string>
+    <string name="ad_test_on">ప్రకటనలు లేని మోడ్ నుంచి నిష్క్రమించు</string>
+    <string name="ad_test_off">ప్రకటనలు లేని మోడ్ ప్రయత్నించు</string>
+    <string name="ad_tip_only">కాఫీ కొనివ్వండి · టిప్ మాత్రమే</string>
+    <string name="ad_remove">కాఫీ కొనిచ్చి ప్రకటనలు తీసివేయండి</string>
+    <string name="ad_check">చెల్లింపు తనిఖీ చేయి</string>
+    <string name="ad_keep">ప్రైవేట్ పునరుద్ధరణ కోడ్ కాపీ చేయి</string>
+    <string name="ad_restore">కోడ్‌తో పునరుద్ధరించు</string>
+    <string name="ad_privacy">ప్రకటనల గోప్యత ఎంపికలు</string>
+    <string name="ad_active">ధన్యవాదాలు · OneUi Proలో ప్రకటనలు లేవు</string>
+    <string name="ad_open">కాపీ చేసి తెరువు</string>
+    <string name="ad_explain">OneUi Proలో మాత్రమే ప్రకటనలు తీసివేయడానికి కాఫీ సందేశంలో ఈ రిఫరెన్స్ మాత్రమే అతికించండి.\n\n%1$s\n\nధృవీకరణ కోసం ఇక్కడికి తిరిగి వచ్చి మీ ప్రైవేట్ పునరుద్ధరణ కోడ్‌ను భద్రంగా ఉంచుకోండి. యాప్ తెరిచి ఉన్నప్పుడు రోజూ చెల్లింపును మళ్లీ తనిఖీ చేస్తుంది.</string>
+    <string name="ad_invalid">OneUi Pro ప్రైవేట్ కోడ్ నమోదు చేయండి</string>
+    <string name="ad_copied">కాపీ అయింది</string>
+    <string name="ad_unavailable">కనెక్ట్ కాలేదు. తర్వాత మళ్లీ ప్రయత్నించండి.</string>
+    <string name="ad_pending">సరిపోయే చెల్లింపు ఇంకా కనుగొనలేదు. కాసేపట్లో మళ్లీ తనిఖీ చేయండి.</string>
+    <string name="ad_refunded">కాఫీ డబ్బు వాపసు అయింది · ప్రకటనలు తిరిగి వచ్చాయి</string>
+    <string name="ad_data">ప్రకటనలు డేటాను ఎలా వాడతాయి</string>
+    <string name="ad_data_info">వ్యక్తిగతీకరించని బ్యానర్‌ల కోసం Google మీ IP చిరునామా, పరికర సమాచారం, ప్రకటనలతో మీ పరస్పర చర్యలు, డయాగ్నస్టిక్స్ ప్రాసెస్ చేయవచ్చు. ప్రకటన అభ్యర్థనల్లో మీ కంటెంట్ ఉండదు. కాఫీ ధృవీకరణ కోసం HTTPS ద్వారా మద్దతు సేవకు ప్రైవేట్ యాప్ కోడ్ మాత్రమే వెళ్తుంది.</string>
+</resources>

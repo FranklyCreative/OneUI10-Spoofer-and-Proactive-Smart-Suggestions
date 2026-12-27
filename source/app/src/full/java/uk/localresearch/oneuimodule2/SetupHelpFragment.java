@@ -110,8 +110,8 @@ public final class SetupHelpFragment extends BaseSeslPrefsFragment {
         if (model.busy) {
             PreferenceCategory working = addCategory(screen, "Working");
             addActionPref(working, R.drawable.ic_oui_star_outline,
-                    "Asking Gemini for setup steps\u2026",
-                    "You can leave this page while it runs.", null, null);
+                    getString(R.string.ui_asking_gemini_for_setup_steps),
+                    getString(R.string.ui_you_can_leave_this_page_while_it), null, null);
             return;
         }
 
@@ -120,7 +120,7 @@ public final class SetupHelpFragment extends BaseSeslPrefsFragment {
             String preview = model.lastAnswer.replace('\n', ' ').trim();
             if (preview.length() > 120) preview = preview.substring(0, 120) + "\u2026";
             addNavigationPref(latest, R.drawable.ic_oui_info_outline,
-                    model.lastTopic != null ? model.lastTopic : "Setup guidance",
+                    model.lastTopic != null ? model.lastTopic : getString(R.string.ui_setup_guidance),
                     preview, null,
                     () -> showGuidanceDialog(h,
                             model.lastTopic != null ? model.lastTopic : "Setup guidance",
@@ -131,12 +131,12 @@ public final class SetupHelpFragment extends BaseSeslPrefsFragment {
         if (!hasKey) {
             PreferenceCategory empty = addCategory(screen, "Gemini setup helper");
             addNavigationPref(empty, R.drawable.ic_oui_security_outline,
-                    "Add your Gemini API key",
-                    "Save a Gemini key under AI provider to unlock tailored AI setup help. Offline guides below always work without a key.",
+                    getString(R.string.ui_add_your_gemini_api_key),
+                    getString(R.string.ui_save_a_gemini_key_under_ai_provider),
                     null,
                     () -> h.navigateToSubPage(new MyCollectionsAiFragment(), "AI provider", "Gemini settings"));
             addNavigationPref(empty, R.drawable.ic_oui_help,
-                    "Offline setup guide",
+                    getString(R.string.ui_offline_setup_guide),
                     "3-step walkthrough for " + SeslDesignHelper.friendlyCurrentDeviceName(),
                     null,
                     () -> h.navigateToSubPage(new FullToolsSubFragments.WalkthroughFragment(),
@@ -149,19 +149,19 @@ public final class SetupHelpFragment extends BaseSeslPrefsFragment {
             final String title = preset[0];
             final String question = preset[1];
             addActionPref(quick, R.drawable.ic_oui_star_outline,
-                    title, "Uses your saved Gemini key. Confirm before anything is sent.",
+                    title, getString(R.string.ui_uses_your_saved_gemini_key_confirm_before),
                     null, () -> confirmAndAsk(h, title, question));
         }
         addActionPref(quick, R.drawable.ic_oui_help,
-                "Ask your own setup question",
-                "Describe what isn\u2019t working and get tailored steps.",
+                getString(R.string.ui_ask_your_own_setup_question),
+                getString(R.string.ui_describe_what_isn_t_working_and_get),
                 null, () -> askCustomQuestion(h));
 
         String resolvedModel = SetupHelpClient.resolveModel(
                 CollectionsKeyStore.getModel(ctx, CollectionsKeyStore.PROVIDER_GEMINI));
         PreferenceCategory settings = addCategory(screen, "Settings");
         addNavigationPref(settings, R.drawable.ic_oui_security_outline,
-                "Gemini API key & model",
+                getString(R.string.ui_gemini_api_key_model),
                 "Model: " + resolvedModel,
                 null,
                 () -> h.navigateToSubPage(new MyCollectionsAiFragment(), "AI provider", "Gemini settings"));
@@ -200,9 +200,9 @@ public final class SetupHelpFragment extends BaseSeslPrefsFragment {
         String ctxSummary = collectSafeContext(h);
         AlertDialog dialog = new AlertDialog.Builder(requireContext())
                 .setTitle(topic)
-                .setMessage("Send your question and device, module and app setup details to Google Gemini? Your API project may be charged. Leave out keys and personal information.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Send to Gemini", (d, w) -> {
+                .setMessage(getString(R.string.ui_send_your_question_and_device_module_and))
+                .setNegativeButton(getString(R.string.ui_cancel), null)
+                .setPositiveButton(getString(R.string.ui_send_to_gemini), (d, w) -> {
                     if (!isResumed() || isHidden() || model.busy) return;
                     model.ask(topic, ctxSummary, question);
                 })
@@ -224,15 +224,15 @@ public final class SetupHelpFragment extends BaseSeslPrefsFragment {
                 | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setMinLines(2);
         input.setMaxLines(5);
-        input.setHint("Describe the setup issue (avoid personal details)");
+        input.setHint(getString(R.string.ui_describe_the_setup_issue_avoid_personal_details));
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(SetupHelpClient.MAX_QUESTION)});
 
         AlertDialog dialog = new AlertDialog.Builder(requireContext())
-                .setTitle("Ask Gemini for setup help")
-                .setMessage("Send your question and device, module and app setup details to Google Gemini? Your API project may be charged. Leave out keys and personal information.")
+                .setTitle(getString(R.string.ui_ask_gemini_for_setup_help))
+                .setMessage(getString(R.string.ui_send_your_question_and_device_module_and))
                 .setView(input)
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Send to Gemini", null)
+                .setNegativeButton(getString(R.string.ui_cancel), null)
+                .setPositiveButton(getString(R.string.ui_send_to_gemini), null)
                 .create();
         if (dialog.getWindow() != null) {
             dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -243,11 +243,11 @@ public final class SetupHelpFragment extends BaseSeslPrefsFragment {
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String q = input.getText().toString().trim();
             if (SetupHelpClient.mayContainCredential(q)) {
-                input.setError("Remove private keys before sending");
+                input.setError(getString(R.string.ui_remove_private_keys_before_sending));
                 return;
             }
             if (q.isEmpty()) {
-                input.setError("Enter a setup question");
+                input.setError(getString(R.string.ui_enter_a_setup_question));
                 return;
             }
             if (!isResumed() || isHidden() || model.busy) return;
@@ -272,7 +272,7 @@ public final class SetupHelpFragment extends BaseSeslPrefsFragment {
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
                 .setTitle(title)
                 .setView(scroll)
-                .setNeutralButton("Copy", (d, w) -> h.copyToClipboard(title, content, "Setup steps copied."))
-                .setPositiveButton("Close", null));
+                .setNeutralButton(getString(R.string.ui_copy), (d, w) -> h.copyToClipboard(title, content, "Setup steps copied."))
+                .setPositiveButton(getString(R.string.ui_common_coffee_close), null));
     }
 }

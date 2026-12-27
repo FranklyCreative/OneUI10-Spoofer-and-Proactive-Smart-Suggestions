@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_title">Galaxy রিভিউ</string>
+    <string name="review_hide">Galaxy রিভিউ লুকান</string>
+    <string name="review_show">Galaxy রিভিউ দেখান</string>
+    <string name="review_options">OneUi Pro-কে সহায়তা করুন</string>
+    <string name="review_tip">কফি কিনে দিন · শুধু অনুদান</string>
+    <string name="review_preview_on">সহায়তাকারী মোড দেখুন</string>
+    <string name="review_preview_off">সহায়তাকারী মোডের প্রিভিউ বন্ধ করুন</string>
+    <string name="review_no_browser">এই লিঙ্ক খোলার ব্রাউজার নেই</string>
+</resources>

@@ -30,78 +30,78 @@ public final class CameraPrefsFragment extends BaseSeslPrefsFragment {
         boolean unknown = report.galaxyLabsInstalled && !report.prefsReadable;
 
         PreferenceCategory features = addCategory(screen, "Features");
-        addSwitchPref(features, "Enable ProScan",
-                labsScan ? "Galaxy Labs has ProScan selected. Turn it off there before using this switch."
-                : !scanner ? "Enable Samsung Document Scan to use ProScan."
-                : "Scan two pages at once and get more PDF options and image enhancements.",
+        addSwitchPref(features, getString(R.string.ui_enable_proscan),
+                labsScan ? getString(R.string.ui_galaxy_labs_has_proscan_selected_turn_it)
+                : !scanner ? getString(R.string.ui_enable_samsung_document_scan_to_use_proscan)
+                : getString(R.string.ui_scan_two_pages_at_once_and_get),
                 scan, scan || (scanner && !labsScan),
                 on -> request(h, Config.K_PRO_SCAN, on, unknown, "ProScan"));
         String compatibility = "Requires Galaxy S26 Ultra SM-S948B, ZZLF and Camera 17.5.02.1.";
-        addSwitchPref(features, "Open Gate",
-                labsGate ? "Galaxy Labs has Open Gate selected. Use one module at a time."
+        addSwitchPref(features, getString(R.string.ui_open_gate),
+                labsGate ? getString(R.string.ui_galaxy_labs_has_open_gate_selected_use)
                 : !matched ? compatibility
-                : "Record in 4:3 at 1920 × 1440 pixels and 30 frames per second.",
+                : getString(R.string.ui_record_in_4_3_at_1920_1440),
                 gate, gate || (matched && !labsGate),
                 on -> request(h, Config.K_CAMERA_OPEN_GATE, on, unknown, "Open Gate"));
-        addSwitchPref(features, "24 fps in Portrait video",
-                labsPortrait ? "Turn off both Portrait video options in Galaxy Labs before using OneUi Pro."
+        addSwitchPref(features, getString(R.string.ui_24_fps_in_portrait_video),
+                labsPortrait ? getString(R.string.ui_turn_off_both_portrait_video_options_in)
                 : !matched ? compatibility
-                : "Show 24 fps in the rear Portrait video resolution picker.",
+                : getString(R.string.ui_show_24_fps_in_the_rear_portrait),
                 fps, fps || (matched && !labsPortrait),
                 on -> request(h, Config.K_PORTRAIT_24, on, unknown, "both Portrait video options"));
-        addSwitchPref(features, "Cinematic look in Portrait video",
-                labsPortrait ? "Galaxy Labs has Portrait video selected. Turn off both Portrait options there first."
+        addSwitchPref(features, getString(R.string.ui_cinematic_look_in_portrait_video),
+                labsPortrait ? getString(R.string.ui_galaxy_labs_has_portrait_video_selected_turn)
                 : !matched ? compatibility
-                : "Use the rear camera at FHD and 24 fps with HDR video off. Requires 24 fps in Camera.",
+                : getString(R.string.ui_use_the_rear_camera_at_fhd_and),
                 cinema, cinema || (matched && !labsPortrait),
                 on -> request(h, BetaSupport.CINEMA, on, unknown, "both Portrait video options"));
 
         PreferenceCategory setup = addCategory(screen, "Setup");
-        if (scan && !labsScan) addActionPref(setup, "ProScan setup",
-                "Select Samsung Document Scan in Vector, then reopen it.", null, null);
+        if (scan && !labsScan) addActionPref(setup, getString(R.string.ui_proscan_setup),
+                getString(R.string.ui_select_samsung_document_scan_in_vector_then), null, null);
         if ((gate && !labsGate) || ((fps || cinema) && !labsPortrait)) {
-            addActionPref(setup, "Camera in Vector",
-                    "Vector → Modules → OneUi Pro → Camera. Leave the separate Camera preset off.",
+            addActionPref(setup, getString(R.string.ui_camera_in_vector),
+                    getString(R.string.ui_vector_modules_oneui_pro_camera_leave_the),
                     null, null);
         }
         Intent labs = h.safeLaunchIntent(BetaSupport.LABS);
         if (labs != null && (labsPortrait || labsGate || labsScan)) {
-            addNavigationPref(setup, R.drawable.ic_oui_labs_outline, "Open Galaxy Labs",
-                    "Use only one module for each Camera feature.", null, () -> open(labs));
+            addNavigationPref(setup, R.drawable.ic_oui_labs_outline, getString(R.string.ui_open_galaxy_labs),
+                    getString(R.string.ui_use_only_one_module_for_each_camera), null, () -> open(labs));
         }
         Intent camera = h.safeLaunchIntent(BetaSupport.CAMERA);
         if (camera != null) {
             androidx.preference.Preference shortcut = addNavigationPref(setup,
-                    R.drawable.ic_oui_camera_outline, "Open Camera",
-                    "Pro video → Open Gate, or Portrait video → Video size.", null, () -> open(camera));
+                    R.drawable.ic_oui_camera_outline, getString(R.string.ui_open_camera),
+                    getString(R.string.ui_pro_video_open_gate_or_portrait_video), null, () -> open(camera));
             InstalledAppIcons.bind(shortcut, BetaSupport.CAMERA);
         }
-        if (matched || gate || fps || cinema) addActionPref(setup, "Restart Camera", "Save any recording first.", null,
+        if (matched || gate || fps || cinema) addActionPref(setup, getString(R.string.ui_restart_camera), getString(R.string.ui_save_any_recording_first), null,
                 () -> h.promptRestartPackages(Collections.singletonList(BetaSupport.CAMERA), false));
         if (setup.getPreferenceCount() == 0) screen.removePreference(setup);
 
         PreferenceCategory adv = addCategory(screen, "Advanced");
         addNavigationPref(adv, R.drawable.ic_oui_labs_outline,
-                "Advanced",
-                "Built-in Camera Assistant Torch Fix & experimental Camera preset",
+                getString(R.string.collections_cat_advanced),
+                getString(R.string.ui_built_in_camera_assistant_torch_fix_experimental),
                 null,
                 () -> h.navigateToSubPage(new FeatureHubFragments.CameraAdvancedFragment(),
                         "Camera Advanced", "Torch Fix & experimental presets"));
 
         FullToolsSubFragments.addContextualDownloadRow(this, screen, h,
                 FullToolsSubFragments.SEC_COMPANIONS,
-                "Built-in Torch Fix, Companion APK Matrix & Galaxy Labs");
+                getString(R.string.ui_built_in_torch_fix_companion_apk_matrix));
     }
 
     private void request(SettingsHost h, String key, boolean on, boolean unknown, String option) {
         if (on && unknown) {
             reloadScreen();
             SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
-                    .setTitle("Use OneUi Pro for this feature?")
+                    .setTitle(getString(R.string.ui_use_oneui_pro_for_this_feature))
                     .setMessage("Galaxy Labs settings are private. Turn off " + option
                             + " in Galaxy Labs → Camera before continuing.")
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Already off", (d, w) -> save(h, key, true)));
+                    .setNegativeButton(getString(R.string.ui_cancel), null)
+                    .setPositiveButton(getString(R.string.ui_already_off), (d, w) -> save(h, key, true)));
         } else save(h, key, on);
     }
 
@@ -109,13 +109,13 @@ public final class CameraPrefsFragment extends BaseSeslPrefsFragment {
         if (!isAdded()) return;
         if (h.getSpoofPrefs().edit().putBoolean(key, on).commit()) {
             h.onPrefChanged();
-            if (!Config.K_PRO_SCAN.equals(key)) h.showToast("Saved. Restart Camera to apply.");
-        } else h.showToast("Unable to save. Try again.");
+            if (!Config.K_PRO_SCAN.equals(key)) h.showToast(getString(R.string.ui_saved_restart_camera_to_apply));
+        } else h.showToast(getString(R.string.ui_unable_to_save_try_again));
         reloadScreen();
     }
 
     private void open(Intent intent) {
         try { startActivity(intent); }
-        catch (RuntimeException blocked) { if (host() != null) host().showToast("App unavailable."); }
+        catch (RuntimeException blocked) { if (host() != null) host().showToast(getString(R.string.ui_app_unavailable)); }
     }
 }

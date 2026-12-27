@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headline_error_backup_failed">அசல் மதிப்பைச் சேமிக்க முடியவில்லை. எந்த மாற்றமும் செய்யப்படவில்லை.</string>
+    <string name="headline_error_unverified">மாற்றத்தைச் சரிபார்க்க முடியவில்லை. அசல் மதிப்பு சேமிக்கப்பட்டுள்ளது.</string>
+    <string name="headline_error_unavailable">Superuser அணுகல் கிடைக்கவில்லை. %1$s பயன்பாட்டின் அனுமதிகளைச் சரிபார்க்கவும்.</string>
+    <string name="headline_preview_glow">ஒளிர்வு முன்னோட்டம் · %1$s</string>
+</resources>

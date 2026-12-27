@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">%1$s இல் புதிதாக என்ன?</string>
+    <string name="whats_new_body"><b>Fold மற்றும் பிரித்த திரை</b>\nஇடத்திற்கேற்ப மெனுவும் தலைப்பும் மாறும். ஃபோனை விரித்தாலும் தேடலிலும் அறிவிப்பு முன்னோட்டங்களிலும் இருந்த இடம் மாறாது. மின் சேமிப்பில் டிசம்பர் பனிப்பொழிவு குறைந்த அளவில் தொடரும்.\n\n<b>Galaxy Headline</b>\nஆதரிக்கும் ஃபோன்களில் தனிப்பயனாக்கு → Galaxy Headline என்பதைத் திறந்து Superuser ஐ அனுமதிக்கவும். Vector ஐ முடக்கியே வைக்கலாம்.\n\n<b>Galaxy மதிப்புரைகள்</b>\nமுகப்பின் இறுதியில் உள்ள சிறிய இணைப்பு உலாவியில் FrankOneDigital தளத்தைத் திறக்கும். காபி மெனுவில் இதை மறைக்கலாம்.</string>
+    <string name="whats_new_close">மூடு</string>
+</resources>

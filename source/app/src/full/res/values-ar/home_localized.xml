@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_manager_active">تم تحميل الوحدة هنا. تحقّق من مشاركة الضبط في مديرك. لاستخدام Galaxy Headline، افتح تخصيص واستخدم Superuser فقط.</string>
+    <string name="home_manager_inactive">تحقّق من التفعيل في Vector أو LSPosed. لاستخدام Galaxy Headline، افتح تخصيص واستخدم Superuser فقط.</string>
+    <string name="home_open_lsposed">فتح LSPosed</string>
+    <string name="home_open_xposed">فتح مدير Xposed</string>
+    <string name="home_ready_on">جاهز على \u2068%1$s\u2069</string>
+    <string name="home_group_count">عدد المجموعات %1$d</string>
+    <string name="home_review_count">للمراجعة %1$d</string>
+    <string name="home_suites">مجموعات Galaxy AI المفعّلة %1$d من 7 · التطبيقات المطابقة %2$d.</string>
+    <string name="home_suites_single">مجموعات Galaxy AI المفعّلة %1$d من 7 · التطبيقات المطابقة %2$d.</string>
+    <string name="sample_event">حدث · غدًا الساعة 6 مساءً</string>
+    <string name="sample_reminder">تذكير · غدًا الساعة 5 مساءً</string>
+    <string name="sample_draft">مسوّدة · \u2068%1$s\u2069</string>
+    <string name="sample_preview">معاينة فقط. \u2068%1$s\u2069</string>
+    <string name="sample_status">الردود الذكية \u2068%1$s\u2069 · المساعدة الاستباقية \u2068%2$s\u2069</string>
+    <string name="home_scope_activate">فعّل \u2068%1$s\u2069 في Vector أو LSPosed. أدرج هذا التطبيق في النطاق.</string>
+    <string name="home_scope_share">تم تحميل الوحدة هنا. راجع مشاركة الضبط قبل التحقق من نطاق التطبيقات.</string>
+    <string name="home_scope_enable">تم تحميل الوحدة هنا. شغّل ربط الوحدة في الرئيسية لاستخدامها في تطبيقات أخرى.</string>
+    <string name="home_scope_review">نشط في هذا التطبيق. راجع النطاق للتطبيقات المثبّتة وعددها %1$d.</string>
+    <string name="home_installed_count">التطبيقات المثبّتة %1$d</string>
+</resources>
