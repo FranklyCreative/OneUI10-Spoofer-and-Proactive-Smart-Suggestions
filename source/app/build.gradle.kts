@@ -100,7 +100,6 @@ android {
 
     buildTypes {
         debug {
-            manifestPlaceholders["supportAdsAppId"] = "ca-app-pub-3940256099942544~3347511713"
             isMinifyEnabled = false
         }
         release {
@@ -206,7 +205,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 }
 
-// Only direct downloads can show banners. Unconfigured releases omit both SDKs.
+// Default to the local, tap-only reviews link. Play never includes promotions or ads.
 fun supportSetting(key: String) = providers.gradleProperty(key)
     .orElse(providers.environmentVariable(key)).orNull.orEmpty().trim()
 
@@ -216,7 +215,11 @@ val supportOrigin = supportSetting("ONEUI_SUPPORT_ORIGIN")
 require(supportOrigin.isEmpty() || supportOrigin.matches(Regex("https://[A-Za-z0-9.-]+"))) {
     "ONEUI_SUPPORT_ORIGIN must be an HTTPS origin without a trailing slash."
 }
-val productionAds = adsAppId.isNotEmpty() || bannerId.isNotEmpty()
+val promotion = supportSetting("ONEUI_AD_MODE").ifEmpty { "reviews" }
+require(promotion in setOf("reviews", "test", "paid")) {
+    "Select reviews, test or paid for ONEUI_AD_MODE."
+}
+val productionAds = promotion == "paid"
 if (productionAds) {
     require(adsAppId.matches(Regex("ca-app-pub-[0-9]{16}~[0-9]{10}")) &&
         bannerId.matches(Regex("ca-app-pub-[0-9]{16}/[0-9]{10}")) &&
@@ -228,17 +231,27 @@ if (productionAds) {
 
 androidComponents {
     onVariants { variant ->
-        val demo = variant.buildType in setOf("debug", "preview")
+        val development = variant.buildType in setOf("debug", "preview")
         val direct = variant.flavorName == "full"
-        val enabled = direct && (demo || productionAds)
-        val src = if (enabled) "network" else "offline"
+        val demo = direct && development && promotion == "test"
+        val enabled = demo || (direct && variant.buildType == "release" && productionAds)
+        val src = when {
+            !direct -> "offline"
+            enabled -> "network"
+            else -> "reviews"
+        }
         variant.sources.java?.addStaticSourceDirectory("src/$src/java")
         if (direct) {
-            variant.manifestPlaceholders.put("supportAdsAppId",
-                if (demo) "ca-app-pub-3940256099942544~3347511713" else adsAppId)
+            variant.sources.res?.addStaticSourceDirectory("src/$src/res")
+            variant.manifestPlaceholders.put("supportAdsAppId", when {
+                demo -> "ca-app-pub-3940256099942544~3347511713"
+                enabled -> adsAppId
+                else -> ""
+            })
         }
+        variant.buildConfigFields!!.put("LOCAL_SUPPORT_PREVIEW", com.android.build.api.variant.BuildConfigField(
+            "boolean", (direct && development && !enabled).toString(), null))
         if (enabled) {
-            variant.sources.res?.addStaticSourceDirectory("src/network/res")
             dependencies.add("${variant.name}Implementation", "com.google.android.gms:play-services-ads:25.6.0")
             dependencies.add("${variant.name}Implementation", "com.google.android.ump:user-messaging-platform:4.0.0")
             val unit = if (demo) "ca-app-pub-3940256099942544/6300978111" else bannerId

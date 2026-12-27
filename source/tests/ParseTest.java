@@ -605,6 +605,14 @@ public class ParseTest {
         !BannerSpace.fits(319, 600, 1f) && !BannerSpace.fits(839, 1800, 2.625f)
         && BannerSpace.fits(840, 1800, 2.625f) && BannerSpace.fits(1400, 1800, 2f)
         && !BannerSpace.fits(1400, 710, 2f));
+    String localPromotion = java.nio.file.Files.readString(java.nio.file.Path.of(
+        "app/src/reviews/java/uk/localresearch/oneuimodule2/SupportBanner.java"));
+    check("Default Galaxy reviews opens a direct link without loading Google ads or UMP",
+        localPromotion.contains("https://frankonedigital.com/reviews")
+        && localPromotion.contains("Intent.ACTION_VIEW")
+        && !localPromotion.contains("com.google.android.gms.ads")
+        && !localPromotion.contains("UserMessagingPlatform")
+        && localPromotion.contains("coffee.getBoolean(VERIFIED, false)"));
     String coffeeCode = "UI-" + "0".repeat(32);
     check("Coffee removal is app-specific and the public note cannot restore",
         CoffeeCode.valid(coffeeCode) && CoffeeCode.valid(CoffeeCode.create())
