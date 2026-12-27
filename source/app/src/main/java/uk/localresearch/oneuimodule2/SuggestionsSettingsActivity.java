@@ -36,11 +36,9 @@ import androidx.fragment.app.FragmentManager;
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.appbar.CollapsingToolbarLayout;
 
-import java.io.File;
 import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Authentic Samsung One UI 9 (SESL9) settings activity for on-device Proactive Smart Replies.
@@ -66,15 +64,14 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
         t.setDaemon(true);
         return t;
     });
-    private final AtomicBoolean isBusy = new AtomicBoolean(false);
 
-    // Live transient state observed by GemmaModelSubFragment & root summaries
-    volatile boolean importActive;
-    volatile boolean importIndeterminate;
-    volatile int importPercent;
-    volatile String importMessage;
-    volatile boolean gemmaTestRunning;
-    volatile String gemmaTestOutput;
+    // Current UI snapshot for the existing SESL status card. The window owns no model work.
+    boolean importActive;
+    boolean importIndeterminate;
+    int importPercent;
+    String importMessage;
+    boolean gemmaTestRunning;
+    String gemmaTestOutput;
 
     private String currentSubTitle = null;
     private String currentSubSubtitle = null;
@@ -86,12 +83,12 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
                 if (result == null || result.getResultCode() != RESULT_OK) return;
                 Intent data = result.getData();
                 if (data == null || data.getData() == null) return;
-                startModelImport(data.getData());
+                if (!ModelJobs.startImport(this, data.getData())) reportBusy();
             });
 
     private final ActivityResultLauncher<String> postPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
-                toast(granted ? "Suggestion notifications allowed." : "Notification permission not granted.");
+                toast(granted ? getString(R.string.ui_suggestion_notifications_allowed) : getString(R.string.ui_notification_permission_not_granted));
                 notifyActiveFragment();
             });
 
@@ -106,12 +103,12 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
         View contentHost = findViewById(R.id.suggestions_content_host);
         View fragContainer = findViewById(R.id.suggestions_fragment_container);
         if (rootFrameView != null && contentHost != null && fragContainer != null) {
+            FoldWindow fold = FoldWindow.bind(this, rootFrameView);
             ViewCompat.setOnApplyWindowInsetsListener(rootFrameView, (v, insets) -> {
-                Insets sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-                Insets safeBars = insets.getInsets(
-                        WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+                Insets safeBars = fold.single(insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                        | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime()));
                 contentHost.setPadding(safeBars.left, safeBars.top, safeBars.right, 0);
-                fragContainer.setPadding(0, 0, 0, sysBars.bottom);
+                fragContainer.setPadding(0, 0, 0, safeBars.bottom);
                 return insets;
             });
             ViewCompat.requestApplyInsets(rootFrameView);
@@ -121,10 +118,7 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
         collapsingToolbar = findViewById(R.id.suggestions_collapsing_toolbar);
         toolbar = findViewById(R.id.suggestions_toolbar);
         switchBar = findViewById(R.id.suggestions_switch_bar);
-        if (appBar != null) {
-            appBar.setUseFloatingToolbar(false);
-            appBar.seslSetAllowStateToHide(false);
-        }
+        if (appBar != null) SubUiStyle.bindHeader(appBar);
 
         setSupportActionBar(toolbar);
         ActionBar ab = getSupportActionBar();
@@ -159,7 +153,7 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
                 syncHeaderForCurrentPage();
                 notifyActiveFragment();
                 if (checked && !hasListenerAccess()) {
-                    toast("Turned on. Grant notification access below to start receiving suggestions.");
+                    toast(getString(R.string.ui_turned_on_grant_notification_access_below_to));
                 }
             });
         }
@@ -180,6 +174,7 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
             }
         }
         syncHeaderForCurrentPage();
+        ModelJobs.state().observe(this, this::renderModelJob);
 
         if (SysUiBridge.inlineEnabled(this)) {
             pingSysUiBridgeAsync();
@@ -242,7 +237,7 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
                 .addToBackStack(title)
                 .commit();
         if (appBar != null) {
-            appBar.seslSetExpanded(true);
+            appBar.seslSetExpanded(!SubUiStyle.compactHeader(appBar));
         }
     }
 
@@ -270,10 +265,10 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
     }
 
     private void applyHeader(String title, String subtitle, boolean showSwitchBar) {
-        String safeTitle = title != null && !title.isEmpty() ? title : getString(R.string.dest_smart_replies);
+        String safeTitle = title != null && !title.isEmpty() ? UiLabels.text(this, title) : getString(R.string.dest_smart_replies);
         if (collapsingToolbar != null) {
             collapsingToolbar.setTitle(safeTitle);
-            collapsingToolbar.seslSetSubtitle(subtitle != null ? subtitle : "");
+            collapsingToolbar.seslSetSubtitle(subtitle != null ? UiLabels.text(this, subtitle) : "");
         }
         if (toolbar != null) {
             toolbar.setTitle(safeTitle);
@@ -299,7 +294,7 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
             try {
                 startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
             } catch (Throwable t) {
-                toast("Could not open notification access settings");
+                toast(getString(R.string.ui_could_not_open_notification_access_settings_2));
             }
         });
     }
@@ -342,6 +337,10 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
     }
 
     void pickModelFile() {
+        if (ModelJobs.busy()) {
+            reportBusy();
+            return;
+        }
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType("*/*");
@@ -349,7 +348,7 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
         try {
             modelPickerLauncher.launch(i);
         } catch (Throwable t) {
-            toast("Could not open the file picker");
+            toast(getString(R.string.ui_could_not_open_the_file_picker));
         }
     }
 
@@ -357,126 +356,40 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Config.URL_GEMMA_MODEL)));
         } catch (Throwable t) {
-            toast("Could not open browser");
+            toast(getString(R.string.ui_could_not_open_browser));
         }
     }
 
-    private void startModelImport(final Uri uri) {
-        if (!isBusy.compareAndSet(false, true)) {
-            OneUiHaptics.play(this, OneUiHaptics.Effect.REJECT);
-            toast("A model task is already running. Please wait a moment.");
-            return;
-        }
-        try {
-            getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        } catch (Throwable ignored) {}
+    private void reportBusy() {
+        OneUiHaptics.play(this, OneUiHaptics.Effect.REJECT);
+        toast(getString(R.string.ui_a_model_task_is_already_running_please));
+    }
 
-        importActive = true;
-        importIndeterminate = true;
-        importPercent = 0;
-        importMessage = "Copying model into app storage...";
+    private void renderModelJob(ModelJobs.State state) {
+        if (isFinishing() || isDestroyed()) return;
+        importActive = state.phase == ModelJobs.Phase.COPYING;
+        importIndeterminate = state.percent < 0;
+        importPercent = Math.max(0, state.percent);
+        gemmaTestRunning = state.phase == ModelJobs.Phase.TESTING;
+        boolean test = gemmaTestRunning || state.phase == ModelJobs.Phase.TESTED
+                || state.phase == ModelJobs.Phase.TEST_FAILED;
+        gemmaTestOutput = test ? state.message : null;
+        importMessage = test ? null : state.message;
+
+        if (state.takeFeedback()) {
+            boolean failed = state.phase == ModelJobs.Phase.COPY_FAILED || state.phase == ModelJobs.Phase.TEST_FAILED;
+            OneUiHaptics.play(this, failed ? OneUiHaptics.Effect.REJECT : OneUiHaptics.Effect.CONFIRM);
+            if (!test) {
+                if (!failed) pulseGlow(AiEdgeGlowOverlay.PulseKind.SETUP);
+                toast(failed ? getString(R.string.ui_import_failed) : getString(R.string.ui_model_imported));
+            }
+        }
+        if (!state.busy()) syncHeaderForCurrentPage();
         notifyActiveFragment();
-
-        try {
-            bgExec.execute(() -> {
-                try {
-                    ModelStore.importUri(getApplicationContext(), uri, new ModelStore.Progress() {
-                        @Override
-                        public void onProgress(long copied, long total) {
-                            mainHandler.post(() -> {
-                                if (isFinishing() || isDestroyed()) return;
-                                if (total > 0) {
-                                    int pct = (int) Math.min(100, (copied * 100) / total);
-                                    importIndeterminate = false;
-                                    importPercent = pct;
-                                    importMessage = "Copying " + GemmaRuntime.formatSize(copied)
-                                            + " of " + GemmaRuntime.formatSize(total) + " (" + pct + "%)";
-                                } else {
-                                    importIndeterminate = true;
-                                    importMessage = "Copying " + GemmaRuntime.formatSize(copied) + "...";
-                                }
-                                notifyActiveFragment();
-                            });
-                        }
-
-                        @Override
-                        public void onDone(File file) {
-                            mainHandler.post(() -> {
-                                if (isFinishing() || isDestroyed()) return;
-                                importActive = false;
-                                importIndeterminate = false;
-                                importPercent = 100;
-                                importMessage = "Saved " + file.getName() + " (" + GemmaRuntime.formatSize(file.length()) + ")";
-                                OneUiHaptics.play(SuggestionsSettingsActivity.this, OneUiHaptics.Effect.CONFIRM);
-                                pulseGlow(AiEdgeGlowOverlay.PulseKind.SETUP);
-                                syncHeaderForCurrentPage();
-                                notifyActiveFragment();
-                                toast("Model imported");
-                            });
-                        }
-
-                        @Override
-                        public void onError(String message) {
-                            mainHandler.post(() -> {
-                                if (isFinishing() || isDestroyed()) return;
-                                importActive = false;
-                                importMessage = "Import failed: " + message;
-                                OneUiHaptics.play(SuggestionsSettingsActivity.this, OneUiHaptics.Effect.REJECT);
-                                notifyActiveFragment();
-                                toast("Import failed");
-                            });
-                        }
-                    });
-                } finally {
-                    isBusy.set(false);
-                }
-            });
-        } catch (Throwable rejected) {
-            isBusy.set(false);
-            importActive = false;
-            importMessage = null;
-            notifyActiveFragment();
-        }
     }
 
     void runGemmaBenchmark() {
-        if (!isBusy.compareAndSet(false, true)) {
-            OneUiHaptics.play(this, OneUiHaptics.Effect.REJECT);
-            toast("A model task is already running. Please wait a moment.");
-            return;
-        }
-        gemmaTestRunning = true;
-        gemmaTestOutput = "Loading Gemma and running one sample prompt (first load can take 10 to 60 seconds)...";
-        notifyActiveFragment();
-
-        try {
-            bgExec.execute(() -> {
-                String res;
-                try {
-                    res = GemmaRuntime.test(getApplicationContext());
-                } catch (Throwable t) {
-                    res = "Test crashed: " + t;
-                } finally {
-                    isBusy.set(false);
-                }
-                final String finalRes = res;
-                mainHandler.post(() -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    gemmaTestRunning = false;
-                    gemmaTestOutput = finalRes;
-                    boolean failed = finalRes != null && (finalRes.startsWith("Test crashed:")
-                            || finalRes.contains("NOT ready") || finalRes.contains("Run failed"));
-                    OneUiHaptics.play(SuggestionsSettingsActivity.this,
-                            failed ? OneUiHaptics.Effect.REJECT : OneUiHaptics.Effect.CONFIRM);
-                    syncHeaderForCurrentPage();
-                    notifyActiveFragment();
-                });
-            });
-        } catch (Throwable rejected) {
-            isBusy.set(false);
-            gemmaTestRunning = false;
-            notifyActiveFragment();
-        }
+        if (!ModelJobs.startTest(this)) reportBusy();
     }
 
     void sendLiveTestSuggestion(boolean openSheetImmediately) {
@@ -508,9 +421,9 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
                     .putExtra(SuggestionSheetActivity.EXTRA_ID, entry.id);
             startActivity(sheet);
         } else if (!hasPostNotificationPermission()) {
-            toast("Test entry created. Allow suggestion notifications to see cards in the shade.");
+            toast(getString(R.string.ui_test_entry_created_allow_suggestion_notifications_to));
         } else {
-            toast("Live test suggestion posted. Pull down notifications or tap it to preview.");
+            toast(getString(R.string.ui_live_test_suggestion_posted_pull_down_notifications));
         }
     }
 

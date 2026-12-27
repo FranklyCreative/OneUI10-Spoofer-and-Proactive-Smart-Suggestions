@@ -16,7 +16,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="4dp"
             android:fontFamily="sans-serif-medium"
-            android:text="Model number (SM-S958B = Galaxy S27 Ultra)"
+            android:text="@string/dialog_model_number"
             android:textColor="@color/oneui_text_secondary"
             android:textSize="13sp" />
 
@@ -37,7 +37,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="4dp"
             android:fontFamily="sans-serif-medium"
-            android:text="Marketing name (blank keeps real)"
+            android:text="@string/dialog_marketing_name"
             android:textColor="@color/oneui_text_secondary"
             android:textSize="13sp" />
 
@@ -58,7 +58,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="4dp"
             android:fontFamily="sans-serif-medium"
-            android:text="Device codename (lowercase, e.g. m3q; blank keeps real)"
+            android:text="@string/dialog_device_code"
             android:textColor="@color/oneui_text_secondary"
             android:textSize="13sp" />
 
@@ -79,7 +79,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="4dp"
             android:fontFamily="sans-serif-medium"
-            android:text="Product name (lowercase, e.g. s3qxxx; blank keeps real)"
+            android:text="@string/dialog_product_code"
             android:textColor="@color/oneui_text_secondary"
             android:textSize="13sp" />
 

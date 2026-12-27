@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headline_error_backup_failed">मूल मान सेव नहीं हो सका। कोई बदलाव नहीं किया गया।</string>
+    <string name="headline_error_unverified">बदलाव की पुष्टि नहीं हो सकी। मूल मान सेव है।</string>
+    <string name="headline_error_unavailable">Superuser का ऐक्सेस उपलब्ध नहीं है। %1$s की अनुमतियाँ जाँचें।</string>
+    <string name="headline_preview_glow">चमक का प्रीव्यू · %1$s</string>
+</resources>

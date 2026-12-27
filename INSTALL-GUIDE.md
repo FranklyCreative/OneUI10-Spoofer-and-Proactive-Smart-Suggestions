@@ -4,6 +4,14 @@
 
 Start here after installing Full. Updates use the same Full package. Keep it installed to preserve settings. Preview is a separate app.
 
+## Galaxy Headline on its own
+
+On a supported Galaxy with One UI 9.5 or later and Android 17 or later, open **Customise → Galaxy Headline** in 5.0.2 Preview. If Android hides the value, tap **Check saved value** first. Approve Superuser for **OneUi Pro Preview** (`uk.localresearch.oneuimodule2.preview`) when prompted. Turn on **Use Galaxy Headline** and review the change. Granting access or checking the value alone leaves the setting unchanged.
+
+**Saved value** shows what Android reported. **Verified with Superuser** means the app confirmed the value through Superuser. If a check or change was interrupted, tap **Check with Superuser** to read it again. The app won’t repeat the change automatically.
+
+Choose **Restart System UI** when ready, then start a Clock timer and return Home. The pill appears for supported live activities. You can skip Vector setup for this feature. The saved flag affects the phone across editions. Use **Restore original setting** in the edition that changed it to undo your change.
+
 ## 1. Check root access
 
 For actions that need root, use the active root manager on an already rooted phone. Only grant Superuser to a build you trust. It gives the app broad, persistent access until revoked.

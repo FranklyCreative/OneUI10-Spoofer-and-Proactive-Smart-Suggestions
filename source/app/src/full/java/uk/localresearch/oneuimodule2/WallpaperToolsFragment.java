@@ -105,33 +105,33 @@ public final class WallpaperToolsFragment extends BaseSeslPrefsFragment {
         if (message != null) addActionPref(addCategory(screen,null),message,null,null,null);
         if (job.busy) return;
         PreferenceCategory home = addCategory(screen,"Home screen");
-        addNavigationPref(home,R.drawable.ic_oui_image_outline,"Choose a video",
-                "Silent loop, up to 150 MB. Keeps a private copy. Confirm the preview in Android to apply.",
+        addNavigationPref(home,R.drawable.ic_oui_image_outline,getString(R.string.ui_choose_a_video),
+                getString(R.string.ui_silent_loop_up_to_150_mb_keeps),
                 null, () -> movie.launch(new String[]{"video/*"}));
-        addNavigationPref(home,R.drawable.ic_oui_settings_outline,"Wallpaper and style",
-                "For Samsung’s picker, go to Change wallpapers → Gallery and select a video.",null, () -> {
+        addNavigationPref(home,R.drawable.ic_oui_settings_outline,getString(R.string.ui_wallpaper_and_style),
+                getString(R.string.ui_for_samsung_s_picker_go_to_change),null, () -> {
                     try { startActivity(new Intent("android.settings.WALLPAPER_SETTINGS")); }
-                    catch (RuntimeException missing) { h.showToast("Open Wallpaper and style from the Home screen."); }
+                    catch (RuntimeException missing) { h.showToast(getString(R.string.ui_open_wallpaper_and_style_from_the_home)); }
                 });
 
         PreferenceCategory pack = addCategory(screen,"Galaxy S27");
         File file = pack(requireContext());
         if (file.length() != S27Pack.SIZE) {
-            addNavigationPref(pack, R.drawable.ic_oui_download_circle_outline,"Get the wallpaper pack",
-                    "Galaxy Labs on GitHub · 452 MB. Download the v1 ZIP and leave it zipped.",
+            addNavigationPref(pack, R.drawable.ic_oui_download_circle_outline,getString(R.string.ui_get_the_wallpaper_pack),
+                    getString(R.string.ui_galaxy_labs_on_github_452_mb_download),
                     null, () -> h.openUrl(S27Pack.PAGE));
-            addActionPref(pack,"Import ZIP","Checks the official pack before saving it privately on your phone.",null,
+            addActionPref(pack,getString(R.string.ui_import_zip),getString(R.string.ui_checks_the_official_pack_before_saving_it),null,
                     () -> importer.launch(new String[]{"application/zip","application/x-zip-compressed","application/octet-stream"}));
         } else {
-            addActionPref(pack,"Phone wallpapers","Choose a still image to save to Gallery.",null,() -> choose(0));
-            addActionPref(pack,"DeX wallpapers","Save a wide image for your desktop.",null,() -> choose(5));
-            addActionPref(pack,"Infinity videos","Choose a video to preview as a looping wallpaper.",null,() -> choose(10));
-            addActionPref(pack,"Remove imported pack","Keeps your selected wallpaper and saved images.",null,() ->
+            addActionPref(pack,getString(R.string.ui_phone_wallpapers),getString(R.string.ui_choose_a_still_image_to_save_to),null,() -> choose(0));
+            addActionPref(pack,getString(R.string.ui_dex_wallpapers),getString(R.string.ui_save_a_wide_image_for_your_desktop),null,() -> choose(5));
+            addActionPref(pack,getString(R.string.ui_infinity_videos),getString(R.string.ui_choose_a_video_to_preview_as_a),null,() -> choose(10));
+            addActionPref(pack,getString(R.string.ui_remove_imported_pack),getString(R.string.ui_keeps_your_selected_wallpaper_and_saved_images),null,() ->
                     SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
-                            .setTitle("Remove the private copy?")
-                            .setMessage("The original ZIP stays in Downloads.")
-                            .setNegativeButton("Cancel",null)
-                            .setPositiveButton("Remove",(d,w) -> job.messages.setValue(
+                            .setTitle(getString(R.string.ui_remove_the_private_copy))
+                            .setMessage(getString(R.string.ui_the_original_zip_stays_in_downloads))
+                            .setNegativeButton(getString(R.string.ui_cancel),null)
+                            .setPositiveButton(getString(R.string.ui_remove),(d,w) -> job.messages.setValue(
                                     file.delete() ? "Pack removed." : "Could not remove the pack."))));
         }
     }
@@ -140,11 +140,11 @@ public final class WallpaperToolsFragment extends BaseSeslPrefsFragment {
         String[] items = new String[5];
         for (int i = 0; i < items.length; i++) items[i] = S27Pack.title(offset+i);
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
-                .setTitle(offset < 10 ? "Save to Gallery" : "Choose a video")
+                .setTitle(offset < 10 ? getString(R.string.ui_save_to_gallery) : getString(R.string.ui_choose_a_video))
                 .setItems(items, (d,w) -> {
                     if (offset == 10) stage(null,offset+w);
                     else saveImage(offset+w);
-                }).setNegativeButton("Cancel",null));
+                }).setNegativeButton(getString(R.string.ui_cancel),null));
     }
 
     private void importPack(Uri uri) {

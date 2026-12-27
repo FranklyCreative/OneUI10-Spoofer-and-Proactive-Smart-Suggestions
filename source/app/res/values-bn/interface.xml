@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_suggestions_title">পরামর্শ</string>
+    <string name="sheet_ai_sparkle">Galaxy AI-এর ঝলক</string>
+    <string name="sheet_open_conversation">কথোপকথন খুলুন</string>
+    <string name="sheet_hint_indicator">পরামর্শের সংকেত</string>
+    <string name="logs_hint">লগ খুঁজুন…</string>
+    <string name="logs_filter_all">সব</string>
+    <string name="logs_filter_hooks">হুক</string>
+    <string name="logs_filter_errors">ত্রুটি</string>
+    <string name="logs_opt_in">রুট লগ অন্তর্ভুক্ত করুন (ঐচ্ছিক)</string>
+    <string name="logs_inspect">পুরো সিস্টেমের Xposed হুক এবং ক্র্যাশ লগ দেখুন</string>
+    <string name="safety_resume">সুরক্ষার জন্য সাময়িক বিরতি রিসেট করুন</string>
+    <string name="headline_preview_description">শুধু অ্যাপে প্রিভিউ। System UI-এর Headline সূচক বদলায় না।</string>
+    <string name="app_language">অ্যাপের ভাষা</string>
+    <string name="follow_device_language">সিস্টেমের ভাষা</string>
+    <string name="section_backup_detail">JSON ব্যাকআপ, ব্যাকআপ থেকে পুনরুদ্ধার ও নিরাপদ ডিফল্ট সেটিংস</string>
+    <string name="section_logs_detail">বাগ রিপোর্ট, মডিউল লগ, স্পুফ পরীক্ষা ও অ্যাপ রিস্টার্ট</string>
+    <string name="section_appearance_detail">HD কম্পন, ডিসেম্বরের তুষার ও Galaxy AI-এর প্রান্তের আলো</string>
+    <string name="section_updates_detail">আপডেট দেখুন, রিলিজ সতর্কতা ও পরিচয়বিহীন ক্র্যাশ রিপোর্ট</string>
+    <string name="section_credits_detail">সংস্করণ, GitHub রিলিজ, বিশেষ ধন্যবাদ ও লাইসেন্স</string>
+    <string name="sheet_close">বন্ধ করুন</string>
+</resources>

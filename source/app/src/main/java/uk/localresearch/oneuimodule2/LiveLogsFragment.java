@@ -53,7 +53,7 @@ public final class LiveLogsFragment extends Fragment {
     private final Runnable pollTask = new Runnable() {
         @Override
         public void run() {
-            if (!isAdded() || !isResumed()) return;
+            if (!isAdded() || !isResumed() || isHidden()) return;
             loadLogs(true);
             pollHandler.postDelayed(this, LIVE_POLL_INTERVAL_MS);
         }
@@ -69,6 +69,8 @@ public final class LiveLogsFragment extends Fragment {
     private View rawCard;
     private TextView statusBar;
     private TextView emptyView;
+    private View emptyScroll;
+    private RecyclerView recycler;
     private TextView rawOutputView;
     private LogAdapter adapter;
 
@@ -82,6 +84,11 @@ public final class LiveLogsFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        if (savedInstanceState != null) {
+            filterMode = savedInstanceState.getString("filter", "all");
+            rawMode = savedInstanceState.getBoolean("raw");
+            paused = savedInstanceState.getBoolean("paused");
+        }
         btnAll = view.findViewById(R.id.btn_log_all);
         btnSpoof = view.findViewById(R.id.btn_log_spoof);
         btnErrors = view.findViewById(R.id.btn_log_errors);
@@ -93,9 +100,11 @@ public final class LiveLogsFragment extends Fragment {
         rawCard = view.findViewById(R.id.logs_raw_card);
         statusBar = view.findViewById(R.id.logs_status_bar);
         emptyView = view.findViewById(R.id.logs_empty_view);
+        emptyScroll = view.findViewById(R.id.logs_empty_scroll);
         rawOutputView = view.findViewById(R.id.logs_output);
 
         RecyclerView rv = view.findViewById(R.id.logs_recycler);
+        recycler = rv;
         rv.setLayoutManager(new LinearLayoutManager(requireContext()));
         rv.addItemDecoration(new DividerItemDecoration(requireContext(), DividerItemDecoration.VERTICAL));
         adapter = new LogAdapter(this::showEntryDetailDialog);
@@ -131,8 +140,8 @@ public final class LiveLogsFragment extends Fragment {
                 displayedLines = bufferedLines;
                 bufferedLines = null;
                 pendingNewCount = 0;
-                renderCurrentLines();
             }
+            renderCurrentLines();
             syncPauseViews();
         });
 
@@ -154,6 +163,8 @@ public final class LiveLogsFragment extends Fragment {
 
         View rootRow = view.findViewById(R.id.logs_root_row);
         SwitchCompat rootSwitch = view.findViewById(R.id.switch_log_root);
+        // Framework state restoration must not opt in to a privileged log read.
+        rootSwitch.setSaveEnabled(false);
         if (BuildConfig.IS_PLAY_FLAVOR || !RootLogBridge.isRootLogSupported()) {
             useRoot = false;
             if (btnSpoof != null) btnSpoof.setVisibility(View.GONE);
@@ -175,19 +186,38 @@ public final class LiveLogsFragment extends Fragment {
         updateFilterButtonStyles();
         syncModeViews();
         syncPauseViews();
-        loadLogs(false);
+    }
+
+    @Override public void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putString("filter", filterMode);
+        out.putBoolean("raw", rawMode);
+        out.putBoolean("paused", paused);
+    }
+
+    private void updatePolling() {
+        pollHandler.removeCallbacks(pollTask);
+        loadGen.incrementAndGet();
+        if (!isResumed() || isHidden() || getView() == null) return;
+        loadLogs(paused && !displayedLines.isEmpty());
+        pollHandler.postDelayed(pollTask, LIVE_POLL_INTERVAL_MS);
+    }
+
+    @Override public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        updatePolling();
     }
 
     @Override
     public void onResume() {
         super.onResume();
-        pollHandler.removeCallbacks(pollTask);
-        pollHandler.postDelayed(pollTask, LIVE_POLL_INTERVAL_MS);
+        updatePolling();
     }
 
     @Override
     public void onPause() {
         pollHandler.removeCallbacks(pollTask);
+        loadGen.incrementAndGet();
         super.onPause();
     }
 
@@ -249,9 +279,9 @@ public final class LiveLogsFragment extends Fragment {
         }
         h.runBackground(() -> {
             final List<String> lines = BugReportCollector.collectFilteredLogs(mode, root);
-            if (getActivity() != null) {
-                getActivity().runOnUiThread(() -> {
-                    if (!isAdded() || gen != loadGen.get()) return;
+            if (gen == loadGen.get()) {
+                pollHandler.post(() -> {
+                    if (!isResumed() || isHidden() || gen != loadGen.get()) return;
                     List<String> incoming = lines != null ? lines : new ArrayList<>();
                     if (paused && isPoll) {
                         int delta = Math.max(0, incoming.size() - displayedLines.size());
@@ -296,15 +326,14 @@ public final class LiveLogsFragment extends Fragment {
         }
 
         if (emptyView != null) {
+            recycler.setVisibility(entries.isEmpty() ? View.GONE : View.VISIBLE);
+            emptyScroll.setVisibility(entries.isEmpty() ? View.VISIBLE : View.GONE);
             if (entries.isEmpty()) {
-                emptyView.setVisibility(View.VISIBLE);
                 String tip = !BuildConfig.IS_PLAY_FLAVOR
                         ? "\n\nTip: Enable Verbose hook log in Tools, open a scoped Samsung app, and check back here."
                         : "\n\nApp-sandbox logs are privacy-redacted and stay on your phone.";
                 emptyView.setText("No matching log entries for \"" + filterMode + "\""
                         + (q.isEmpty() ? "." : (" matching \"" + searchQuery + "\".")) + tip);
-            } else {
-                emptyView.setVisibility(View.GONE);
             }
         }
 
@@ -327,7 +356,7 @@ public final class LiveLogsFragment extends Fragment {
                 .setMessage(entry.rawLine)
                 .setPositiveButton(R.string.logs_copy_entry, (d, w) ->
                         h.copyToClipboard("Module log entry", entry.rawLine, "Log entry copied."))
-                .setNegativeButton("Close", null));
+                .setNegativeButton(getString(R.string.ui_common_coffee_close), null));
     }
 
     private void exportSanitisedLogs(View anchor) {
@@ -335,23 +364,23 @@ public final class LiveLogsFragment extends Fragment {
         SettingsHost h = (SettingsHost) getActivity();
         if (renderedRawText == null || renderedRawText.trim().isEmpty()) {
             OneUiHaptics.play(anchor, OneUiHaptics.Effect.REJECT);
-            h.showToast("No log lines to export yet.");
+            h.showToast(getString(R.string.ui_no_log_lines_to_export_yet));
             return;
         }
         OneUiHaptics.play(anchor, OneUiHaptics.Effect.TAP);
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
-                .setTitle("Export sanitised logs")
-                .setMessage("All exported logs are privacy-redacted and never include private API keys or notification content.")
-                .setPositiveButton("Copy all", (d, w) ->
+                .setTitle(getString(R.string.ui_export_sanitised_logs))
+                .setMessage(getString(R.string.ui_all_exported_logs_are_privacy_redacted_and))
+                .setPositiveButton(getString(R.string.ui_copy_all), (d, w) ->
                         h.copyToClipboard("OneUi Pro Logs", renderedRawText, "Sanitised logs copied."))
-                .setNeutralButton("Share", (d, w) -> {
+                .setNeutralButton(getString(R.string.ui_share), (d, w) -> {
                     Intent send = new Intent(Intent.ACTION_SEND);
                     send.setType("text/plain");
                     send.putExtra(Intent.EXTRA_SUBJECT, "OneUi Pro sanitised logs");
                     send.putExtra(Intent.EXTRA_TEXT, renderedRawText);
                     startActivity(Intent.createChooser(send, "Share sanitised logs"));
                 })
-                .setNegativeButton("Cancel", null));
+                .setNegativeButton(getString(R.string.ui_cancel), null));
     }
 
     private static final class LogAdapter extends RecyclerView.Adapter<LogAdapter.VH> {

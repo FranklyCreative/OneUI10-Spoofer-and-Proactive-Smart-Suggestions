@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ad_title">OneUi Pro ஐ ஆதரிக்கவும்</string>
+    <string name="ad_demo">OneUi Pro ஐ ஆதரிக்கவும்</string>
+    <string name="show_reviews">பதிலாக Galaxy மதிப்புரைகளைக் காட்டு</string>
+    <string name="show_test_ad">Google சோதனை விளம்பரத்தை முன்னோட்டமிடு</string>
+    <string name="ad_test_on">விளம்பரமில்லாப் பயன்முறையிலிருந்து வெளியேறு</string>
+    <string name="ad_test_off">விளம்பரமில்லாப் பயன்முறையை முயல்</string>
+    <string name="ad_tip_only">காபி வாங்கித் தரவும் · நன்கொடை மட்டும்</string>
+    <string name="ad_remove">காபி வாங்கித் தந்து விளம்பரங்களை அகற்று</string>
+    <string name="ad_check">கட்டணத்தைச் சரிபார்</string>
+    <string name="ad_keep">தனிப்பட்ட மீட்புக் குறியீட்டை நகலெடு</string>
+    <string name="ad_restore">குறியீட்டால் மீட்டெடு</string>
+    <string name="ad_privacy">விளம்பரத் தனியுரிமை விருப்பங்கள்</string>
+    <string name="ad_active">நன்றி · OneUi Pro இல் இனி விளம்பரங்கள் இல்லை</string>
+    <string name="ad_open">நகலெடுத்துத் திற</string>
+    <string name="ad_explain">OneUi Pro இல் மட்டும் விளம்பரங்களை நீக்க, காபி வாங்கும்போது இந்தக் குறிப்பை மட்டும் செய்தியாக ஒட்டவும்.\n\n%1$s\n\nஇங்கே திரும்பிச் சரிபார்த்ததும் தனிப்பட்ட மீட்புக் குறியீட்டைப் பத்திரமாக வைக்கவும். செயலி திறந்திருக்கும் நாட்களில் தினமும் கட்டணம் மீண்டும் சரிபார்க்கப்படும்.</string>
+    <string name="ad_invalid">OneUi Pro க்கான தனிப்பட்ட குறியீட்டை உள்ளிடவும்</string>
+    <string name="ad_copied">நகலெடுக்கப்பட்டது</string>
+    <string name="ad_unavailable">இணைக்க முடியவில்லை. பிறகு முயலவும்.</string>
+    <string name="ad_pending">பொருந்தும் கட்டணம் இன்னும் கிடைக்கவில்லை. சிறிது நேரத்தில் மீண்டும் சரிபார்க்கவும்.</string>
+    <string name="ad_refunded">காபிக்கான பணம் திருப்பித் தரப்பட்டது · விளம்பரங்கள் மீண்டும் இயக்கப்பட்டன</string>
+    <string name="ad_data">விளம்பரங்களில் தரவின் பயன்பாடு</string>
+    <string name="ad_data_info">தனிப்பயனாக்கப்படாத பேனர் விளம்பரங்களுக்கு உங்கள் IP முகவரி, சாதன விவரங்கள், விளம்பரத் தொடர்புகள், கண்டறிதல் விவரங்களை Google செயலாக்கலாம். விளம்பரக் கோரிக்கைகளில் உங்கள் உள்ளடக்கம் சேராது. காபி கட்டணச் சரிபார்ப்புக்கு HTTPS மூலம் தனிப்பட்ட செயலிக் குறியீடு மட்டுமே ஆதரவுச் சேவைக்கு அனுப்பப்படும்.</string>
+</resources>

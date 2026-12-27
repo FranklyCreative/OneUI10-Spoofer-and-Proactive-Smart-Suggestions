@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sesl_main_title">OneUi Pro</string>
+    <string name="sesl_nav_home">الرئيسية</string>
+    <string name="sesl_nav_galaxy_ai">Galaxy AI</string>
+    <string name="sesl_nav_system">النظام</string>
+    <string name="sesl_nav_tools">الأدوات</string>
+    <string name="sesl_switchbar_on">مفعّل</string>
+    <string name="sesl_switchbar_off">متوقف</string>
+    <string name="sesl_menu_apply">تطبيق وإعادة تشغيل</string>
+    <string name="sesl_menu_bug_report">الإبلاغ عن خطأ</string>
+    <string name="sesl_menu_check_updates">التحقق من وجود تحديثات</string>
+</resources>

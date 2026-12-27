@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="snow_title">डिसेंबरची हिमवृष्टी</string>
+    <string name="snow_summary">डिसेंबरमध्ये बर्फ पडतो. फोन झुकवा किंवा खालच्या कडेवरून बर्फ बाजूला सारा.</string>
+    <string name="snow_power_saving">डिसेंबरमध्ये वीज बचत सुरू असल्यास कमी बर्फ पडतो. फोन झुकवा किंवा बर्फ बाजूला सारा.</string>
+    <string name="snow_reduced_motion">फोनवरील अॅनिमेशन बंद असताना बर्फ पडणे थांबते.</string>
+    <string name="snow_disabled">डिसेंबरची हिमवृष्टी बंद आहे.</string>
+    <string name="snow_off">डिसेंबरची हिमवृष्टी बंद करा</string>
+</resources>

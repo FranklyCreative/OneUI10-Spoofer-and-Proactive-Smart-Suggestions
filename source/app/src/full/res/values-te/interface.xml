@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="permission_suggestions">సిస్టమ్ UIకి జవాబు సూచనలు పంపు</string>
+    <string name="action_summarise">OneUi Proతో సారాంశం రూపొందించు</string>
+    <string name="action_video">OneUi Pro వీడియో</string>
+    <string name="action_verify">OneUi Pro తనిఖీ</string>
+    <string name="check_copy">నివేదిక కాపీ చేయి</string>
+    <string name="check_refresh">రిఫ్రెష్ చేయి</string>
+    <string name="check_standalone">స్వతంత్ర తనిఖీ యాప్ తెరువు</string>
+    <string name="scope_title">Vector లేదా LSPosedలో ఈ యాప్‌లు ఎంచుకోండి</string>
+    <string name="scope_copy">చెక్‌లిస్ట్ కాపీ చేయి</string>
+    <string name="scope_open">Vector తెరువు</string>
+    <string name="scope_warning">భద్రతా చిట్కా</string>
+    <string name="scope_warning_body">మద్దతు ఉన్న బిల్డ్ కోసం ‘కెమెరా’ పేజీలో ప్రత్యేకంగా సూచిస్తే మాత్రమే Samsung కెమెరాను ఎంచుకోండి. Vector లేదా LSPosedలో Android సెట్టింగ్‌లు, Galaxy Store, ఫోన్, Knox, Samsung Payలను ఎంచుకోవద్దు. సెట్టింగ్‌లు → Galaxy AI కోసం ‘లైవ్ Galaxy AI XML ప్యాచర్’ చూడండి.</string>
+    <string name="home_check_phone">నా Galaxy తనిఖీ చేయి</string>
+    <string name="dialog_model_number">మోడల్ నంబర్ (SM-S958B = Galaxy S27 Ultra)</string>
+    <string name="dialog_marketing_name">మార్కెటింగ్ పేరు (ఖాళీగా ఉంచితే అసలు పేరు)</string>
+    <string name="dialog_device_code">పరికరం కోడ్‌నేమ్ (చిన్న అక్షరాల్లో, ఉదా. m3q. ఖాళీగా ఉంచితే అసలు పేరు)</string>
+    <string name="dialog_product_code">ఉత్పత్తి పేరు (చిన్న అక్షరాల్లో, ఉదా. s3qxxx. ఖాళీగా ఉంచితే అసలు పేరు)</string>
+    <string name="dialog_version_ai">Galaxy AI వెర్షన్ (20271తో One UI 10 AI UI అన్‌లాక్ అవుతుంది)</string>
+    <string name="dialog_version_ui">One UI వెర్షన్ కోడ్ (100000 = One UI 10.0)</string>
+    <string name="dialog_version_platform">Samsung SEP ప్లాట్‌ఫారమ్ కోడ్ (190000 = One UI 10)</string>
+    <string name="tour_counter">ప్రారంభిద్దాం   ·   %2$dలో %1$d</string>
+    <string name="tour_root_title">రూట్ యాక్సెస్ తనిఖీ చేయి</string>
+    <string name="tour_enable_title">OneUi Pro ఆన్ చేయి</string>
+    <string name="tour_apps_title">యాప్‌లు ఎంచుకోండి</string>
+    <string name="tour_verify_title">మాడ్యూల్ ధృవీకరించు</string>
+    <string name="tour_photo_title">Photo Assist ప్రయత్నించండి</string>
+    <string name="tour_find_title">స్విచ్ వెతకండి</string>
+    <string name="tour_root">మీ ఫోన్ ఇప్పటికే రూట్ చేసి ఉంటే మీ ప్రస్తుత రూట్ మేనేజర్ వాడండి. BakaSUలో Superuser → Search Apps → OneUi Pro నొక్కండి. యాప్ ID %1$s అని తనిఖీ చేయండి.\n\nApp Profileలో మీరు విశ్వసించే బిల్డ్‌కు మాత్రమే Superuser ఆన్ చేయండి. మీరు ఆఫ్ చేసే వరకు విస్తృత యాక్సెస్ లభిస్తుంది.\n\nఇక్కడికి తిరిగి వచ్చి రూట్ యాక్సెస్ తనిఖీ చేయిపై నొక్కండి. మేనేజర్ మిమ్మల్ని అనుమతి కోరవచ్చు. లాగ్‌లు సేకరించబడవు. మీకు Vector మాత్రమే అవసరమైతే ఈ తనిఖీ దాటవేయండి.</string>
+    <string name="tour_enable">Vector → Modules తెరిచి OneUi Pro నొక్కండి. కుడి ఎగువ స్విచ్ ఆన్ చేయండి. ఇంకా పనిచేసే మేనేజర్ లేకపోతే హోమ్ → మాడ్యూల్‌లు, సాధనాలు డౌన్‌లోడ్ చేయి తెరవండి.</string>
+    <string name="tour_apps">స్వీయ తనిఖీ కోసం Vectorలో OneUi Pro ఎంచుకోండి. Photo Assist కోసం గ్యాలరీ, ఫోటో ఎడిటర్ కూడా ఎంచుకోండి. యాప్ కనిపించలేదా? యాప్‌ల శోధన పక్కనున్న ఫిల్టర్ నొక్కండి. సిస్టమ్ యాప్‌లు, ఇతర మాడ్యూల్‌లు చూపండి. అవసరమైతే ‘What the module asks for’ ఫిల్టర్ ఎంపికను తీసివేయండి. బ్యాంకింగ్, సైన్ ఇన్ యాప్‌లు ఎంచుకోవద్దు.</string>
+    <string name="tour_verify">OneUi Pro మళ్లీ తెరవండి. హోమ్ → పునఃప్రారంభించి ధృవీకరించు → మాడ్యూల్ ధృవీకరించు (Spoof Check) తెరవండి. “Built-in Hook Active: YES” ఉందో చూడండి. NO అని ఉంటే Vectorలో OneUi Pro ఆన్ చేసి, దాని సొంత యాప్‌ల జాబితాలోనూ ఎంచుకున్నారో చూడండి.</string>
+    <string name="tour_photo">ఫీచర్లు → గ్యాలరీ → Photo Assist తెరవండి. గ్యాలరీ, ఫోటో ఎడిటర్‌ను పునఃప్రారంభించే ముందు సవరణలు సేవ్ చేయండి.\n\nGalaxy Labs ఐచ్ఛికం. వాడితే ప్రతి ఫీచర్‌ను రెండు యాప్‌ల్లో ఏదో ఒకదానిలో మాత్రమే ఆన్ చేయండి.</string>
+    <string name="tour_find">ఫీచర్లు, సెట్టింగ్‌లలో వెతకడానికి భూతద్దం నొక్కండి. Photo Assist వెతికి, స్విచ్‌ను హైలైట్ చేయడానికి ఫలితాన్ని నొక్కండి. ఈ డెమో స్విచ్‌ను మార్చదు.</string>
+    <string name="tour_try_again">ఈ సెషన్‌లో తనిఖీ కాలేదు. కాసేపట్లో మళ్లీ ప్రయత్నించండి.</string>
+    <string name="tour_verified">రూట్ యాక్సెస్ ధృవీకరించబడింది. Vectorను వేరుగా సెటప్ చేయడానికి తదుపరి నొక్కండి.</string>
+    <string name="tour_incomplete">రూట్ తనిఖీ అసంపూర్ణం. %1$s\n\nప్రస్తుత మేనేజర్‌లో %2$s అనుమతి తనిఖీ చేయండి. Superuser కనిపించకపోతే మేనేజర్ అమలులో ఉందో, అనుకూలంగా ఉందో చూడండి.</string>
+    <string name="tour_wait">మరో చర్య ఇంకా అమలవుతూ ఉండవచ్చు. కాసేపట్లో మళ్లీ ప్రయత్నించండి.</string>
+</resources>

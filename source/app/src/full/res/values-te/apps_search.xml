@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apps_search_hint">ఫీచర్లు, సెట్టింగ్‌లు వెతకండి</string>
+    <string name="apps_selected">ఆన్‌లో ఉన్నవి మాత్రమే</string>
+    <string name="apps_selected_hint">OneUi Proలో ఆన్ చేసిన స్విచ్‌లు మాత్రమే చూపు</string>
+    <string name="apps_selected_group">OneUi Proలో ఎంచుకున్నారు</string>
+    <string name="apps_selected_unavailable">ఎంచుకున్నారు కానీ అందుబాటులో లేదు</string>
+    <string name="apps_no_match">సరిపోయే ఫీచర్లు లేవు</string>
+    <string name="apps_no_selection">సరిపోయే ఆన్‌లో ఉన్న స్విచ్‌లు లేవు</string>
+    <string name="apps_reset_hint">శోధన క్లియర్ చేసి అన్ని యాప్‌లు చూపు</string>
+    <string name="apps_clear_query">శోధన క్లియర్ చేయి</string>
+</resources>

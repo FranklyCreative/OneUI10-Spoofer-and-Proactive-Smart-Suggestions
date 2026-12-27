@@ -61,7 +61,7 @@ public final class BriefPage extends BaseSeslPrefsFragment {
         try { startActivity(intent); }
         catch(ActivityNotFoundException | SecurityException e) {
             try { startActivity(alternate); }
-            catch(ActivityNotFoundException | SecurityException ignored) { host().showToast("Settings unavailable on this phone."); }
+            catch(ActivityNotFoundException | SecurityException ignored) { host().showToast(getString(R.string.ui_settings_unavailable_on_this_phone)); }
         }
     }
     private void notificationAccess() {
@@ -111,7 +111,7 @@ public final class BriefPage extends BaseSeslPrefsFragment {
         Context c=requireContext();
         if(!access(c)) { notificationAccess(); return; }
         if(c.getSystemService(KeyguardManager.class).isDeviceLocked()) {
-            host().showToast("Unlock your phone first.");return;
+            host().showToast(getString(R.string.ui_unlock_your_phone_first));return;
         }
         Set<String> apps=selected(c);
         if(apps.isEmpty()) { pick();return; }
@@ -152,17 +152,17 @@ public final class BriefPage extends BaseSeslPrefsFragment {
                 String name=t.title.isEmpty() || t.title.equals(app)?app:app+" · "+t.title;
                 addActionPref(results,name+(t.count()>1?" ("+t.count()+")":""),t.summary(),null,null);
             }
-            addActionPref(results,sample?"Close example":"Clear highlights",null,null,()->{clear();reloadScreen();});
+            addActionPref(results,sample?getString(R.string.ui_close_example):getString(R.string.ui_clear_highlights),null,null,()->{clear();reloadScreen();});
         }
         PreferenceCategory local=addCategory(screen,"Local summary");
-        if(!granted) addNavigationPref(local,R.drawable.ic_oui_notification_outline,"Notification access",
-                "Allow OneUi Pro in Android settings. This gives the app visibility of notifications across apps.",null,this::notificationAccess);
-        if(status!=null) addActionPref(local,"No highlights yet",status,null,null);
-        addActionPref(local,reading?"Checking notifications…":"Summarise now",
-                "Picks key lines from current notification previews. Nothing is uploaded or saved by this summary.",
+        if(!granted) addNavigationPref(local,R.drawable.ic_oui_notification_outline,getString(R.string.ui_notification_access),
+                getString(R.string.ui_allow_oneui_pro_in_android_settings_this),null,this::notificationAccess);
+        if(status!=null) addActionPref(local,getString(R.string.ui_no_highlights_yet),status,null,null);
+        addActionPref(local,reading?getString(R.string.ui_checking_notifications):getString(R.string.ui_summarise_now),
+                getString(R.string.ui_picks_key_lines_from_current_notification_previews),
                 null,reading?null:this::read);
-        addNavigationPref(local,0,"Choose apps",sources(c,apps),null,this::pick);
-        if(highlights==null && !reading) addActionPref(local,"Try an example","See sample messages without reading yours.",null,()->{
+        addNavigationPref(local,0,getString(R.string.tour_apps_title),sources(c,apps),null,this::pick);
+        if(highlights==null && !reading) addActionPref(local,getString(R.string.ui_try_an_example),getString(R.string.ui_see_sample_messages_without_reading_yours),null,()->{
             clear();sample=true;highlights=BriefDigest.sample();reloadScreen();
             if(getListView()!=null)getListView().scrollToPosition(0);
         });
@@ -171,15 +171,15 @@ public final class BriefPage extends BaseSeslPrefsFragment {
         boolean allowed=BriefReminder.allowed(c);
         boolean daily=BriefReminder.enabled(c);
         if(!allowed) {
-            addNavigationPref(schedule,0,"Allow reminders","Allow OneUi Pro notifications in Android settings.",null,
+            addNavigationPref(schedule,0,getString(R.string.ui_allow_reminders),getString(R.string.ui_allow_oneui_pro_notifications_in_android_settings),null,
                     ()->launch(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,c.getPackageName()),new Intent(Settings.ACTION_SETTINGS)));
         }
-        addSwitchPref(schedule,"Daily reminder","A private reminder to check your summary. No message text is shown.",
+        addSwitchPref(schedule,getString(R.string.ui_daily_reminder),getString(R.string.ui_a_private_reminder_to_check_your_summary),
                 daily,allowed || daily,this::reminder);
         int m=BriefReminder.minute(c);
         String time=DateFormat.getTimeFormat(c).format(BriefReminder.next(Calendar.getInstance(),m).getTime());
-        addActionPref(schedule,"Reminder time",time+" · Delivery may vary with battery settings.",null,this::timePicker);
-        if(granted) addActionPref(addCategory(screen,"Privacy"),"Notification access","Allowed · Manage in Android settings",null,this::notificationAccess);
+        addActionPref(schedule,getString(R.string.ui_reminder_time),time+" · Delivery may vary with battery settings.",null,this::timePicker);
+        if(granted) addActionPref(addCategory(screen,"Privacy"),getString(R.string.ui_notification_access),getString(R.string.ui_allowed_manage_in_android_settings),null,this::notificationAccess);
     }
 
     public static final class Apps extends BaseSeslPrefsFragment {
@@ -188,7 +188,7 @@ public final class BriefPage extends BaseSeslPrefsFragment {
         @Override protected void buildPreferences(PreferenceScreen screen) {
             Context c=requireContext();
             if(labels==null) {
-                addActionPref(addCategory(screen,"Choose apps"),"Finding apps…",null,null,null);
+                addActionPref(addCategory(screen,"Choose apps"),getString(R.string.ui_finding_apps),null,null,null);
                 if(loading)return;
                 loading=true;
                 Context app=c.getApplicationContext();

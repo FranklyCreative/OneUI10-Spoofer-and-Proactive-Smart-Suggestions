@@ -50,7 +50,7 @@ public final class EdgePanelSubFragment extends BaseSeslPrefsFragment {
         }
         addActionPref(statusCat,
                 R.drawable.ic_oui_edge_panels,
-                "System Edge panel flag",
+                getString(R.string.ui_system_edge_panel_flag),
                 romStatus,
                 romColor,
                 null);
@@ -58,8 +58,8 @@ public final class EdgePanelSubFragment extends BaseSeslPrefsFragment {
         String addons = describeEdgeAddons(h);
         addValuePref(statusCat,
                 R.drawable.ic_oui_apps_outline,
-                "Edge add-on apps",
-                "Checked on this device",
+                getString(R.string.ui_edge_add_on_apps),
+                getString(R.string.ui_checked_on_this_device),
                 addons,
                 null);
 
@@ -68,10 +68,10 @@ public final class EdgePanelSubFragment extends BaseSeslPrefsFragment {
         boolean xmlBoostOn = prefs.getBoolean(Config.K_FF_EDGE_PANEL_BOOST, Config.D_FF_EDGE_PANEL_BOOST);
         addSwitchPref(optCat,
                 R.drawable.ic_oui_labs_outline,
-                "Include in Live XML Patcher",
+                getString(R.string.ui_include_in_live_xml_patcher),
                 edgeMissing
-                        ? "Merges 'panel' into floating_feature.xml safely and enables Edge Lighting frame effect"
-                        : "ROM already enables Edge panel; keeps 'panel' preserved in live bind-mounts",
+                        ? getString(R.string.ui_merges_panel_into_floating_feature_xml_safely)
+                        : getString(R.string.ui_rom_already_enables_edge_panel_keeps_panel),
                 xmlBoostOn,
                 unlocked,
                 checked -> {
@@ -83,8 +83,8 @@ public final class EdgePanelSubFragment extends BaseSeslPrefsFragment {
                 || h.isPresetOn("edge_panel");
         addSwitchPref(optCat,
                 R.drawable.ic_oui_edge_panels,
-                "Edge panel add-on & System UI flags",
-                "Unlocks Edge panel flags inside Tasks Edge, Clipboard Edge, Apps Edge & System UI",
+                getString(R.string.ui_edge_panel_add_on_system_ui_flags),
+                getString(R.string.ui_unlocks_edge_panel_flags_inside_tasks_edge),
                 hookOn,
                 true,
                 checked -> {
@@ -99,30 +99,30 @@ public final class EdgePanelSubFragment extends BaseSeslPrefsFragment {
         PreferenceCategory actCat = addCategory(screen, "Quick actions");
         addActionPref(actCat,
                 R.drawable.ic_oui_labs_outline,
-                "Apply Edge panel XML live",
-                "Turns on Edge panel boost and mounts patched floating_feature.xml immediately (no reboot)",
+                getString(R.string.ui_apply_edge_panel_xml_live),
+                getString(R.string.ui_turns_on_edge_panel_boost_and_mounts),
                 unlocked ? R.color.oneui_primary : null,
                 unlocked ? () -> runApplyEdgeXmlLive(h, prefs) : null);
 
         addNavigationPref(actCat,
                 R.drawable.ic_oui_settings_outline,
-                "Open Display & Edge settings",
-                "Toggle Edge panels directly in Samsung Settings > Display",
+                getString(R.string.ui_open_display_edge_settings),
+                getString(R.string.ui_toggle_edge_panels_directly_in_samsung_settings),
                 null,
                 () -> openSamsungEdgeSettings(h));
 
         addNavigationPref(actCat,
                 R.drawable.ic_oui_labs_outline,
-                "Open Live Galaxy AI XML Patcher",
-                "Inspect tags, install boot persistence or remove live mounts",
+                getString(R.string.ui_open_live_galaxy_ai_xml_patcher),
+                getString(R.string.ui_inspect_tags_install_boot_persistence_or_remove),
                 null,
                 () -> h.navigateToSubPage(new AiXmlPatchSubFragment(),
                         "Live AI XML Patcher", ps.shortLabel()));
 
         addActionPref(actCat,
                 R.drawable.ic_oui_restart,
-                "Restart Edge add-on services",
-                "Force-stops Edge add-on packages to pick up new hooks cleanly",
+                getString(R.string.ui_restart_edge_add_on_services),
+                getString(R.string.ui_force_stops_edge_add_on_packages_to),
                 null,
                 () -> h.promptRestartPackages(Arrays.asList(
                         "com.samsung.android.app.taskedge",
@@ -134,8 +134,8 @@ public final class EdgePanelSubFragment extends BaseSeslPrefsFragment {
         PreferenceCategory infoCat = addCategory(screen, "How Edge panel unlock works");
         addActionPref(infoCat,
                 0,
-                "Launcher-safe design",
-                "On One UI 9+, Edge panels run inside One UI Home (HoneySpace). Live XML patching unlocks Edge panels across Samsung Settings and One UI Home without ever hooking the launcher or Settings.",
+                getString(R.string.ui_launcher_safe_design),
+                getString(R.string.ui_on_one_ui_9_edge_panels_run),
                 null,
                 null);
     }
@@ -157,7 +157,7 @@ public final class EdgePanelSubFragment extends BaseSeslPrefsFragment {
                     if (r.ok) h.pulseGlow(AiEdgeGlowOverlay.PulseKind.APPLY);
                     else if (getListView() != null) OneUiHaptics.play(getListView(), OneUiHaptics.Effect.REJECT);
                     SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
-                            .setTitle(r.ok ? "Edge panel XML active" : "Edge panel XML patch")
+                            .setTitle(r.ok ? getString(R.string.ui_edge_panel_xml_active) : getString(R.string.ui_edge_panel_xml_patch))
                             .setMessage(r.message + (r.ok
                                     ? "\n\nOpen Samsung Settings > Display > Edge panels (or restart One UI Home if not yet shown)."
                                     : ""))
@@ -165,7 +165,7 @@ public final class EdgePanelSubFragment extends BaseSeslPrefsFragment {
                 });
             }
         })) return;
-        h.showToast("Applying Edge panel XML patch live...");
+        h.showToast(getString(R.string.ui_applying_edge_panel_xml_patch_live));
     }
 
     private void openSamsungEdgeSettings(SettingsHost h) {
@@ -176,9 +176,9 @@ public final class EdgePanelSubFragment extends BaseSeslPrefsFragment {
         } catch (Throwable ignored) {}
         try {
             startActivity(new Intent(Settings.ACTION_DISPLAY_SETTINGS));
-            h.showToast("Look for Edge panels under Display settings.");
+            h.showToast(getString(R.string.ui_look_for_edge_panels_under_display_settings));
         } catch (Throwable t) {
-            h.showToast("Could not open Display settings.");
+            h.showToast(getString(R.string.ui_could_not_open_display_settings));
         }
     }
 

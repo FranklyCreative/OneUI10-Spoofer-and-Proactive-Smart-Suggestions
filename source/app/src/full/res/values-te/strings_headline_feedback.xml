@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headline_error_backup_failed">అసలు విలువను సేవ్ చేయలేకపోయాం. ఏ మార్పూ చేయలేదు.</string>
+    <string name="headline_error_unverified">మార్పును నిర్ధారించలేకపోయాం. అసలు విలువను సేవ్ చేశాం.</string>
+    <string name="headline_error_unavailable">Superuser యాక్సెస్ అందుబాటులో లేదు. %1$s అనుమతులను తనిఖీ చేయండి.</string>
+    <string name="headline_preview_glow">మెరుపు ప్రివ్యూ · %1$s</string>
+</resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">What’s new in %1$s</string>
-    <string name="whats_new_body"><b>Floating Proactive popup removed &amp; cleaner Full experience</b>\nCompletely removes the floating Proactive Assistance popup overlay, its toggle switch, and self-test button from System UI and settings. In-notification Proactive Assistance chips, Gemini API key integration, native Samsung SmartSuggestions / Now Nudge lift, cleaner non-glowing restart and generic Home setup buttons, and the simplified 3-tab Full navigation (Home, Features, Settings) all remain intact. Never use a KernelSU soft reboot while Galaxy Labs Full folders is on.</string>
+    <string name="whats_new_body"><b>Fold and split screen</b>\nThe menu and title adapt to the space available. Keep your place in search and notification previews when you unfold your phone. December snow stays on with fewer flakes in power saving.\n\n<b>Galaxy Headline</b>\nOn supported phones, open Customise → Galaxy Headline and approve Superuser. Vector can stay off.\n\n<b>Galaxy reviews</b>\nA small link at the end of Home opens FrankOneDigital in your browser. You can hide it from the coffee menu.</string>
     <string name="whats_new_close">Close</string>
 </resources>

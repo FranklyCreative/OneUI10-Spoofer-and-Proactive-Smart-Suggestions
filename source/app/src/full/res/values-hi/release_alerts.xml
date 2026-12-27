@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alert_title">अपडेट के अपने-आप मिलने वाले अलर्ट</string>
+    <string name="alert_prompt">नए वर्शन की सूचनाएँ चाहिए?</string>
+    <string name="alert_detail">ऑनलाइन होने पर दिन में करीब एक बार GitHub पर जाँच होगी। डाउनलोड और इंस्टॉल कब करना है, यह आप चुनते हैं। इसे सेटिंग्स → अपडेट और निजता में बदलें।</string>
+    <string name="alert_yes">मुझे बताएँ</string>
+    <string name="alert_no">अभी नहीं</string>
+    <string name="alert_blocked">सूचनाएँ ब्लॉक हैं। उन्हें सेटिंग्स में सँभालने के लिए टैप करें।</string>
+    <string name="alert_failed">अपडेट का समय तय नहीं हो सका। सेटिंग्स → अपडेट और निजता में फिर कोशिश करें।</string>
+    <string name="alert_version">OneUi Pro %1$s उपलब्ध है</string>
+    <string name="alert_body">GitHub पर बदलाव देखें और अपडेट डाउनलोड करें।</string>
+    <string name="alert_checked">पिछली जाँच %1$s</string>
+    <string name="alert_daily">GitHub पर दिन में करीब एक बार जाँच करता है</string>
+</resources>

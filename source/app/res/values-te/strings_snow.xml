@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="snow_title">డిసెంబర్ మంచు</string>
+    <string name="snow_summary">డిసెంబర్‌లో మంచు కురుస్తుంది. ఫోన్ వంచండి లేదా కింది అంచున ఉన్న మంచును తుడవండి.</string>
+    <string name="snow_power_saving">విద్యుత్ ఆదా ఆన్‌లో ఉంటే డిసెంబర్‌లో తక్కువ మంచు కురుస్తుంది. ఫోన్ వంచండి లేదా మంచును తుడవండి.</string>
+    <string name="snow_reduced_motion">మీ ఫోన్‌లో యానిమేషన్‌లు ఆఫ్‌లో ఉన్నప్పుడు మంచు ఆగుతుంది.</string>
+    <string name="snow_disabled">డిసెంబర్ మంచు ఆఫ్‌లో ఉంది.</string>
+    <string name="snow_off">డిసెంబర్ మంచు ఆఫ్ చేయి</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ad_title">OneUi Pro का समर्थन करें</string>
+    <string name="ad_demo">OneUi Pro का समर्थन करें</string>
+    <string name="show_reviews">इसके बजाय Galaxy रिव्यू दिखाएँ</string>
+    <string name="show_test_ad">Google का टेस्ट विज्ञापन देखें</string>
+    <string name="ad_test_on">विज्ञापन-मुक्त मोड से निकलें</string>
+    <string name="ad_test_off">विज्ञापन-मुक्त मोड आज़माएँ</string>
+    <string name="ad_tip_only">कॉफ़ी दें · सिर्फ़ टिप</string>
+    <string name="ad_remove">कॉफ़ी देकर विज्ञापन हटाएँ</string>
+    <string name="ad_check">भुगतान जाँचें</string>
+    <string name="ad_keep">निजी रिस्टोर कोड कॉपी करें</string>
+    <string name="ad_restore">कोड से रिस्टोर करें</string>
+    <string name="ad_privacy">विज्ञापनों की निजता के विकल्प</string>
+    <string name="ad_active">धन्यवाद · OneUi Pro में अब विज्ञापन नहीं हैं</string>
+    <string name="ad_open">कॉपी करके खोलें</string>
+    <string name="ad_explain">सिर्फ़ OneUi Pro से विज्ञापन हटाने के लिए कॉफ़ी के पूरे संदेश में केवल यह रेफ़रेंस पेस्ट करें।\n\n%1$s\n\nपुष्टि के लिए यहाँ लौटें, फिर अपना निजी रिस्टोर कोड सँभालकर रखें। ऐप खुलने पर रोज़ भुगतान की फिर जाँच होती है।</string>
+    <string name="ad_invalid">OneUi Pro का निजी कोड डालें</string>
+    <string name="ad_copied">कॉपी हुआ</string>
+    <string name="ad_unavailable">कनेक्ट नहीं हो सका। बाद में फिर कोशिश करें।</string>
+    <string name="ad_pending">अभी तक मेल खाता भुगतान नहीं मिला। थोड़ी देर में फिर जाँचें।</string>
+    <string name="ad_refunded">कॉफ़ी के पैसे लौटाए गए · विज्ञापन फिर चालू हैं</string>
+    <string name="ad_data">विज्ञापनों में डेटा का इस्तेमाल</string>
+    <string name="ad_data_info">बिना निजीकरण वाले बैनर के लिए Google आपके आईपी पते, डिवाइस की जानकारी, विज्ञापनों पर आपकी गतिविधि और जाँच के डेटा को प्रोसेस कर सकता है। विज्ञापन के अनुरोध में आपकी सामग्री शामिल नहीं होती। कॉफ़ी की पुष्टि के लिए सहायता सेवा को HTTPS से सिर्फ़ ऐप का निजी कोड भेजा जाता है।</string>
+</resources>

@@ -96,7 +96,7 @@
                         android:textSize="13.5sp" />
                 </LinearLayout>
 
-                <LinearLayout
+                <uk.localresearch.oneuimodule2.AdaptivePairLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
@@ -107,19 +107,17 @@
                         style="@style/FeaturesUnlocker.OneUiPillButton"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
                         android:layout_weight="1"
-                        android:text="Copy report" />
+                        android:text="@string/check_copy" />
 
                     <androidx.appcompat.widget.AppCompatButton
                         android:id="@+id/spoof_refresh_btn"
                         style="@style/FeaturesUnlocker.OneUiPillButton"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:text="Refresh" />
-                </LinearLayout>
+                        android:text="@string/check_refresh" />
+                </uk.localresearch.oneuimodule2.AdaptivePairLayout>
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/spoof_standalone_btn"
@@ -127,7 +125,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="Open standalone check app"
+                    android:text="@string/check_standalone"
                     android:visibility="gone" />
 
                 <LinearLayout

@@ -29,15 +29,42 @@ final class SnowDrift {
 
     float maxHeight() { return maxHeight; }
 
+    private int segmentsFor(float widthDp) {
+        return Math.min(heights.length - 1, Math.max(4, Math.round(widthDp / 2f)));
+    }
+
     void fit(float widthDp) {
         if (widthDp <= 0f) {
             clear();
             return;
         }
-        int samples = Math.min(heights.length - 1, Math.max(4, Math.round(widthDp / 2f)));
+        int samples = segmentsFor(widthDp);
         if (samples != last) clear();
         width = widthDp;
         last = samples;
+    }
+
+    /** A resized window is the same floor. Keep settled powder and brushed gaps at their
+     * relative positions. Work outwards on shrink and backwards on growth to reuse the array. */
+    void resizeFloor(float widthDp) {
+        if (widthDp <= 0f || empty || last == 0) {
+            fit(widthDp);
+            return;
+        }
+        int samples = segmentsFor(widthDp);
+        if (samples != last) {
+            boolean growing = samples > last;
+            float spacing = widthDp / samples;
+            for (int i = growing ? samples - 1 : 1; i > 0 && i < samples; i += growing ? -1 : 1) {
+                float limit = Math.min(maxHeight, Math.min(i, samples - i) * spacing);
+                heights[i] = Math.min(limit, surface((float) i / samples));
+            }
+            if (!growing) Arrays.fill(heights, samples, last + 1, 0f);
+            heights[0] = heights[samples] = 0f;
+            last = samples;
+            recheckEmpty();
+        }
+        width = widthDp;
     }
 
     void clear() {
@@ -189,5 +216,21 @@ final class SnowDrift {
         }
         Arrays.fill(heights, 0f);
         empty = true;
+    }
+    // Move settled powder in the same direction as the simulated gravity vector.
+    void traceTilt(float tilt,float limit) {
+        if(empty || last<2 || Math.abs(tilt)<.045f)return;
+        int down=tilt>0?1:-1;
+        for(int j=1;j<last;j++) {
+            int i=down>0?last-j:j;
+            int next=i+down;
+            if(next<=0||next>=last)continue;
+            float capacity=Math.min(limit,sampleLimit(next,width/last));
+            float available=Math.max(0f,capacity-heights[next]);
+            float amount=Math.min(available,Math.min(.53f*heights[i]*Math.abs(tilt),heights[i]));
+            heights[i]-=amount;
+            heights[next]+=amount;
+        }
+        relax();
     }
 }

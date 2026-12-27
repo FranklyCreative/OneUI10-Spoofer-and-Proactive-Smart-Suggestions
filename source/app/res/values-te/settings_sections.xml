@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_backup">బ్యాకప్, రీసెట్</string>
+    <string name="menu_logs">లాగ్‌లు, తనిఖీలు</string>
+    <string name="menu_appearance">రూపం, వైబ్రేషన్</string>
+    <string name="menu_updates">అప్‌డేట్‌లు, గోప్యత</string>
+    <string name="menu_about">వివరాలు, కృతజ్ఞతలు</string>
+    <string name="menu_credits">కృతజ్ఞతలు</string>
+    <string name="menu_updates_about">అప్‌డేట్‌లు, వివరాలు</string>
+    <string name="menu_verification">సెటప్, నిర్ధారణ</string>
+</resources>

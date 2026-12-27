@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">تازه‌های %1$s</string>
-    <string name="whats_new_body"><b>حذف کامل پنجره شناور Proactive و تجربه ساده‌تر نسخه کامل</b>\nپنجره شناور همپوشانی Proactive Assistance، کلید مربوطه و دکمه آزمایش آن به‌طور کامل از System UI و تنظیمات حذف شد. چیپ‌های درون‌اعلانی Proactive Assistance، اتصال کلید API جمینی، ارتقای بومی SmartSuggestions و Now Nudge، دکمه‌های آرام‌تر راه‌اندازی مجدد و ناوبری سه‌تب نسخه کامل (خانه، قابلیت‌ها، تنظیمات) همچنان دست‌نخورده و فعال باقی می‌مانند. وقتی پوشه‌های کامل Galaxy Labs روشن است هرگز از راه‌اندازی نرم KernelSU استفاده نکنید.</string>
+    <string name="whats_new_body"><b>گوشی‌های تاشو و صفحه تقسیم‌شده</b>\nمنو و عنوان با فضای موجود هماهنگ می‌شوند. هنگام باز کردن گوشی، جستجو و پیش‌نمایش اعلان‌ها حفظ می‌شوند. در حالت ذخیره نیرو برف دسامبر با دانه‌های کمتری می‌بارد.\n\n<b>Galaxy Headline</b>\nدر گوشی‌های سازگار، از بخش شخصی‌سازی، Galaxy Headline را باز کنید و دسترسی Superuser را تأیید کنید. نیازی به فعال‌سازی Vector نیست.\n\n<b>بررسی‌های گلکسی</b>\nپیوند کوچک انتهای صفحه اصلی، FrankOneDigital را در مرورگر باز می‌کند. می‌توانید آن را از منوی قهوه پنهان کنید.</string>
     <string name="whats_new_close">بستن</string>
 </resources>

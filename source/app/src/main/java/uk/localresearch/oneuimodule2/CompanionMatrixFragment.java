@@ -98,6 +98,7 @@ public final class CompanionMatrixFragment extends Fragment {
         row.setFocusable(false);
         row.setBackground(null);
         if (dimmed) row.setAlpha(0.58f);
+        InstalledAppIcons.bind(row, req.packageName);
 
         TextView tvTitle = row.findViewById(R.id.row_title);
         TextView tvSub = row.findViewById(R.id.row_subtitle);
@@ -124,12 +125,12 @@ public final class CompanionMatrixFragment extends Fragment {
             tvBadge.setBackgroundTintList(ColorStateList.valueOf(
                     ContextCompat.getColor(requireContext(), R.color.oneui_surface_variant)));
         } else if (req.installed && !older) {
-            tvBadge.setText("Installed");
+            tvBadge.setText(getString(R.string.gemma_badge_installed));
             tvBadge.setTextColor(ContextCompat.getColor(requireContext(), R.color.oneui_success));
             tvBadge.setBackgroundTintList(ColorStateList.valueOf(
                     ContextCompat.getColor(requireContext(), R.color.oneui_success_container)));
         } else {
-            tvBadge.setText(older ? "Older version" : (disabled ? "Disabled" : "Missing"));
+            tvBadge.setText(older ? getString(R.string.ui_older_version) : (disabled ? getString(R.string.ui_disabled) : getString(R.string.ui_missing)));
             tvBadge.setTextColor(ContextCompat.getColor(requireContext(), R.color.oneui_warning));
             tvBadge.setBackgroundTintList(ColorStateList.valueOf(
                     ContextCompat.getColor(requireContext(), R.color.oneui_warning_container)));

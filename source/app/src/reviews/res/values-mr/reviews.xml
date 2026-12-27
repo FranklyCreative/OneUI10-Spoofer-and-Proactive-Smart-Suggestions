@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_title">Galaxy परीक्षणे</string>
+    <string name="review_hide">Galaxy परीक्षणे लपवा</string>
+    <string name="review_show">Galaxy परीक्षणे दाखवा</string>
+    <string name="review_options">OneUi Pro ला मदत करा</string>
+    <string name="review_tip">कॉफी द्या · फक्त आर्थिक मदत</string>
+    <string name="review_preview_on">समर्थक मोडचा प्रिव्ह्यू पहा</string>
+    <string name="review_preview_off">समर्थक प्रिव्ह्यू संपवा</string>
+    <string name="review_no_browser">ही लिंक उघडण्यासाठी ब्राउझर उपलब्ध नाही</string>
+</resources>

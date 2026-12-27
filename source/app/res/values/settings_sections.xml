@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_backup">Backup &amp; Reset</string>
+    <string name="menu_logs">Logs &amp; Diagnostics</string>
+    <string name="menu_appearance">Appearance &amp; Haptics</string>
+    <string name="menu_updates">Updates &amp; Privacy</string>
+    <string name="menu_about">About &amp; Credits</string>
+    <string name="menu_credits">Credits</string>
+    <string name="menu_updates_about">Updates &amp; about</string>
+    <string name="menu_verification">Setup &amp; verification</string>
+</resources>

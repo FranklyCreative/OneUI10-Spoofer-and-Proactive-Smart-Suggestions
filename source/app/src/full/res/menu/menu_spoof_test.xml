@@ -4,11 +4,11 @@
     <item
         android:id="@+id/action_spoof_copy"
         android:icon="@drawable/ic_oui_copy"
-        android:title="Copy report"
+        android:title="@string/check_copy"
         app:showAsAction="ifRoom" />
     <item
         android:id="@+id/action_spoof_refresh"
         android:icon="@drawable/ic_oui_refresh"
-        android:title="Refresh"
+        android:title="@string/check_refresh"
         app:showAsAction="ifRoom" />
 </menu>

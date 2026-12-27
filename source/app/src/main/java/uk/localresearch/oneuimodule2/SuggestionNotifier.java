@@ -23,7 +23,7 @@ final class SuggestionNotifier {
         if (nm == null) return;
         NotificationChannel ch = new NotificationChannel(
                 SuggestionsConfig.CHANNEL_ID, SuggestionsConfig.CHANNEL_NAME, NotificationManager.IMPORTANCE_DEFAULT);
-        ch.setDescription("Local suggestions from your notifications. Nothing is sent off the device.");
+        ch.setDescription(c.getString(R.string.ui_local_suggestions_from_your_notifications_nothing_is));
         ch.setSound(null, null);
         ch.enableVibration(false);
         ch.setShowBadge(false);

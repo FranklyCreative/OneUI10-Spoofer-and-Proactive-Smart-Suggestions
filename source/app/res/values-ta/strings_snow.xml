@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="snow_title">டிசம்பர் பனிப்பொழிவு</string>
+    <string name="snow_summary">டிசம்பரில் பனி பொழியும். ஃபோனைச் சாய்க்கவும் அல்லது கீழ் விளிம்பில் படிந்த பனியைத் துடைக்கவும்.</string>
+    <string name="snow_power_saving">மின் சேமிப்பில் டிசம்பர் பனிப்பொழிவு குறையும். ஃபோனைச் சாய்க்கவும் அல்லது பனியைத் துடைக்கவும்.</string>
+    <string name="snow_reduced_motion">ஃபோனில் அசைவுகள் முடக்கப்பட்டிருக்கும்போது பனிப்பொழிவு இடைநிறுத்தப்படும்.</string>
+    <string name="snow_disabled">டிசம்பர் பனிப்பொழிவு முடக்கப்பட்டுள்ளது.</string>
+    <string name="snow_off">டிசம்பர் பனிப்பொழிவை நிறுத்து</string>
+</resources>

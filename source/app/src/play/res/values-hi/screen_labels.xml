@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_about">परिचय</string>
+    <string name="ui_allow_notifications_so_suggestion_cards_can_appear">सुझाव कार्ड दिखाने के लिए सूचनाओं की अनुमति दें</string>
+    <string name="ui_allowed_messaging_apps">अनुमति वाले मैसेजिंग ऐप्स</string>
+    <string name="ui_allowed_standalone_quick_reply_cards_can_appear">अनुमति है · तुरंत जवाब देने के अलग कार्ड दिख सकते हैं</string>
+    <string name="ui_app_logs">ऐप के लॉग</string>
+    <string name="ui_appearance_haptics">दिखावट और वाइब्रेशन</string>
+    <string name="ui_companion">सहयोगी</string>
+    <string name="ui_compatibility_diagnostics">अनुकूलता और जाँच</string>
+    <string name="ui_continue_to_settings">सेटिंग्स पर जाएँ</string>
+    <string name="ui_could_not_open_notification_access_settings">सूचनाओं के ऐक्सेस की सेटिंग्स नहीं खुलीं।</string>
+    <string name="ui_device_diagnostics_report_2">डिवाइस की जाँच रिपोर्ट</string>
+    <string name="ui_device_status">डिवाइस की स्थिति</string>
+    <string name="ui_galaxy_s_z_and_a_series_one">Galaxy S, Z और A सीरीज़ में One UI 3.1 से 9.5 तक की जानकारी</string>
+    <string name="ui_galaxy_s_z_and_a_series_support">Galaxy S, Z और A सीरीज़ पर One UI 3.1 से 9.5 तक का सपोर्ट</string>
+    <string name="ui_gemma_4_model_settings">Gemma 4 मॉडल और सेटिंग्स</string>
+    <string name="ui_google_play_edition">Google Play संस्करण</string>
+    <string name="ui_granted_processes_allowlisted_chat_alerts_strictly_on">अनुमति मिली · सिर्फ़ सूची वाली चैट सूचनाएँ आपके फ़ोन पर ही प्रोसेस होती हैं</string>
+    <string name="ui_guides_and_projects">गाइड और प्रोजेक्ट</string>
+    <string name="ui_how_oneui_pro_keeps_notifications_and_diagnostics">OneUi Pro सूचनाओं और जाँच को निजी कैसे रखता है</string>
+    <string name="ui_how_smart_replies_handles_notifications">स्मार्ट जवाब सूचनाएँ कैसे सँभालते हैं</string>
+    <string name="ui_messages_from_chosen_apps_are_processed_strictly">चुने गए ऐप्स के संदेश सिर्फ़ फ़ोन पर नियमों या वैकल्पिक स्थानीय Gemma 4 मॉडल से प्रोसेस होते हैं। सूचना का टेक्स्ट कभी फ़ोन से बाहर नहीं जाता।</string>
+    <string name="ui_notification_access_disclosure">सूचनाओं के ऐक्सेस की जानकारी</string>
+    <string name="ui_off_by_default_optional_fallback_if_gemma">शुरुआत में बंद · Gemma 4 न चल पाने पर वैकल्पिक सेवा</string>
+    <string name="ui_off_by_default_uses_a_gemini_api">शुरुआत में बंद · इस फ़ोन पर आपकी डाली हुई Gemini API कुंजी इस्तेमाल करता है</string>
+    <string name="ui_on_device_ai_engine">डिवाइस पर AI इंजन</string>
+    <string name="ui_on_device_privacy">डिवाइस पर निजता</string>
+    <string name="ui_permissions_privacy">अनुमतियाँ और निजता</string>
+    <string name="ui_privacy_sanitised_read_only_device_and_companion">डिवाइस और सहयोगी ऐप्स की सिर्फ़ पढ़ने वाली रिपोर्ट, निजी जानकारी हटाकर</string>
+    <string name="ui_recent_local_suggestion_log">फ़ोन पर हाल के सुझावों का लॉग</string>
+    <string name="ui_release_news_and_one_ui_guides">रिलीज़ की ख़बरें और One UI गाइड</string>
+    <string name="ui_required_for_smart_replies_review_disclosure_to">स्मार्ट जवाब के लिए ज़रूरी · चालू करने से पहले जानकारी पढ़ें</string>
+    <string name="ui_rules_quiet_hours_rate_limits">नियम, शांत समय और दर सीमाएँ</string>
+    <string name="ui_running_locally_on_this_device">इसी डिवाइस पर चल रहा है</string>
+    <string name="ui_sanitised_app_logs">निजी जानकारी हटाए गए ऐप लॉग</string>
+    <string name="ui_screen_edge_aurora_glow">स्क्रीन के किनारे ऑरोरा की चमक</string>
+    <string name="ui_set_up_smart_replies">स्मार्ट जवाब सेट अप करें</string>
+    <string name="ui_structured_local_app_sandbox_logs_sanitised">ऐप के निजी स्टोरेज के व्यवस्थित स्थानीय लॉग (निजी जानकारी हटाकर)</string>
+    <string name="ui_subtle_bezel_pulse_on_launch_and_major">शुरू होने और बड़ी कार्रवाइयों पर किनारों की हल्की लहर</string>
+    <string name="ui_turned_on_tap_notification_access_below_to">चालू है। निजता की जानकारी पढ़ने और अनुमति देने के लिए नीचे सूचनाओं का ऐक्सेस पर टैप करें।</string>
+    <string name="ui_zero_ads_zero_tracking_on_device_notification">कोई विज्ञापन या ट्रैकिंग नहीं, सूचनाएँ फ़ोन पर ही प्रोसेस होती हैं</string>
+</resources>

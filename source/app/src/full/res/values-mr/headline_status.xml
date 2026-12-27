@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headline_timeout">Superuser तपासणीची वेळ संपली. Superuser व्यवस्थापकामध्ये %1$s तपासा, नंतर पुन्हा प्रयत्न करण्यासाठी टॅप करा.</string>
+    <string name="headline_access">प्रवेशाची खात्री झाली नाही. Superuser व्यवस्थापकामध्ये %1$s तपासा, नंतर पुन्हा प्रयत्न करण्यासाठी टॅप करा.</string>
+    <string name="headline_waiting">Superuser ची प्रतीक्षा करत आहे…</string>
+    <string name="headline_trust">Superuser विनंतीमध्ये %1$s हे नाव आहे का ते पाहा. या अॅपवर विश्वास असल्यासच परवानगी द्या.</string>
+    <string name="headline_checking">फोनची सेटिंग तपासत आहे…</string>
+    <string name="headline_check">Superuser वापरून तपासा</string>
+    <string name="headline_saved_check">सेव्ह केलेले मूल्य तपासा</string>
+    <string name="headline_verified">Superuser वापरून खात्री केली · %1$s</string>
+    <string name="headline_saved">सेव्ह केलेले मूल्य · %1$s</string>
+    <string name="headline_wait">कृपया प्रतीक्षा करा.</string>
+    <string name="headline_unconfirmed">शेवटच्या कृतीची खात्री झाली नाही. मूल्य न बदलता पाहण्यासाठी टॅप करा.</string>
+    <string name="headline_hidden">Android ही सेटिंग लपवू शकते. बदल करण्यापूर्वी Superuser वापरून पाहण्यासाठी टॅप करा.</string>
+    <string name="headline_recheck">पुन्हा तपासण्यासाठी टॅप करा. बदल दिसण्यासाठी System UI रीस्टार्ट करावे लागू शकते.</string>
+    <string name="headline_read_only">Superuser वापरून खात्रीसाठी टॅप करा. यामुळे फक्त सेटिंग वाचली जाते.</string>
+    <string name="headline_original">तुमच्या पहिल्या बदलाआधी · %1$s</string>
+    <string name="headline_restore">पूर्ववत करा</string>
+    <string name="headline_on">चालू करा</string>
+    <string name="headline_off">बंद करा</string>
+    <string name="headline_confirm_on">Galaxy Headline चालू करायचे का?</string>
+    <string name="headline_confirm_off">Galaxy Headline बंद करायचे का?</string>
+    <string name="headline_compare">%1$s → %2$s</string>
+    <string name="headline_consent">Superuser फोनची एक सेटिंग बदलेल. रीस्टार्ट किंवा अ‍ॅप काढल्यावरही बदल राहू शकतो. OneUi Pro निकाल तपासून मूळ मूल्य जपून ठेवते.</string>
+    <string name="headline_caveat">Samsung च्या स्वतःच्या सेटिंग्ज किंवा Vector ओव्हरराइडमुळे अजूनही थेट क्रियाकलाप दिसू शकतात.</string>
+    <string name="headline_restart_note">तयार झाल्यावर System UI स्वतंत्रपणे रीस्टार्ट करा.</string>
+    <string name="headline_success">Superuser वापरून खात्री केली. तयार झाल्यावर खाली System UI रीस्टार्ट करा.</string>
+    <string name="headline_stale">मूल्य बदलले किंवा Superuser ला वाचता आले नाही. Superuser वापरून तपासण्यासाठी टॅप करा.</string>
+    <string name="headline_retry">%1$s Superuser वापरून तपासण्यासाठी टॅप करा.</string>
+    <string name="headline_notice">Galaxy Headline · %1$s · खात्री झाली</string>
+    <string name="headline_default">सिस्टम डीफॉल्ट</string>
+</resources>

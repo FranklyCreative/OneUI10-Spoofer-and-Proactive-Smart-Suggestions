@@ -44,7 +44,7 @@ public final class BriefReminder extends BroadcastReceiver {
         sync(c);
         if(!TICK.equals(intent.getAction()) || !allowed(c)) return;
         NotificationManager nm=c.getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL,"Daily summary reminder",NotificationManager.IMPORTANCE_DEFAULT));
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL,c.getString(R.string.ui_daily_summary_reminder),NotificationManager.IMPORTANCE_DEFAULT));
         PendingIntent open=PendingIntent.getActivity(c,ID,new Intent(c,SettingsActivity.class).setAction(OPEN),
                 PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         try {

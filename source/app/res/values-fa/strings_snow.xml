@@ -1,5 +1,8 @@
 <resources>
     <string name="snow_title">برف دسامبر</string>
-    <string name="snow_summary">اجازه دهید هنگام شروع برنامه در دسامبر، به مدت ۱۰ ثانیه برف ببارد.</string>
+    <string name="snow_power_saving">با روشن بودن ذخیره نیرو، در دسامبر برف کمتری می‌بارد. گوشی را کج کنید یا برف را با انگشت کنار بزنید.</string>
+    <string name="snow_reduced_motion">وقتی پویانمایی‌های گوشی خاموش هستند، بارش برف متوقف می‌شود.</string>
+    <string name="snow_disabled">برف دسامبر خاموش است.</string>
+    <string name="snow_summary">در دسامبر برف می‌بارد. گوشی را کج کنید یا با انگشت برف را از لبه پایین کنار بزنید.</string>
     <string name="snow_off">خاموش کردن برف دسامبر</string>
 </resources>

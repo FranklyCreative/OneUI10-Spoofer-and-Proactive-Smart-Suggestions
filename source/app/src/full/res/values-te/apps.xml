@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apps_tab">యాప్‌లు</string>
+    <string name="features_tab">ఫీచర్లు</string>
+    <string name="settings_tab">సెట్టింగ్‌లు</string>
+    <string name="customise_tab">అనుకూలీకరించు</string>
+    <string name="nav_compact_customise">మార్చు</string>
+    <string name="coffee_reviews_summary">OneUi Proకు మద్దతివ్వండి లేదా హోమ్‌లో Galaxy సమీక్షల లింక్ దాచండి.</string>
+    <string name="galaxy_reviews">Galaxy సమీక్షలు · FrankOneDigital</string>
+    <string name="galaxy_reviews_open">మీ బ్రౌజర్‌లో FrankOneDigital వెబ్‌సైట్‌లో Galaxy సమీక్షలు చదవండి</string>
+    <string name="customise_title">అనుకూలీకరణ</string>
+    <string name="customise_summary">నోటిఫికేషన్‌లు, లైటింగ్, ఎఫెక్ట్‌లు</string>
+    <string name="coffee_banner_summary">OneUi Proకు మద్దతివ్వండి, ప్రకటనలు నిర్వహించండి, గోప్యత ఎంపికలు సమీక్షించండి.</string>
+    <string name="menu_diagnostics_bug_report">డయాగ్నస్టిక్స్, లోపం నివేదిక</string>
+</resources>

@@ -15,12 +15,12 @@ public final class ModuleStatusFragment extends BaseSeslPrefsFragment {
         boolean ready = enabled && h.isModuleHookActive();
         OverlapReport labs = detect(requireContext());
         PreferenceCategory overview = addCategory(screen, "Module status");
-        addActionPref(overview, ready ? "OneUi Pro module active" : enabled ? "OneUi Pro module inactive" : "OneUi Pro switched off",
-                "These are settings. An app can also support a feature on its own. To compare, turn off one module’s option and restart only the affected app.", null, null);
+        addActionPref(overview, ready ? getString(R.string.ui_oneui_pro_module_active) : enabled ? getString(R.string.ui_oneui_pro_module_inactive) : getString(R.string.ui_oneui_pro_switched_off),
+                getString(R.string.ui_these_are_settings_an_app_can_also), null, null);
         android.content.Intent launch = h.safeLaunchIntent(GALAXY_LABS_PKG);
-        if (launch != null) addActionPref(overview, "Open Galaxy Labs",
-                labs.prefsReadable ? "Return here to refresh the comparison." : "Settings are private. Check the switches in Galaxy Labs.",
-                null, () -> { try { startActivity(launch); } catch (RuntimeException e) { h.showToast("Open Galaxy Labs from your apps."); } });
+        if (launch != null) addActionPref(overview, getString(R.string.ui_open_galaxy_labs),
+                labs.prefsReadable ? getString(R.string.ui_return_here_to_refresh_the_comparison) : getString(R.string.ui_settings_are_private_check_the_switches_in),
+                null, () -> { try { startActivity(launch); } catch (RuntimeException e) { h.showToast(getString(R.string.ui_open_galaxy_labs_from_your_apps)); } });
         PreferenceCategory media = addCategory(screen, "Gallery and AI");
         PreferenceCategory camera = addCategory(screen, "Camera");
         PreferenceCategory other = addCategory(screen, "Apps and system");

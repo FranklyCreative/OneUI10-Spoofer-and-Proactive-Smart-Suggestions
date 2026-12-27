@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_manager_active">মডিউলটি এখানে লোড হয়েছে। ম্যানেজারে সেটিংস শেয়ারিং দেখুন। Galaxy Headline-এর জন্য সাজান খুলে শুধু Superuser ব্যবহার করুন।</string>
+    <string name="home_manager_inactive">Vector বা LSPosed-এ চালু আছে কি না দেখুন। Galaxy Headline-এর জন্য সাজান খুলে শুধু Superuser ব্যবহার করুন।</string>
+    <string name="home_open_lsposed">LSPosed খুলুন</string>
+    <string name="home_open_xposed">Xposed ম্যানেজার খুলুন</string>
+    <string name="home_ready_on">%1$s-এ প্রস্তুত</string>
+    <string name="home_group_count">%1$dটি গোষ্ঠী</string>
+    <string name="home_review_count">%1$dটি পর্যালোচনা বাকি</string>
+    <string name="home_suites">Galaxy AI-এর ৭টির মধ্যে %1$dটি স্যুট চালু · %2$dটি অ্যাপ মিলেছে।</string>
+    <string name="home_suites_single">Galaxy AI-এর ৭টির মধ্যে %1$dটি স্যুট চালু · %2$dটি অ্যাপ মিলেছে।</string>
+    <string name="sample_event">ইভেন্ট · আগামীকাল সন্ধ্যা ৬টায়</string>
+    <string name="sample_reminder">রিমাইন্ডার · আগামীকাল বিকেল ৫টায়</string>
+    <string name="sample_draft">খসড়া · %1$s</string>
+    <string name="sample_preview">শুধু প্রিভিউ। %1$s</string>
+    <string name="sample_status">স্মার্ট উত্তর %1$s · আগাম সহায়তা %2$s</string>
+    <string name="home_scope_activate">Vector বা LSPosed-এ %1$s চালু করুন। এই অ্যাপটি আওতায় রাখুন।</string>
+    <string name="home_scope_share">মডিউল এখানে লোড হয়েছে। অ্যাপের আওতা যাচাইয়ের আগে সেটিংস শেয়ারিং দেখুন।</string>
+    <string name="home_scope_enable">মডিউল এখানে লোড হয়েছে। অন্য অ্যাপে ব্যবহার করতে হোমে মডিউল হুক চালু করুন।</string>
+    <string name="home_scope_review">এই অ্যাপে সক্রিয়। ইনস্টল করা %1$dটি অ্যাপের আওতা দেখুন।</string>
+    <string name="home_installed_count">ইনস্টল করা অ্যাপ %1$dটি</string>
+</resources>

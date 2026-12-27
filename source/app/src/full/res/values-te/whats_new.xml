@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">%1$sలో కొత్త విశేషాలు</string>
+    <string name="whats_new_body"><b>Fold, స్ప్లిట్ స్క్రీన్</b>\nఅందుబాటులో ఉన్న స్థలం ప్రకారం మెనూ, శీర్షిక సర్దుకుంటాయి. మీ ఫోన్ విప్పినప్పుడు శోధన, నోటిఫికేషన్ ప్రివ్యూలలో మీ స్థానం అలాగే ఉంటుంది. విద్యుత్ ఆదాలో డిసెంబర్ మంచు తక్కువగా కురుస్తుంది.\n\n<b>Galaxy Headline</b>\nమద్దతు ఉన్న ఫోన్‌లలో అనుకూలీకరించు → Galaxy Headline తెరిచి Superuserకు అనుమతి ఇవ్వండి. Vector ఆఫ్‌లోనే ఉండవచ్చు.\n\n<b>Galaxy సమీక్షలు</b>\nహోమ్ చివర చిన్న లింక్ మీ బ్రౌజర్‌లో FrankOneDigitalను తెరుస్తుంది. కాఫీ మెనూ నుంచి దాన్ని దాచవచ్చు.</string>
+    <string name="whats_new_close">మూసివేయి</string>
+</resources>

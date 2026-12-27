@@ -31,8 +31,8 @@ public final class BetaFeaturesFragment extends BaseSeslPrefsFragment {
         if (h == null) return;
         Context ctx = requireContext();
         GalaxyLabsOverlapHelper.OverlapReport report = GalaxyLabsOverlapHelper.detect(ctx);
-        addNavigationPref(addCategory(screen, "Camera"), R.drawable.ic_oui_image_outline, "Camera",
-                "ProScan, Open Gate and Portrait video", null,
+        addNavigationPref(addCategory(screen, "Camera"), R.drawable.ic_oui_image_outline, getString(R.string.ui_camera),
+                getString(R.string.ui_proscan_open_gate_and_portrait_video), null,
                 () -> h.navigateToSubPage(new CameraPrefsFragment(), "Camera", ""));
 
         PreferenceCategory assistant = addCategory(screen, "Proactive assistance");
@@ -40,23 +40,22 @@ public final class BetaFeaturesFragment extends BaseSeslPrefsFragment {
         Intent general = new Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS);
         boolean personalReady = canOpen(ctx, personal);
         addNavigationPref(assistant, R.drawable.ic_oui_settings_outline,
-                personalReady ? "App access" : "Assistant settings", BetaSupport.assistantSummary(personalReady),
+                personalReady ? getString(R.string.ui_app_access) : getString(R.string.ui_assistant_settings), BetaSupport.assistantSummary(personalReady),
                 null, () -> open(personalReady ? personal : general, "Open Settings → Apps → Default apps → Digital assistant."));
-        addNavigationPref(assistant, R.drawable.ic_oui_message_bot, "OneUi Pro reply suggestions",
-                "Manage allowed apps for notification replies separately from Samsung’s assistant.",
+        addNavigationPref(assistant, R.drawable.ic_oui_message_bot, getString(R.string.ui_oneui_pro_reply_suggestions),
+                getString(R.string.ui_manage_allowed_apps_for_notification_replies_separately),
                 null, () -> open(new Intent(ctx, SuggestionsSettingsActivity.class).putExtra("show_allowed_apps",true), "Reply settings are unavailable."));
         if (h != null) {
             addNavigationPref(assistant, R.drawable.ic_oui_star_outline,
                     ctx.getString(R.string.proactive_toggle_title),
                     ctx.getString(R.string.proactive_page_summary),
                     null, () -> h.navigateToSubPage(new ProactiveAssistanceFragment(),
-                            ctx.getString(R.string.proactive_toggle_title),
-                            ctx.getString(R.string.proactive_page_subtitle)));
+                            "Proactive Assistance (OneUi Pro)", "Opt-in, off by default"));
         }
 
         PreferenceCategory papers = addCategory(screen, "Wallpaper and style");
-        addNavigationPref(papers, R.drawable.ic_oui_image_outline, "Galaxy S27 wallpapers",
-                "Phone, DeX and Infinity videos from the optional wallpaper pack.",
+        addNavigationPref(papers, R.drawable.ic_oui_image_outline, getString(R.string.ui_galaxy_s27_wallpapers),
+                getString(R.string.ui_phone_dex_and_infinity_videos_from_the),
                 null, () -> h.navigateToSubPage(new WallpaperToolsFragment(), "Wallpapers", "Home and Lock screens"));
 
         PreferenceCategory labs = addCategory(screen, "Galaxy Labs");
@@ -65,10 +64,10 @@ public final class BetaFeaturesFragment extends BaseSeslPrefsFragment {
         String detail = version == null ? "Optional companion for Samsung’s native menus."
                 : "Installed " + version + (report.prefsReadable ? " · " + report.describeSummary()
                 : " · Verify active features in Galaxy Labs.");
-        if (launch != null) addNavigationPref(labs, R.drawable.ic_oui_labs_outline, "Open Galaxy Labs",
+        if (launch != null) addNavigationPref(labs, R.drawable.ic_oui_labs_outline, getString(R.string.ui_open_galaxy_labs),
                 detail, null, () -> open(launch, "Could not open Galaxy Labs."));
-        addNavigationPref(labs, R.drawable.ic_oui_info_outline, "Download Galaxy Labs",
-                launch == null ? detail : "Eddie’s latest release and notes on GitHub",
+        addNavigationPref(labs, R.drawable.ic_oui_info_outline, getString(R.string.ui_download_galaxy_labs),
+                launch == null ? detail : getString(R.string.ui_eddie_s_latest_release_and_notes_on),
                 null, () -> h.openUrl(ContributorLinks.LABS_RELEASE));
     }
 }

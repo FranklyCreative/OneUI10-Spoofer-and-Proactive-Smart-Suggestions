@@ -60,7 +60,7 @@ public final class GalaxyAiPrefsFragment extends BaseSeslPrefsFragment {
             PreferenceCategory reqCat = addCategory(screen, "Recommended first step");
             Preference xmlShortcut = addBadgeNavigationPref(reqCat,
                     R.drawable.ic_oui_labs_outline,
-                    "Live Galaxy AI XML Patcher",
+                    getString(R.string.ui_live_galaxy_ai_xml_patcher),
                     "Apply " + FloatingFeaturePatchHelper.SAFE_AI_TAGS.size()
                             + " safe flags live to unlock Settings > Galaxy AI",
                     getString(R.string.diag_state_needs_setup),
@@ -112,9 +112,9 @@ public final class GalaxyAiPrefsFragment extends BaseSeslPrefsFragment {
         PreferenceCategory appsCat = addCategory(screen, "App features");
         addNavigationPref(appsCat,
                 R.drawable.ic_oui_apps_outline,
-                "Browse Samsung app features",
+                getString(R.string.ui_browse_samsung_app_features),
                 FlavorUiBridge.countEnabledGalaxyAiSuites(prefs)
-                        + " of 6 suites configured \u00b7 Open the Features tab to manage each Samsung app",
+                        + " of 7 suites configured \u00b7 Open the Features tab to manage each Samsung app",
                 null,
                 () -> h.selectTab(R.id.nav_system));
 
@@ -131,15 +131,15 @@ public final class GalaxyAiPrefsFragment extends BaseSeslPrefsFragment {
                         getString(R.string.sub_collections_ai)));
         addNavigationPref(connCat,
                 R.drawable.ic_oui_star_outline,
-                "Gemini fallback (Gemma 4 first)",
+                getString(R.string.ui_gemini_fallback_gemma_4_first),
                 GeminiAuthStore.isFallbackActive(requireContext())
                         ? AiRouter.activeRouteSummary(requireContext())
-                        : "Off by default · User-supplied Gemini API key",
+                        : getString(R.string.ui_off_by_default_user_supplied_gemini_api),
                 null,
                 () -> startActivity(new Intent(requireContext(), SuggestionsSettingsActivity.class)));
         addNavigationPref(connCat,
                 R.drawable.ic_oui_message_bot,
-                "ChatGPT fallback (Gemma 4 first)",
+                getString(R.string.ui_chatgpt_fallback_gemma_4_first),
                 AiRouter.activeRouteSummary(requireContext()),
                 null,
                 () -> startActivity(new Intent(requireContext(), SuggestionsSettingsActivity.class)));
@@ -147,15 +147,15 @@ public final class GalaxyAiPrefsFragment extends BaseSeslPrefsFragment {
         boolean glowOn = prefs.getBoolean(Config.K_EDGE_GLOW, Config.D_EDGE_GLOW);
         addSwitchPref(connCat,
                 R.drawable.ic_oui_edge_light,
-                "Galaxy AI edge glow",
-                "Subtle bezel animation on launch and major setup actions",
+                getString(R.string.ui_galaxy_ai_edge_glow),
+                getString(R.string.ui_subtle_bezel_animation_on_launch_and_major),
                 glowOn,
                 true,
                 checked -> prefs.edit().putBoolean(Config.K_EDGE_GLOW, checked).commit());
         addActionPref(connCat,
                 R.drawable.ic_oui_star,
-                "Preview edge glow",
-                "Play the screen-edge aurora animation once",
+                getString(R.string.ui_preview_edge_glow),
+                getString(R.string.ui_play_the_screen_edge_aurora_animation_once),
                 null,
                 h::previewEdgeGlow);
     }

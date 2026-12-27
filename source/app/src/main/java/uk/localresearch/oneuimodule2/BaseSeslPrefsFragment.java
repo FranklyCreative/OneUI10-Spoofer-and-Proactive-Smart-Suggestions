@@ -12,6 +12,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.AppCompatButton;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceFragmentCompat;
@@ -36,6 +37,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         return getActivity() instanceof SettingsHost ? (SettingsHost) getActivity() : null;
     }
 
+    boolean hasOpenSearch() { return false; }
     boolean closeSearch() { return false; }
 
     /** Override and return true on top-level preference tabs so the last card clears floating bottom chrome. */
@@ -68,8 +70,9 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         Bundle args=getArguments();
         if (args!=null && args.containsKey("search_row")) {
             String title=args.getString("search_row");
-            args.remove("search_row");
-            if (title!=null) getListView().postDelayed(() -> revealSearchRow(title,0),320);
+            // Keep the target in the fragment arguments until it is visible. A Fold can
+            // recreate the activity before the transition or first layout has finished.
+            if (title!=null) getListView().postOnAnimation(() -> revealSearchRow(title,0));
         }
     }
 
@@ -112,29 +115,46 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         buildPreferences(screen);
     }
 
-    // Wait for SESL to finish rebuilding and animating the preference list.
+    // PreferenceGroupAdapter updates asynchronously. Scroll when the page resumes,
+    // then verify the bound row after the next layout, before it is drawn.
     private void revealSearchRow(String title, int attempt) {
-        if (!isAdded() || !isResumed() || isHidden() || getView()==null) return;
+        Bundle args=getArguments();
+        if (!isAdded() || !isResumed() || isHidden() || getView()==null
+                || args==null || !title.equals(args.getString("search_row"))) return;
         RecyclerView list=getListView();
         RecyclerView.LayoutManager manager=list.getLayoutManager();
         if (!(manager instanceof androidx.recyclerview.widget.LinearLayoutManager)
                 || !(list.getAdapter() instanceof androidx.preference.PreferenceGroupAdapter)) return;
         androidx.preference.PreferenceGroupAdapter adapter=(androidx.preference.PreferenceGroupAdapter)list.getAdapter();
+        int match = -1;
         for (int i=0;i<adapter.getItemCount();i++) {
             Preference item=adapter.getItem(i);
-            if (item==null || item instanceof PreferenceCategory || item.getTitle()==null) continue;
+            if (item==null || item.getTitle()==null) continue;
             String label=item.getTitle().toString();
-            if (!label.equals(title) && !label.startsWith(title+" (AI ")) continue;
-            final int index=i;
+            if (!label.equals(title) && !label.equals(UiLabels.text(requireContext(), title))
+                    && !label.startsWith(title+" (AI ")) continue;
+            // Prefer the control if it shares its title with a heading. Headline
+            // lighting and other custom rows have only a named section.
+            match = i;
+            if (!(item instanceof PreferenceCategory)) break;
+        }
+        if (match >= 0) {
+            final int index=match;
+            Preference item=adapter.getItem(index);
+            String label=item.getTitle().toString();
             int space=Math.max(0,list.getHeight()-list.getPaddingBottom()-list.getPaddingTop());
             ((androidx.recyclerview.widget.LinearLayoutManager)manager).scrollToPositionWithOffset(index,space/4);
-            list.postDelayed(() -> {
-                if (getView()==null || !isResumed() || isHidden()) return;
+            OneShotPreDrawListener.add(list, () -> {
+                if (getView()==null || !isResumed() || isHidden() || getListView()!=list
+                        || !title.equals(args.getString("search_row"))) return;
                 View row=manager.findViewByPosition(index);
-                if (row==null || adapter.getItem(index)!=item) {
-                    if (attempt<4) revealSearchRow(title,attempt+1);
+                if (row==null || list.getAdapter()!=adapter || index>=adapter.getItemCount()
+                        || adapter.getItem(index)!=item) {
+                    if (attempt<4) list.postOnAnimation(() -> revealSearchRow(title,attempt+1));
+                    else args.remove("search_row");
                     return;
                 }
+                args.remove("search_row");
                 int overflow=row.getBottom()-(list.getHeight()-list.getPaddingBottom());
                 if (overflow>0) list.scrollBy(0, Math.min(overflow,Math.max(0,row.getTop()-list.getPaddingTop())));
                 android.graphics.drawable.GradientDrawable glow=new android.graphics.drawable.GradientDrawable();
@@ -157,11 +177,14 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
                     @Override public void onAnimationEnd(android.animation.Animator a) { row.getOverlay().remove(glow); }
                 });
                 fade.start();
-            },110);
+            });
             return;
         }
         if (attempt<4) list.postDelayed(() -> revealSearchRow(title,attempt+1),100);
-        else if (host()!=null) host().showToast("This option is unavailable on this device.");
+        else {
+            args.remove("search_row");
+            if (host()!=null) host().showToast(getString(R.string.ui_this_option_is_unavailable_on_this_device));
+        }
     }
 
     protected abstract void buildPreferences(@NonNull PreferenceScreen screen);
@@ -170,7 +193,8 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         PreferenceCategory cat = new PreferenceCategory(requireContext());
         cat.setIconSpaceReserved(false);
         if (title != null && !title.isEmpty()) {
-            cat.setTitle(title);
+            cat.getExtras().putString("section_source", title);
+            cat.setTitle(UiLabels.text(requireContext(), title));
         }
         screen.addPreference(cat);
         return cat;
@@ -202,8 +226,8 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             p.setIconSpaceReserved(false);
         }
-        p.setTitle(title);
-        if (summary != null) p.setSummary(summary);
+        p.setTitle(UiLabels.text(requireContext(), title));
+        if (summary != null) p.setSummary(UiLabels.text(requireContext(), summary));
         if (summaryColorRes != null) {
             p.seslSetSummaryColor(resolveSemanticSummaryColor(summaryColorRes));
         }
@@ -242,8 +266,8 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             p.setIconSpaceReserved(false);
         }
-        p.setTitle(title);
-        if (summary != null && !summary.isEmpty()) p.setSummary(summary);
+        p.setTitle(UiLabels.text(requireContext(), title));
+        if (summary != null && !summary.isEmpty()) p.setSummary(UiLabels.text(requireContext(), summary));
         if (summaryColorRes != null) {
             p.seslSetSummaryColor(resolveSemanticSummaryColor(summaryColorRes));
         }
@@ -279,8 +303,8 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             p.setIconSpaceReserved(false);
         }
-        p.setTitle(title);
-        if (summary != null && !summary.isEmpty()) p.setSummary(summary);
+        p.setTitle(UiLabels.text(requireContext(), title));
+        if (summary != null && !summary.isEmpty()) p.setSummary(UiLabels.text(requireContext(), summary));
         if (onClick != null) {
             p.setOnPreferenceClickListener(pref -> {
                 View rv = getListView();
@@ -315,9 +339,9 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             p.setIconSpaceReserved(false);
         }
-        p.setTitle(title);
+        p.setTitle(UiLabels.text(requireContext(), title));
         if (summary != null && !summary.isEmpty()) {
-            p.setSummary(summary);
+            p.setSummary(UiLabels.text(requireContext(), summary));
         }
         cat.addPreference(p);
         return p;
@@ -377,7 +401,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         p.setPersistent(false);
         p.setIconSpaceReserved(true);
         p.setIcon(SeslDesignHelper.tintedIconColor(requireContext(), iconRes, tintColor));
-        p.setTitle(title);
+        p.setTitle(UiLabels.text(requireContext(), title));
         p.setSummary(resultSummary);
         if (onInspectDetails != null) {
             p.setOnPreferenceClickListener(pref -> {
@@ -409,8 +433,8 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             p.setIconSpaceReserved(false);
         }
-        p.setTitle(title);
-        if (summary != null && !summary.isEmpty()) p.setSummary(summary);
+        p.setTitle(UiLabels.text(requireContext(), title));
+        if (summary != null && !summary.isEmpty()) p.setSummary(UiLabels.text(requireContext(), summary));
         p.setOnPreferenceClickListener(pref -> {
             View rv = getListView();
             if (rv != null) OneUiHaptics.play(rv, OneUiHaptics.Effect.TAP);
@@ -468,8 +492,8 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             sw.setIconSpaceReserved(false);
         }
-        sw.setTitle(title);
-        if (summary != null) sw.setSummary(summary);
+        sw.setTitle(UiLabels.text(requireContext(), title));
+        if (summary != null) sw.setSummary(UiLabels.text(requireContext(), summary));
         sw.setChecked(checked);
         sw.setEnabled(enabled);
         if (onChange != null) {
@@ -528,8 +552,8 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             sw.setIconSpaceReserved(false);
         }
-        sw.setTitle(title);
-        sw.setSummary(summary);
+        sw.setTitle(UiLabels.text(requireContext(), title));
+        sw.setSummary(UiLabels.text(requireContext(), summary));
         if (summaryColorRes != null) {
             sw.seslSetSummaryColor(resolveSemanticSummaryColor(summaryColorRes));
         }
@@ -686,7 +710,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
             if (tvBadge != null) {
                 if (badgeText != null && !badgeText.isEmpty()) {
                     tvBadge.setVisibility(View.VISIBLE);
-                    tvBadge.setText(badgeText);
+                    tvBadge.setText(UiLabels.text(getContext(), badgeText));
                     int bg = ContextCompat.getColor(getContext(), badgeBgRes);
                     int fg = badgeFgRes == R.color.oneui_primary
                             ? SeslDesignHelper.ensureReadableTextColor(

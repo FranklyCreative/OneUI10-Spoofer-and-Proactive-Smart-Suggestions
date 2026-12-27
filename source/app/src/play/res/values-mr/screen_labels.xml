@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_about">परिचय</string>
+    <string name="ui_allow_notifications_so_suggestion_cards_can_appear">सूचनांची कार्डे दिसण्यासाठी नोटिफिकेशनला परवानगी द्या</string>
+    <string name="ui_allowed_messaging_apps">परवानगी असलेली मेसेजिंग अॅप्स</string>
+    <string name="ui_allowed_standalone_quick_reply_cards_can_appear">परवानगी दिली · झटपट उत्तरांची स्वतंत्र कार्डे दिसू शकतात</string>
+    <string name="ui_app_logs">अॅपचे लॉग</string>
+    <string name="ui_appearance_haptics">दिसणे आणि हॅप्टिक प्रतिसाद</string>
+    <string name="ui_companion">पूरक</string>
+    <string name="ui_compatibility_diagnostics">सुसंगतता आणि निदान</string>
+    <string name="ui_continue_to_settings">सेटिंग्जमध्ये जा</string>
+    <string name="ui_could_not_open_notification_access_settings">सूचनांच्या अॅक्सेसची सेटिंग्ज उघडता आली नाहीत.</string>
+    <string name="ui_device_diagnostics_report_2">डिव्हाइसचा निदान अहवाल</string>
+    <string name="ui_device_status">डिव्हाइसची स्थिती</string>
+    <string name="ui_galaxy_s_z_and_a_series_one">Galaxy S, Z आणि A मालिकेवरील One UI 3.1 ते 9.5 चा आढावा</string>
+    <string name="ui_galaxy_s_z_and_a_series_support">One UI 3.1 ते 9.5 वरील Galaxy S, Z आणि A मालिकेसाठी समर्थन</string>
+    <string name="ui_gemma_4_model_settings">Gemma 4 मॉडेल आणि सेटिंग्ज</string>
+    <string name="ui_google_play_edition">Google Play आवृत्ती</string>
+    <string name="ui_granted_processes_allowlisted_chat_alerts_strictly_on">परवानगी दिली · मंजूर चॅटच्या सूचनांवर फक्त तुमच्या फोनवरच प्रक्रिया होते</string>
+    <string name="ui_guides_and_projects">मार्गदर्शिका आणि प्रोजेक्ट</string>
+    <string name="ui_how_oneui_pro_keeps_notifications_and_diagnostics">OneUi Pro सूचना आणि निदानाची माहिती खासगी कशी ठेवते</string>
+    <string name="ui_how_smart_replies_handles_notifications">स्मार्ट उत्तरे सूचना कशा हाताळतात</string>
+    <string name="ui_messages_from_chosen_apps_are_processed_strictly">निवडलेल्या अॅप्सच्या संदेशांवर नियम किंवा ऐच्छिक स्थानिक Gemma 4 मॉडेल वापरून फक्त फोनवरच प्रक्रिया होते. सूचनांचा मजकूर कधीही फोनबाहेर जात नाही.</string>
+    <string name="ui_notification_access_disclosure">सूचनांच्या अॅक्सेसविषयी माहिती</string>
+    <string name="ui_off_by_default_optional_fallback_if_gemma">डीफॉल्टनुसार बंद · Gemma 4 चालत नसल्यास ऐच्छिक पर्याय</string>
+    <string name="ui_off_by_default_uses_a_gemini_api">डीफॉल्टनुसार बंद · तुम्ही या फोनवर टाकलेली Gemini API की वापरते</string>
+    <string name="ui_on_device_ai_engine">डिव्हाइसवरील AI इंजिन</string>
+    <string name="ui_on_device_privacy">डिव्हाइसवरील गोपनीयता</string>
+    <string name="ui_permissions_privacy">परवानग्या आणि गोपनीयता</string>
+    <string name="ui_privacy_sanitised_read_only_device_and_companion">खासगी माहिती वगळलेला डिव्हाइस आणि पूरक अॅप्सचा केवळ वाचनीय अहवाल</string>
+    <string name="ui_recent_local_suggestion_log">डिव्हाइसवरील अलीकडच्या शिफारसींचा लॉग</string>
+    <string name="ui_release_news_and_one_ui_guides">रिलीझच्या बातम्या आणि One UI मार्गदर्शिका</string>
+    <string name="ui_required_for_smart_replies_review_disclosure_to">स्मार्ट उत्तरांसाठी आवश्यक · सुरू करण्यासाठी माहिती वाचा</string>
+    <string name="ui_rules_quiet_hours_rate_limits">नियम, शांत वेळ आणि दरमर्यादा</string>
+    <string name="ui_running_locally_on_this_device">याच डिव्हाइसवर चालत आहे</string>
+    <string name="ui_sanitised_app_logs">खासगी माहिती वगळलेले अॅप लॉग</string>
+    <string name="ui_screen_edge_aurora_glow">स्क्रीनच्या कडेवरील ऑरोरा झळाळी</string>
+    <string name="ui_set_up_smart_replies">स्मार्ट उत्तरे सेट करा</string>
+    <string name="ui_structured_local_app_sandbox_logs_sanitised">अॅपच्या सँडबॉक्समधील स्थानिक संरचित लॉग (खासगी माहिती वगळून)</string>
+    <string name="ui_subtle_bezel_pulse_on_launch_and_major">सुरू करताना आणि मुख्य कृतींवेळी बेझलवर सौम्य स्पंदन</string>
+    <string name="ui_turned_on_tap_notification_access_below_to">सुरू केले. गोपनीयतेची माहिती वाचून परवानगी देण्यासाठी खाली ‘सूचनांचा अॅक्सेस’वर टॅप करा.</string>
+    <string name="ui_zero_ads_zero_tracking_on_device_notification">जाहिराती नाहीत, ट्रॅकिंग नाही, सूचनांवर डिव्हाइसवरच प्रक्रिया</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_manager_active">मॉड्यूल येथे लोड झाले. व्यवस्थापकामध्ये सेटिंग्ज शेअर करणे तपासा. Galaxy Headline साठी सानुकूलित करा उघडा आणि फक्त Superuser वापरा.</string>
+    <string name="home_manager_inactive">Vector किंवा LSPosed मध्ये सक्रियता तपासा. Galaxy Headline साठी सानुकूलित करा उघडा आणि फक्त Superuser वापरा.</string>
+    <string name="home_open_lsposed">LSPosed उघडा</string>
+    <string name="home_open_xposed">Xposed व्यवस्थापक उघडा</string>
+    <string name="home_ready_on">%1$s वर तयार</string>
+    <string name="home_group_count">%1$d गट</string>
+    <string name="home_review_count">%1$d तपासायचे आहेत</string>
+    <string name="home_suites">Galaxy AI चे 7 पैकी %1$d संच चालू · %2$d जुळणारी अॅप्स.</string>
+    <string name="home_suites_single">Galaxy AI चे 7 पैकी %1$d संच चालू · %2$d जुळणारे अॅप.</string>
+    <string name="sample_event">इव्हेंट · उद्या संध्याकाळी 6 वाजता</string>
+    <string name="sample_reminder">स्मरणपत्र · उद्या संध्याकाळी 5 वाजता</string>
+    <string name="sample_draft">मसुदा · %1$s</string>
+    <string name="sample_preview">फक्त पूर्वावलोकन. %1$s</string>
+    <string name="sample_status">स्मार्ट उत्तरे %1$s · आगाऊ मदत %2$s</string>
+    <string name="home_scope_activate">Vector किंवा LSPosed मध्ये %1$s सुरू करा. हा अॅप कार्यक्षेत्रात समाविष्ट करा.</string>
+    <string name="home_scope_share">मॉड्यूल येथे लोड झाले. अॅपचे कार्यक्षेत्र तपासण्यापूर्वी सेटिंग्ज शेअर करणे पाहा.</string>
+    <string name="home_scope_enable">मॉड्यूल येथे लोड झाले. इतर अॅप्समध्ये वापरण्यासाठी होमवर मॉड्यूल हुक सुरू करा.</string>
+    <string name="home_scope_review">या अॅपमध्ये सक्रिय. इंस्टॉल केलेल्या %1$d अॅप्सचे कार्यक्षेत्र पहा.</string>
+    <string name="home_installed_count">इंस्टॉल केलेली अॅप्स %1$d</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sesl_nav_smart_replies">الردود الذكية</string>
+    <string name="sesl_menu_diagnostics">تشخيص الجهاز</string>
+    <string name="sesl_menu_privacy_policy">سياسة الخصوصية</string>
+</resources>

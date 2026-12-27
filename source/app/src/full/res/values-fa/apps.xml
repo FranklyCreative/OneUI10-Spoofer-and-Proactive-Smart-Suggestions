@@ -3,5 +3,12 @@
     <string name="apps_tab">برنامه‌ها</string>
     <string name="features_tab">قابلیت‌ها</string>
     <string name="settings_tab">تنظیمات</string>
+    <string name="customise_tab">شخصی‌سازی</string>
+    <string name="coffee_reviews_summary">از OneUi Pro حمایت کنید یا پیوند بررسی‌های گلکسی را در صفحهٔ اصلی پنهان کنید.</string>
+    <string name="galaxy_reviews">بررسی گلکسی · FrankOneDigital</string>
+    <string name="galaxy_reviews_open">بررسی محصولات گلکسی در FrankOneDigital را در مرورگر بخوانید</string>
+    <string name="customise_title">شخصی‌سازی</string>
+    <string name="customise_summary">اعلان‌ها، نورپردازی و جلوه‌ها</string>
+    <string name="coffee_banner_summary">از OneUi Pro حمایت کنید، تبلیغات را مدیریت کنید و گزینه‌های حریم خصوصی را بررسی کنید.</string>
     <string name="menu_diagnostics_bug_report">عیب‌یابی و گزارش اشکال</string>
 </resources>

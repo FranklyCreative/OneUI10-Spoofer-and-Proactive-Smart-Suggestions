@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sesl_nav_smart_replies">स्मार्ट उत्तरे</string>
+    <string name="sesl_menu_diagnostics">डिव्हाइसचे निदान</string>
+    <string name="sesl_menu_privacy_policy">गोपनीयता धोरण</string>
+</resources>

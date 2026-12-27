@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sesl_nav_smart_replies">স্মার্ট উত্তর</string>
+    <string name="sesl_menu_diagnostics">ডিভাইস পরীক্ষা</string>
+    <string name="sesl_menu_privacy_policy">গোপনীয়তা নীতি</string>
+</resources>

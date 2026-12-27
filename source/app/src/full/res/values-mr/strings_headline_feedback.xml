@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headline_error_backup_failed">मूळ मूल्य जतन करता आले नाही. कोणताही बदल केला नाही.</string>
+    <string name="headline_error_unverified">बदलाची खात्री करता आली नाही. मूळ मूल्य जतन केले आहे.</string>
+    <string name="headline_error_unavailable">Superuser प्रवेश उपलब्ध नाही. %1$s च्या परवानग्या तपासा.</string>
+    <string name="headline_preview_glow">झळाळीचे पूर्वावलोकन · %1$s</string>
+</resources>

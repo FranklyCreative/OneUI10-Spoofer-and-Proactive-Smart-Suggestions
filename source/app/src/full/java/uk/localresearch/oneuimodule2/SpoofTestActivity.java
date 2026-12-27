@@ -54,8 +54,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class SpoofTestActivity extends AppCompatActivity {
 
     private static final String FEATURE_ONEUI_10 = "com.samsung.android.oneui.version.100000";
+    private static final String TITLE = "Spoof Check";
 
     private CollapsingToolbarLayout collapsingToolbar;
+    private int toolbarActions;
     private LinearLayout bannerCard;
     private TextView bannerTitleView;
     private TextView bannerBodyView;
@@ -85,26 +87,23 @@ public final class SpoofTestActivity extends AppCompatActivity {
         View contentHost = findViewById(R.id.spoof_content_host);
         View scrollView = findViewById(R.id.spoof_scroll);
         if (rootFrameView != null && contentHost != null && scrollView != null) {
+            FoldWindow fold = FoldWindow.bind(this, rootFrameView);
             ViewCompat.setOnApplyWindowInsetsListener(rootFrameView, (v, insets) -> {
-                Insets sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-                Insets safeBars = insets.getInsets(
-                        WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-                contentHost.setPadding(safeBars.left, safeBars.top, safeBars.right, 0);
+                Insets safeBars = fold.single(insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                        | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime()));
+                contentHost.setPadding(safeBars.left, safeBars.top, safeBars.right, safeBars.bottom);
                 scrollView.setPadding(
                         scrollView.getPaddingLeft(),
                         scrollView.getPaddingTop(),
                         scrollView.getPaddingRight(),
-                        sysBars.bottom + dp(28));
+                        dp(28));
                 return insets;
             });
             ViewCompat.requestApplyInsets(rootFrameView);
         }
 
         AppBarLayout appBar = findViewById(R.id.spoof_app_bar);
-        if (appBar != null) {
-            appBar.setUseFloatingToolbar(false);
-            appBar.seslSetAllowStateToHide(false);
-        }
+        if (appBar != null) SubUiStyle.bindHeader(appBar);
 
         collapsingToolbar = findViewById(R.id.spoof_collapsing_toolbar);
         Toolbar toolbar = findViewById(R.id.spoof_toolbar);
@@ -114,6 +113,16 @@ public final class SpoofTestActivity extends AppCompatActivity {
         contentContainer = findViewById(R.id.spoof_content);
 
         setSupportActionBar(toolbar);
+        SeslGlassHelper.attachToolbarOverflowWatcher(toolbar);
+        toolbarActions = availableActions(toolbar);
+        toolbar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l == or - ol) return;
+            int slots = availableActions(toolbar);
+            if (slots != toolbarActions) {
+                toolbarActions = slots;
+                invalidateOptionsMenu();
+            }
+        });
         ActionBar ab = getSupportActionBar();
         if (ab != null) {
             ab.setDisplayHomeAsUpEnabled(true);
@@ -122,12 +131,12 @@ public final class SpoofTestActivity extends AppCompatActivity {
         toolbar.setNavigationIcon(SubUiStyle.tintedOuiIcon(this, R.drawable.ic_oui_back, R.color.oneui_text_primary));
         toolbar.setNavigationOnClickListener(v -> finish());
         if (collapsingToolbar != null) {
-            collapsingToolbar.setTitle("Built-in Spoof Check");
+            collapsingToolbar.setTitle(TITLE);
             collapsingToolbar.seslSetSubtitle("Checking isolated :spoofcheck process...");
         }
-        toolbar.setTitle("Built-in Spoof Check");
+        toolbar.setTitle(TITLE);
         if (ab != null) {
-            ab.setTitle("Built-in Spoof Check");
+            ab.setTitle(TITLE);
         }
 
         View copyBtn = findViewById(R.id.spoof_copy_btn);
@@ -166,9 +175,26 @@ public final class SpoofTestActivity extends AppCompatActivity {
         refreshAsync(false);
     }
 
+    static int availableActions(Toolbar toolbar) {
+        // Use the destination title throughout the SESL expanded/pinned crossfade.
+        android.util.DisplayMetrics metrics = toolbar.getResources().getDisplayMetrics();
+        android.text.TextPaint paint = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        paint.setTypeface(Typeface.DEFAULT_BOLD);
+        paint.setTextSize(Math.max(19f * metrics.density,
+                TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 19f, metrics)));
+        int title = (int) Math.ceil(paint.measureText(TITLE) + 10 * metrics.density);
+        int width = toolbar.getWidth() > 0 ? toolbar.getWidth()
+                : Math.round(toolbar.getResources().getConfiguration().screenWidthDp * metrics.density);
+        return WindowPolicy.toolbarActions(width, title, Math.round(48 * metrics.density), true);
+    }
+
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_spoof_test, menu);
+        menu.findItem(R.id.action_spoof_copy).setShowAsAction(toolbarActions >= 2
+                ? MenuItem.SHOW_AS_ACTION_IF_ROOM : MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.findItem(R.id.action_spoof_refresh).setShowAsAction(toolbarActions >= 1
+                ? MenuItem.SHOW_AS_ACTION_IF_ROOM : MenuItem.SHOW_AS_ACTION_NEVER);
         int iconTint = ContextCompat.getColor(this, R.color.oneui_text_primary);
         for (int i = 0; i < menu.size(); i++) {
             MenuItem item = menu.getItem(i);
@@ -216,7 +242,7 @@ public final class SpoofTestActivity extends AppCompatActivity {
             cm.setPrimaryClip(ClipData.newPlainText("OneUi Pro Check", lastReport));
             if (anchor != null) OneUiHaptics.play(anchor, OneUiHaptics.Effect.CONFIRM);
             else OneUiHaptics.play(this, OneUiHaptics.Effect.CONFIRM);
-            Toast.makeText(this, "Report copied to clipboard", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.ui_report_copied_to_clipboard), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -254,7 +280,7 @@ public final class SpoofTestActivity extends AppCompatActivity {
                     renderWithGetprop(gpOneUiStr, gpSepStr, gpModel);
                     if (showToast) {
                         OneUiHaptics.play(this, OneUiHaptics.Effect.CONFIRM);
-                        Toast.makeText(this, "Refreshed", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, getString(R.string.ui_refreshed), Toast.LENGTH_SHORT).show();
                     }
                 });
             });
@@ -403,23 +429,23 @@ public final class SpoofTestActivity extends AppCompatActivity {
         }
 
         // Card 1: Summary
-        LinearLayout summary = addSectionCard("Verification summary");
-        addStatusRow(summary, "Built-in :spoofcheck hook",
-                selfHooked ? "HOOKED" : "NOT SCOPED",
+        LinearLayout summary = addSectionCard(getString(R.string.ui_verification_summary));
+        addStatusRow(summary, getString(R.string.ui_built_in_spoofcheck_hook),
+                selfHooked ? "HOOKED" : getString(R.string.ui_not_scoped),
                 selfHooked ? color(R.color.oneui_success_container) : color(R.color.oneui_warning_container),
                 selfHooked ? color(R.color.oneui_success) : color(R.color.oneui_warning),
                 selfHooked
-                        ? "LSPosed / Vector hooked OneUi Pro's built-in :spoofcheck process."
-                        : "Tick OneUi Pro in LSPosed or Vector scope (enable Show modules if hidden), then reopen.",
+                        ? getString(R.string.ui_lsposed_vector_hooked_oneui_pro_s_built)
+                        : getString(R.string.ui_tick_oneui_pro_in_lsposed_or_vector),
                 true);
 
-        addStatusRow(summary, "One UI 10 spoof",
-                oneUiPass ? "PASS" : "BELOW THRESHOLD",
+        addStatusRow(summary, getString(R.string.ui_one_ui_10_spoof),
+                oneUiPass ? "PASS" : getString(R.string.ui_below_threshold),
                 oneUiPass ? color(R.color.oneui_success_container) : color(R.color.oneui_warning_container),
                 oneUiPass ? color(R.color.oneui_success) : color(R.color.oneui_warning),
                 oneUiPass
                         ? "One UI " + Config.pretty(spOneUi) + " · SEP " + spSep + " · feature flag OK"
-                        : "Values below One UI 10 threshold (100000 / 190000).",
+                        : getString(R.string.ui_values_below_one_ui_10_threshold_100000),
                 true);
 
         String aiBadge = !ff.present ? "NOT SAMSUNG ROM" : (aiPass ? "PASS" : "NOT SPOOFED");
@@ -430,18 +456,18 @@ public final class SpoofTestActivity extends AppCompatActivity {
         String aiDetail = !ff.present
                 ? "SemFloatingFeature class is not present on this ROM."
                 : ("AI version " + ff.aiVersionInt + " · disableNativeAi = " + ff.disableNativeAi);
-        addStatusRow(summary, "Samsung AI 20271 spoof", aiBadge, aiBg, aiFg, aiDetail, true);
+        addStatusRow(summary, getString(R.string.ui_samsung_ai_20271_spoof), aiBadge, aiBg, aiFg, aiDetail, true);
 
         String marketShown = !isEmptyOrUnset(spMarket) ? spMarket : globalDeviceName;
-        addStatusRow(summary, "Model spoof (optional)",
-                modelSpoofLikely ? "ACTIVE" : "DEFAULT / OFF",
+        addStatusRow(summary, getString(R.string.ui_model_spoof_optional),
+                modelSpoofLikely ? "ACTIVE" : getString(R.string.ui_default_off),
                 color(R.color.oneui_surface_variant),
                 color(R.color.oneui_primary),
                 buildModel + (isEmptyOrUnset(marketShown) ? "" : " · " + marketShown) + " (opt-in, off by default)",
                 false);
 
         // Card 2: One UI & Platform Version
-        LinearLayout sec1 = addSectionCard("One UI & platform version");
+        LinearLayout sec1 = addSectionCard(getString(R.string.ui_one_ui_platform_version));
         addKvRow(sec1, "SystemProperties oneui", spOneUiStr + " (One UI " + Config.pretty(spOneUi) + ")", true);
         addKvRow(sec1, "SystemProperties sep", spSepStr, true);
         addKvRow(sec1, "SemSystemProperties oneui", semOneUiStr, true);
@@ -452,7 +478,7 @@ public final class SpoofTestActivity extends AppCompatActivity {
         addKvRow(sec1, "Feature oneui.version.100000", String.valueOf(hasOneUi10Feature), false);
 
         // Card 3: Samsung Galaxy AI Floating Features
-        LinearLayout sec2 = addSectionCard("Samsung Galaxy AI floating features");
+        LinearLayout sec2 = addSectionCard(getString(R.string.ui_samsung_galaxy_ai_floating_features));
         addKvRow(sec2, "FloatingFeature class", ff.className, true);
         addKvRow(sec2, "COMMON_CONFIG_AI_VERSION (getInt / getString)",
                 ff.present ? (ff.aiVersionInt + " / " + ff.aiVersionStr) : "absent", true);
@@ -470,7 +496,7 @@ public final class SpoofTestActivity extends AppCompatActivity {
                 ff.present ? (ff.nowNudgeVersionInt + " / " + ff.nowNudgeVersionStr) : "absent", false);
 
         // Card 4: Device Identity & Optional Model Spoof
-        LinearLayout sec3 = addSectionCard("Device identity & optional model spoof");
+        LinearLayout sec3 = addSectionCard(getString(R.string.ui_device_identity_optional_model_spoof));
         addKvRow(sec3, "Build.MODEL", buildModel, true);
         addKvRow(sec3, "SystemProperties ro.product.model", spModel, true);
         addKvRow(sec3, "getprop ro.product.model", gpModel, true);
@@ -511,7 +537,7 @@ public final class SpoofTestActivity extends AppCompatActivity {
         wrap.setOrientation(LinearLayout.VERTICAL);
         wrap.setPadding(0, dp(12), 0, dp(12));
 
-        LinearLayout top = new LinearLayout(this);
+        AdaptivePairLayout top = new AdaptivePairLayout(this, null);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
 

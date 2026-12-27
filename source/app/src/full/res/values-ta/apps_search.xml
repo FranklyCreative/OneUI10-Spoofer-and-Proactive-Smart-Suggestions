@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apps_search_hint">அம்சங்கள் மற்றும் அமைப்புகளைத் தேடு</string>
+    <string name="apps_selected">இயக்கியவை மட்டும்</string>
+    <string name="apps_selected_hint">OneUi Pro இல் இயக்கிய சுவிட்சுகளை மட்டும் காட்டு</string>
+    <string name="apps_selected_group">OneUi Pro இல் தேர்ந்தெடுக்கப்பட்டது</string>
+    <string name="apps_selected_unavailable">தேர்ந்தெடுத்தும் கிடைக்கவில்லை</string>
+    <string name="apps_no_match">பொருந்தும் அம்சங்கள் இல்லை</string>
+    <string name="apps_no_selection">இயக்கிய சுவிட்சுகளில் பொருத்தம் இல்லை</string>
+    <string name="apps_reset_hint">தேடலை அழித்து எல்லாச் செயலிகளையும் காட்டு</string>
+    <string name="apps_clear_query">தேடலை அழி</string>
+</resources>

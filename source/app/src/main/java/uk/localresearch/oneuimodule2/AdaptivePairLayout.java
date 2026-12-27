@@ -22,6 +22,7 @@ public final class AdaptivePairLayout extends LinearLayout {
             View first = getChildAt(0);
             View second = getChildAt(1);
             boolean buttons = first instanceof Button || first instanceof AiGlowButtonFrame;
+            boolean badge = second.getId() == R.id.row_badge;
             boolean both = first.getVisibility() != GONE && second.getVisibility() != GONE;
             float density = getResources().getDisplayMetrics().density;
             int gap = Math.round(8 * density);
@@ -36,7 +37,9 @@ public final class AdaptivePairLayout extends LinearLayout {
                 } else {
                     // A query must not move the filter while typing. The pending label can wrap.
                     float font = Math.max(1f, getResources().getConfiguration().fontScale);
-                    leading = Math.round((first instanceof TextView ? 136 : 310) * density * font);
+                    // The icon and chevron are already outside this measured width.
+                    int minimumDp = badge ? 176 : first instanceof TextView ? 136 : 310;
+                    leading = Math.round(minimumDp * density * font);
                 }
             }
             boolean inline = both && WindowPolicy.inlineControls(width, leading, trailing, gap);
@@ -47,7 +50,7 @@ public final class AdaptivePairLayout extends LinearLayout {
             LayoutParams right = (LayoutParams) second.getLayoutParams();
             right.width = buttons ? (inline ? trailing : LayoutParams.MATCH_PARENT) : LayoutParams.WRAP_CONTENT;
             right.weight = buttons && inline ? 1 : 0;
-            right.topMargin = both && !inline && first instanceof TextView ? gap : 0;
+            right.topMargin = both && !inline && (badge || first instanceof TextView) ? gap : 0;
             right.setMarginStart(inline ? gap : 0);
             right.resolveLayoutDirection(getLayoutDirection());
         }

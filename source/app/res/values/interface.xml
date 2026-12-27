@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_suggestions_title">Suggestions</string>
+    <string name="sheet_ai_sparkle">Galaxy AI sparkle</string>
+    <string name="sheet_open_conversation">Open conversation</string>
+    <string name="sheet_hint_indicator">Suggestion indicator</string>
+    <string name="logs_hint">Search logs...</string>
+    <string name="logs_filter_all">All</string>
+    <string name="logs_filter_hooks">Hooks</string>
+    <string name="logs_filter_errors">Errors</string>
+    <string name="logs_opt_in">Include root logs (opt-in)</string>
+    <string name="logs_inspect">Inspect system-wide Xposed hook and crash logs</string>
+    <string name="safety_resume">Reset safety pause</string>
+    <string name="headline_preview_description">In-app preview only. System UI Headline pills stay unchanged.</string>
+    <string name="app_language">App language</string>
+    <string name="follow_device_language">System default</string>
+    <string name="section_backup_detail">Backup JSON, restore backup &amp; reset safe defaults</string>
+    <string name="section_logs_detail">Bug report, module logs, Spoof Check &amp; app restarts</string>
+    <string name="section_appearance_detail">HD haptics, December snow &amp; Galaxy AI edge glow</string>
+    <string name="section_updates_detail">Check updates, release alerts &amp; anonymous crash reports</string>
+    <string name="section_credits_detail">Version, GitHub Releases, special thanks &amp; licences</string>
+    <string name="sheet_close">Close</string>
+</resources>

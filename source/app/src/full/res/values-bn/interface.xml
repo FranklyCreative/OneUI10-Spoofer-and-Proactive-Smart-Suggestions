@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="permission_suggestions">System UI-তে উত্তরের পরামর্শ পাঠান</string>
+    <string name="action_summarise">OneUi Pro দিয়ে সারাংশ তৈরি করুন</string>
+    <string name="action_video">OneUi Pro ভিডিও</string>
+    <string name="action_verify">OneUi Pro পরীক্ষা</string>
+    <string name="check_copy">রিপোর্ট কপি করুন</string>
+    <string name="check_refresh">রিফ্রেশ করুন</string>
+    <string name="check_standalone">পরীক্ষার আলাদা অ্যাপ খুলুন</string>
+    <string name="scope_title">Vector বা LSPosed-এ এই অ্যাপগুলি নির্বাচন করুন</string>
+    <string name="scope_copy">চেকলিস্ট কপি করুন</string>
+    <string name="scope_open">Vector খুলুন</string>
+    <string name="scope_warning">নিরাপত্তার পরামর্শ</string>
+    <string name="scope_warning_body">সমর্থিত বিল্ডে ‘ক্যামেরা’ পৃষ্ঠায় স্পষ্টভাবে বলা হলেই শুধু Samsung ক্যামেরা নির্বাচন করুন। Vector বা LSPosed-এ Android সেটিংস, Galaxy Store, ফোন, Knox বা Samsung Pay নির্বাচন করবেন না। সেটিংস → Galaxy AI-এর জন্য Live Galaxy AI XML Patcher দেখে নিন।</string>
+    <string name="home_check_phone">আমার Galaxy পরীক্ষা করুন</string>
+    <string name="dialog_model_number">মডেল নম্বর (SM-S958B = Galaxy S27 Ultra)</string>
+    <string name="dialog_marketing_name">বাজারে প্রচলিত নাম (আসল নাম রাখতে ফাঁকা রাখুন)</string>
+    <string name="dialog_device_code">ডিভাইসের কোডনাম (ছোট হাতের অক্ষরে, যেমন m3q। আসল নাম রাখতে ফাঁকা রাখুন)</string>
+    <string name="dialog_product_code">পণ্যের নাম (ছোট হাতের অক্ষরে, যেমন s3qxxx। আসল নাম রাখতে ফাঁকা রাখুন)</string>
+    <string name="dialog_version_ai">Galaxy AI সংস্করণ (20271 দিয়ে One UI 10-এর AI ইন্টারফেস চালু হয়)</string>
+    <string name="dialog_version_ui">One UI সংস্করণ কোড (100000 = One UI 10.0)</string>
+    <string name="dialog_version_platform">Samsung SEP প্ল্যাটফর্ম কোড (190000 = One UI 10)</string>
+    <string name="tour_counter">শুরু করুন · %2$dটির মধ্যে %1$d</string>
+    <string name="tour_root_title">রুট অ্যাক্সেস পরীক্ষা করুন</string>
+    <string name="tour_enable_title">OneUi Pro চালু করুন</string>
+    <string name="tour_apps_title">অ্যাপ বাছুন</string>
+    <string name="tour_verify_title">মডিউল যাচাই করুন</string>
+    <string name="tour_photo_title">Photo Assist দেখুন</string>
+    <string name="tour_find_title">সুইচ খুঁজুন</string>
+    <string name="tour_root">আপনার ফোন আগে থেকেই রুট করা থাকলে সক্রিয় রুট ম্যানেজার ব্যবহার করুন। BakaSU-তে Superuser → Search Apps → OneUi Pro-এ ট্যাপ করুন। অ্যাপ আইডি %1$s কি না দেখুন।\n\nApp Profile-এ শুধু বিশ্বস্ত বিল্ডের জন্য Superuser চালু করুন। এটি বন্ধ না করা পর্যন্ত অ্যাপ ব্যাপক অ্যাক্সেস পায়।\n\nএখানে ফিরে রুট অ্যাক্সেস পরীক্ষা করুন-এ ট্যাপ করুন। ম্যানেজার অনুমতি চাইতে পারে। কোনও লগ সংগ্রহ করা হয় না। শুধু Vector দরকার হলে এই পরীক্ষা এড়িয়ে যান।</string>
+    <string name="tour_enable">Vector → Modules খুলে OneUi Pro-এ ট্যাপ করুন। উপরের ডানদিকের সুইচ চালু করুন। ম্যানেজার কাজ না করলে হোম → মডিউল ও টুল ডাউনলোড করুন খুলুন।</string>
+    <string name="tour_apps">নিজস্ব পরীক্ষার জন্য Vector-এ OneUi Pro বাছুন। Photo Assist-এর জন্য গ্যালারি ও ফটো এডিটরও বাছুন। কোনও অ্যাপ খুঁজে পাচ্ছেন না? অ্যাপ খুঁজুন-এর পাশের ফিল্টারে ট্যাপ করুন। সিস্টেম অ্যাপ ও অন্য মডিউল দেখান। প্রয়োজনে What the module asks for-এর টিক তুলে দিন। ব্যাঙ্কিং ও সাইন-ইন অ্যাপ বাদ রাখুন।</string>
+    <string name="tour_verify">OneUi Pro আবার খুলুন। হোম → রিস্টার্ট ও যাচাই → মডিউল যাচাই করুন (স্পুফ পরীক্ষা) খুলুন। “Built-in Hook Active: YES” দেখুন। NO দেখালে Vector-এ OneUi Pro চালু আছে কি না ও নিজের অ্যাপ তালিকায় নির্বাচিত কি না দেখুন।</string>
+    <string name="tour_photo">ফিচার → গ্যালারি → Photo Assist খুলুন। গ্যালারি ও ফটো এডিটর রিস্টার্ট করার আগে সম্পাদনা সেভ করুন।\n\nGalaxy Labs ঐচ্ছিক। ব্যবহার করলে প্রতিটি ফিচার দুটির মধ্যে একটি অ্যাপেই চালু করুন।</string>
+    <string name="tour_find">ফিচার ও সেটিংসে খুঁজতে আতশকাচে ট্যাপ করুন। Photo Assist খুঁজুন, তারপর সুইচ চিহ্নিত করতে ফলাফলে ট্যাপ করুন। এই ডেমো সুইচ বদলাবে না।</string>
+    <string name="tour_try_again">এই সেশন যাচাই করা যায়নি। একটু পর আবার চেষ্টা করুন।</string>
+    <string name="tour_verified">রুট অ্যাক্সেস যাচাই হয়েছে। Vector আলাদাভাবে সেট আপ করতে পরবর্তী-তে ট্যাপ করুন।</string>
+    <string name="tour_incomplete">রুট পরীক্ষা অসম্পূর্ণ। %1$s\n\nসক্রিয় ম্যানেজারে %2$s-এর অনুমতি দেখুন। Superuser না পেলে ম্যানেজার চলছে কি না ও সামঞ্জস্যপূর্ণ কি না দেখুন।</string>
+    <string name="tour_wait">অন্য কোনও কাজ এখনও চলতে পারে। একটু পরে আবার চেষ্টা করুন।</string>
+</resources>

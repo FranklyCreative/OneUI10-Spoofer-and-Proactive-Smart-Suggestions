@@ -9,11 +9,19 @@
     <item
         android:id="@+id/nav_system"
         android:icon="@drawable/ic_oui_apps_outline"
-        android:title="@string/features_tab"
+        android:title="@string/nav_compact_features"
+        app:contentDescription="@string/features_tab"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/nav_customise"
+        android:icon="@drawable/ic_oui_brush_outline"
+        android:title="@string/nav_compact_customise"
+        app:contentDescription="@string/customise_tab"
         app:showAsAction="always" />
     <item
         android:id="@+id/nav_tools"
         android:icon="@drawable/ic_oui_settings_outline"
-        android:title="@string/settings_tab"
+        android:title="@string/nav_compact_settings"
+        app:contentDescription="@string/settings_tab"
         app:showAsAction="always" />
 </menu>

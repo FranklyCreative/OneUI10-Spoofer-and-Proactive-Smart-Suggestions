@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alert_title">ఆటోమేటిక్ అప్‌డేట్ అలర్ట్‌లు</string>
+    <string name="alert_prompt">కొత్త వెర్షన్‌ల గురించి నోటిఫికేషన్‌లు కావాలా?</string>
+    <string name="alert_detail">ఆన్‌లైన్‌లో ఉన్నప్పుడు రోజుకు సుమారు ఒకసారి GitHub తనిఖీ చేయండి. ఎప్పుడు డౌన్‌లోడ్ చేసి ఇన్‌స్టాల్ చేయాలో మీరు నిర్ణయించండి. సెట్టింగ్‌లు → అప్‌డేట్‌లు, గోప్యతలో దీన్ని మార్చవచ్చు.</string>
+    <string name="alert_yes">నాకు తెలియజేయి</string>
+    <string name="alert_no">ఇప్పుడు వద్దు</string>
+    <string name="alert_blocked">నోటిఫికేషన్‌లు బ్లాక్ అయ్యాయి. సెట్టింగ్‌లలో నిర్వహించడానికి నొక్కండి.</string>
+    <string name="alert_failed">అప్‌డేట్‌లు షెడ్యూల్ కాలేదు. సెట్టింగ్‌లు → అప్‌డేట్‌లు, గోప్యతలో మళ్లీ ప్రయత్నించండి.</string>
+    <string name="alert_version">OneUi Pro %1$s అందుబాటులో ఉంది</string>
+    <string name="alert_body">GitHubలో మార్పులు చూసి అప్‌డేట్ డౌన్‌లోడ్ చేయండి.</string>
+    <string name="alert_checked">చివరిగా తనిఖీ చేసిన సమయం %1$s</string>
+    <string name="alert_daily">రోజుకు సుమారు ఒకసారి GitHub తనిఖీ చేస్తుంది</string>
+</resources>

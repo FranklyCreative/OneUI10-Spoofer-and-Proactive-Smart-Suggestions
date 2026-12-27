@@ -16,6 +16,8 @@ import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.graphics.drawable.DrawableCompat;
 
+import com.google.android.material.appbar.AppBarLayout;
+
 /**
  * ScreenRig 2.0.0-aligned SESL9 visual helper for Wave 2B companion activities.
  * Provides Android 12+ dynamic Samsung Color Palette accents, luminance-safe stadium pill buttons,
@@ -23,6 +25,33 @@ import androidx.core.graphics.drawable.DrawableCompat;
  */
 final class SubUiStyle {
     private SubUiStyle() {}
+
+    static boolean compactHeader(AppBarLayout bar) {
+        Configuration cfg = bar.getResources().getConfiguration();
+        float density = bar.getResources().getDisplayMetrics().density;
+        // The CoordinatorLayout is already inside the cutout-safe host.
+        View pane = (View) bar.getParent();
+        int width = pane.getWidth() > 0 ? Math.round(pane.getWidth() / density) : cfg.screenWidthDp;
+        int height = pane.getHeight() > 0 ? Math.round(pane.getHeight() / density) : cfg.screenHeightDp;
+        return WindowPolicy.compactHeader(width, height, cfg.fontScale);
+    }
+
+    static void bindHeader(AppBarLayout bar) {
+        bar.setUseFloatingToolbar(false);
+        bar.seslSetAllowStateToHide(false);
+        applyHeaderSize(bar);
+        // Recheck after restoration and while resizing in split screen. Ordinary
+        // list scrolling changes the bar offset, never the size of its parent.
+        ((View) bar.getParent()).addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol || b - t != ob - ot) applyHeaderSize(bar);
+        });
+    }
+
+    private static void applyHeaderSize(AppBarLayout bar) {
+        boolean compact = compactHeader(bar);
+        bar.seslSetCustomHeightProportion(false, compact ? 0.16f : 0.26f);
+        if (compact) bar.seslSetExpanded(false);
+    }
 
     static boolean isDarkMode(Context ctx) {
         return (ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)

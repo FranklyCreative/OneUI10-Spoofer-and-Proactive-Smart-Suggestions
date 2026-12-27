@@ -19,7 +19,7 @@ final class PermanentSettings {
         EnumMap<PermanentOption, String> values = new EnumMap<>(PermanentOption.class);
         for (PermanentOption option : PermanentOption.values()) {
             if (option.needsRoot()) {
-                values.put(option, readProperty(option, elevatedRead));
+                values.put(option, readProperty(option, elevatedRead).value);
                 continue;
             }
             try {
@@ -51,17 +51,39 @@ final class PermanentSettings {
     }
 
     static boolean headlineSaved() {
-        return PermanentOption.HEADLINE.enabled(readProperty(PermanentOption.HEADLINE, false));
+        return PermanentOption.HEADLINE.enabled(readHeadline(false).value);
     }
 
-    private static String readProperty(PermanentOption option, boolean elevated) {
-        if (!option.needsRoot()) return null;
+    // The Superuser request on the S26 Ultra stays open for 30 seconds. Give the
+    // manager time to return its decision before closing the calling process.
+    static long propertyTimeoutSeconds(PermanentOption option, boolean elevated) {
+        return elevated && option == PermanentOption.HEADLINE ? 45L : 12L;
+    }
+
+    static final class PropertyRead {
+        final String value;
+        final boolean timedOut;
+
+        PropertyRead(PermanentOption option, BugReportCollector.ProcResult result) {
+            timedOut = result.exitCode == -2;
+            String raw = result.exitCode == 0 && result.lines.size() == 1
+                    ? result.lines.get(0).trim() : null;
+            value = option.accepts(raw) ? raw : null;
+        }
+    }
+
+    /** A single-property probe. No Shizuku, app scope, or module state is needed. */
+    static PropertyRead readHeadline(boolean withSuperuser) {
+        return readProperty(PermanentOption.HEADLINE, withSuperuser);
+    }
+
+    private static PropertyRead readProperty(PermanentOption option, boolean elevated) {
+        if (!option.needsRoot()) throw new IllegalArgumentException("Expected a property");
         String[] args = elevated ? new String[]{"su", "-c", "/system/bin/getprop " + option.key}
                 : new String[]{"/system/bin/getprop", option.key};
-        BugReportCollector.ProcResult result = BugReportCollector.runBoundedLines(args, 2, 12, true);
-        if (result.exitCode != 0 || result.lines.size() != 1) return null;
-        String value = result.lines.get(0).trim();
-        return option.accepts(value) ? value : null;
+        // A root manager can print diagnostics to stderr. Only trust one value from stdout.
+        return new PropertyRead(option, BugReportCollector.runBoundedLines(
+                args, 2, propertyTimeoutSeconds(option, elevated), option != PermanentOption.HEADLINE));
     }
 
     static PermanentOption.Result change(Context context, PermanentOption option, String before, String target) {
@@ -72,13 +94,13 @@ final class PermanentSettings {
         };
         if (option.needsRoot()) {
             return option.apply(new PermanentOption.Access() {
-                public String read() { return readProperty(option, true); }
+                public String read() { return readProperty(option, true).value; }
                 public boolean write(String value) {
                     if (!option.accepts(value)) return false;
                     // Both operands come from the fixed property list and its binary value set.
                     String command = "/system/bin/setprop " + option.key + " '" + value + "'";
                     return BugReportCollector.runBoundedLines(
-                            new String[]{"su", "-c", command}, 2, 12, true).exitCode == 0;
+                            new String[]{"su", "-c", command}, 2, propertyTimeoutSeconds(option, true), true).exitCode == 0;
                 }
             }, backup, before, target);
         }

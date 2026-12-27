@@ -41,7 +41,7 @@ public final class AiCoreSubFragment extends BaseSeslPrefsFragment {
         PreferenceCategory hooksCat = addCategory(screen, "Core spoof hooks");
         addSwitchPref(hooksCat,
                 "Enable Galaxy AI version spoof (AI " + prefs.getInt(Config.K_AI_VERSION, Config.D_AI_VERSION) + ")",
-                "Hooks SemFloatingFeature AI version, GenAI support, and native AI flags inside scoped apps",
+                getString(R.string.ui_hooks_semfloatingfeature_ai_version_genai_support_and),
                 prefs.getBoolean(Config.K_AI_VERSION_ON, Config.D_AI_VERSION_ON),
                 unlocked,
                 checked -> {
@@ -50,8 +50,8 @@ public final class AiCoreSubFragment extends BaseSeslPrefsFragment {
                 });
 
         addSwitchPref(hooksCat,
-                "One UI 10 system features",
-                "Reports One UI 10 / SEP system capability checks as supported in scoped apps",
+                getString(R.string.ui_one_ui_10_system_features),
+                getString(R.string.ui_reports_one_ui_10_sep_system_capability),
                 prefs.getBoolean(Config.K_FEATURES, Config.D_FEATURES),
                 unlocked,
                 checked -> {
@@ -60,8 +60,8 @@ public final class AiCoreSubFragment extends BaseSeslPrefsFragment {
                 });
 
         addSwitchPref(hooksCat,
-                "System property & getprop hooks",
-                "Returns matching One UI and SEP values for SystemProperties and shell getprop queries",
+                getString(R.string.ui_system_property_getprop_hooks),
+                getString(R.string.ui_returns_matching_one_ui_and_sep_values),
                 prefs.getBoolean(Config.K_GETPROP, Config.D_GETPROP),
                 unlocked,
                 checked -> {
@@ -73,7 +73,7 @@ public final class AiCoreSubFragment extends BaseSeslPrefsFragment {
         PreferenceCategory targetCat = addCategory(screen, "Target versions");
         addNavigationPref(targetCat,
                 R.drawable.ic_oui_settings_outline,
-                "Edit One UI, SEP & AI version targets",
+                getString(R.string.ui_edit_one_ui_sep_ai_version_targets),
                 "One UI " + Config.pretty(oneUi) + " (" + oneUi + ") \u00b7 SEP " + sep + " \u00b7 AI " + aiVer,
                 null,
                 unlocked ? () -> showTargetValuesDialog(h) : () -> {});
@@ -82,8 +82,8 @@ public final class AiCoreSubFragment extends BaseSeslPrefsFragment {
         PreferenceCategory idCat = addCategory(screen, "Device Identity (Opt-in)");
         boolean modelOn = prefs.getBoolean(Config.K_MODEL_ON, Config.D_MODEL_ON);
         addSwitchPref(idCat,
-                "Spoof device model",
-                "Off by default. Automatically skipped inside Samsung Camera to protect sensor profiles.",
+                getString(R.string.ui_spoof_device_model),
+                getString(R.string.ui_off_by_default_automatically_skipped_inside_samsung),
                 modelOn,
                 unlocked,
                 checked -> {
@@ -100,7 +100,7 @@ public final class AiCoreSubFragment extends BaseSeslPrefsFragment {
                 + (curDev.isEmpty() ? "" : (" \u00b7 " + curDev)))
                 : ("Keeping real phone identity (" + Build.MODEL + ")");
         addActionPref(idCat,
-                "Edit model, marketing name & codename",
+                getString(R.string.ui_edit_model_marketing_name_codename),
                 idSummary,
                 modelOn ? R.color.oneui_primary : null,
                 unlocked ? () -> showIdentityDialog(h) : null);
@@ -108,21 +108,21 @@ public final class AiCoreSubFragment extends BaseSeslPrefsFragment {
         // Quick Actions & Technical Flags
         PreferenceCategory actCat = addCategory(screen, "Quick Actions");
         addActionPref(actCat,
-                "Open Samsung Galaxy AI settings",
-                "Jump straight to Settings > Galaxy AI",
+                getString(R.string.ui_open_samsung_galaxy_ai_settings),
+                getString(R.string.ui_jump_straight_to_settings_galaxy_ai),
                 R.color.oneui_primary,
                 h::openSamsungGalaxyAiSettings);
         addActionPref(actCat,
-                "Apply & restart scoped apps",
-                "Force-stop active targets so new values take effect immediately",
+                getString(R.string.ui_apply_restart_scoped_apps),
+                getString(R.string.ui_force_stop_active_targets_so_new_values),
                 null,
                 () -> h.promptRestartAllOrPending(false));
         addActionPref(actCat,
-                "View technical flags",
-                "Inspect exact SystemProperties and SemFloatingFeature keys",
+                getString(R.string.ui_view_technical_flags),
+                getString(R.string.ui_inspect_exact_systemproperties_and_semfloatingfeature_keys),
                 null,
                 () -> h.showMonospaceDialog(
-                        "AI Core Technical Flags",
+                        getString(R.string.ui_ai_core_technical_flags),
                         "ro.build.version.oneui = " + prefs.getInt(Config.K_ONEUI, Config.D_ONEUI) + "\n"
                                 + "ro.build.version.sep / SEM_PLATFORM_INT = " + prefs.getInt(Config.K_SEP, Config.D_SEP) + "\n"
                                 + "hasSystemFeature: com.samsung.android.oneui.version.*\n"
@@ -147,18 +147,18 @@ public final class AiCoreSubFragment extends BaseSeslPrefsFragment {
         etSep.setText(String.valueOf(prefs.getInt(Config.K_SEP, Config.D_SEP)));
 
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
-                .setTitle("Custom Target Versions")
+                .setTitle(getString(R.string.ui_custom_target_versions))
                 .setView(view)
-                .setPositiveButton("Save", (d, w) -> {
+                .setPositiveButton(getString(R.string.ui_save), (d, w) -> {
                     int ai = parseInt(etAi.getText().toString());
                     int o = parseInt(etOneUi.getText().toString());
                     int s = parseInt(etSep.getText().toString());
                     if (o < 10000 || o > 990000 || s < 100000 || s > 990000) {
-                        h.showToast("Values out of range. Use numbers like 100000 and 190000.");
+                        h.showToast(getString(R.string.ui_values_out_of_range_use_numbers_like));
                         return;
                     }
                     if (!Config.validAiVersion(ai)) {
-                        h.showToast("AI version must be 5 digits like 20271 (20200 to 20999).");
+                        h.showToast(getString(R.string.ui_ai_version_must_be_5_digits_like));
                         return;
                     }
                     prefs.edit()
@@ -168,9 +168,9 @@ public final class AiCoreSubFragment extends BaseSeslPrefsFragment {
                             .commit();
                     h.onPrefChanged();
                     reloadScreen();
-                    h.showToast("Target versions saved.");
+                    h.showToast(getString(R.string.ui_target_versions_saved));
                 })
-                .setNeutralButton("Defaults", (d, w) -> {
+                .setNeutralButton(getString(R.string.ui_defaults), (d, w) -> {
                     prefs.edit()
                             .putInt(Config.K_ONEUI, Config.D_ONEUI)
                             .putInt(Config.K_SEP, Config.D_SEP)
@@ -178,9 +178,9 @@ public final class AiCoreSubFragment extends BaseSeslPrefsFragment {
                             .commit();
                     h.onPrefChanged();
                     reloadScreen();
-                    h.showToast("Restored default targets (One UI 10.0 · SEP 190000 · AI 20271).");
+                    h.showToast(getString(R.string.ui_restored_default_targets_one_ui_10_0));
                 })
-                .setNegativeButton("Cancel", null));
+                .setNegativeButton(getString(R.string.ui_cancel), null));
     }
 
     private void showIdentityDialog(final SettingsHost h) {
@@ -197,17 +197,17 @@ public final class AiCoreSubFragment extends BaseSeslPrefsFragment {
         etProd.setText(prefs.getString(Config.K_PRODUCT, Config.D_PRODUCT));
 
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
-                .setTitle("Device Identity Spoof")
+                .setTitle(getString(R.string.ui_device_identity_spoof))
                 .setView(view)
-                .setPositiveButton("Save", (d, w) -> {
+                .setPositiveButton(getString(R.string.ui_save), (d, w) -> {
                     String dev = etDev.getText().toString().trim();
                     if (!dev.isEmpty() && !Config.validDevice(dev)) {
-                        h.showToast("Device codename must use lowercase letters, numbers, and _ only.");
+                        h.showToast(getString(R.string.ui_device_codename_must_use_lowercase_letters_numbers));
                         return;
                     }
                     String prod = etProd.getText().toString().trim();
                     if (!prod.isEmpty() && !Config.validDevice(prod)) {
-                        h.showToast("Product name must use lowercase letters, numbers, and _ only.");
+                        h.showToast(getString(R.string.ui_product_name_must_use_lowercase_letters_numbers));
                         return;
                     }
                     prefs.edit()
@@ -218,9 +218,9 @@ public final class AiCoreSubFragment extends BaseSeslPrefsFragment {
                             .commit();
                     h.onPrefChanged();
                     reloadScreen();
-                    h.showToast("Device identity values saved.");
+                    h.showToast(getString(R.string.ui_device_identity_values_saved));
                 })
-                .setNegativeButton("Cancel", null));
+                .setNegativeButton(getString(R.string.ui_cancel), null));
     }
 
     private static int parseInt(String raw) {

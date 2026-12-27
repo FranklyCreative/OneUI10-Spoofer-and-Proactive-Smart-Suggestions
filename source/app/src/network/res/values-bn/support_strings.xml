@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ad_title">OneUi Pro-কে সহায়তা করুন</string>
+    <string name="ad_demo">OneUi Pro-কে সহায়তা করুন</string>
+    <string name="show_reviews">পরিবর্তে Galaxy রিভিউ দেখান</string>
+    <string name="show_test_ad">Google-এর পরীক্ষামূলক বিজ্ঞাপন দেখুন</string>
+    <string name="ad_test_on">বিজ্ঞাপনবিহীন মোড ছাড়ুন</string>
+    <string name="ad_test_off">বিজ্ঞাপনবিহীন মোড দেখুন</string>
+    <string name="ad_tip_only">কফি কিনে দিন · শুধু অনুদান</string>
+    <string name="ad_remove">কফি কিনে বিজ্ঞাপন সরান</string>
+    <string name="ad_check">পেমেন্ট যাচাই করুন</string>
+    <string name="ad_keep">ব্যক্তিগত রিস্টোর কোড কপি করুন</string>
+    <string name="ad_restore">কোড দিয়ে ফিরিয়ে আনুন</string>
+    <string name="ad_privacy">বিজ্ঞাপনের গোপনীয়তা</string>
+    <string name="ad_active">ধন্যবাদ · OneUi Pro বিজ্ঞাপনমুক্ত</string>
+    <string name="ad_open">কপি করে খুলুন</string>
+    <string name="ad_explain">শুধু OneUi Pro থেকে বিজ্ঞাপন সরাতে কফির পুরো বার্তায় এই রেফারেন্সটি ছাড়া আর কিছু লিখবেন না।\n\n%1$s\n\nযাচাইয়ের জন্য এখানে ফিরে আসুন। তারপর ব্যক্তিগত রিস্টোর কোডটি রেখে দিন। অ্যাপ খোলা হলে প্রতিদিন পেমেন্ট আবার যাচাই করা হয়।</string>
+    <string name="ad_invalid">OneUi Pro-এর ব্যক্তিগত কোড লিখুন</string>
+    <string name="ad_copied">কপি করা হয়েছে</string>
+    <string name="ad_unavailable">সংযোগ করা যায়নি। পরে আবার চেষ্টা করুন।</string>
+    <string name="ad_pending">মিলে যায় এমন পেমেন্ট এখনও পাওয়া যায়নি। একটু পরে আবার দেখুন।</string>
+    <string name="ad_refunded">কফির টাকা ফেরত দেওয়া হয়েছে · বিজ্ঞাপন আবার চালু হয়েছে</string>
+    <string name="ad_data">বিজ্ঞাপনে ডেটার ব্যবহার</string>
+    <string name="ad_data_info">ব্যক্তিগত পছন্দভিত্তিক নয় এমন ব্যানারের জন্য Google আপনার IP ঠিকানা, ডিভাইসের তথ্য, বিজ্ঞাপনে আপনার কার্যকলাপ ও ডায়াগনস্টিক ডেটা প্রক্রিয়া করতে পারে। বিজ্ঞাপনের অনুরোধে আপনার কনটেন্ট থাকে না। কফি যাচাইয়ের সময় HTTPS-এর মাধ্যমে সহায়তা পরিষেবায় শুধু অ্যাপের ব্যক্তিগত কোড পাঠানো হয়।</string>
+</resources>

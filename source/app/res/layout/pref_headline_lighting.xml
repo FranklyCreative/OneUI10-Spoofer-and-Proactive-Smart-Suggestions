@@ -16,7 +16,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="12dp"
-        android:text="In-app preview only. System UI Headline pills stay unchanged." />
+        android:text="@string/headline_preview_description" />
 
     <FrameLayout
         android:id="@+id/headline_lighting_stage"

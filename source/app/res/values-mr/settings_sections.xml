@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_backup">बॅकअप आणि रीसेट</string>
+    <string name="menu_logs">नोंदी आणि निदान</string>
+    <string name="menu_appearance">दिसणे आणि कंपन</string>
+    <string name="menu_updates">अपडेट आणि गोपनीयता</string>
+    <string name="menu_about">माहिती आणि श्रेय</string>
+    <string name="menu_credits">श्रेय</string>
+    <string name="menu_updates_about">अपडेट आणि माहिती</string>
+    <string name="menu_verification">सेटअप आणि पडताळणी</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_title">Galaxy மதிப்புரைகள்</string>
+    <string name="review_hide">Galaxy மதிப்புரைகளை மறை</string>
+    <string name="review_show">Galaxy மதிப்புரைகளைக் காட்டு</string>
+    <string name="review_options">OneUi Pro ஐ ஆதரிக்கவும்</string>
+    <string name="review_tip">காபி வாங்கித் தரவும் · நன்கொடை மட்டும்</string>
+    <string name="review_preview_on">ஆதரவாளர் பயன்முறை முன்னோட்டம்</string>
+    <string name="review_preview_off">ஆதரவாளர் முன்னோட்டத்தை முடி</string>
+    <string name="review_no_browser">இந்த இணைப்பைத் திறக்க உலாவி இல்லை</string>
+</resources>

@@ -38,23 +38,23 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
 
     private void buildSafePresets(PreferenceScreen screen, SettingsHost h) {
         PreferenceCategory cat = addCategory(screen, "Safe App Presets");
-        addPresetSwitch(cat, h, "test", "Standalone Spoof Check App",
+        addPresetSwitch(cat, h, "test", getString(R.string.ui_standalone_spoof_check_app),
                 "Optional companion verification app (uk.localresearch.oneuicheck)");
-        addPresetSwitch(cat, h, "camera", "Clock & Weather",
-                "Samsung Clock and Samsung Weather");
-        addPresetSwitch(cat, h, "goodlock", "Good Lock & Modules",
-                "Good Lock, QuickStar, Home Up, MultiStar & LockStar");
-        addPresetSwitch(cat, h, "samsungapps", "Samsung Apps",
-                "Tips, Notes, Members, Gallery & SoundAlive");
-        addPresetSwitch(cat, h, "smart_view", "Smart View & Cast (AI-safe)",
-                "Smart Mirroring App Cast, D2D Quick Connect & wireless display support");
-        addPresetSwitch(cat, h, "edge_panel", "Edge panel add-ons (AI-safe)",
-                "Tasks Edge, Clipboard Edge, Apps Edge & CocktailBar support");
+        addPresetSwitch(cat, h, "camera", getString(R.string.ui_clock_weather),
+                getString(R.string.ui_samsung_clock_and_samsung_weather));
+        addPresetSwitch(cat, h, "goodlock", getString(R.string.ui_good_lock_modules),
+                getString(R.string.ui_good_lock_quickstar_home_up_multistar_lockstar));
+        addPresetSwitch(cat, h, "samsungapps", getString(R.string.ui_samsung_apps),
+                getString(R.string.ui_tips_notes_members_gallery_soundalive));
+        addPresetSwitch(cat, h, "smart_view", getString(R.string.ui_smart_view_cast_ai_safe),
+                getString(R.string.ui_smart_mirroring_app_cast_d2d_quick_connect));
+        addPresetSwitch(cat, h, "edge_panel", getString(R.string.ui_edge_panel_add_ons_ai_safe),
+                getString(R.string.ui_tasks_edge_clipboard_edge_apps_edge_cocktailbar));
 
         PreferenceCategory noteCat = addCategory(screen, "Built-in Safety Blocklist");
         addActionPref(noteCat,
-                "Apps excluded from version changes",
-                "The list includes Android Settings, Galaxy Store, Samsung Pay, Samsung Wallet, Samsung Pass and Google Play services. It does not cover every banking app. Keep banking and authentication apps out of the module scope.",
+                getString(R.string.ui_apps_excluded_from_version_changes),
+                getString(R.string.ui_the_list_includes_android_settings_galaxy_store),
                 null,
                 null);
 
@@ -68,28 +68,28 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
         checkMissing(h, missing, "My Collection (Memory)", "com.samsung.android.app.memory");
         if (missing.isEmpty()) {
             addActionPref(unavailCat, R.drawable.ic_oui_checkbox_checked_outline,
-                    "All core Samsung apps detected",
-                    "No missing companion packages on this device.", R.color.oneui_success, null);
+                    getString(R.string.ui_all_core_samsung_apps_detected),
+                    getString(R.string.ui_no_missing_companion_packages_on_this_device), R.color.oneui_success, null);
         } else {
             addNavigationPref(unavailCat, R.drawable.ic_oui_apps_outline,
-                    expandedUnavailable ? "Hide unavailable apps"
+                    expandedUnavailable ? getString(R.string.ui_hide_unavailable_apps)
                             : "Show unavailable apps (" + missing.size() + ")",
-                    "Packages not installed or disabled on this phone",
+                    getString(R.string.ui_packages_not_installed_or_disabled_on_this),
                     null, () -> {
                         expandedUnavailable = !expandedUnavailable;
                         reloadScreen();
                     });
             if (expandedUnavailable) {
                 for (String[] m : missing) {
-                    addActionPref(unavailCat, R.drawable.ic_oui_info_outline, m[0],
-                            "Package missing or disabled: " + m[1], null, null);
+                    InstalledAppIcons.bind(addActionPref(unavailCat, m[0],
+                            "Package missing or disabled: " + m[1], null, null), m[1]);
                 }
             }
         }
 
         FullToolsSubFragments.addContextualDownloadRow(this, screen, h,
                 FullToolsSubFragments.SEC_COMPANIONS,
-                "Companion Samsung APK Matrix, Galaxy Labs & built-in modules");
+                getString(R.string.ui_companion_samsung_apk_matrix_galaxy_labs_built));
     }
 
     private void checkMissing(SettingsHost h, java.util.List<String[]> out, String label, String pkg) {
@@ -102,8 +102,8 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
 
         PreferenceCategory warnCat = addCategory(screen, "Caution");
         addActionPref(warnCat,
-                "Keep these off unless testing",
-                "Spoofing Samsung Camera, Galaxy Store, or Android Settings can crash those apps or offer incompatible updates. Use Live Galaxy AI XML Patcher instead of hooking Settings.",
+                getString(R.string.ui_keep_these_off_unless_testing),
+                getString(R.string.ui_spoofing_samsung_camera_galaxy_store_or_android),
                 R.color.oneui_warning,
                 null);
 
@@ -111,8 +111,8 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
                 || prefs.getBoolean(Config.K_ANY_SCOPED, Config.D_ANY_SCOPED);
         if (anyRiskyOn) {
             addActionPref(warnCat,
-                    "Switch off all risky presets",
-                    "Turns off Samsung Camera and Allow any scoped app",
+                    getString(R.string.ui_switch_off_all_risky_presets),
+                    getString(R.string.ui_turns_off_samsung_camera_and_allow_any),
                     R.color.oneui_error,
                     () -> {
                         h.switchOffRiskyPresets();
@@ -121,11 +121,11 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
         }
 
         PreferenceCategory cat = addCategory(screen, "Experimental & High-Risk Presets");
-        addPresetSwitch(cat, h, "samsung_camera", "Samsung Camera (experimental)",
-                "Non-S26 camera builds can crash when spoofed. Model spoof is always skipped inside Camera.");
+        addPresetSwitch(cat, h, "samsung_camera", getString(R.string.ui_samsung_camera_experimental),
+                getString(R.string.ui_non_s26_camera_builds_can_crash_when));
         addSwitchPref(cat,
-                "Allow any other scoped app",
-                "Applies to other unblocked apps selected in Vector or LSPosed. Leave this off to use only the listed presets.",
+                getString(R.string.ui_allow_any_other_scoped_app),
+                getString(R.string.ui_applies_to_other_unblocked_apps_selected_in),
                 prefs.getBoolean(Config.K_ANY_SCOPED, Config.D_ANY_SCOPED),
                 true,
                 checked -> {
@@ -134,8 +134,8 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
         addActionPref(cat,
-                "Galaxy Store & Android Settings blocked",
-                "Hard-blocked for safety in Config.BLOCKED. Use Live Galaxy AI XML Patcher instead of hooking Settings.",
+                getString(R.string.ui_galaxy_store_android_settings_blocked),
+                getString(R.string.ui_hard_blocked_for_safety_in_config_blocked),
                 null,
                 null);
     }
@@ -152,7 +152,7 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
         String installBadge = installed > 0
                 ? (total > 1 ? ("Installed (" + installed + "/" + total + ")") : "Installed")
                 : "Missing or disabled";
-        addSwitchPref(cat,
+        androidx.preference.Preference row = addSwitchPref(cat,
                 title,
                 desc + " \u00b7 " + installBadge,
                 h.isPresetOn(id),
@@ -161,5 +161,7 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
                     h.togglePresetWithFeatureSync(id, checked);
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
+        if ("samsungapps".equals(id) || pkgs == null) InstalledAppIcons.bind(row);
+        else InstalledAppIcons.bind(row, pkgs);
     }
 }

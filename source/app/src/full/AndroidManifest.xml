@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <permission android:name="${applicationId}.permission.SYSUI_BRIDGE"
         android:protectionLevel="signature"
-        android:label="Send reply suggestions to System UI" />
+        android:label="@string/permission_suggestions" />
     <uses-permission android:name="${applicationId}.permission.SYSUI_BRIDGE" />
     <queries>
         <intent>
@@ -123,7 +123,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".SelectedTextActivity" android:exported="true"
-            android:excludeFromRecents="true" android:label="Summarise with OneUi Pro">
+            android:excludeFromRecents="true" android:label="@string/action_summarise">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -136,11 +136,11 @@
             </intent-filter>
         </activity>
         <service android:name=".HomeVideoService" android:permission="android.permission.BIND_WALLPAPER"
-            android:label="OneUi Pro video" android:exported="true">
+            android:label="@string/action_video" android:exported="true">
             <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter>
             <meta-data android:name="android.service.wallpaper" android:resource="@xml/home_video" />
         </service>
-        <activity android:name=".SpoofTestActivity" android:process=":spoofcheck" android:exported="false" android:label="OneUi Pro Check" android:theme="@style/Theme.FeaturesUnlocker" />
+        <activity android:name=".SpoofTestActivity" android:process=":spoofcheck" android:exported="false" android:label="@string/action_verify" android:theme="@style/Theme.FeaturesUnlocker" />
         <service
             android:name=".ProactiveAssistanceTileService"
             android:exported="true"

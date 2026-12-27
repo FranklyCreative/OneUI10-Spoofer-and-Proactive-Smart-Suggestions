@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">%1$s में नया क्या है</string>
+    <string name="whats_new_body"><b>फ़ोल्ड और स्प्लिट स्क्रीन</b>\nमेन्यू और शीर्षक उपलब्ध जगह के हिसाब से ढल जाते हैं। फ़ोन खोलने पर खोज और सूचनाओं के प्रीव्यू में आप उसी जगह रहते हैं। बिजली की बचत के दौरान दिसंबर की बर्फ़ कम गिरती है।\n\n<b>Galaxy Headline</b>\nसमर्थित फ़ोन पर मनमुताबिक → Galaxy Headline खोलें और Superuser की अनुमति दें। Vector बंद रह सकता है।\n\n<b>Galaxy रिव्यू</b>\nहोम के आखिर में छोटा लिंक आपके ब्राउज़र में FrankOneDigital खोलता है। इसे कॉफ़ी मेन्यू से छिपा सकते हैं।</string>
+    <string name="whats_new_close">बंद करें</string>
+</resources>

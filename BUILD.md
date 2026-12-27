@@ -157,3 +157,9 @@ extras/                  Optional standalone check app & torch-fix module
 - `AndroidManifest.xml` strips `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` via `tools:node="remove"` so the final APK declares only the intended permissions for each edition.
 - The Gemma model is not part of the build. See the README for where to get it.
 - The sample text in the "Test Gemma" prompt in `GemmaRuntime.java` and live test suggestion uses the placeholder name "Sam".
+
+## 5.0 Preview validation
+
+Build the functional pre-release from the source directory with ./gradlew :app:assembleFullPreview. Use the Preview signing key and check its SHA-256 certificate against the previous public Preview. For 5.0.2, use Features-Unlocker-5.0.2-Preview.apk and its .sha256 file with the v5.0.2-preview pre-release tag when publishing.
+
+Run the existing JVM suite with ./test.sh and the native layout tests with ./gradlew :app:testFullDebugUnitTest. The latter exercise the Full interface, including light and dark layouts, the notification sheet and cover-to-inner-screen transitions. They do not activate device hooks.

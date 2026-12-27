@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coffee_url">https://buymeacoffee.com/frankonedigital</string>
+    <string name="coffee_title">Buy Me a Coffee</string>
+    <string name="coffee_popup_title">OneUi Pro ला मदत करा</string>
+    <string name="coffee_popup_body">OneUi Pro विनामूल्य आणि मुक्त स्रोताचे अॅप आहे. तुमच्या Galaxy चा आणखी चांगला वापर करण्यासाठी ते उपयोगी पडत असेल, तर One UI चे नियमित अपडेट आणि दुरुस्त्यांसाठी Chris यांना कॉफी देऊन हातभार लावा.</string>
+    <string name="coffee_cta">Buy Me a Coffee</string>
+    <string name="coffee_later">कदाचित नंतर</string>
+    <string name="coffee_never">पुन्हा दाखवू नका</string>
+    <string name="coffee_close">बंद करा</string>
+</resources>

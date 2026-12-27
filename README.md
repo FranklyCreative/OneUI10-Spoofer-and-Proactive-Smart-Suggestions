@@ -7,10 +7,16 @@ Hidden Features unlocker
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones with a native **Samsung One UI 9 (SESL9)** interface that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, optional automatic GitHub release notifications and manual update checks, and optional on-device Gemma 4 reply suggestions.
 
 - Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "OneUi Pro"; package ID is unchanged so v2.x/v3.x installs upgrade cleanly in place)
-- Source version 4.8.23 (versionCode 78)
+- Preview source version 5.0.2 (versionCode 81)
 - Full follows stable GitHub releases. Preview 4.7.3 and later check for Preview prereleases separately. Older Preview versions need one manual Preview update. Each edition offers a manual check and optional daily alerts.
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
+
+### App languages in this Preview branch
+
+Choose **Settings → App language** to follow the phone or select English, Persian, Arabic, Bengali, Hindi, Marathi, Tamil or Telugu. This changes OneUi Pro’s interface without changing the language of your phone or other apps. You can also search for a setting using its English name. Some diagnostic messages, system output and provider responses remain in their original language.
+
+The optional language APK is signed for the same OneUi Pro Preview package. Installing it updates that copy in place and leaves the separate Full edition alone. The language picker does not grant Superuser access, change your Vector selections or enable any Galaxy features.
 
 **Use at your own risk.** This is a personal test module, not an official or supported tool, and it is not affiliated with Samsung or Google.
 
@@ -18,7 +24,7 @@ Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector m
 
 **[Animated installation guide](INSTALL-GUIDE.md)** · See all six steps after installation, or open **Home → Restart & Verify → Replay 6-step installation tour**. Tap the magnifying glass in the toolbar to search across **Features** and **Settings**. Choose a result to highlight its setting without changing it. **Enabled only** filters saved switches and does not prove a feature is working.
 
-The Full edition uses three focused bottom tabs with zero duplicate overlap: **Home** (live status card, global Module hooks switch, auto-collapsing 3-step setup checklist, Download Hub, Managed Apps, Restart & Verify, and Gemini setup helper), **Features** (all switches grouped by Samsung app name, everyday options on top, technical toggles in Advanced, contextual Download or update rows, plus a single bottom **System Patches & Advanced** sub-menu), and **Settings** (a clean 5-row hub for Backup & Reset, Logs & Diagnostics, Appearance & Haptics, Updates & Privacy, and About & Credits).
+Full and Preview have four destinations. **Home** shows setup, Check my Galaxy, favourites and restart review. **Features** groups controls by Samsung app, including system patches and advanced settings. **Customise** previews Smart Replies and action chips and opens their live settings, Now Bar lighting, December snow and the coffee glow. **Settings** includes backup, diagnostics, appearance, privacy and credits. The same destinations move into the drawer on wide screens.
 
 - **Apps → Gallery** checks Gallery, Photo Editor, Studio and the relevant presets. **Zoom Enhancer** is off by default with a crash-risk confirmation warning because Samsung disabled it in Gallery 16.0.00.46 (forcing it crashes on timeline load with `SQLiteException: no such column: AI.zoom_enhancer`; live XML `ZOOM_2K` does not verify database compatibility). Turn it off here and tap **Restart Gallery and Photo Editor** without opening Gallery. **Recompose** (`Photo assist → Adjust → Move/Recompose`) uses AI `20271` and `3DPHOTO_GS` (no model spoof needed; restart Photo Editor after applying live XML). **Shorts region override** is opt-in and off by default. The restart action targets only Gallery and Photo Editor. Save your edits first.
 - **Shorts** belongs to **Galaxy Labs → Photo Editor → Enable Shorts** (or the opt-in **Shorts region override** above). On One UI 9.5, Shorts appears in **Discover → Shorts → Create** and the 5–30 item selection bar, not the bottom Menu. The independent Gemini provider in Galaxy Labs can send images to Google when you use it. Check its costs and settings before generating anything.
@@ -111,6 +117,42 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   3. **Samsung Keyboard (`Honeyboard`) Freeze Fix**: Avoids forcing `FF_GENAI_OFFLINE_LLM` and `FF_GENAI_FOUNDATION_MODEL=3B` inside Samsung Keyboard so devices without local Gauss/AICore keep smooth cloud Writing Assist.
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
+
+## OneUi Pro 5.0.2 Preview
+
+### Foldables and smaller windows
+
+The SESL9 menu follows the width of the current window. Open a page on the cover screen, then unfold or use split screen to continue. Search text, unsaved reply samples and the active page survive resizing. With a separating hinge, the app keeps controls away from the fold. The toolbar moves actions into More when a title needs room.
+
+The Full edition uses installed Samsung app icons where available, including Samsung Health and Voice Recorder. The **Galaxy reviews** link at the bottom of Home opens FrankOneDigital in your browser only when tapped. Use the coffee menu to hide it. Default builds contain no Google ad SDK. See [Support settings](SUPPORT.md) for test builds.
+
+### Galaxy Headline with Superuser
+
+On a compatible Samsung phone running One UI 9.5 or later, open **Customise → Galaxy Headline**. You can also open it directly from **Features** or the Preview welcome screen. Turn on **Use Galaxy Headline** and approve the change. Allow Superuser for the edition you opened. If the phone hides the value, tap the status row to check it with Superuser first.
+
+The phone reads `persist.debug.sysui.headline` when System UI starts. Choose **Restart System UI** and review the prompt, or wait until you restart the phone. Start a timer in Clock, then go Home to look for the pill. A saved value confirms the phone setting only. It cannot add support to older firmware or make every notification a live activity.
+
+Vector, LSPosed, Shizuku, Module hooks, Gemini and notification access for OneUi Pro are unnecessary for this setting. The separate **Vector override for Headline** remains available in System UI Advanced. Samsung firmware and other overrides can still display live activities after you turn off the saved flag. Auto setup leaves the flag and the Vector override alone.
+
+The phone setting is shared across editions and can survive an uninstall. The edition that changes it keeps a private copy of the original value. Use **Restore original setting** in that edition before uninstalling if you want to revert it.
+
+### Other 5.0 features
+
+OneUi Pro 5.0.0 Preview brings the four-tab SESL9 interface to the Full edition, based on 4.8.23.
+
+- **Check my Galaxy** runs local diagnostics. Review a finding or restart one app at a time. Other pending changes stay in the list.
+- **Customise** lets you try Smart Replies and action chips with a sample notification. Use the settings button in each sheet to configure real suggestions.
+- **Favourites** gives you shortcuts to Gallery, Camera, Samsung Health, Voice Recorder, Smart Replies and Customisation.
+- **December snow** responds to touch and tilt and settles at the bottom of the screen. Turn it on or off in **Customise**. Power saving halves the number of flakes and slows down the animation updates. Turning off system animations pauses the snow. The toolbar coffee glow and three-day reminder have separate switches.
+- **Foldables** keep the same four destinations in a navigation drawer when the window is wide enough.
+
+### Installation
+
+The signed **Features-Unlocker-5.0.2-Preview.apk** uses the **OneUi Pro Preview** package (`uk.localresearch.oneuimodule2.preview`). It updates the existing Preview channel and installs alongside the stable app.
+
+Back up your settings first. Use **only one edition at a time** in Vector or LSPosed. A fresh Preview installation has separate app preferences, module activation and notification access. For ADB installation use `adb install --no-incremental -r Features-Unlocker-5.0.2-Preview.apk`.
+
+This is a pre-release for supported Samsung devices. Module features require a compatible root and hook setup. Available features depend on your firmware and installed apps. The notification samples never send messages.
 
 ## OneUi Pro 4.8.23
 
@@ -301,8 +343,8 @@ A separate KernelSU module that can restore the flashlight is in [extras/torch-f
 
 - A rooted Samsung phone on One UI 9.x (Android 17). Minimum Android is 11 (API 30), built and tested primarily for One UI 9.5.
 - 64-bit ARM (arm64-v8a) only.
-- OneSU, KernelSU or Magisk, with ZygiskNext (or another Zygisk provider).
-- Vector or LSPosed (Zygisk version).
+- For the saved Galaxy Headline setting, a compatible Samsung System UI and working Superuser access.
+- For module features, a compatible root manager, Zygisk provider and Vector or LSPosed.
 - For Gemma suggestions: about 2.6 GB free for the model file, plus room for the copy the app makes (see below).
 
 ## Install
@@ -328,7 +370,7 @@ Recommended scope:
 - Samsung Notes (`com.samsung.android.app.notes`), Gallery (`com.sec.android.gallery3d`), and SoundAlive (`com.sec.android.app.soundalive`).
 - Clock and Weather (`com.sec.android.app.clockpackage`, `com.sec.android.daemonapp`) are on by default. Samsung Camera (`com.sec.android.app.camera`) is off by default in a separate experimental preset because spoofing One UI 10 or AI 20271 inside Camera can crash on non-S26 devices and older One UI builds.
 
-Optional: **System UI** (`com.android.systemui`). Tick it if you want native **Samsung Headline** status bar live-activity pills (via `persist.debug.sysui.headline=true` and AI version `20271` inside System UI only, without running terminal `setprop`) and/or opt-in inline Gemma suggestions inside notifications. The version and model spoof never runs in System UI.
+Select **System UI** (`com.android.systemui`) in Vector only for features that run within it, such as the optional Headline override or inline Gemma replies. The Superuser setting for Galaxy Headline works independently of this scope. OneUi Pro leaves the System UI model and One UI version unchanged.
 
 Do **not** spoof Galaxy Store or Settings. Settings can crash, and Galaxy Store may then offer apps that will not run. Samsung Account, Pay, Wallet, Knox, Find My Mobile and Google Play services are always blocked by the module, even if scoped.
 
@@ -390,6 +432,11 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 
 ## Changelog
 
+- **5.0.2 Preview, optional language build (code 81)** adds Arabic, Bengali, Hindi, Marathi, Tamil and Telugu. Search also accepts English feature names. Compact tabs keep their full accessibility labels, and folded and unfolded views use the same app language.
+- **5.0.2 Preview (code 81)** improves Fold and split-screen layouts, restores search and preview state after resizing, preserves December snow through rotation and adds an optional Galaxy reviews link at the end of Home.
+- **5.0.1 Preview (code 80)** gives Galaxy Headline its own Superuser control, verification, restore and separate restart review. Auto setup preserves the optional Vector override.
+
+- **5.0.0 Preview (code 79)** adds Customise, Check my Galaxy, individual restart review, favourites and interactive December snow.
 - **4.8.23 (code 78)**: Completely deletes the floating Proactive Assistance popup overlay (`ProactivePopupController.java`, `proactive_floating_popup` preference/backup/bug-report plumbing, `EXTRA_PROACTIVE_POPUP` bridge extras, and `Test proactive popup` UI button), keeping in-notification Proactive Assistance chips (`ProactiveSysUiChips`, `Ranking.getNudgeActions`, Gemini API key integration), native SmartSuggestions / Now Nudge lift, cleaner `v4.8.22` restart buttons, and 3-tab Full navigation intact. Play stays isolated and exact 7 Full / 3 Play permissions are unchanged.
 - **4.8.22 (code 77)**: Removes the animated outer glow from all Restart and generic Home setup utility buttons (`SettingsActivity` floating bar, `FlavorUiBridge` Home pending-restart and primary setup buttons, `FeatureHubFragments` and `HeadlineSubFragment` `Restart System UI now` rows), keeping in-app glows strictly on genuine Gemini/AI controls and `Preview glow`.
 - **4.8.21 (code 76)**: Simplifies the Full edition into three bottom tabs (`Home`, `Features`, `Settings`) with an auto-collapsing 3-step setup checklist on Home, 9 Samsung-app feature sub-menus with everyday-top / Advanced-bottom layout and contextual download rows, a 4-category official HTTPS Download Hub, a slim top toolbar, and a clean 5-row Settings hub.

@@ -10,6 +10,7 @@ final class FeatureSearch {
     static final String GALLERY_MORE="More Gallery features";
     static final String GALLERY_HELP="Settings and help";
     static final String ALERT = "_ui_update_alerts";
+    static final String HEADLINE = "Galaxy Headline";
     private static void tool(String section, String title, String key, String terms) {
         new FeatureSearch(TOOLS, title, key, terms, section);
     }
@@ -85,7 +86,8 @@ final class FeatureSearch {
         new FeatureSearch(GALLERY,"Gen video settings",null,"samsung",GALLERY_HELP);
         new FeatureSearch(GALLERY,"Recompose",null,"move photo adjust", GALLERY_HELP);
         new FeatureSearch(GALLERY,"Home screen video",null,"wallpaper loop", GALLERY_MORE);
-        new FeatureSearch(GEMINI,"Enable Samsung Headline hook",Config.K_SYSUI_HEADLINE,"pill ongoing notification now bar");
+        new FeatureSearch(SYSTEM,HEADLINE,null,"samsung headline status bar pill ongoing activity notifications live timer music root superuser without vector permanent unlocks");
+        new FeatureSearch(GEMINI,"Vector override for Headline",Config.K_SYSUI_HEADLINE,"enable samsung headline hook pill ongoing notification now bar");
         new FeatureSearch(GEMINI,"Headline lighting preview",Config.K_HEADLINE_LIGHTING_PRESET,"nudge now bar google headline glow guiding light gus");
         new FeatureSearch(GEMINI,"GUS nudge test hook",Config.K_SYSUI_NUDGE_GUS_TEST,"nudge_action_gus nudge_recall_gus SmartReplyNudge");
         new FeatureSearch(GEMINI,"Gemini Live in Headline",Config.K_HEADLINE_GEMINI_LIVE,"ai agent floating feature live notification google shader automation energy");
@@ -110,7 +112,7 @@ final class FeatureSearch {
             new FeatureSearch(HEALTH, page.title, null, page.searchTerms);
         new FeatureSearch(BETA,"Galaxy S27 wallpapers",null,"infinity dex");
         new FeatureSearch(BETA,"Proactive Assistance (OneUi Pro)",Config.K_PROACTIVE_ASSISTANCE,"on-device suggestions allowlist quick panel");
-        new FeatureSearch(BETA,"Connect Gemini API key",null,"gemini api key studio proactive chips");
+        new FeatureSearch(BETA,"Connect Gemini API key",null,"manage gemini ai api key studio proactive chips");
         new FeatureSearch(BETA,"Bixby web automation unlock",Config.K_BIXBY_WEB_AUTOMATION,"sbrowser automation");
         new FeatureSearch(BETA,"Bixby browser bridge",Config.K_BIXBY_BROWSER_BRIDGE,"sdevicecontrol web automation 5.0.20.14");
         new FeatureSearch(BETA,"PAC Gemini provider unlock",Config.K_PAC_GEMINI_PROVIDER,"google openai personal agent");
@@ -131,8 +133,21 @@ final class FeatureSearch {
         new FeatureSearch(group,title,Config.K_PRESET_PREFIX+id,extras);
     }
 
+    // These controls use dynamic labels as device readiness or key setup changes.
+    // Their section headings are stable, and no private values enter the index.
+    String targetRow() {
+        if ("Gemini Understander readiness".equals(title)) return "Gemini Understander";
+        if ("Connect Gemini API key".equals(title)) return "Proactive Assistance";
+        return title;
+    }
+
     boolean on(Map<String,?> values) {
         if (key == null) return false;
+        if (Config.K_HEADLINE_LIGHTING_PRESET.equals(key)) {
+            Object preset = values.get(key);
+            return preset instanceof String && !Config.D_HEADLINE_LIGHTING_PRESET.equals(
+                    Config.normalizeHeadlineLightingPreset((String) preset));
+        }
         if (Config.K_HEALTH_ASSIST.equals(key) && Boolean.TRUE.equals(values.get(Config.K_PRESET_PREFIX+"health_assist"))) return true;
         if (Config.K_NOW_SUITE.equals(key) && Boolean.TRUE.equals(values.get(Config.K_PRESET_PREFIX+"now_suite"))) return true;
         if (Config.K_HAPTICS.equals(key) && !values.containsKey(key)) return Config.D_HAPTICS;
@@ -142,21 +157,29 @@ final class FeatureSearch {
     }
 
     private static String normalize(String s) {
-        return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+"," ").trim();
+        return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{M}\\p{N}]+"," ").trim();
     }
 
     static List<FeatureSearch> find(String text, boolean only, Map<String,?> values) {
+        return find(null, text, only, values);
+    }
+
+    static List<FeatureSearch> find(android.content.Context context, String text, boolean only, Map<String,?> values) {
         String q=normalize(text);
         List<FeatureSearch> out=new ArrayList<>();
         if (q.isEmpty() && !only) return out;
         String[] words=q.split(" ");
         next: for (FeatureSearch item:INDEX) {
             if (only && !item.on(values)) continue;
-            for (String w:words) if (!(" "+item.terms).contains(" "+w)) continue next;
+            String terms = " " + item.terms;
+            if (context != null && !q.isEmpty()) {
+                terms += " " + normalize(UiLabels.text(context, item.title) + " " + UiLabels.text(context, item.group.title));
+            }
+            for (String w : words) if (!terms.contains(" " + w)) continue next;
             out.add(item);
         }
         if (!q.isEmpty()) out.sort(Comparator.comparingInt(i -> {
-            String name=normalize(i.title);
+            String name=normalize(context == null ? i.title : UiLabels.text(context, i.title));
             return name.equals(q) ? 0 : name.startsWith(q) ? 1 : name.contains(q) ? 2 : i.key!=null ? 3 : 4;
         }));
         return out;

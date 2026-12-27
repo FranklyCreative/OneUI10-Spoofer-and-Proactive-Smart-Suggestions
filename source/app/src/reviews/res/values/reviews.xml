@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_title">Galaxy reviews</string>
+    <string name="review_hide">Hide Galaxy reviews</string>
+    <string name="review_show">Show Galaxy reviews</string>
+    <string name="review_options">Support OneUi Pro</string>
+    <string name="review_tip">Buy a coffee · tip only</string>
+    <string name="review_preview_on">Preview supporter mode</string>
+    <string name="review_preview_off">End supporter preview</string>
+    <string name="review_no_browser">No browser available to open this link</string>
+</resources>

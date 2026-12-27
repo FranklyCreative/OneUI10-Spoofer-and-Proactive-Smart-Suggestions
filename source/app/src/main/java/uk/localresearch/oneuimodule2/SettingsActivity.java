@@ -117,28 +117,28 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     private AiEdgeGlowOverlay aiGlow;
 
     private int lastFoldAvailWidth = -1;
+    private FoldWindow foldWindow;
+    private int bookStartPx;
+    private int foldTopPx, foldBottomPx;
     private int toolbarActions = 2;
+    private String destinationTitle;
 
     int toolbarActionSlots() { return toolbarActions; }
 
     private void fitToolbarActions() {
         android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
-        int slots = 2;
         // SESL clears Toolbar.getTitle() while it crossfades the expanded and pinned headers.
         // Use the page title itself so the menu is stable throughout that transition.
-        if (isInSubPage() && !subPageHeaders.isEmpty()) {
-            String label = subPageHeaders.peek().title;
-            if (label == null) label = "";
-            android.text.TextPaint paint = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-            paint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-            paint.setTextSize(Math.max(19f * metrics.density, android.util.TypedValue.applyDimension(
-                    android.util.TypedValue.COMPLEX_UNIT_SP, 19f, metrics)));
-            int titleWidth = (int) Math.ceil(paint.measureText(label) + 10 * metrics.density);
-            int available = lastFoldAvailWidth > 0 ? lastFoldAvailWidth :
-                    Math.round(getResources().getConfiguration().screenWidthDp * metrics.density);
-            slots = WindowPolicy.toolbarActions(available, titleWidth,
-                    Math.round(48f * metrics.density), true);
-        }
+        if (destinationTitle == null || BuildConfig.IS_PLAY_FLAVOR) return;
+        android.text.TextPaint paint = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        paint.setTypeface(Typeface.DEFAULT_BOLD);
+        paint.setTextSize(Math.max(19f * metrics.density, android.util.TypedValue.applyDimension(
+                android.util.TypedValue.COMPLEX_UNIT_SP, 19f, metrics)));
+        int titleWidth = (int) Math.ceil(paint.measureText(destinationTitle) + 10 * metrics.density);
+        int available = lastFoldAvailWidth > 0 ? lastFoldAvailWidth :
+                Math.round(getResources().getConfiguration().screenWidthDp * metrics.density);
+        int slots = WindowPolicy.toolbarActions(available, titleWidth,
+                Math.round(48f * metrics.density), pane != null || isInSubPage());
         if (slots != toolbarActions) {
             toolbarActions = slots;
             invalidateOptionsMenu();
@@ -204,12 +204,13 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             SeslDesignHelper.applyPrimaryPill(pendingBarAction);
             pendingBarAction.setOnClickListener(v -> {
                 OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
-                applyPendingRestartsDirect();
+                openPendingRestartSheet();
             });
         }
 
         setSupportActionBar(toolbar);
         SeslGlassHelper.attachToolbarOverflowWatcher(toolbar);
+        foldWindow = FoldWindow.bind(this, findViewById(wideNavigation ? R.id.settings_pane_host : R.id.settings_root));
         if (wideNavigation) bindDrawer(savedInstanceState);
         toolbar.setNavigationOnClickListener(v -> {
             if (pane != null && getSupportFragmentManager().getBackStackEntryCount() == 0) {
@@ -242,17 +243,23 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                     WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             Insets imeInsets = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
             imeVisible = imeInsets.bottom > sysBars.bottom;
-            safeBottomPx = safeBars.bottom;
+            if (!wideNavigation) {
+                Insets region = foldWindow.single(Insets.NONE);
+                foldTopPx = region.top;
+                foldBottomPx = region.bottom;
+                v.setPadding(region.left, region.top, region.right, region.bottom);
+            }
+            safeBottomPx = Math.max(0, safeBars.bottom - foldBottomPx);
             // In two panes the outer frame already protects both columns from side cutouts.
             int left = wideNavigation ? 0 : safeBars.left;
             int right = wideNavigation ? 0 : safeBars.right;
-            contentHost.setPadding(left, safeBars.top, right,
-                    imeVisible ? imeInsets.bottom : 0);
+            contentHost.setPadding(left, Math.max(0, safeBars.top - foldTopPx), right,
+                    imeVisible ? Math.max(0, imeInsets.bottom - foldBottomPx) : 0);
             bottomChromeContainer.setPadding(
                     padH + left,
                     padTop,
                     padH + right,
-                    padBottom + safeBars.bottom);
+                    padBottom + safeBottomPx);
             if (contentHost.getWidth() > 0) applyResponsiveFoldLayout(true);
             syncFloatingBottomChrome();
             return windowInsets;
@@ -363,6 +370,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         HolidayTitle.attach(collapsingToolbar, getString(R.string.dest_home), 6);
         restoredForSnow = savedInstanceState != null;
         final boolean isColdLaunch = (savedInstanceState == null);
+        coldStartOffer = isColdLaunch;
         settingsRoot.post(() -> {
             if (isColdLaunch) {
                 pulseGlow(AiEdgeGlowOverlay.PulseKind.OPEN);
@@ -391,6 +399,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     // onStop removes the overlay. A return from Home or Recents skips onCreate.
     private boolean restoredForSnow;
+    private boolean coldStartOffer;
+    boolean isColdStartOffer() { return coldStartOffer; }
 
     @Override
     protected void onStart() {
@@ -415,7 +425,9 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         if (pendingRestartBar != null) SeslGlassHelper.applyPendingBarSurface(pendingRestartBar);
         startLaunchSnow(false);
         refreshAllState();
+        SupportBanner.refreshSupport(this);
         FlavorUiBridge.resumeAlerts(this);
+        coldStartOffer = false;
     }
 
     @Override
@@ -491,7 +503,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             DecemberSnow.setEnabled(this, enabled);
             if (enabled) startLaunchSnow(false);
             item.setChecked(enabled);
-            showToast(enabled ? getString(R.string.snow_summary) : "December snow is off.");
+            showToast(enabled ? DecemberSnow.summary(this) : getString(R.string.snow_disabled));
+            refreshCurrentFragment();
             return true;
         }
         if (FlavorUiBridge.handleToolbarOptionsItem(this, id)) {
@@ -571,7 +584,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         tx.commitAllowingStateLoss();
         activeTabTag = tag;
         if (appBarLayout != null) {
-            appBarLayout.seslSetExpanded(!isWideOrCompactHeaderMode());
+            appBarLayout.seslSetExpanded(canExpandHeader(target));
         }
         syncMasterSwitchBar();
         refreshHeaderAndChrome();
@@ -614,18 +627,39 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         return null;
     }
 
+    private static boolean visiblePage(Fragment page) {
+        return page != null && page.isAdded() && !page.isHidden()
+                && page.getId() == R.id.fragment_container;
+    }
+
+    private void applyBottomClearance(Fragment page) {
+        if (page instanceof HomeFragment) {
+            ((HomeFragment) page).setDynamicBottomInsetPx(bottomChromeClearancePx);
+        } else if (page instanceof BaseSeslPrefsFragment) {
+            ((BaseSeslPrefsFragment) page).setDynamicBottomInsetPx(bottomChromeClearancePx);
+        } else {
+            // Scope, companion versions and live logs own their scroll surfaces.
+            // Keep the original XML spacing when a taskbar, IME or pending bar changes.
+            View root = page.getView();
+            if (root == null) return;
+            if (root.getTag(R.id.page_base_bottom) == null) {
+                root.setTag(R.id.page_base_bottom, root.getPaddingBottom());
+            }
+            int bottom = (Integer) root.getTag(R.id.page_base_bottom) + bottomChromeClearancePx;
+            if (root.getPaddingBottom() != bottom) {
+                root.setPadding(root.getPaddingLeft(), root.getPaddingTop(), root.getPaddingRight(), bottom);
+            }
+        }
+    }
+
     private void pushBottomClearanceToActiveFragment() {
         FragmentManager fm = getSupportFragmentManager();
         if (fm.isDestroyed()) return;
         List<Fragment> fragments = fm.getFragments();
         for (int i = fragments.size() - 1; i >= 0; i--) {
             Fragment f = fragments.get(i);
-            if (f != null && f.isAdded() && !f.isHidden()) {
-                if (f instanceof HomeFragment) {
-                    ((HomeFragment) f).setDynamicBottomInsetPx(bottomChromeClearancePx);
-                } else if (f instanceof BaseSeslPrefsFragment) {
-                    ((BaseSeslPrefsFragment) f).setDynamicBottomInsetPx(bottomChromeClearancePx);
-                }
+            if (visiblePage(f)) {
+                applyBottomClearance(f);
                 return;
             }
         }
@@ -659,11 +693,17 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             View scroll = current.getView().findViewById(R.id.home_scroll);
             if (scroll != null) scroll.scrollTo(0, 0);
         }
-        appBarLayout.seslSetExpanded(!imeVisible && !isWideOrCompactHeaderMode());
+        appBarLayout.seslSetExpanded(canExpandHeader(current));
         return true;
     }
 
+    private boolean canExpandHeader(@Nullable Fragment page) {
+        return !imeVisible && !isWideOrCompactHeaderMode()
+                && !(page instanceof BaseSeslPrefsFragment && ((BaseSeslPrefsFragment) page).hasOpenSearch());
+    }
+
     private boolean persistentDrawer() {
+        if (bookStartPx > 0) return true;
         Configuration cfg = getResources().getConfiguration();
         return WindowPolicy.persistentDrawer(cfg.screenWidthDp, cfg.screenHeightDp, cfg.fontScale);
     }
@@ -676,11 +716,6 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         Configuration cfg = getResources().getConfiguration();
         int width = Math.round(d * WindowPolicy.drawerWidthDp(cfg.screenWidthDp, cfg.fontScale));
         View frame = findViewById(R.id.settings_pane_host);
-        ViewCompat.setOnApplyWindowInsetsListener(frame, (v, insets) -> {
-            Insets safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-            v.setPadding(safe.left, 0, safe.right, 0);
-            return insets;
-        });
         drawer.setMaxWidth(width);
         pane.setOutsideTouchEnabled(false);
         for (PaneState mode : PaneState.values()) {
@@ -689,21 +724,41 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                     defaults.getElevation(), defaults.getBlur(), 1f));
         }
         View content = findViewById(R.id.responsive_pane_content);
+        ViewCompat.setOnApplyWindowInsetsListener(frame, (v, insets) -> {
+            Insets safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            int previous = bookStartPx;
+            bookStartPx = foldWindow.bookStart(safe, width);
+            Insets region = bookStartPx == 0 ? foldWindow.single(Insets.NONE) : Insets.NONE;
+            foldTopPx = region.top;
+            foldBottomPx = region.bottom;
+            v.setPadding(Math.max(safe.left, region.left), foldTopPx,
+                    Math.max(safe.right, region.right), foldBottomPx);
+            if (previous != bookStartPx) {
+                int target = foldWindow.drawerWidth(bookStartPx, width);
+                // SESL caches the first expanded width on its ConstraintLayout.
+                // Change the bound before applying the new animation target.
+                androidx.constraintlayout.widget.ConstraintLayout.LayoutParams params =
+                        (androidx.constraintlayout.widget.ConstraintLayout.LayoutParams) drawer.getLayoutParams();
+                params.matchConstraintMaxWidth = target;
+                drawer.setLayoutParams(params);
+                drawer.setMaxWidth(target);
+                ResponsiveConfig config = pane.getPaneConfig(PaneState.OPENED);
+                pane.setPaneConfig(PaneState.OPENED, config.copy(target,
+                        config.getElevation(), config.getBlur(), 1f));
+                if (bookStartPx > 0 && !pane.isOpen()) pane.open(false);
+                setPaneStart(content, pane.isOpen() ? target : drawer.getWidth(), d);
+            }
+            return insets;
+        });
         // SESL clamps the closed width to an icon rail. Follow its actual measured
         // edge instead of guessing the width from the animation fraction.
         TextView heading = findViewById(R.id.drawer_label);
         drawer.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
             int measured = r-l;
-            int gap = Math.round(13*d);
-            int margin = measured + gap;
-            android.view.ViewGroup.MarginLayoutParams lp =
-                    (android.view.ViewGroup.MarginLayoutParams)content.getLayoutParams();
-            if (lp.getMarginStart()!=margin) {
-                lp.setMarginStart(margin);
-                content.setLayoutParams(lp);
-            }
+            setPaneStart(content, measured, d);
             boolean labels = measured >= width - Math.round(16*d);
-            heading.setVisibility(labels ? View.VISIBLE : View.INVISIBLE);
+            // In a short landscape window every destination must stay within easy reach.
+            heading.setVisibility(labels ? View.VISIBLE : View.GONE);
             // ResponsiveDrawerLayout measures its children at the expanded width
             // while clipping the outer frame. Keep the collapsed highlight circular.
             android.view.ViewGroup.LayoutParams menuParams = sideMenu.getLayoutParams();
@@ -729,7 +784,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scroll,(v,insets)->{
             androidx.core.graphics.Insets safe=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()
                     | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
-            v.setPadding(0,safe.top,0,safe.bottom);
+            v.setPadding(0, Math.max(0, safe.top - foldTopPx), 0, Math.max(0, safe.bottom - foldBottomPx));
             return insets;
         });
         Menu menu = bottomNav.getMenu();
@@ -737,9 +792,12 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             MenuItem item = menu.getItem(i);
             if (!item.isVisible()) continue;
             TextView row = new androidx.appcompat.widget.AppCompatTextView(this);
-            row.setContentDescription(item.getTitle());
-            row.setTooltipText(item.getTitle());
-            row.setText(item.getTitle());
+            // The narrow bar can use a shorter localised label. The drawer has room for the full name.
+            CharSequence label = item.getContentDescription();
+            if (android.text.TextUtils.isEmpty(label)) label = item.getTitle();
+            row.setContentDescription(label);
+            row.setTooltipText(label);
+            row.setText(label);
             row.setTextSize(16);
             row.setTextColor(ContextCompat.getColor(this,R.color.oneui_text_primary));
             row.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
@@ -783,9 +841,19 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             content.setLayoutParams(lp);
         }
         pane.post(() -> {
-            if (open) pane.open(false); else pane.close(false);
+            if (open || bookStartPx > 0) pane.open(false); else pane.close(false);
             appBarLayout.seslSetExpanded(false);
         });
+    }
+
+    private void setPaneStart(View content, int drawerWidth, float density) {
+        // SESL may relayout on every animation frame. Never move the detail pane onto a separating hinge.
+        int margin = Math.max(bookStartPx, drawerWidth + Math.round(13 * density));
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) content.getLayoutParams();
+        if (lp.getMarginStart() != margin) {
+            lp.setMarginStart(margin);
+            content.setLayoutParams(lp);
+        }
     }
 
     private void syncFloatingBottomChrome() {
@@ -840,7 +908,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     private boolean isWideOrCompactHeaderMode() {
         Configuration cfg = getResources().getConfiguration();
-        return WindowPolicy.compactHeader(cfg.screenWidthDp, cfg.screenHeightDp, cfg.fontScale);
+        return foldTopPx > 0 || foldBottomPx > 0 ||
+                WindowPolicy.compactHeader(cfg.screenWidthDp, cfg.screenHeightDp, cfg.fontScale);
     }
 
     private void applyResponsiveFoldLayout(boolean collapseIfCompact) {
@@ -849,12 +918,14 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         int availWidth = settingsContentHost.getWidth() - settingsContentHost.getPaddingLeft() - settingsContentHost.getPaddingRight();
         Configuration cfg = getResources().getConfiguration();
         int screenWdp = cfg.screenWidthDp;
+        int visibleHeight = cfg.screenHeightDp - Math.round((foldTopPx + foldBottomPx) /
+                getResources().getDisplayMetrics().density);
         int orient = cfg.orientation;
         boolean compact = isWideOrCompactHeaderMode();
 
-        if (appBarLayout != null && (screenWdp != lastFoldScreenWidthDp || cfg.screenHeightDp != lastFoldScreenHeightDp || orient != lastFoldOrientation)) {
+        if (appBarLayout != null && (screenWdp != lastFoldScreenWidthDp || visibleHeight != lastFoldScreenHeightDp || orient != lastFoldOrientation)) {
             lastFoldScreenWidthDp = screenWdp;
-            lastFoldScreenHeightDp = cfg.screenHeightDp;
+            lastFoldScreenHeightDp = visibleHeight;
             lastFoldOrientation = orient;
             appBarLayout.seslSetCustomHeightProportion(false, compact ? 0.16f : 0.26f);
             if (collapseIfCompact && compact) {
@@ -922,7 +993,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         List<Fragment> fragments = fm.getFragments();
         for (int i = fragments.size() - 1; i >= 0; i--) {
             Fragment f = fragments.get(i);
-            if (f != null && f.isAdded() && !f.isHidden()) {
+            if (visiblePage(f)) {
                 refreshFragmentInstance(f);
                 return;
             }
@@ -930,12 +1001,11 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     }
 
     private void refreshFragmentInstance(@Nullable Fragment f) {
-        if (f == null || !f.isAdded() || f.isDetached()) return;
+        if (!visiblePage(f)) return;
+        applyBottomClearance(f);
         if (f instanceof HomeFragment) {
-            ((HomeFragment) f).setDynamicBottomInsetPx(bottomChromeClearancePx);
             ((HomeFragment) f).refreshUi();
         } else if (f instanceof BaseSeslPrefsFragment) {
-            ((BaseSeslPrefsFragment) f).setDynamicBottomInsetPx(bottomChromeClearancePx);
             ((BaseSeslPrefsFragment) f).reloadScreen();
         } else if (f instanceof CompanionMatrixFragment) {
             ((CompanionMatrixFragment) f).refreshUi();
@@ -1048,7 +1118,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         if (BuildConfig.IS_PLAY_FLAVOR) return;
         RestartHelper.RestartPlan plan = getPendingRestartPlan();
         if (!plan.hasActions()) {
-            showToast("All settings are already applied.");
+            showToast(getString(R.string.ui_all_settings_are_already_applied));
             return;
         }
         showRestartReviewSheet(plan, true);
@@ -1059,7 +1129,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         if (BuildConfig.IS_PLAY_FLAVOR) return;
         RestartHelper.RestartPlan plan = getPendingRestartPlan();
         if (!plan.hasActions()) {
-            showToast("All settings are already applied.");
+            showToast(getString(R.string.ui_all_settings_are_already_applied));
             return;
         }
         if (plan.needsSystemUiRestart || RestartAccess.offerChoice(this)) {
@@ -1079,7 +1149,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         refreshHeaderAndChrome();
         refreshCurrentFragment();
         invalidateOptionsMenu();
-        showToast("Marked pending restarts as applied.");
+        showToast(getString(R.string.ui_marked_pending_restarts_as_applied));
     }
 
     @Override
@@ -1246,7 +1316,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             SubPageHeader hdr = subPageHeaders.peek();
             toolbar.setNavigationIcon(SeslDesignHelper.tintedIcon(
                     this, R.drawable.ic_oui_back, R.color.oneui_text_primary));
-            toolbar.setNavigationContentDescription("Back");
+            toolbar.setNavigationContentDescription(androidx.appcompat.R.string.abc_action_bar_up_description);
             applyDestinationTitle(hdr.title, hdr.subtitle != null ? hdr.subtitle : "");
             SubPageSwitchController subCtrl = findActiveSubPageSwitchController();
             masterSwitchBar.setVisibility(subCtrl != null ? View.VISIBLE : View.GONE);
@@ -1254,7 +1324,10 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 syncMasterSwitchBar();
             }
         } else {
-            if (pane == null) toolbar.setNavigationIcon(null);
+            if (pane == null) {
+                toolbar.setNavigationIcon(null);
+                toolbar.setNavigationContentDescription(null);
+            }
             else {
                 toolbar.setNavigationIcon(SeslDesignHelper.tintedIcon(this, R.drawable.ic_oui_drawer, R.color.oneui_text_primary));
                 toolbar.setNavigationContentDescription(R.string.toggle_drawer);
@@ -1291,26 +1364,25 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     private static TextView findExtendedTitleView(ViewGroup parent, String titleText) {
         if (parent == null) return null;
-        TextView fallback = null;
         for (int i = 0; i < parent.getChildCount(); i++) {
             View v = parent.getChildAt(i);
             if (v instanceof Toolbar) continue;
             if (v instanceof TextView) {
                 TextView tv = (TextView) v;
                 if (titleText != null && titleText.contentEquals(tv.getText())) return tv;
-                if (fallback == null) fallback = tv;
             } else if (v instanceof ViewGroup) {
                 TextView found = findExtendedTitleView((ViewGroup) v, titleText);
                 if (found != null) return found;
             }
         }
-        return fallback;
+        return null;
     }
 
     private void applyDestinationTitle(String title, String subtitle) {
         String safeTitle = (title != null && !title.trim().isEmpty())
-                ? title.trim() : getString(R.string.dest_home);
-        String safeSub = subtitle != null ? subtitle : "";
+                ? UiLabels.text(this, title.trim()) : getString(R.string.dest_home);
+        String safeSub = subtitle != null ? UiLabels.text(this, subtitle) : "";
+        destinationTitle = safeTitle;
         collapsingToolbar.setTitle(safeTitle);
         collapsingToolbar.seslSetSubtitle(safeSub);
         toolbar.setTitle(safeTitle);
@@ -1337,7 +1409,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 R.animator.sesl_fragment_close_enter,
                 R.animator.sesl_fragment_close_exit);
         for (Fragment existing : fm.getFragments()) {
-            if (existing != null && existing.isAdded() && !existing.isHidden()) {
+            if (visiblePage(existing)) {
                 tx.hide(existing);
             }
         }
@@ -1411,7 +1483,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 .commit();
         onPrefChanged();
         refreshCurrentFragment();
-        showToast("Risky presets switched off.");
+        showToast(getString(R.string.ui_risky_presets_switched_off));
     }
 
     @Override
@@ -1421,14 +1493,14 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 ? enabledTargets(RestartHelper.computePlan(null, readSnapshot()))
                 : getPendingRestartPlan();
         if (!plan.hasActions() && forceAll) {
-            showToast("No scoped apps or System UI toggles are enabled.");
+            showToast(getString(R.string.ui_no_scoped_apps_or_system_ui_toggles));
             return;
         }
         if (!plan.hasActions()) {
             plan = enabledTargets(RestartHelper.computePlan(null, readSnapshot()));
         }
         if (!plan.hasActions()) {
-            showToast("No scoped apps or System UI toggles are enabled.");
+            showToast(getString(R.string.ui_no_scoped_apps_or_system_ui_toggles));
             return;
         }
         showRestartReviewSheet(plan, !forceAll);
@@ -1441,10 +1513,15 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 ? enabledTargets(RestartHelper.computePlan(null, readSnapshot()))
                 : enabledTargets(RestartHelper.planForPackages(pkgs, includeSystemUi));
         if (!plan.hasActions()) {
-            showToast("No apps need restarting for this feature.");
+            showToast(getString(R.string.ui_no_apps_need_restarting_for_this_feature));
             return;
         }
         showRestartReviewSheet(plan, false);
+    }
+
+    void styleSheet(BottomSheetDialog sheet) {
+        SeslGlassHelper.styleBottomSheet(sheet);
+        if (foldWindow != null) foldWindow.followSheet(sheet);
     }
 
     private void showRestartReviewSheet(final RestartHelper.RestartPlan plan, final boolean coversFullPendingDiff) {
@@ -1517,7 +1594,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         });
 
         sheet.show();
-        SeslGlassHelper.styleBottomSheet(sheet);
+        styleSheet(sheet);
     }
 
     private void executeRestartPlan(final RestartHelper.RestartPlan plan, final boolean coversFullPendingDiff,
@@ -1531,7 +1608,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 if (!res.accessGranted) {
                     OneUiHaptics.play(toolbar, OneUiHaptics.Effect.REJECT);
                     SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
-                            .setTitle(appsOnly ? "App restart unavailable" : "Root permission needed")
+                            .setTitle(appsOnly ? getString(R.string.ui_app_restart_unavailable) : getString(R.string.ui_root_permission_needed))
                             .setMessage(res.message)
                             .setPositiveButton("OK", null));
                     return;
@@ -1549,14 +1626,14 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 } else {
                     OneUiHaptics.play(toolbar, OneUiHaptics.Effect.REJECT);
                     SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
-                            .setTitle("Some restarts could not finish")
+                            .setTitle(getString(R.string.ui_some_restarts_could_not_finish))
                             .setMessage(res.message)
-                            .setPositiveButton("Review pending", (d, w) -> openPendingRestartSheet())
-                            .setNegativeButton("Close", null));
+                            .setPositiveButton(getString(R.string.ui_review_pending), (d, w) -> openPendingRestartSheet())
+                            .setNegativeButton(getString(R.string.ui_common_coffee_close), null));
                 }
             });
         })) return;
-        showToast("Applying restarts...");
+        showToast(getString(R.string.ui_applying_restarts));
     }
 
     List<String> resolveFriendlyAppLabels(List<String> pkgs) {
@@ -1597,7 +1674,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 if (!BuildConfig.IS_PLAY_FLAVOR && RootLogBridge.isRootLogSupported()) {
                     AppCompatButton rootLogsBtn = (AppCompatButton) getLayoutInflater()
                             .inflate(R.layout.view_sesl_btn_secondary, wrap, false);
-                    rootLogsBtn.setText("Include root crash & Ask Bixby probes (su)");
+                    rootLogsBtn.setText(getString(R.string.ui_include_root_crash_ask_bixby_probes_su));
                     SeslDesignHelper.applySecondaryPill(rootLogsBtn);
                     LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -1622,13 +1699,13 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                                 if (isFinishing() || isDestroyed()) return;
                                 activeReport[0] = baseReport + "\n" + rootSection;
                                 tv.setText(activeReport[0]);
-                                rootLogsBtn.setText("Root probes & crash logs included");
+                                rootLogsBtn.setText(getString(R.string.ui_root_probes_crash_logs_included));
                                 rootLogsBtn.setAlpha(0.6f);
                                 OneUiHaptics.play(rootLogsBtn, OneUiHaptics.Effect.CONFIRM);
                             });
                         })) return;
                         rootLogsBtn.setEnabled(false);
-                        rootLogsBtn.setText("Collecting root probes & logs...");
+                        rootLogsBtn.setText(getString(R.string.ui_collecting_root_probes_logs));
                     });
                 } else {
                     ScrollView sv = new ScrollView(this);
@@ -1644,11 +1721,11 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 }
 
                 AlertDialog.Builder dlgBuilder = new AlertDialog.Builder(this)
-                        .setTitle(BuildConfig.IS_PLAY_FLAVOR ? "Device Diagnostics Report" : "Diagnostics & Bug Report")
+                        .setTitle(BuildConfig.IS_PLAY_FLAVOR ? getString(R.string.ui_device_diagnostics_report) : getString(R.string.ui_diagnostics_bug_report))
                         .setView(wrap)
-                        .setPositiveButton("Copy", (dlg, w) ->
+                        .setPositiveButton(getString(R.string.ui_copy), (dlg, w) ->
                                 copyToClipboard("OneUi Pro Report", activeReport[0], "Report copied to clipboard."))
-                        .setNeutralButton("Share", (dlg, w) -> {
+                        .setNeutralButton(getString(R.string.ui_share), (dlg, w) -> {
                             Intent send = new Intent(Intent.ACTION_SEND);
                             send.setType("text/plain");
                             send.putExtra(Intent.EXTRA_SUBJECT, "OneUi Pro v" + installedVer + " diagnostic report");
@@ -1656,23 +1733,23 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                             startActivity(Intent.createChooser(send, "Share diagnostic report"));
                         });
                 if (!BuildConfig.IS_PLAY_FLAVOR) {
-                    dlgBuilder.setNegativeButton("GitHub Issue", (dlg, w) -> {
+                    dlgBuilder.setNegativeButton(getString(R.string.ui_github_issue), (dlg, w) -> {
                         String issueTitle = "Report: " + Build.MODEL + " (v" + installedVer + ")";
                         openUrl(BugReportCollector.buildGitHubIssueUrl(issueTitle, activeReport[0]));
                     });
                 } else {
-                    dlgBuilder.setNegativeButton("Close", null);
+                    dlgBuilder.setNegativeButton(getString(R.string.ui_common_coffee_close), null);
                 }
                 SeslGlassHelper.showGlassDialog(dlgBuilder);
             });
         })) return;
-        showToast("Collecting privacy-sanitized diagnostic report...");
+        showToast(getString(R.string.ui_collecting_privacy_sanitized_diagnostic_report));
     }
 
     @Override
     public void runUpdateCheck() {
         if (!BuildConfig.ENABLE_GITHUB_OTA) {
-            showToast("Updates are delivered through Google Play.");
+            showToast(getString(R.string.ui_updates_are_delivered_through_google_play));
             return;
         }
         if (updateChecking) return;
@@ -1687,11 +1764,11 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                     updateStatusText = err;
                     refreshCurrentFragment();
                     SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
-                            .setTitle("Update check failed")
+                            .setTitle(getString(R.string.ui_update_check_failed))
                             .setMessage(err + "\n\nYou can still open GitHub Releases in your browser.")
-                            .setPositiveButton("GitHub Releases", (d, w) -> openUrl(Config.IS_PREVIEW
+                            .setPositiveButton(getString(R.string.ui_github_releases), (d, w) -> openUrl(Config.IS_PREVIEW
                                     ? Config.ALLOWED_RELEASE_PREFIX : Config.URL_LATEST_RELEASE))
-                            .setNegativeButton("Close", null));
+                            .setNegativeButton(getString(R.string.ui_common_coffee_close), null));
                     return;
                 }
                 final UpdateChecker.ReleaseInfo info = res.info;
@@ -1708,9 +1785,9 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                     SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
                             .setTitle("Update available: " + info.tagName)
                             .setMessage(msg.toString())
-                            .setPositiveButton("Download APK", (d, w) -> openUrl(dlUrl))
-                            .setNeutralButton("Release page", (d, w) -> openUrl(info.htmlUrl))
-                            .setNegativeButton("Later", null));
+                            .setPositiveButton(getString(R.string.ui_download_apk), (d, w) -> openUrl(dlUrl))
+                            .setNeutralButton(getString(R.string.ui_release_page), (d, w) -> openUrl(info.htmlUrl))
+                            .setNegativeButton(getString(R.string.pending_sheet_later), null));
                 } else {
                     updateStatusText = "Up to date (v" + installedVer + ", latest " + info.tagName + ")";
                     refreshCurrentFragment();
@@ -1734,7 +1811,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         try {
             startActivityForResult(i, REQ_EXPORT_AI_XML_ZIP);
         } catch (Throwable t) {
-            showToast("Could not open file saver.");
+            showToast(getString(R.string.ui_could_not_open_file_saver));
         }
     }
 
@@ -1749,7 +1826,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         try {
             startActivityForResult(i, REQ_EXPORT_TORCH_ZIP);
         } catch (Throwable t) {
-            showToast("Could not open file saver.");
+            showToast(getString(R.string.ui_could_not_open_file_saver));
         }
     }
 
@@ -1763,7 +1840,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         try {
             startActivityForResult(i, REQ_BACKUP_JSON);
         } catch (Throwable t) {
-            showToast("Could not open file saver.");
+            showToast(getString(R.string.ui_could_not_open_file_saver));
         }
     }
 
@@ -1777,25 +1854,25 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         try {
             startActivityForResult(i, REQ_RESTORE_JSON);
         } catch (Throwable t) {
-            showToast("Could not open file picker.");
+            showToast(getString(R.string.ui_could_not_open_file_picker));
         }
     }
 
     @Override
     public void promptResetDefaults() {
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
-                .setTitle("Reset to safe defaults?")
+                .setTitle(getString(R.string.ui_reset_to_safe_defaults_3))
                 .setMessage(BuildConfig.IS_PLAY_FLAVOR
-                        ? "This resets all OneUi Pro preferences to safe defaults."
-                        : "This resets all OneUi Pro spoof switches, presets, and manual overrides to safe defaults.")
-                .setPositiveButton("Reset", (d, w) -> {
+                        ? getString(R.string.ui_this_resets_all_oneui_pro_preferences_to)
+                        : getString(R.string.ui_this_resets_all_oneui_pro_spoof_switches))
+                .setPositiveButton(getString(R.string.ui_reset), (d, w) -> {
                     prefs.edit().clear().commit();
                     OneUiHaptics.setEnabledCache(Config.D_HAPTICS);
                     onPrefChanged();
                     refreshCurrentFragment();
-                    showToast("Reset to safe defaults.");
+                    showToast(getString(R.string.ui_reset_to_safe_defaults_2));
                 })
-                .setNegativeButton("Cancel", null));
+                .setNegativeButton(getString(R.string.ui_cancel), null));
     }
 
     @Override
@@ -1877,24 +1954,24 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                     }
                     if (finalParsed == null) {
                         OneUiHaptics.play(toolbar, OneUiHaptics.Effect.REJECT);
-                        showToast("Invalid backup file. Choose a OneUi Pro JSON backup.");
+                        showToast(getString(R.string.ui_invalid_backup_file_choose_a_oneui_pro));
                         return;
                     }
                     if (!BuildConfig.IS_PLAY_FLAVOR && SettingsBackupHelper.hasZoomEnhancerWarning(finalParsed)) {
                         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(SettingsActivity.this)
-                                .setTitle("Zoom Enhancer is enabled in this backup")
-                                .setMessage("Enabling Zoom Enhancer can crash Samsung Gallery on timeline load when Media Provider lacks the AI.zoom_enhancer column. Live XML ZOOM_2K does not confirm compatibility.\n\nRestore with Zoom Enhancer turned off?")
-                                .setPositiveButton("Restore with Zoom Enhancer off", (d, w) -> {
+                                .setTitle(getString(R.string.ui_zoom_enhancer_is_enabled_in_this_backup))
+                                .setMessage(getString(R.string.ui_enabling_zoom_enhancer_can_crash_samsung_gallery))
+                                .setPositiveButton(getString(R.string.ui_restore_with_zoom_enhancer_off), (d, w) -> {
                                     if (isFinishing() || isDestroyed()) return;
                                     Map<String, Object> safe = new LinkedHashMap<>(finalParsed);
                                     safe.put(Config.K_GALLERY_ZOOM_ENHANCER, Boolean.FALSE);
                                     finishRestorePrefs(safe);
                                 })
-                                .setNeutralButton("Keep Zoom Enhancer on", (d, w) -> {
+                                .setNeutralButton(getString(R.string.ui_keep_zoom_enhancer_on), (d, w) -> {
                                     if (isFinishing() || isDestroyed()) return;
                                     finishRestorePrefs(finalParsed);
                                 })
-                                .setNegativeButton("Cancel", null));
+                                .setNegativeButton(getString(R.string.ui_cancel), null));
                         return;
                     }
                     finishRestorePrefs(finalParsed);
@@ -1934,9 +2011,9 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         } catch (Throwable ignored) {}
         try {
             startActivity(new Intent(Settings.ACTION_SETTINGS));
-            showToast("Opened Settings. Look for Galaxy AI under Advanced features.");
+            showToast(getString(R.string.ui_opened_settings_look_for_galaxy_ai_under));
         } catch (Throwable t) {
-            showToast("Could not open device Settings.");
+            showToast(getString(R.string.ui_could_not_open_device_settings));
         }
     }
 
@@ -1950,7 +2027,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Throwable t) {
-            showToast("Could not open browser.");
+            showToast(getString(R.string.ui_could_not_open_browser_2));
         }
     }
 
@@ -1984,15 +2061,15 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setView(sv)
-                .setPositiveButton("Copy", (dlg, w) ->
+                .setPositiveButton(getString(R.string.ui_copy), (dlg, w) ->
                         copyToClipboard(copyLabel, body, "Copied to clipboard."))
-                .setNegativeButton("Close", null));
+                .setNegativeButton(getString(R.string.ui_common_coffee_close), null));
     }
 
     @Override
     public boolean runExclusiveAsync(final Runnable task) {
         if (!isBusy.compareAndSet(false, true)) {
-            showToast("Another action is still running. Please wait a moment.");
+            showToast(getString(R.string.ui_another_action_is_still_running_please_wait));
             return false;
         }
         try {

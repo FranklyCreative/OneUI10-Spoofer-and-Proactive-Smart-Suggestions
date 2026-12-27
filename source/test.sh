@@ -11,7 +11,8 @@ O=$PWD/out-test; rm -rf "$O"; mkdir -p "$O/classes"
 ./gradlew :app:compileFullDebugJavaWithJavac --quiet
 
 CLASSES="$PWD/app/build/intermediates/javac/fullDebug/compileFullDebugJavaWithJavac/classes"
-R_JAR="$PWD/app/build/intermediates/compile_and_runtime_not_namespaced_r_class_jar/fullDebug/processFullDebugResources/R.jar"
+R_JAR="$PWD/app/build/intermediates/compile_and_runtime_r_class_jar/fullDebug/processFullDebugResources/R.jar"
+[ -f "$R_JAR" ] || R_JAR="$PWD/app/build/intermediates/compile_and_runtime_not_namespaced_r_class_jar/fullDebug/processFullDebugResources/R.jar"
 SDK_DIR=$(sed -n 's/^sdk\.dir=//p' local.properties 2>/dev/null | tr -d '\r' || true)
 AJ="${ANDROID_JAR:-${SDK_DIR}/platforms/android-37.0/android.jar}"
 [ -f "$AJ" ] || AJ="$T/sdk/platforms/android-35/android.jar"
@@ -21,3 +22,7 @@ javac -Xlint:-options -encoding UTF-8 -cp "$CP" -d "$O/classes" tests/ParseTest.
 java -cp "$O/classes:$CP" uk.localresearch.oneuimodule2.ParseTest | tee "$O/result.txt"
 echo "PASS lines: $(grep -c '^PASS' "$O/result.txt"), FAIL lines: $(grep -c '^FAIL' "$O/result.txt")"
 ! grep -q '^FAIL' "$O/result.txt"
+
+# Exercise payment state without loading an ad SDK or contacting a live service.
+javac -encoding UTF-8 -d "$O/classes" app/src/network/java/uk/localresearch/oneuimodule2/CoffeeVerification.java tests/CoffeeVerificationTest.java
+java -cp "$O/classes" uk.localresearch.oneuimodule2.CoffeeVerificationTest

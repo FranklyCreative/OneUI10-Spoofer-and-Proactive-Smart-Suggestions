@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apps_search_hint">ফিচার ও সেটিংস খুঁজুন</string>
+    <string name="apps_selected">শুধু চালু</string>
+    <string name="apps_selected_hint">OneUi Pro-এ শুধু চালু সুইচ দেখান</string>
+    <string name="apps_selected_group">OneUi Pro-এ নির্বাচিত</string>
+    <string name="apps_selected_unavailable">নির্বাচিত কিন্তু উপলব্ধ নয়</string>
+    <string name="apps_no_match">কোনও ফিচার মেলেনি</string>
+    <string name="apps_no_selection">চালু থাকা কোনও সুইচ মেলেনি</string>
+    <string name="apps_reset_hint">অনুসন্ধান মুছে সব অ্যাপ দেখান</string>
+    <string name="apps_clear_query">অনুসন্ধান মুছুন</string>
+</resources>

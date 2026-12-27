@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_manager_active">मॉड्यूल यहाँ लोड हुआ। मैनेजर में सेटिंग्स शेयर करना जाँचें। Galaxy Headline के लिए मनमुताबिक खोलकर सिर्फ़ Superuser इस्तेमाल करें।</string>
+    <string name="home_manager_inactive">Vector या LSPosed में सक्रियता जाँचें। Galaxy Headline के लिए मनमुताबिक खोलकर सिर्फ़ Superuser इस्तेमाल करें।</string>
+    <string name="home_open_lsposed">LSPosed खोलें</string>
+    <string name="home_open_xposed">Xposed मैनेजर खोलें</string>
+    <string name="home_ready_on">%1$s पर तैयार</string>
+    <string name="home_group_count">%1$d समूह</string>
+    <string name="home_review_count">%1$d की समीक्षा बाकी</string>
+    <string name="home_suites">Galaxy AI के 7 में से %1$d सुइट चालू · %2$d मेल खाते ऐप्स।</string>
+    <string name="home_suites_single">Galaxy AI के 7 में से %1$d सुइट चालू · %2$d मेल खाता ऐप।</string>
+    <string name="sample_event">इवेंट · कल शाम 6 बजे</string>
+    <string name="sample_reminder">रिमाइंडर · कल शाम 5 बजे</string>
+    <string name="sample_draft">ड्राफ़्ट · %1$s</string>
+    <string name="sample_preview">सिर्फ़ प्रीव्यू। %1$s</string>
+    <string name="sample_status">स्मार्ट जवाब %1$s · ज़रूरत के हिसाब से मदद %2$s</string>
+    <string name="home_scope_activate">Vector या LSPosed में %1$s चालू करें। इस ऐप को दायरे में शामिल करें।</string>
+    <string name="home_scope_share">मॉड्यूल यहाँ लोड हुआ। ऐप का दायरा जाँचने से पहले सेटिंग्स शेयर करना देखें।</string>
+    <string name="home_scope_enable">मॉड्यूल यहाँ लोड हुआ। दूसरे ऐप्स में इस्तेमाल के लिए होम पर मॉड्यूल हुक चालू करें।</string>
+    <string name="home_scope_review">इस ऐप में सक्रिय। इंस्टॉल किए गए %1$d ऐप्स का दायरा देखें।</string>
+    <string name="home_installed_count">%1$d इंस्टॉल किए गए ऐप्स</string>
+</resources>

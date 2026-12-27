@@ -2,6 +2,16 @@
 <resources>
     <string name="apps_tab">Apps</string>
     <string name="features_tab">Features</string>
+    <string name="nav_compact_features">@string/features_tab</string>
     <string name="settings_tab">Settings</string>
+    <string name="customise_tab">Customise</string>
+    <string name="nav_compact_customise">@string/customise_tab</string>
+    <string name="nav_compact_settings">@string/settings_tab</string>
+    <string name="coffee_reviews_summary">Support OneUi Pro or hide the Galaxy reviews link on Home.</string>
+    <string name="galaxy_reviews">Galaxy reviews · FrankOneDigital</string>
+    <string name="galaxy_reviews_open">Read Galaxy reviews at FrankOneDigital in your browser</string>
+    <string name="customise_title">Customisation</string>
+    <string name="customise_summary">Notifications, lighting and effects</string>
+    <string name="coffee_banner_summary">Support OneUi Pro, manage adverts and review privacy options.</string>
     <string name="menu_diagnostics_bug_report">Diagnostics &amp; bug report</string>
 </resources>

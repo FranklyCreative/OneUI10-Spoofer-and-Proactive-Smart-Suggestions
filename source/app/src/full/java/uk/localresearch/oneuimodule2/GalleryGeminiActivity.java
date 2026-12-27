@@ -91,12 +91,12 @@ public final class GalleryGeminiActivity extends AppCompatActivity {
         title.setCompoundDrawablePadding(dp(9));
         preview=new ImageView(this);
         preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        preview.setContentDescription("Your selected photo");
+        preview.setContentDescription(getString(R.string.ui_your_selected_photo));
         preview.setPadding(0,dp(9),0,dp(9));
         column.addView(preview,-1,dp(getResources().getConfiguration().screenHeightDp<560 ? 94 : 152));
         LinearLayout tabs=row();
-        photo=button(tabs,"Edit photo");
-        video=button(tabs,"Make video");
+        photo=button(tabs,getString(R.string.ui_edit_photo));
+        video=button(tabs,getString(R.string.ui_make_video));
         photo.setOnClickListener(v -> choose(false));
         video.setOnClickListener(v -> choose(true));
         prompt=new AppCompatEditText(this);
@@ -115,9 +115,9 @@ public final class GalleryGeminiActivity extends AppCompatActivity {
         status=label("Opening photo…",14,muted);
         status.setPadding(0,dp(8),0,dp(12));
         LinearLayout actions=row();
-        close=button(actions,"Cancel");
+        close=button(actions,getString(R.string.ui_cancel));
         close.setOnClickListener(v -> finish());
-        send=button(actions,"Create");
+        send=button(actions,getString(R.string.ui_create));
         send.setBackground(round(ink,26));
         send.setTextColor(surface);
         send.setEnabled(false);
@@ -127,11 +127,11 @@ public final class GalleryGeminiActivity extends AppCompatActivity {
             tabs.setVisibility(View.GONE);
             prompt.setVisibility(View.GONE);
             status.setText(message);
-            close.setText("Close");
+            close.setText(getString(R.string.ui_common_coffee_close));
             close.setEnabled(!job.busy);
             send.setVisibility(job.saved==null ? View.GONE : View.VISIBLE);
             send.setEnabled(!job.busy);
-            send.setText("View result");
+            send.setText(getString(R.string.ui_view_result));
             send.setOnClickListener(v -> openResult());
         });
         panel.ready.observe(this,ready -> {
@@ -161,19 +161,19 @@ public final class GalleryGeminiActivity extends AppCompatActivity {
             b.setBackground(round(b.isSelected()?ink:surface,26));
             b.setTextColor(b.isSelected()?surface:ink);
         }
-        prompt.setHint(movie?"Describe the movement":"What would you like to change?");
+        prompt.setHint(movie?getString(R.string.ui_describe_the_movement):getString(R.string.ui_what_would_you_like_to_change));
         boolean pending=movie && StudioMedia.loadPendingJob(this)!=null;
-        status.setText(pending?"A video is pending. Check it in OneUi Pro → Apps → Gallery → Create video first."
+        status.setText(pending?getString(R.string.ui_a_video_is_pending_check_it_in)
                 : (movie?"Gemini Omni Flash · 5 seconds":"Gemini 2.5 Flash Image")
                 + "\nGoogle receives this photo and your prompt. API charges may apply. Saves a new copy in Gallery.");
-        send.setText(movie?"Create video":"Edit photo");
+        send.setText(movie?getString(R.string.ui_create_video):getString(R.string.ui_edit_photo));
         send.setEnabled(!pending);
     }
 
     private void submit() {
         if(job.busy || job.messages.getValue()!=null || panel.bitmap==null || !hasWindowFocus()) return;
         String text=prompt.getText().toString().trim();
-        if(!GalleryImage.validPrompt(text)) { prompt.setError("Enter a description without any API key."); return; }
+        if(!GalleryImage.validPrompt(text)) { prompt.setError(getString(R.string.ui_enter_a_description_without_any_api_key)); return; }
         boolean movie=panel.movie;
         MediaJob work=job;
         Bitmap input=panel.bitmap;
@@ -205,7 +205,7 @@ public final class GalleryGeminiActivity extends AppCompatActivity {
             startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(job.saved,panel.movie?"video/mp4":"image/webp")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
             finish();
-        } catch(RuntimeException missing) { status.setText("Open Gallery → OneUi Pro to view your copy."); }
+        } catch(RuntimeException missing) { status.setText(getString(R.string.ui_open_gallery_oneui_pro_to_view_your)); }
     }
 
     @Override protected void onPause() {

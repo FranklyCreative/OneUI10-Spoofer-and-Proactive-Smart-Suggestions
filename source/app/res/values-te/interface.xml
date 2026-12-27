@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_suggestions_title">సూచనలు</string>
+    <string name="sheet_ai_sparkle">Galaxy AI మెరుపు</string>
+    <string name="sheet_open_conversation">సంభాషణ తెరువు</string>
+    <string name="sheet_hint_indicator">సూచన గుర్తు</string>
+    <string name="logs_hint">లాగ్‌లు వెతకండి…</string>
+    <string name="logs_filter_all">అన్నీ</string>
+    <string name="logs_filter_hooks">హుక్‌లు</string>
+    <string name="logs_filter_errors">లోపాలు</string>
+    <string name="logs_opt_in">రూట్ లాగ్‌లు చేర్చు (మీరు ఎంచుకుంటే)</string>
+    <string name="logs_inspect">సిస్టమ్ అంతటా Xposed హుక్, క్రాష్ లాగ్‌లు తనిఖీ చేయి</string>
+    <string name="safety_resume">భద్రతా విరామం రీసెట్ చేయి</string>
+    <string name="headline_preview_description">యాప్‌లో ప్రివ్యూ మాత్రమే. సిస్టమ్ UIలో Headline గుళికలు మారవు.</string>
+    <string name="app_language">యాప్ భాష</string>
+    <string name="follow_device_language">సిస్టమ్ డిఫాల్ట్</string>
+    <string name="section_backup_detail">JSON బ్యాకప్, బ్యాకప్ పునరుద్ధరణ, సురక్షిత డిఫాల్ట్‌లకు రీసెట్</string>
+    <string name="section_logs_detail">లోపం నివేదిక, మాడ్యూల్ లాగ్‌లు, Spoof Check, యాప్ పునఃప్రారంభాలు</string>
+    <string name="section_appearance_detail">HD స్పర్శ స్పందన, డిసెంబర్ మంచు, Galaxy AI అంచు మెరుపు</string>
+    <string name="section_updates_detail">అప్‌డేట్‌ల తనిఖీ, విడుదల అలర్ట్‌లు, గుర్తింపు వివరాలు లేని క్రాష్ రిపోర్ట్‌లు</string>
+    <string name="section_credits_detail">వెర్షన్, GitHub Releases, ప్రత్యేక ధన్యవాదాలు, లైసెన్స్‌లు</string>
+    <string name="sheet_close">మూసివేయి</string>
+</resources>

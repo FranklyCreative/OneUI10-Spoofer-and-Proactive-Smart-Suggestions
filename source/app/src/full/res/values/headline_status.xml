@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headline_timeout">The Superuser check timed out. Check %1$s in your Superuser manager, then tap to retry.</string>
+    <string name="headline_access">Couldn’t confirm access. Check %1$s in your Superuser manager, then tap to retry.</string>
+    <string name="headline_waiting">Waiting for Superuser…</string>
+    <string name="headline_trust">Check that the Superuser request names %1$s. Allow it only if you trust this app.</string>
+    <string name="headline_checking">Checking phone setting…</string>
+    <string name="headline_check">Check with Superuser</string>
+    <string name="headline_saved_check">Check saved value</string>
+    <string name="headline_verified">Verified with Superuser · %1$s</string>
+    <string name="headline_saved">Saved value · %1$s</string>
+    <string name="headline_wait">Please wait.</string>
+    <string name="headline_unconfirmed">The last action wasn’t confirmed. Tap to read the value without changing it.</string>
+    <string name="headline_hidden">Android may hide this setting. Tap to read it with Superuser before making changes.</string>
+    <string name="headline_recheck">Tap to check again. System UI may need a restart to show the change.</string>
+    <string name="headline_read_only">Tap to verify with Superuser. This only reads the setting.</string>
+    <string name="headline_original">Before your first change · %1$s</string>
+    <string name="headline_restore">Restore</string>
+    <string name="headline_on">Turn on</string>
+    <string name="headline_off">Turn off</string>
+    <string name="headline_confirm_on">Turn on Galaxy Headline?</string>
+    <string name="headline_confirm_off">Turn off Galaxy Headline?</string>
+    <string name="headline_compare">%1$s → %2$s</string>
+    <string name="headline_consent">Superuser will change one phone setting. It can survive a restart or uninstall. OneUi Pro checks the result and keeps the original value for you.</string>
+    <string name="headline_caveat">Samsung’s own settings or a Vector override may still show live activities.</string>
+    <string name="headline_restart_note">Restart System UI separately when you’re ready.</string>
+    <string name="headline_success">Verified with Superuser. Restart System UI below when you’re ready.</string>
+    <string name="headline_stale">The value changed or Superuser couldn’t read it. Tap to check with Superuser.</string>
+    <string name="headline_retry">%1$s Tap to check with Superuser.</string>
+    <string name="headline_notice">Galaxy Headline · %1$s · Verified</string>
+    <string name="headline_default">System default</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ad_title">OneUi Pro ला मदत करा</string>
+    <string name="ad_demo">OneUi Pro ला मदत करा</string>
+    <string name="show_reviews">त्याऐवजी Galaxy परीक्षणे दाखवा</string>
+    <string name="show_test_ad">Google च्या चाचणी जाहिरातीचा प्रिव्ह्यू पहा</string>
+    <string name="ad_test_on">जाहिरातमुक्त मोडमधून बाहेर पडा</string>
+    <string name="ad_test_off">जाहिरातमुक्त मोड वापरून पहा</string>
+    <string name="ad_tip_only">कॉफी द्या · फक्त आर्थिक मदत</string>
+    <string name="ad_remove">कॉफी देऊन जाहिराती काढा</string>
+    <string name="ad_check">पेमेंट तपासा</string>
+    <string name="ad_keep">खासगी पुनर्संचय कोड कॉपी करा</string>
+    <string name="ad_restore">कोडने पुनर्संचयित करा</string>
+    <string name="ad_privacy">जाहिरातींचे गोपनीयता पर्याय</string>
+    <string name="ad_active">धन्यवाद · OneUi Pro आता जाहिरातमुक्त आहे</string>
+    <string name="ad_open">कॉपी करून उघडा</string>
+    <string name="ad_explain">फक्त OneUi Pro मधील जाहिराती काढण्यासाठी कॉफीच्या संदेशात हा संदर्भ पेस्ट करा. इतर काहीही लिहू नका.\n\n%1$s\n\nपडताळणीसाठी इथे परत या आणि तुमचा खासगी पुनर्संचय कोड जपून ठेवा. अॅप उघडे असताना रोज पेमेंट पुन्हा तपासले जाते.</string>
+    <string name="ad_invalid">OneUi Pro चा खासगी कोड टाका</string>
+    <string name="ad_copied">कॉपी केले</string>
+    <string name="ad_unavailable">कनेक्शन झाले नाही. नंतर पुन्हा प्रयत्न करा.</string>
+    <string name="ad_pending">अजून जुळणारे पेमेंट सापडले नाही. थोड्या वेळाने पुन्हा तपासा.</string>
+    <string name="ad_refunded">कॉफीचे पैसे परत केले · जाहिराती पुन्हा सुरू</string>
+    <string name="ad_data">जाहिरातींमध्ये डेटा कसा वापरला जातो</string>
+    <string name="ad_data_info">वैयक्तिकृत नसलेल्या बॅनरसाठी Google तुमचा IP पत्ता, डिव्हाइसची माहिती, जाहिरातींवरील कृती आणि निदानाची माहिती यांवर प्रक्रिया करू शकते. जाहिरातींच्या विनंत्यांमध्ये तुमची सामग्री पाठवली जात नाही. कॉफीची पडताळणी करताना मदत सेवेकडे फक्त अॅपचा खासगी कोड HTTPS द्वारे पाठवला जातो.</string>
+</resources>

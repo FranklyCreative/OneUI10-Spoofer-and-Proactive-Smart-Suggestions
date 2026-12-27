@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_manager_active">The module loaded here. Check settings sharing in your manager. For Galaxy Headline, open Customise and use Superuser alone.</string>
+    <string name="home_manager_inactive">Check activation in Vector or LSPosed. For Galaxy Headline, open Customise and use Superuser alone.</string>
+    <string name="home_open_lsposed">Open LSPosed</string>
+    <string name="home_open_xposed">Open Xposed manager</string>
+    <string name="home_ready_on">Ready on %1$s</string>
+    <string name="home_group_count">%1$d groups</string>
+    <string name="home_review_count">%1$d to review</string>
+    <string name="home_suites">%1$d of 7 Galaxy AI suites enabled · %2$d matching apps.</string>
+    <string name="home_suites_single">%1$d of 7 Galaxy AI suites enabled · %2$d matching app.</string>
+    <string name="sample_event">Event · Tomorrow at 6 pm</string>
+    <string name="sample_reminder">Reminder · Tomorrow at 5 pm</string>
+    <string name="sample_draft">Draft · %1$s</string>
+    <string name="sample_preview">Preview only. %1$s</string>
+    <string name="sample_status">Smart Replies %1$s · Proactive Assistance %2$s</string>
+    <string name="home_scope_activate">Enable %1$s in Vector or LSPosed. Include this app in the scope.</string>
+    <string name="home_scope_share">Module loaded here. Review settings sharing before checking app scope.</string>
+    <string name="home_scope_enable">Module loaded here. Turn on Module hooks on Home to use it in other apps.</string>
+    <string name="home_scope_review">Active in this app. Review scope for %1$d installed apps.</string>
+    <string name="home_installed_count">%1$d installed apps</string>
+</resources>

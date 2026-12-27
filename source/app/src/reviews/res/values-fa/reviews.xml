@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_title">بررسی‌های گلکسی</string>
+    <string name="review_hide">پنهان کردن بررسی‌های گلکسی</string>
+    <string name="review_show">نمایش بررسی‌های گلکسی</string>
+    <string name="review_options">حمایت از OneUi Pro</string>
+    <string name="review_tip">یک قهوه مهمانم کن · فقط انعام</string>
+    <string name="review_preview_on">پیش‌نمایش حالت حامی</string>
+    <string name="review_preview_off">پایان پیش‌نمایش حالت حامی</string>
+    <string name="review_no_browser">مرورگری برای باز کردن این پیوند در دسترس نیست</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ad_title">دعم OneUi Pro</string>
+    <string name="ad_demo">دعم OneUi Pro</string>
+    <string name="show_reviews">عرض مراجعات Galaxy بدلًا من ذلك</string>
+    <string name="show_test_ad">معاينة إعلان تجريبي من Google</string>
+    <string name="ad_test_on">مغادرة وضع بلا إعلانات</string>
+    <string name="ad_test_off">تجربة وضع بلا إعلانات</string>
+    <string name="ad_tip_only">إهداء قهوة · إكرامية فقط</string>
+    <string name="ad_remove">إزالة الإعلانات بإهداء قهوة</string>
+    <string name="ad_check">التحقق من الدفع</string>
+    <string name="ad_keep">نسخ رمز الاستعادة الخاص</string>
+    <string name="ad_restore">الاستعادة باستخدام رمز</string>
+    <string name="ad_privacy">خيارات خصوصية الإعلانات</string>
+    <string name="ad_active">شكرًا لك · أصبح OneUi Pro بلا إعلانات</string>
+    <string name="ad_open">نسخ وفتح</string>
+    <string name="ad_explain">الصق هذا المرجع وحده في رسالة القهوة لإزالة الإعلانات من OneUi Pro فقط.\n\n\u2068%1$s\u2069\n\nعُد إلى هنا للتحقّق، ثم احتفظ برمز الاستعادة الخاص بك. يتحقق التطبيق من الدفع مجددًا كل يوم عند فتحه.</string>
+    <string name="ad_invalid">أدخِل الرمز الخاص بتطبيق OneUi Pro</string>
+    <string name="ad_copied">تم النسخ</string>
+    <string name="ad_unavailable">تعذّر الاتصال. أعد المحاولة لاحقًا.</string>
+    <string name="ad_pending">لم نجد دفعة مطابقة بعد. أعد التحقق بعد قليل.</string>
+    <string name="ad_refunded">تم ردّ ثمن القهوة · عادت الإعلانات</string>
+    <string name="ad_data">كيفية استخدام الإعلانات للبيانات</string>
+    <string name="ad_data_info">قد تعالج Google عنوان IP ومعلومات الجهاز وتفاعلاتك مع الإعلانات وبيانات التشخيص لعرض لافتات إعلانية غير مخصّصة. لا يُدرَج محتواك في طلبات الإعلانات. للتحقّق من القهوة، يُرسَل رمز خاص بالتطبيق فقط إلى خدمة الدعم عبر HTTPS.</string>
+</resources>

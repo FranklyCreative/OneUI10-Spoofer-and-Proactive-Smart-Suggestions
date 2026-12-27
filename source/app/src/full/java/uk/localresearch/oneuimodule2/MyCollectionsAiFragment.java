@@ -78,7 +78,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
         addNavigationPref(introCat,
                 R.drawable.ic_oui_security_outline,
                 getString(R.string.collections_intro_privacy),
-                "What you send, key storage and possible charges",
+                getString(R.string.ui_what_you_send_key_storage_and_possible),
                 null,
                 () -> showPrivacyAndBoundaryDialog(ctx));
 
@@ -96,20 +96,20 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
             addNavigationPref(connCat,
                     R.drawable.ic_oui_labs_outline,
                     getString(R.string.collections_model),
-                    model.isEmpty() ? "Select model" : model,
+                    model.isEmpty() ? getString(R.string.ui_select_model) : model,
                     null,
                     () -> showPresetModelPicker(ctx, h, provider, model));
         } else {
             addNavigationPref(connCat,
                     R.drawable.ic_oui_info_outline,
                     getString(R.string.collections_custom_endpoint),
-                    customEndpoint.isEmpty() ? "Enter HTTPS base URL" : customEndpoint,
+                    customEndpoint.isEmpty() ? getString(R.string.ui_enter_https_base_url) : customEndpoint,
                     null,
                     () -> showCustomEndpointDialog(ctx, h, customEndpoint));
             addNavigationPref(connCat,
                     R.drawable.ic_oui_labs_outline,
                     getString(R.string.collections_custom_model),
-                    model.isEmpty() ? "Enter model ID" : model,
+                    model.isEmpty() ? getString(R.string.ui_enter_model_id) : model,
                     null,
                     () -> showCustomModelDialog(ctx, h, model));
         }
@@ -117,7 +117,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
         final boolean isOAuthProvider = CollectionsKeyStore.PROVIDER_CHATGPT_OAUTH.equals(provider);
         addNavigationPref(connCat,
                 R.drawable.ic_oui_security_outline,
-                isOAuthProvider ? "ChatGPT account" : getString(R.string.collections_api_key),
+                isOAuthProvider ? getString(R.string.ui_chatgpt_account) : getString(R.string.collections_api_key),
                 CollectionsKeyStore.getMaskedKeySummary(ctx, provider),
                 null,
                 () -> {
@@ -129,16 +129,16 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
                 });
 
         if (!isCustom && !isOAuthProvider) {
-            Preference send = addActionPref(connCat, R.drawable.ic_oui_labs_outline, "Generate text",
+            Preference send = addActionPref(connCat, R.drawable.ic_oui_labs_outline, getString(R.string.ui_generate_text),
                     hasKey && !model.isEmpty() ? "Type a prompt for " + providerLabel + " · " + model
-                            : "Choose a model and add a key to generate text.", null,
+                            : getString(R.string.ui_choose_a_model_and_add_a_key), null,
                     () -> promptForText(ctx, h, provider, model, providerLabel));
             send.setEnabled(hasKey && !model.isEmpty() && !testingConnection);
         }
         PreferenceCategory accounts = addCategory(screen, "Provider accounts");
-        addNavigationPref(accounts, 0, "Open ChatGPT", "Sign in on chatgpt.com · API access is separate",
+        addNavigationPref(accounts, 0, getString(R.string.ui_open_chatgpt), getString(R.string.ui_sign_in_on_chatgpt_com_api_access),
                 null, () -> h.openUrl("https://chatgpt.com/auth/login"));
-        addNavigationPref(accounts, 0, "Open Claude", "Sign in on claude.ai · API access is separate",
+        addNavigationPref(accounts, 0, getString(R.string.ui_open_claude), getString(R.string.ui_sign_in_on_claude_ai_api_access),
                 null, () -> h.openUrl("https://claude.ai/login"));
 
         // Connection test trigger & inline live state
@@ -150,8 +150,8 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
                 R.drawable.ic_oui_sync,
                 getString(R.string.collections_test_connection),
                 testingConnection
-                        ? "Sending minimal model metadata check..."
-                        : "Runs a minimal synthetic check without collection data. Provider API limits or charges may apply.",
+                        ? getString(R.string.ui_sending_minimal_model_metadata_check)
+                        : getString(R.string.ui_runs_a_minimal_synthetic_check_without_collection),
                 null,
                 () -> runConnectionTest(ctx, h));
         testAction.setEnabled(!testingConnection && hasKey);
@@ -164,20 +164,20 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
                 () -> showConnectionDetailsDialog(ctx, h));
 
         PreferenceCategory samsung = addCategory(screen, "Samsung My Collection");
-        addActionPref(samsung, "Summarise a shared item",
-                "Select text in My Collection or another app and use Share → Summarise with OneUi Pro. Review the text before sending. Uses the provider and key above.",
+        addActionPref(samsung, getString(R.string.ui_summarise_a_shared_item),
+                getString(R.string.ui_select_text_in_my_collection_or_another),
                 null, null);
         android.content.Intent memory = h.safeLaunchIntent(PKG_MEMORY_AI_MODULE);
         if (memory != null) {
-            addNavigationPref(samsung, R.drawable.ic_oui_apps_outline, "Open Memory AI",
-                    "Set up one provider there. Memory AI has its own settings and may send captures to that provider.",
+            addNavigationPref(samsung, R.drawable.ic_oui_apps_outline, getString(R.string.ui_open_memory_ai),
+                    getString(R.string.ui_set_up_one_provider_there_memory_ai),
                     null, () -> {
                         try { startActivity(memory); }
-                        catch (RuntimeException e) { h.showToast("Could not open Memory AI."); }
+                        catch (RuntimeException e) { h.showToast(getString(R.string.ui_could_not_open_memory_ai)); }
                     });
         } else {
-            addActionPref(samsung, "Separate setup required",
-                    "Samsung My Collection cannot use the key saved here. Memory AI is a separate module for saved items.",
+            addActionPref(samsung, getString(R.string.ui_separate_setup_required),
+                    getString(R.string.ui_samsung_my_collection_cannot_use_the_key),
                     null, null);
         }
 
@@ -187,14 +187,14 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
         addNavigationPref(advCat,
                 R.drawable.ic_oui_info_outline,
                 getString(R.string.collections_adv_details),
-                "Provider, model, Keystore encryption and integration status",
+                getString(R.string.ui_provider_model_keystore_encryption_and_integration_status),
                 null,
                 () -> showConnectionDetailsDialog(ctx, h));
 
         addNavigationPref(advCat,
                 R.drawable.ic_oui_checkbox_checked_outline,
                 getString(R.string.collections_adv_compat),
-                "My Collection, Memory AI and key storage",
+                getString(R.string.ui_my_collection_memory_ai_and_key_storage),
                 null,
                 () -> showCompatibilityDialog(ctx, h));
 
@@ -204,7 +204,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
                 getString(R.string.collections_adv_remove_keys),
                 savedCount > 0
                         ? "Removes " + savedCount + " saved API key" + (savedCount == 1 ? "" : "s") + " from Android Keystore storage"
-                        : "No saved API keys stored on this device",
+                        : getString(R.string.ui_no_saved_api_keys_stored_on_this),
                 () -> confirmRemoveAllKeys(ctx, h));
         removeKeys.setEnabled(savedCount > 0);
     }
@@ -213,10 +213,10 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
         final String[] ids = CollectionsKeyStore.ALL_PROVIDERS;
         final String[] labels = {
                 "Gemini",
-                "ChatGPT account (Sign in)",
+                getString(R.string.ui_chatgpt_account_sign_in),
                 "OpenAI",
                 "Claude",
-                "Custom OpenAI-compatible provider"
+                getString(R.string.ui_custom_openai_compatible_provider)
         };
         int checked = 0;
         for (int i = 0; i < ids.length; i++) {
@@ -235,7 +235,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
                     reloadScreen();
                     h.refreshHeaderAndChrome();
                 })
-                .setNegativeButton("Cancel", null));
+                .setNegativeButton(getString(R.string.ui_cancel), null));
     }
 
     private void showPresetModelPicker(Context ctx, SettingsHost h, String provider, String currentModel) {
@@ -263,14 +263,14 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
                         showCustomModelDialog(ctx, h, currentModel);
                     }
                 })
-                .setNegativeButton("Cancel", null));
+                .setNegativeButton(getString(R.string.ui_cancel), null));
     }
 
     private void showCustomModelDialog(Context ctx, SettingsHost h, String currentModel) {
         final String provider = CollectionsKeyStore.getActiveProvider(ctx);
         float d = ctx.getResources().getDisplayMetrics().density;
         EditText input = new androidx.appcompat.widget.AppCompatEditText(ctx);
-        input.setHint("e.g. gpt-4.1-mini or gemini-2.5-flash");
+        input.setHint(getString(R.string.ui_e_g_gpt_4_1_mini_or));
         input.setSingleLine(true);
         input.setText(currentModel);
         input.setSelection(input.getText().length());
@@ -283,14 +283,14 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
                 .setTitle(R.string.collections_custom_model)
                 .setView(wrap)
-                .setPositiveButton("Save", (dlg, w) -> {
+                .setPositiveButton(getString(R.string.ui_save), (dlg, w) -> {
                     String val = input.getText().toString().trim();
                     CollectionsKeyStore.setModel(ctx, provider, val);
                     lastHttpDetail = "";
                     OneUiHaptics.play(requireActivity(), OneUiHaptics.Effect.CONFIRM);
                     reloadScreen();
                 })
-                .setNegativeButton("Cancel", null));
+                .setNegativeButton(getString(R.string.ui_cancel), null));
     }
 
     private void showCustomEndpointDialog(Context ctx, SettingsHost h, String currentUrl) {
@@ -303,7 +303,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
         input.setSelection(input.getText().length());
 
         TextView helper = new androidx.appcompat.widget.AppCompatTextView(ctx);
-        helper.setText("Must use HTTPS. Credentials saved for Custom stay isolated from Gemini, OpenAI and Claude.");
+        helper.setText(getString(R.string.ui_must_use_https_credentials_saved_for_custom));
         helper.setTextSize(13f);
         helper.setTextColor(ContextCompat.getColor(ctx, R.color.oneui_text_secondary));
         helper.setPadding(0, Math.round(8 * d), 0, 0);
@@ -317,11 +317,11 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
                 .setTitle(R.string.collections_custom_endpoint)
                 .setView(wrap)
-                .setPositiveButton("Save", (dlg, w) -> {
+                .setPositiveButton(getString(R.string.ui_save), (dlg, w) -> {
                     String val = input.getText().toString().trim();
                     if (!val.isEmpty() && !CollectionsKeyStore.isValidHttpsEndpoint(val)) {
                         OneUiHaptics.play(requireActivity(), OneUiHaptics.Effect.REJECT);
-                        h.showToast("Enter a valid https:// endpoint URL.");
+                        h.showToast(getString(R.string.ui_enter_a_valid_https_endpoint_url));
                         return;
                     }
                     CollectionsKeyStore.setCustomEndpoint(ctx, val);
@@ -329,7 +329,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
                     OneUiHaptics.play(requireActivity(), OneUiHaptics.Effect.CONFIRM);
                     reloadScreen();
                 })
-                .setNegativeButton("Cancel", null));
+                .setNegativeButton(getString(R.string.ui_cancel), null));
     }
 
     private void showApiKeyDialog(Context ctx, SettingsHost h, String provider,
@@ -361,7 +361,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
         controlsRow.setPadding(0, Math.round(8 * d), 0, 0);
 
         CheckBox showToggle = new androidx.appcompat.widget.AppCompatCheckBox(ctx);
-        showToggle.setText("Show key");
+        showToggle.setText(getString(R.string.ui_show_key));
         showToggle.setTextColor(ContextCompat.getColor(ctx, R.color.oneui_text_secondary));
         showToggle.setOnCheckedChangeListener((btn, visible) -> {
             int pos = input.getSelectionEnd();
@@ -377,7 +377,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
         controlsRow.addView(showToggle, cbLp);
 
         AppCompatButton pasteBtn = new AppCompatButton(ctx);
-        pasteBtn.setText("Paste");
+        pasteBtn.setText(getString(R.string.ui_paste));
         SeslDesignHelper.applySecondaryPill(pasteBtn);
         pasteBtn.setOnClickListener(v -> {
             OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
@@ -393,13 +393,13 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
                     }
                 }
             }
-            h.showToast("Clipboard is empty.");
+            h.showToast(getString(R.string.ui_clipboard_is_empty));
         });
         controlsRow.addView(pasteBtn);
         wrap.addView(controlsRow);
 
         TextView securityNote = new androidx.appcompat.widget.AppCompatTextView(ctx);
-        securityNote.setText("Encrypted with Android Keystore (AES-256-GCM) in app-private storage. Excluded from JSON backups, logs and diagnostics.");
+        securityNote.setText(getString(R.string.ui_encrypted_with_android_keystore_aes_256_gcm));
         securityNote.setTextSize(12.5f);
         securityNote.setTextColor(ContextCompat.getColor(ctx, R.color.oneui_text_secondary));
         securityNote.setPadding(0, Math.round(10 * d), 0, 0);
@@ -408,11 +408,11 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
         AlertDialog.Builder builder = new AlertDialog.Builder(ctx)
                 .setTitle(hasExistingKey ? ("Replace " + providerLabel + " key") : (providerLabel + " API key"))
                 .setView(wrap)
-                .setPositiveButton(hasExistingKey ? "Replace key" : "Save key", (dlg, w) -> {
+                .setPositiveButton(hasExistingKey ? getString(R.string.ui_replace_key) : getString(R.string.ui_save_key), (dlg, w) -> {
                     String entered = input.getText().toString().trim();
                     if (entered.isEmpty()) {
                         OneUiHaptics.play(requireActivity(), OneUiHaptics.Effect.REJECT);
-                        h.showToast("Enter a key to save.");
+                        h.showToast(getString(R.string.ui_enter_a_key_to_save));
                         return;
                     }
                     boolean ok = CollectionsKeyStore.saveApiKey(ctx, provider, entered);
@@ -422,14 +422,14 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
                         h.showToast(providerLabel + " key saved securely.");
                     } else {
                         OneUiHaptics.play(requireActivity(), OneUiHaptics.Effect.REJECT);
-                        h.showToast("Android Keystore could not encrypt the key on this device.");
+                        h.showToast(getString(R.string.ui_android_keystore_could_not_encrypt_the_key));
                     }
                     reloadScreen();
                 })
-                .setNegativeButton("Cancel", null);
+                .setNegativeButton(getString(R.string.ui_cancel), null);
 
         if (hasExistingKey) {
-            builder.setNeutralButton("Remove key", (dlg, w) -> {
+            builder.setNeutralButton(getString(R.string.ui_remove_key), (dlg, w) -> {
                 CollectionsKeyStore.removeApiKey(ctx, provider);
                 lastHttpDetail = "";
                 OneUiHaptics.play(requireActivity(), OneUiHaptics.Effect.CONFIRM);
@@ -443,7 +443,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
 
     private void promptForText(Context ctx, SettingsHost h, String provider, String model, String label) {
         EditText input = new androidx.appcompat.widget.AppCompatEditText(ctx);
-        input.setHint("Type a prompt");
+        input.setHint(getString(R.string.ui_type_a_prompt));
         input.setMinLines(2);
         input.setMaxLines(6);
         input.setSaveEnabled(false);
@@ -453,8 +453,8 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
                 .setMessage("Only the text you enter goes to " + label + " (" + model
                         + "). API charges may apply. No collection items are read.")
                 .setView(input)
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Send", (dialog, which) -> {
+                .setNegativeButton(getString(R.string.ui_cancel), null)
+                .setPositiveButton(getString(R.string.ui_send), (dialog, which) -> {
                     String prompt = input.getText().toString().trim();
                     if (prompt.isEmpty() || testingConnection) return;
                     Context app = ctx.getApplicationContext();
@@ -469,8 +469,8 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
                             reloadScreen();
                             SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
                                     .setTitle(label).setMessage(reply)
-                                    .setPositiveButton("Close", null)
-                                    .setNeutralButton("Copy", (d, w) -> h.copyToClipboard("Response", reply, "Copied")));
+                                    .setPositiveButton(getString(R.string.ui_common_coffee_close), null)
+                                    .setNeutralButton(getString(R.string.ui_copy), (d, w) -> h.copyToClipboard("Response", reply, "Copied")));
                         });
                     });
                 }));
@@ -487,14 +487,14 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
         final String model = CollectionsKeyStore.getModel(ctx, provider);
         if (model.isEmpty()) {
             OneUiHaptics.play(requireActivity(), OneUiHaptics.Effect.REJECT);
-            h.showToast("Select or enter a model before testing.");
+            h.showToast(getString(R.string.ui_select_or_enter_a_model_before_testing));
             return;
         }
         final String endpoint = CollectionsKeyStore.getCustomEndpoint(ctx);
         if (CollectionsKeyStore.PROVIDER_CUSTOM.equals(provider)
                 && !CollectionsKeyStore.isValidHttpsEndpoint(endpoint)) {
             OneUiHaptics.play(requireActivity(), OneUiHaptics.Effect.REJECT);
-            h.showToast("Enter a valid https:// endpoint URL first.");
+            h.showToast(getString(R.string.ui_enter_a_valid_https_endpoint_url_first));
             return;
         }
 
@@ -539,7 +539,7 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
                 .setTitle(R.string.collections_intro_privacy)
                 .setMessage(msg)
-                .setPositiveButton("Close", null));
+                .setPositiveButton(getString(R.string.ui_common_coffee_close), null));
     }
 
     private void showConnectionDetailsDialog(Context ctx, SettingsHost h) {
@@ -581,17 +581,17 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
 
     private void confirmRemoveAllKeys(Context ctx, SettingsHost h) {
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
-                .setTitle("Remove all saved credentials?")
-                .setMessage("Deletes all encrypted API keys for Gemini, OpenAI, Claude and Custom endpoints from Android Keystore storage.")
-                .setPositiveButton("Remove", (dlg, w) -> {
+                .setTitle(getString(R.string.ui_remove_all_saved_credentials))
+                .setMessage(getString(R.string.ui_deletes_all_encrypted_api_keys_for_gemini))
+                .setPositiveButton(getString(R.string.ui_remove), (dlg, w) -> {
                     CollectionsKeyStore.removeAllCredentials(ctx);
                     lastHttpDetail = "";
                     OneUiHaptics.play(requireActivity(), OneUiHaptics.Effect.CONFIRM);
-                    h.showToast("Saved credentials removed.");
+                    h.showToast(getString(R.string.ui_saved_credentials_removed));
                     reloadScreen();
                     h.refreshHeaderAndChrome();
                 })
-                .setNegativeButton("Cancel", null));
+                .setNegativeButton(getString(R.string.ui_cancel), null));
     }
 
     private void showAlignedDetailDialog(Context ctx, String title, List<String[]> rows) {
@@ -624,25 +624,25 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
                 .setTitle(title)
                 .setView(scroll)
-                .setPositiveButton("Close", null));
+                .setPositiveButton(getString(R.string.ui_common_coffee_close), null));
     }
 
     private void showChatGptAccountDialog(Context ctx, SettingsHost h, boolean signedIn) {
         AlertDialog.Builder b = new AlertDialog.Builder(ctx)
-                .setTitle("ChatGPT account (Sign in)")
+                .setTitle(getString(R.string.ui_chatgpt_account_sign_in))
                 .setMessage(signedIn
                         ? "Currently signed in (" + ChatGptAuthStore.activeCredentialLabel(ctx)
                                 + "). You can sign in again or sign out."
                         : "Opens auth.openai.com in your browser and returns via localhost callback to save your ChatGPT OAuth session in Android Keystore.")
-                .setPositiveButton(signedIn ? "Sign in again" : "Sign in", (dlg, w) -> startChatGptOAuth(ctx, h))
-                .setNegativeButton("Cancel", null);
+                .setPositiveButton(signedIn ? getString(R.string.ui_sign_in_again) : getString(R.string.ui_sign_in), (dlg, w) -> startChatGptOAuth(ctx, h))
+                .setNegativeButton(getString(R.string.ui_cancel), null);
         if (signedIn) {
-            b.setNeutralButton("Sign out", (dlg, w) -> {
+            b.setNeutralButton(getString(R.string.ui_sign_out), (dlg, w) -> {
                 CollectionsKeyStore.removeApiKey(ctx, CollectionsKeyStore.PROVIDER_CHATGPT_OAUTH);
                 lastHttpDetail = "";
                 reloadScreen();
                 h.refreshHeaderAndChrome();
-                h.showToast("Signed out of ChatGPT account.");
+                h.showToast(getString(R.string.ui_signed_out_of_chatgpt_account));
             });
         }
         SeslGlassHelper.showGlassDialog(b);
@@ -663,9 +663,9 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
                         Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
                         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                         startActivity(i);
-                        h.showToast("Finish signing in with ChatGPT in your browser...");
+                        h.showToast(getString(R.string.ui_finish_signing_in_with_chatgpt_in_your));
                     } catch (Throwable t) {
-                        h.showToast("No browser found to open ChatGPT sign-in.");
+                        h.showToast(getString(R.string.ui_no_browser_found_to_open_chatgpt_sign));
                     }
                 });
             }

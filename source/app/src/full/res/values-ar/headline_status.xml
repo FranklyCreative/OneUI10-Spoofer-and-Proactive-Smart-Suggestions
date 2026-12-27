@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headline_timeout">انتهت مهلة التحقق من Superuser. راجع \u2068%1$s\u2069 في مدير Superuser، ثم انقر لإعادة المحاولة.</string>
+    <string name="headline_access">تعذّر تأكيد الإذن. تحقّق من \u2068%1$s\u2069 في مدير Superuser ثم انقر لإعادة المحاولة.</string>
+    <string name="headline_waiting">في انتظار Superuser…</string>
+    <string name="headline_trust">تأكّد من أن طلب Superuser يحمل اسم \u2068%1$s\u2069. لا توافق إلا إذا كنت تثق بهذا التطبيق.</string>
+    <string name="headline_checking">جارٍ التحقق من ضبط الهاتف…</string>
+    <string name="headline_check">التحقق باستخدام Superuser</string>
+    <string name="headline_saved_check">التحقق من القيمة المحفوظة</string>
+    <string name="headline_verified">تم التحقق باستخدام Superuser · \u2068%1$s\u2069</string>
+    <string name="headline_saved">القيمة المحفوظة · \u2068%1$s\u2069</string>
+    <string name="headline_wait">يُرجى الانتظار.</string>
+    <string name="headline_unconfirmed">لم يتم تأكيد الإجراء الأخير. انقر لقراءة القيمة من دون تغييرها.</string>
+    <string name="headline_hidden">قد يُخفي Android هذا الضبط. انقر لقراءته باستخدام Superuser قبل تغييره.</string>
+    <string name="headline_recheck">انقر لإعادة التحقق. قد يلزم إعادة تشغيل واجهة النظام لعرض التغيير.</string>
+    <string name="headline_read_only">انقر للتحقّق باستخدام Superuser. يقتصر هذا الإجراء على قراءة الضبط.</string>
+    <string name="headline_original">قبل أول تغيير لك · \u2068%1$s\u2069</string>
+    <string name="headline_restore">استعادة</string>
+    <string name="headline_on">تشغيل</string>
+    <string name="headline_off">إيقاف</string>
+    <string name="headline_confirm_on">هل تريد تشغيل Galaxy Headline؟</string>
+    <string name="headline_confirm_off">هل تريد إيقاف Galaxy Headline؟</string>
+    <string name="headline_compare">\u2068%1$s\u2069 ← \u2068%2$s\u2069</string>
+    <string name="headline_consent">سيغيّر Superuser إعدادًا واحدًا في الهاتف. قد يستمر التغيير بعد إعادة التشغيل أو إلغاء التثبيت. يتحقّق OneUi Pro من النتيجة ويحتفظ بالقيمة الأصلية لك.</string>
+    <string name="headline_caveat">قد تستمر الأنشطة المباشرة بالظهور بسبب ضبط Samsung أو تجاوز Vector.</string>
+    <string name="headline_restart_note">أعد تشغيل واجهة النظام بشكل منفصل عندما تكون مستعدًا.</string>
+    <string name="headline_success">تم التحقق باستخدام Superuser. أعد تشغيل واجهة النظام من الأسفل متى شئت.</string>
+    <string name="headline_stale">تغيّرت القيمة أو تعذّر على Superuser قراءتها. انقر للتحقق باستخدام Superuser.</string>
+    <string name="headline_retry">\u2068%1$s\u2069 انقر للتحقق باستخدام Superuser.</string>
+    <string name="headline_notice">Galaxy Headline · \u2068%1$s\u2069 · تم التحقق</string>
+    <string name="headline_default">الإعداد الافتراضي للنظام</string>
+</resources>

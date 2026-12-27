@@ -52,11 +52,11 @@ final class RestartAccess {
 
     static void start(SettingsHost host, android.content.Context ctx) {
         if (!starting.compareAndSet(false,true)) {
-            host.showToast("Already starting Shizuku…");
+            host.showToast(ctx.getString(R.string.ui_already_starting_shizuku));
             return;
         }
         android.content.Context app = ctx.getApplicationContext();
-        host.showToast("Starting Shizuku with root…");
+        host.showToast(ctx.getString(R.string.ui_starting_shizuku_with_root));
         new Thread(() -> {
             try {
                 if (state() == State.STOPPED && RestartHelper.startShizuku(app)) {
@@ -71,12 +71,12 @@ final class RestartAccess {
                     State current = state();
                     if (current == State.STOPPED) {
                         SeslGlassHelper.showGlassDialog(new androidx.appcompat.app.AlertDialog.Builder(activity)
-                                .setTitle("Shizuku didn’t connect")
-                                .setMessage("Check that root is active or start Shizuku with wireless debugging. Your pending apps are unchanged.")
-                                .setNegativeButton("Close",null)
-                                .setPositiveButton("Open Shizuku",(d,w) -> openManager(host,activity)));
+                                .setTitle(ctx.getString(R.string.ui_shizuku_didn_t_connect))
+                                .setMessage(ctx.getString(R.string.ui_check_that_root_is_active_or_start))
+                                .setNegativeButton(ctx.getString(R.string.ui_common_coffee_close),null)
+                                .setPositiveButton(ctx.getString(R.string.ui_open_shizuku),(d,w) -> openManager(host,activity)));
                     } else {
-                        host.showToast(current == State.READY ? "Shizuku is running. Review pending apps." : current.message);
+                        host.showToast(current == State.READY ? ctx.getString(R.string.ui_shizuku_is_running_review_pending_apps) : current.message);
                         activity.recreate();
                     }
                 });
@@ -89,18 +89,18 @@ final class RestartAccess {
             android.content.Intent launch = host.safeLaunchIntent(MANAGER);
             if (launch != null) {
                 ctx.startActivity(launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
-                host.showToast("Tap Start in Shizuku, then return and choose Apply now.");
+                host.showToast(ctx.getString(R.string.ui_tap_start_in_shizuku_then_return_and));
                 return;
             }
         } catch (RuntimeException unavailable) { }
-        host.showToast("Open Shizuku from your apps and tap Start.");
+        host.showToast(ctx.getString(R.string.ui_open_shizuku_from_your_apps_and_tap));
     }
 
     static void configure(SettingsHost host, Dialog sheet, Button apps, Button root,
                           boolean mixed, Runnable confirmed) {
-        root.setText(mixed ? "Apply all with root" : "Stop apps with root");
+        root.setText(mixed ? sheet.getContext().getString(R.string.ui_apply_all_with_root) : sheet.getContext().getString(R.string.ui_stop_apps_with_root));
         boolean setup = state() == State.STOPPED;
-        apps.setText(setup ? "Start Shizuku with root" : mixed ? "Stop apps only with Shizuku" : "Stop apps with Shizuku");
+        apps.setText(setup ? sheet.getContext().getString(R.string.ui_start_shizuku_with_root) : mixed ? sheet.getContext().getString(R.string.ui_stop_apps_only_with_shizuku) : sheet.getContext().getString(R.string.ui_stop_apps_with_shizuku));
         apps.setVisibility(View.VISIBLE);
         int request = REQUEST.incrementAndGet();
         Shizuku.OnRequestPermissionResultListener listener = (code, result) -> {
@@ -134,7 +134,7 @@ final class RestartAccess {
                 start(host, apps.getContext());
             } else if (setup) {
                 sheet.dismiss();
-                host.showToast("Shizuku is running. Review pending apps again.");
+                host.showToast(sheet.getContext().getString(R.string.ui_shizuku_is_running_review_pending_apps_again));
             } else if (current == State.READY) {
                 confirmed.run();
             } else if (current == State.ASK) {

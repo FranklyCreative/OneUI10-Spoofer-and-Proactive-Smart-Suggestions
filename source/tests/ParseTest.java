@@ -14,12 +14,18 @@ public class ParseTest {
     }
   }
   static void testCreationTools() throws Exception {
+    final int notesVersion = WhatsNew.NOTES_VERSION;
+    check("Release notes match the current build", notesVersion == BuildConfig.VERSION_CODE);
     check("Release notes appear on upgrade and stay closed after dismissal",
-        WhatsNew.Policy.shouldShow(78, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(78, 77, 100L, 200L)
-        && !WhatsNew.Policy.shouldShow(78, 78, 100L, 200L) && !WhatsNew.Policy.shouldShow(78, 79, 100L, 200L));
+        WhatsNew.Policy.shouldShow(notesVersion, 0, 100L, 200L)
+        && WhatsNew.Policy.shouldShow(notesVersion, notesVersion - 1, 100L, 200L)
+        && !WhatsNew.Policy.shouldShow(notesVersion, notesVersion, 100L, 200L)
+        && !WhatsNew.Policy.shouldShow(notesVersion, notesVersion + 1, 100L, 200L));
     check("Fresh installs, invalid dates and other releases skip these notes",
-        !WhatsNew.Policy.shouldShow(78, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(78, 0, 0L, 100L)
-        && !WhatsNew.Policy.shouldShow(78, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(79, 0, 100L, 200L));
+        !WhatsNew.Policy.shouldShow(notesVersion, 0, 100L, 100L)
+        && !WhatsNew.Policy.shouldShow(notesVersion, 0, 0L, 100L)
+        && !WhatsNew.Policy.shouldShow(notesVersion, 0, 300L, 200L)
+        && !WhatsNew.Policy.shouldShow(notesVersion + 1, 0, 100L, 200L));
     SnowDrift drift = new SnowDrift();
     drift.fit(240f);
     drift.deposit(.5f, 1f);
@@ -56,11 +62,11 @@ public class ParseTest {
     drift.deposit(.25f, 1f);
     drift.clear();
     check("Removing a control clears its snow", drift.isEmpty() && drift.surface(.25f) == 0);
-    check("December micro-snow renders 50x-100x density on phones",
-        DecemberSnow.flakeCount(360) == 16_200 && DecemberSnow.flakeCount(412) == 18_540);
+    check("December snow stays gentle at phone widths",
+        DecemberSnow.flakeCount(360) == 252 && DecemberSnow.flakeCount(412) == 288);
     check("December micro-snow density is bounded on compact and wide windows",
-        DecemberSnow.flakeCount(0) == 12_000 && DecemberSnow.flakeCount(200) == 12_000
-        && DecemberSnow.flakeCount(600) == 24_000 && DecemberSnow.flakeCount(1440) == 24_000);
+        DecemberSnow.flakeCount(0) == 155 && DecemberSnow.flakeCount(200) == 155
+        && DecemberSnow.flakeCount(600) == 420 && DecemberSnow.flakeCount(1440) == 500);
     String decSnowSrc = java.nio.file.Files.readString(
         java.nio.file.Path.of("app/src/main/java/uk/localresearch/oneuimodule2/DecemberSnow.java"));
     String settingsActSrc = java.nio.file.Files.readString(
@@ -69,7 +75,7 @@ public class ParseTest {
         !decSnowSrc.contains("DURATION_MS")
         && decSnowSrc.contains("canvas.drawPoints(")
         && decSnowSrc.contains("Paint.Cap.ROUND")
-        && decSnowSrc.contains("disturbDriftsNear")
+        && decSnowSrc.contains("disturbDriftsNear") && decSnowSrc.contains("floor.traceTilt") && !decSnowSrc.contains("placeOff(") && !decSnowSrc.contains("drawPath(")
         && settingsActSrc.contains("DecemberSnow.onTouch(this, ev)"));
     check("Snow returns on reopen and process restore, but not rotation",
         DecemberSnow.freshStart(false, false) && DecemberSnow.freshStart(true, false)
@@ -601,6 +607,16 @@ public class ParseTest {
     try { SetupHelpClient.buildPrompt(ctx, "   "); } catch (IllegalArgumentException ok) { rejectedBlank = true; }
     boolean rejectedLong = false;
     try { SetupHelpClient.buildPrompt(ctx, "a".repeat(SetupHelpClient.MAX_QUESTION + 1)); } catch (IllegalArgumentException ok) { rejectedLong = true; }
+    check("Fixed banner clears cover screens, split windows, unfolded widths and short DeX windows",
+        !BannerSpace.fits(319, 600, 1f) && !BannerSpace.fits(839, 1800, 2.625f)
+        && BannerSpace.fits(840, 1800, 2.625f) && BannerSpace.fits(1400, 1800, 2f)
+        && !BannerSpace.fits(1400, 710, 2f));
+    String coffeeCode = "UI-" + "0".repeat(32);
+    check("Coffee removal is app-specific and the public note cannot restore",
+        CoffeeCode.valid(coffeeCode) && CoffeeCode.valid(CoffeeCode.create())
+        && !CoffeeCode.valid("SR-" + "0".repeat(32))
+        && !CoffeeCode.valid(CoffeeCode.note(coffeeCode))
+        && "UI-coffee-6e4ba496cfb4addc3658d775be978799".equals(CoffeeCode.note(coffeeCode)));
     check("SetupHelpClient resolves model safely, enforces privacy/safety rules and validates questions",
         SetupHelpClient.DEFAULT_MODEL.equals(SetupHelpClient.resolveModel(null))
         && SetupHelpClient.DEFAULT_MODEL.equals(SetupHelpClient.resolveModel("bad model/../../x"))
@@ -1705,9 +1721,30 @@ public class ParseTest {
         hasInactiveTip && hasPortTip && hasLabsTip && hasRiskyFix && hasMissingComp);
     java.util.Map<String, Object> autoS26 = CompatChecker.computeAutoSetupPrefs(s26uFull);
     java.util.Map<String, Object> autoPort = CompatChecker.computeAutoSetupPrefs(portRomSnap);
+    CompatChecker.DeviceSnapshot noVector = new CompatChecker.DeviceSnapshot(
+        37, 90500, 20263, null, null, null, false, null, false, false, false, false, false);
+    check("Galaxy Headline uses native support even with module hooks, Google and AI updates absent",
+        CompatChecker.supportsNativeHeadline(noVector)
+        && CompatChecker.supportsNativeHeadline(s26uFull)
+        && !CompatChecker.supportsNativeHeadline(null)
+        && !CompatChecker.supportsNativeHeadline(portRomSnap)
+        && !CompatChecker.supportsNativeHeadline(oneUi90Snap));
+    check("Headline search separates Superuser from the optional Vector override",
+        FeatureSearch.find("galaxy headline", false, java.util.Map.of()).get(0).group == AppTopic.SYSTEM
+        && FeatureSearch.find("samsung headline superuser", false, java.util.Map.of()).get(0).key == null
+        && FeatureSearch.find("headline", true, java.util.Map.of(Config.K_SYSUI_HEADLINE, true))
+            .stream().anyMatch(hit -> Config.K_SYSUI_HEADLINE.equals(hit.key)));
+    check("Headline lighting uses the saved preset when filtering active features",
+        FeatureSearch.find("headline lighting", true,
+            java.util.Map.of(Config.K_HEADLINE_LIGHTING_PRESET, "nowbar")).size() == 1
+        && FeatureSearch.find("headline lighting", true,
+            java.util.Map.of(Config.K_HEADLINE_LIGHTING_PRESET, "unknown")).isEmpty());
+    check("Auto setup preserves both saved and Vector Headline choices",
+        java.util.Arrays.asList(autoS26, autoPort, CompatChecker.computeAutoSetupPrefs(noVector),
+                CompatChecker.computeAutoSetupPrefs(null)).stream().noneMatch(m ->
+                    m.containsKey(Config.K_SYSUI_HEADLINE) || m.containsKey(Config.PROP_SYSUI_HEADLINE)));
     check("v3.0 compat: computeAutoSetupPrefs enables safe installed features only and never risky/unsupported",
         Boolean.TRUE.equals(autoS26.get(Config.K_ENABLED))
-        && Boolean.TRUE.equals(autoS26.get(Config.K_SYSUI_HEADLINE))
         && Boolean.TRUE.equals(autoS26.get(Config.K_HEALTH_ASSIST))
         && Boolean.TRUE.equals(autoS26.get(Config.K_NOW_SUITE))
         && Boolean.FALSE.equals(autoS26.get(Config.K_MODEL_ON))
@@ -1715,7 +1752,6 @@ public class ParseTest {
         && Boolean.FALSE.equals(autoS26.get(Config.K_PRESET_PREFIX + "samsung_camera"))
         && Boolean.FALSE.equals(autoS26.get(Config.K_PRESET_PREFIX + "store"))
         && Boolean.FALSE.equals(autoS26.get(Config.K_PRESET_PREFIX + "settings"))
-        && Boolean.FALSE.equals(autoPort.get(Config.K_SYSUI_HEADLINE))
         && Boolean.FALSE.equals(autoPort.get(Config.K_HEALTH_ASSIST))
         && Boolean.FALSE.equals(autoPort.get(Config.K_NOW_SUITE)));
     CompatChecker.DeviceSummary sumS26 = CompatChecker.summarizeForDevice(s26uFull);
@@ -1893,7 +1929,6 @@ public class ParseTest {
     java.util.Map<String, Object> autoNull = CompatChecker.computeAutoSetupPrefs(null);
     check("v3.0 compat: computeAutoSetupPrefs(null) returns safe minimal defaults",
         Boolean.TRUE.equals(autoNull.get(Config.K_ENABLED))
-        && Boolean.FALSE.equals(autoNull.get(Config.K_SYSUI_HEADLINE))
         && Boolean.FALSE.equals(autoNull.get(Config.K_PRESET_PREFIX + "samsung_camera")));
     CompatChecker.DeviceSummary sumNull = CompatChecker.summarizeForDevice(null);
     check("v3.0 compat: summarizeForDevice(null) handles null safely",
@@ -1965,7 +2000,12 @@ public class ParseTest {
         WindowPolicy.toolbarActions(384, 210, 48, true) == 1
         && WindowPolicy.toolbarActions(320, 245, 48, true) == 0
         && WindowPolicy.toolbarActions(480, 210, 48, true) == 2
-        && WindowPolicy.toolbarActions(320, 240, 48, false) == 2);
+                && WindowPolicy.toolbarActions(320, 240, 48, false) == 0);
+        check("window: keep search before coffee on a narrow top level",
+                WindowPolicy.toolbarActions(320, 180, 48, false) == 1
+                && WindowPolicy.toolbarActions(384, 180, 48, false) == 2
+                && WindowPolicy.toolbarActions(384, 180, 48, true) == 1
+                && WindowPolicy.toolbarActions(0, 180, 48, true) == 0);
     check("Haptics consolidate repeated touch events but preserve outcomes",
         OneUiHaptics.allowFeedback(OneUiHaptics.Effect.TAP, -1)
         && !OneUiHaptics.allowFeedback(OneUiHaptics.Effect.TAP, 12)
@@ -2508,6 +2548,17 @@ public class ParseTest {
     check("v4.2 restart: computePending detects Now Suite diff targets",
         pending42.hasActions() && pending42.packagesToForceStop.contains("com.samsung.android.smartsuggestions"));
 
+    RestartHelper.ExecResult firstOnly = new RestartHelper.ExecResult(
+        true, 1, false, "single review", java.util.Collections.singletonList("com.samsung.android.smartsuggestions"),
+        java.util.Collections.emptyList(), false, false);
+    PendingRestartStore.State oneDone = PendingRestartStore.afterExecution(st42, snapNowOn,
+        RestartHelper.planForPackages(firstOnly.succeededPackages), firstOnly, false);
+    RestartHelper.RestartPlan left = PendingRestartStore.computePending(oneDone, snapNowOn);
+    check("5.0 individual review removes only a successful target and preserves the remaining changes",
+        !left.packagesToForceStop.contains("com.samsung.android.smartsuggestions")
+        && left.packagesToForceStop.size()==pending42.packagesToForceStop.size()-1
+        && left.needsSystemUiRestart==pending42.needsSystemUiRestart);
+
     // No-root failure must keep all targets pending (never clear baseline when root fails or is denied)
     RestartHelper.ExecResult noRootRes = new RestartHelper.ExecResult(
         false, 0, false, "no root",
@@ -2559,6 +2610,24 @@ public class ParseTest {
         public boolean save(String v) { if (refuseBackup) return false; original = v; return true; }
     }
     FakeOption testOption = new FakeOption();
+    FakeOption phoneFlag = new FakeOption();
+    phoneFlag.value = "";
+    PermanentOption headlineFlag = PermanentOption.HEADLINE;
+    check("Headline saves the old value, reads back the new value and restores the phone default",
+        headlineFlag.needsRoot() && "persist.debug.sysui.headline".equals(headlineFlag.key)
+        && headlineFlag.apply(phoneFlag, phoneFlag, "", "true") == PermanentOption.Result.VERIFIED
+        && "".equals(phoneFlag.original) && headlineFlag.enabled(phoneFlag.value)
+        && headlineFlag.apply(phoneFlag, phoneFlag, "true", "true") == PermanentOption.Result.VERIFIED
+        && phoneFlag.writes == 1
+        && headlineFlag.apply(phoneFlag, phoneFlag, "true", phoneFlag.original) == PermanentOption.Result.VERIFIED
+        && phoneFlag.original == null && "".equals(phoneFlag.value) && phoneFlag.writes == 2);
+    phoneFlag.value = "true";
+    phoneFlag.ignoreWrite = true;
+    check("Headline refuses stale values and never reports a failed write as saved",
+        headlineFlag.apply(phoneFlag, phoneFlag, "", "false") == PermanentOption.Result.STALE
+        && phoneFlag.writes == 2
+        && headlineFlag.apply(phoneFlag, phoneFlag, "true", "false") == PermanentOption.Result.UNVERIFIED
+        && "true".equals(phoneFlag.original) && "true".equals(phoneFlag.value));
     check("Stale and absent settings cannot be overwritten",
         PermanentOption.SPLIT.apply(testOption, testOption, "1", "0") == PermanentOption.Result.STALE
         && PermanentOption.SPLIT.apply(testOption, testOption, null, "1") == PermanentOption.Result.STALE
@@ -4499,7 +4568,9 @@ public class ParseTest {
         && nowBarHooksSrc.contains("detachFromHost()")
         && nowBarHooksSrc.contains("getLocationInWindow(")
         && nowBarHooksSrc.contains("LinearLayout")
-        && headlineFragSrc.contains("\"Headline pill AGSL glow (test)\""));
+        && headlineFragSrc.contains("getString(R.string.ui_headline_pill_agsl_glow_test)")
+        && java.nio.file.Files.readString(java.nio.file.Path.of("app/src/full/res/values/screen_labels.xml"))
+            .contains("<string name=\"ui_headline_pill_agsl_glow_test\">Headline pill AGSL glow (test)</string>"));
     String fullBtnProviderSrc = java.nio.file.Files.readString(
         java.nio.file.Path.of("app/src/full/java/uk/localresearch/oneuimodule2/InAppButtonGlowProvider.java"));
     String playBtnProviderSrc = java.nio.file.Files.readString(
@@ -4559,7 +4630,11 @@ public class ParseTest {
         && FeatureSearch.find("floating proactive popup", false, java.util.Collections.emptyMap()).isEmpty()
         && FeatureSearch.find("test proactive popup", false, java.util.Collections.emptyMap()).isEmpty()
         && sysUiHooksSrc.contains("ACTION_SYSUI_GUS_TEST_ACK")
-        && sysUiHooksSrc.contains("GUS glow self-test OK")
+        && sysUiHooksSrc.contains("toastCtx.createPackageContext(Config.PKG, 0)")
+        && sysUiHooksSrc.contains("module.getString(R.string.ui_gus_glow_self_test_ok)")
+        && sysUiHooksSrc.contains("message = \"GUS glow self-test OK\"")
+        && java.nio.file.Files.readString(java.nio.file.Path.of("app/src/full/res/values/screen_labels.xml"))
+            .contains("<string name=\"ui_gus_glow_self_test_ok\">GUS glow self-test OK</string>")
         && !sysUiHooksSrc.contains("CATEGORY_HOME")
         && !sysUiHooksSrc.contains("dummyIntent("));
     check("v4.8.20 Bixby 5.0.20.14 bridge targets, SBrowser API_VERSION key, updateTaskAutomationMode, and SmartSuggestions NOW_NUDGE_VERSION lift",
@@ -4598,7 +4673,7 @@ public class ParseTest {
         java.nio.file.Path.of("app/src/full/res/menu/menu_settings_toolbar.xml"));
     String playBridgeCheckSrc = java.nio.file.Files.readString(
         java.nio.file.Path.of("app/src/play/java/uk/localresearch/oneuimodule2/FlavorUiBridge.java"));
-    check("v4.8.21 3-tab Full navigation (Home, Features, Settings), minimal toolbar, auto-collapsing checklist, 9 app groups, 4-category Download Hub, and 5-row Settings",
+    check("v5.0 four-tab Full navigation (Home, Features, Customise, Settings), minimal toolbar, auto-collapsing checklist, 9 app groups, 4-category Download Hub, and 5-row Settings",
         HolidayTitle.expandedTitleSp(true, 412, false) == 44f
         && HolidayTitle.expandedTitleSp(true, 320, false) == 36f
         && HolidayTitle.expandedTitleSp(true, 800, true) == 36f
@@ -4612,7 +4687,7 @@ public class ParseTest {
         && bottomNavXml.contains("@drawable/ic_oui_home_outline")
         && bottomNavXml.contains("@string/sesl_nav_home")
         && bottomNavXml.contains("@drawable/ic_oui_apps_outline")
-        && bottomNavXml.contains("@string/features_tab")
+        && bottomNavXml.contains("@string/features_tab") && bottomNavXml.contains("nav_customise")
         && bottomNavXml.contains("@drawable/ic_oui_settings_outline")
         && bottomNavXml.contains("@string/settings_tab")
         && toolbarMenuXml.contains("action_find_feature")
@@ -4622,7 +4697,7 @@ public class ParseTest {
         && !toolbarMenuXml.contains("action_install_tour")
         && !toolbarMenuXml.contains("action_run_auto_setup")
         && !toolbarMenuXml.contains("action_check_updates")
-        && fullBridgeUiSrc.contains("\"Setup complete \\u00b7 Tap to review\"")
+        && fullBridgeUiSrc.contains("\"Module active \\u00b7 Tap to review\"")
         && fullBridgeUiSrc.contains("\"1. Root & Hook Manager\"")
         && fullBridgeUiSrc.contains("\"2. Enable & Tick Scope\"")
         && fullBridgeUiSrc.contains("\"3. Restart Apps & Verify\"")
@@ -4674,7 +4749,10 @@ public class ParseTest {
         && !headlineFragSrc.contains("Style.MUSIC,\n                \"Restart System UI now\"")
         && featureHubSrc.contains("AiGlowButtonFrame.Style.GEMINI")
         && headlineFragSrc.contains("AiGlowButtonFrame.Style.GEMINI")
-        && headlineFragSrc.contains("\"Preview glow: \""));
+        && headlineFragSrc.contains("getString(R.string.headline_preview_glow, lightingLabel(lightingPreset))")
+        && headlineFragSrc.contains("putString(Config.K_HEADLINE_LIGHTING_PRESET, LIGHTING_KEYS[which])")
+        && java.nio.file.Files.readString(java.nio.file.Path.of("app/src/full/res/values/strings_headline_feedback.xml"))
+            .contains("<string name=\"headline_preview_glow\">Preview glow · %1$s</string>"));
         check("Persian resources include proactive strings and keep technical identifiers",
             faAll.contains("proactive_toggle_title")
             && faAll.contains("GOOGLE_OPENAI")
