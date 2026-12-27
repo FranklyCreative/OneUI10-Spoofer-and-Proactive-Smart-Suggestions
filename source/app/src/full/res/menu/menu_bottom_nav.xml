@@ -14,7 +14,7 @@
     <item
         android:id="@+id/nav_customise"
         android:icon="@drawable/ic_oui_brush_outline"
-        android:title="Customise"
+        android:title="@string/customise_tab"
         app:showAsAction="always" />
     <item
         android:id="@+id/nav_tools"

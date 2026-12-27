@@ -357,7 +357,7 @@ public final class ProactiveAssistanceFragment extends BaseSeslPrefsFragment {
             Collections.sort(rows, (a, b) -> a[0].compareToIgnoreCase(b[0]));
             for (String[] row : rows) {
                 final String pkg = row[1];
-                SwitchPreferenceCompat sw = new SwitchPreferenceCompat(ctx);
+                SwitchPreferenceCompat sw = InstalledAppIcons.appSwitch(ctx, pkg);
                 sw.setTitle(row[0]);
                 sw.setSummary(pkg);
                 sw.setPersistent(false);

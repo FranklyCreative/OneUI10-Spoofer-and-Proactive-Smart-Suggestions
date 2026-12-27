@@ -98,6 +98,7 @@ public final class CompanionMatrixFragment extends Fragment {
         row.setFocusable(false);
         row.setBackground(null);
         if (dimmed) row.setAlpha(0.58f);
+        InstalledAppIcons.bind(row, req.packageName);
 
         TextView tvTitle = row.findViewById(R.id.row_title);
         TextView tvSub = row.findViewById(R.id.row_subtitle);

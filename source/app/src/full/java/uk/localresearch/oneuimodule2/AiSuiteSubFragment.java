@@ -352,7 +352,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
-        addSwitchPref(ctl,
+        InstalledAppIcons.bind(addSwitchPref(ctl,
                 "Writing Assist (Keyboard, SCS & IntelliVoice)",
                 "Samsung Keyboard, Samsung Core Services, and IntelliVoice",
                 h.isPresetOn("writing_assist"),
@@ -360,8 +360,8 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 checked -> {
                     h.togglePresetWithFeatureSync("writing_assist", checked);
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
-        addSwitchPref(ctl,
+                }), InstalledAppIcons.KEYBOARD);
+        InstalledAppIcons.bind(addSwitchPref(ctl,
                 "Transcript Assist (Voice Recorder)",
                 "Samsung Voice Recorder transcripts, summaries, and speaker separation",
                 h.isPresetOn("transcript_assist"),
@@ -369,26 +369,26 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 checked -> {
                     h.togglePresetWithFeatureSync("transcript_assist", checked);
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
-        addNavigationPref(ctl,
+                }), Config.AppGate.SCHEDULE.pkg);
+        InstalledAppIcons.bind(addNavigationPref(ctl,
                 R.drawable.ic_oui_bixby,
                 "Bixby AI & Voice Wakeup",
                 (h.isPresetOn("bixby") ? "On" : "Off") + " \u00b7 Managed under Bixby & Samsung Internet",
                 null,
                 () -> h.navigateToSubPage(new FeatureHubFragments.BixbyInternetFeatureFragment(),
-                        "Bixby & Samsung Internet", "AI Select, automation & browser"));
+                        "Bixby & Samsung Internet", "AI Select, automation & browser")), InstalledAppIcons.BIXBY);
 
         addGate(ctl, h, Config.AppGate.SCHEDULE, "Scheduled recording",
                 "Show scheduling in Voice Recorder on One UI 9.5 or later. No recording starts here.",
                 unlocked && prefs.getBoolean(Config.K_AI_ASSIST_SUITE, Config.D_AI_ASSIST_SUITE));
 
         PreferenceCategory det = addCategory(screen, "Detected components");
-        addVersionRow(det, "Samsung Keyboard", device != null ? device.honeyboardVer : null);
-        addVersionRow(det, "Samsung Voice Recorder", device != null ? device.voiceNoteVer : null);
-        addVersionRow(det, "Samsung Core Services (SCS)", device != null ? device.scsVer : null);
-        addVersionRow(det, "IntelliVoice Service", device != null ? device.intelliVoiceVer : null);
-        addVersionRow(det, "Bixby Agent", device != null ? device.bixbyVer : null);
-        addVersionRow(det, "Bixby Voice Wakeup", device != null ? device.bixbyWakeupVer : null);
+        addVersionRow(det, "Samsung Keyboard", InstalledAppIcons.KEYBOARD, device != null ? device.honeyboardVer : null);
+        addVersionRow(det, "Samsung Voice Recorder", Config.AppGate.SCHEDULE.pkg, device != null ? device.voiceNoteVer : null);
+        addVersionRow(det, "Samsung Core Services (SCS)", "com.samsung.android.scs", device != null ? device.scsVer : null);
+        addVersionRow(det, "IntelliVoice Service", "com.samsung.android.intellivoiceservice", device != null ? device.intelliVoiceVer : null);
+        addVersionRow(det, "Bixby Agent", InstalledAppIcons.BIXBY, device != null ? device.bixbyVer : null);
+        addVersionRow(det, "Bixby Voice Wakeup", "com.samsung.android.bixby.wakeup", device != null ? device.bixbyWakeupVer : null);
 
         String appLabel = h.safeLaunchIntent("com.sec.android.app.voicenote") != null ? "Voice Recorder" : "Bixby";
         String appPkg = h.safeLaunchIntent("com.sec.android.app.voicenote") != null
@@ -466,16 +466,16 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 || requireContext().checkSelfPermission(info.permission) == PackageManager.PERMISSION_GRANTED);
         String guide = AppReadiness.genVideo(editorReady, accessible);
         if (accessible) {
-            addNavigationPref(shortcuts, R.drawable.ic_oui_image_outline, "Gen video settings", guide,
-                    null, () -> openPage(video, "Gen video settings are unavailable."));
+            InstalledAppIcons.bind(addNavigationPref(shortcuts, R.drawable.ic_oui_image_outline, "Gen video settings", guide,
+                    null, () -> openPage(video, "Gen video settings are unavailable.")), GalleryMenuPolicy.EDITOR);
         } else {
             addActionPref(shortcuts, "Gen video settings", guide, null, null);
         }
         Intent gallery = galleryReady ? h.safeLaunchIntent("com.sec.android.gallery3d") : null;
         String move = "Open Gallery, then choose a photo → Photo assist → Adjust.";
         if (gallery != null && editorReady) {
-            addNavigationPref(shortcuts, R.drawable.ic_oui_image_outline, "Recompose", move,
-                    null, () -> openPage(gallery, "Gallery is unavailable."));
+            InstalledAppIcons.bind(addNavigationPref(shortcuts, R.drawable.ic_oui_image_outline, "Recompose", move,
+                    null, () -> openPage(gallery, "Gallery is unavailable.")), GalleryMenuPolicy.PACKAGE);
         } else {
             addActionPref(shortcuts, "Recompose", "Check that Gallery and Photo Editor are enabled.", null, null);
         }
@@ -705,20 +705,20 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                         "App presets", "Other apps"));
 
         PreferenceCategory det = addCategory(screen, "Detected components");
-        addVersionRow(det, "Gallery", h.pkgVersion(gallery));
-        addVersionRow(det, "Studio", h.pkgVersion(studio));
-        addVersionRow(det, "Story Service", h.pkgVersion("com.samsung.storyservice"));
-        addVersionRow(det, "Samsung Core Services", h.pkgVersion("com.samsung.android.scs"));
-        addVersionRow(det, "Samsung Photo Editor", device != null ? device.photoEditorVer : null);
-        addVersionRow(det, "Live Effect Service", device != null ? device.liveEffectVer : h.pkgVersion("com.samsung.android.liveeffectservice"));
-        addVersionRow(det, "Creative Studio (Sketchbook)", device != null ? device.sketchbookVer : null);
-        addVersionRow(det, "Photo Remaster Service", h.pkgVersion("com.samsung.android.photoremasterservice"));
-        addVersionRow(det, "Galaxy Enhance-X", device != null ? device.imageEnhancerVer : h.pkgVersion("com.samsung.android.imageenhancer"));
-        addVersionRow(det, "Wallpaper & Style (Dressroom)", device != null ? device.dressroomVer : h.pkgVersion("com.samsung.android.app.dressroom"));
-        addVersionRow(det, "Live Wallpaper (SpriteWallpaper)", device != null ? device.spriteWallpaperVer : h.pkgVersion("com.samsung.android.wallpaper.live"));
-        addVersionRow(det, "Visual Cloud Core", device != null ? device.visualCloudCoreVer : null);
-        addVersionRow(det, "Samsung AI Core", device != null ? device.aiCoreVer : null);
-        addVersionRow(det, "Document Scan", h.pkgVersion(Config.PKG_VEX_SCANNER));
+        addVersionRow(det, "Gallery", gallery, h.pkgVersion(gallery));
+        addVersionRow(det, "Studio", studio, h.pkgVersion(studio));
+        addVersionRow(det, "Story Service", "com.samsung.storyservice", h.pkgVersion("com.samsung.storyservice"));
+        addVersionRow(det, "Samsung Core Services", "com.samsung.android.scs", h.pkgVersion("com.samsung.android.scs"));
+        addVersionRow(det, "Samsung Photo Editor", editor, device != null ? device.photoEditorVer : null);
+        addVersionRow(det, "Live Effect Service", "com.samsung.android.liveeffectservice", device != null ? device.liveEffectVer : h.pkgVersion("com.samsung.android.liveeffectservice"));
+        addVersionRow(det, "Creative Studio (Sketchbook)", "com.samsung.android.app.sketchbook", device != null ? device.sketchbookVer : null);
+        addVersionRow(det, "Photo Remaster Service", "com.samsung.android.photoremasterservice", h.pkgVersion("com.samsung.android.photoremasterservice"));
+        addVersionRow(det, "Galaxy Enhance-X", "com.samsung.android.imageenhancer", device != null ? device.imageEnhancerVer : h.pkgVersion("com.samsung.android.imageenhancer"));
+        addVersionRow(det, "Wallpaper & Style (Dressroom)", "com.samsung.android.app.dressroom", device != null ? device.dressroomVer : h.pkgVersion("com.samsung.android.app.dressroom"));
+        addVersionRow(det, "Live Wallpaper (SpriteWallpaper)", "com.samsung.android.wallpaper.live", device != null ? device.spriteWallpaperVer : h.pkgVersion("com.samsung.android.wallpaper.live"));
+        addVersionRow(det, "Visual Cloud Core", "com.samsung.android.visual.cloudcore", device != null ? device.visualCloudCoreVer : null);
+        addVersionRow(det, "Samsung AI Core", "com.samsung.android.aicore", device != null ? device.aiCoreVer : null);
+        addVersionRow(det, "Document Scan", Config.PKG_VEX_SCANNER, h.pkgVersion(Config.PKG_VEX_SCANNER));
 
         addQuickActionsAndFlags(screen, h, "Samsung Gallery", "com.sec.android.gallery3d",
                 Arrays.asList("com.sec.android.gallery3d",
@@ -818,7 +818,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         addXmlPrereqIfNeeded(screen, h);
 
         PreferenceCategory ctl = addCategory(screen, "Health Assist");
-        addSwitchPref(ctl,
+        InstalledAppIcons.bind(addSwitchPref(ctl,
                 "Enable Health Assist AI",
                 "Unlocks Galaxy AI wellness insights and Energy Score summaries inside Samsung Health (AI-safe mode)",
                 prefs.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST) || h.isPresetOn("health_assist"),
@@ -830,10 +830,10 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                             .commit();
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
+                }), HealthShortcut.PACKAGE);
 
         PreferenceCategory mood = addCategory(screen, "Mood summary");
-        healthLink(mood, HealthShortcut.MOOD, R.drawable.ic_oui_apps_outline);
+        healthLink(mood, HealthShortcut.MOOD, R.drawable.ic_oui_health_outline);
         healthLink(mood, HealthShortcut.CHECK_IN, R.drawable.ic_oui_list);
         mood = addCategory(screen, "Diary analysis");
         healthLink(mood, HealthShortcut.SETTINGS, R.drawable.ic_oui_settings_outline);
@@ -843,8 +843,8 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         addOfflineTool(mood, h, true);
 
         PreferenceCategory det = addCategory(screen, "Detected app");
-        addVersionRow(det, "Samsung Health", device != null ? device.shealthVer : h.pkgVersion("com.sec.android.app.shealth"));
-        addVersionRow(det, "Samsung Core Services", h.pkgVersion("com.samsung.android.scs"));
+        addVersionRow(det, "Samsung Health", HealthShortcut.PACKAGE, device != null ? device.shealthVer : h.pkgVersion("com.sec.android.app.shealth"));
+        addVersionRow(det, "Samsung Core Services", "com.samsung.android.scs", h.pkgVersion("com.samsung.android.scs"));
 
         addQuickActionsAndFlags(screen, h, "Samsung Health", "com.sec.android.app.shealth",
                 Collections.singletonList("com.sec.android.app.shealth"),
@@ -883,18 +883,18 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         Intent brief = new Intent().setClassName(BriefPage.PDI, settings);
         android.content.pm.ResolveInfo handler = requireContext().getPackageManager().resolveActivity(brief, 0);
         if (handler != null && handler.activityInfo != null && handler.activityInfo.exported) {
-            addNavigationPref(highlights, 0, "Samsung Now Brief cards",
+            InstalledAppIcons.bind(addNavigationPref(highlights, 0, "Samsung Now Brief cards",
                     "Choose the content Samsung supports on this phone.", null, () -> {
                 try { startActivity(brief); }
                 catch (RuntimeException unavailable) { h.showToast("Now Brief settings are unavailable."); }
-            });
+            }), BriefPage.PDI);
         }
 
         boolean unlocked = addAvailabilityGateIfNeeded(screen, CompatChecker.CAT_NOW_SUITE);
         addXmlPrereqIfNeeded(screen, h);
 
         PreferenceCategory ctl = addCategory(screen, "Now Brief, Now Nudge & Ambient");
-        addSwitchPref(ctl,
+        InstalledAppIcons.bind(addSwitchPref(ctl,
                 "Enable Now Suite AI",
                 "Daily Now Brief summaries, contextual Now Nudge cards, Personal Agent Core, My Collection, and Photo Ambient wallpapers (AI-safe mode)",
                 prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE) || h.isPresetOn("now_suite"),
@@ -906,13 +906,13 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                             .commit();
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
+                }), BriefPage.PDI);
 
         addGate(ctl, h, Config.AppGate.DAILY_BRIEF, "PAC Daily Brief",
                 "Let Smart Suggestions request a daily brief. Personal Agent Core still needs to provide the data.",
                 unlocked && prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE));
 
-        addSwitchPref(ctl,
+        InstalledAppIcons.bind(addSwitchPref(ctl,
                 "Weather Personal Data Engine (PDE)",
                 "Experimental hook forcing ProfileFeaturesInfo.getSupportPDE() in Samsung Weather (com.sec.android.daemonapp). Requires Personal Data Intelligence.",
                 prefs.getBoolean(Config.K_WEATHER_PDE, Config.D_WEATHER_PDE),
@@ -921,7 +921,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     prefs.edit().putBoolean(Config.K_WEATHER_PDE, checked).commit();
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
+                }), InstalledAppIcons.WEATHER);
 
         addActionPref(ctl, "More Now brief options", "Audio brief, weather and widget navigation", null,
                 () -> h.navigateToSubPage(newInstance(SUITE_WIDGETS), "Now brief options", "Smart Suggestions"));
@@ -940,13 +940,13 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         addOfflineTool(ai, h, false);
 
         PreferenceCategory det = addCategory(screen, "Detected components");
-        addVersionRow(det, "Personal Data Intelligence (Smart Suggestions)", device != null ? device.smartSuggestionsVer : null);
-        addVersionRow(det, "Personal Agent Core (PAC)", device != null ? device.pacVer : h.pkgVersion("com.samsung.android.pac"));
-        addVersionRow(det, "My Collection", device != null ? device.memoryVer : h.pkgVersion("com.samsung.android.app.memory"));
-        addVersionRow(det, "Customization Service (Rubin)", h.pkgVersion("com.samsung.android.rubin.app"));
-        addVersionRow(det, "Wallpaper & Style (Dressroom)", device != null ? device.dressroomVer : null);
-        addVersionRow(det, "Live Wallpaper (SpriteWallpaper)", device != null ? device.spriteWallpaperVer : h.pkgVersion("com.samsung.android.wallpaper.live"));
-        addVersionRow(det, "Samsung Weather", h.pkgVersion("com.sec.android.daemonapp"));
+        addVersionRow(det, "Personal Data Intelligence (Smart Suggestions)", BriefPage.PDI, device != null ? device.smartSuggestionsVer : null);
+        addVersionRow(det, "Personal Agent Core (PAC)", InstalledAppIcons.PAC, device != null ? device.pacVer : h.pkgVersion("com.samsung.android.pac"));
+        addVersionRow(det, "My Collection", InstalledAppIcons.MEMORY, device != null ? device.memoryVer : h.pkgVersion("com.samsung.android.app.memory"));
+        addVersionRow(det, "Customization Service (Rubin)", "com.samsung.android.rubin.app", h.pkgVersion("com.samsung.android.rubin.app"));
+        addVersionRow(det, "Wallpaper & Style (Dressroom)", "com.samsung.android.app.dressroom", device != null ? device.dressroomVer : null);
+        addVersionRow(det, "Live Wallpaper (SpriteWallpaper)", "com.samsung.android.wallpaper.live", device != null ? device.spriteWallpaperVer : h.pkgVersion("com.samsung.android.wallpaper.live"));
+        addVersionRow(det, "Samsung Weather", InstalledAppIcons.WEATHER, h.pkgVersion("com.sec.android.daemonapp"));
 
         String appPkg = h.safeLaunchIntent("com.samsung.android.app.dressroom") != null
                 ? "com.samsung.android.app.dressroom" : "com.samsung.android.smartsuggestions";
@@ -985,7 +985,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         addXmlPrereqIfNeeded(screen, h);
 
         PreferenceCategory ctl = addCategory(screen, "Call, Browsing, Interpreter & Video AI");
-        addSwitchPref(ctl,
+        InstalledAppIcons.bind(addSwitchPref(ctl,
                 "Enable Call, Browsing, Interpreter & Video AI",
                 "Samsung Internet summarize/translate, Call Assist, In-Call UI, Interpreter, Audio Eraser & Video AI (AI-safe mode)",
                 h.isPresetOn("galaxy_ai_more"),
@@ -993,13 +993,14 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 checked -> {
                     prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "galaxy_ai_more", checked).commit();
                     h.onPrefChanged();
-                });
+                }), InstalledAppIcons.PHONE);
         androidx.preference.SwitchPreferenceCompat callRecPref = addSwitchPref(ctl,
                 "Record calls in other apps (CSC)",
                 "Off by default. Hooks CscFeature_VoiceCall_ConfigRecording for Phone, Call settings, In-Call UI, Call Services and Voice Recorder on AI 20271. Preserves consent announcements and Knox restrictions. Follow local call-recording laws.",
                 prefs.getBoolean(Config.K_CALL_RECORDING_OTHER_APPS, Config.D_CALL_RECORDING_OTHER_APPS),
                 unlocked,
                 null);
+        InstalledAppIcons.bind(callRecPref, InstalledAppIcons.PHONE);
         callRecPref.setOnPreferenceChangeListener((pref, next) -> {
             boolean wantOn = Boolean.TRUE.equals(next);
             if (!wantOn) {
@@ -1021,7 +1022,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     }));
             return false;
         });
-        addSwitchPref(ctl,
+        InstalledAppIcons.bind(addSwitchPref(ctl,
                 "Samsung Internet developer menu",
                 "Show developer settings in Samsung Internet or Beta. Select each browser separately in Vector. Galaxy Labs takes priority when its browser option is on.",
                 prefs.getBoolean(Config.K_BROWSER_DEV_MENU, Config.D_BROWSER_DEV_MENU),
@@ -1030,7 +1031,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     prefs.edit().putBoolean(Config.K_BROWSER_DEV_MENU, checked).commit();
                     h.onPrefChanged();
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                });
+                }), Config.BROWSER, Config.BROWSER_BETA);
 
         PreferenceCategory det = addCategory(screen, "Detected Samsung AI apps");
         String[][] apps = {
@@ -1046,7 +1047,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 {"Audio Eraser / AI Service", "com.samsung.android.audioaiservice"}
         };
         for (String[] a : apps) {
-            addVersionRow(det, a[0], h.pkgVersion(a[1]));
+            addVersionRow(det, a[0], a[1], h.pkgVersion(a[1]));
         }
 
         boolean stable = h.safeLaunchIntent(Config.BROWSER) != null;
@@ -1079,13 +1080,14 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                          String title, String summary, boolean suiteOn) {
         SharedPreferences prefs = h.getSpoofPrefs();
         boolean ready = suiteOn && h.isPresetOn(gate.preset);
-        addSwitchPref(cat, title,
+        InstalledAppIcons.bind(addSwitchPref(cat, title,
                 ready ? summary + " Restart the target app after switching. Avoid enabling the same option in Galaxy Labs."
                         : "Enable the suite and its app preset above to use this option.",
                 prefs.getBoolean(gate.key, false), ready, checked -> {
                     prefs.edit().putBoolean(gate.key, checked).commit();
                     h.onPrefChanged();
-                });
+                }), gate == Config.AppGate.WEATHER ? InstalledAppIcons.WEATHER
+                        : gate == Config.AppGate.DAILY_BRIEF ? InstalledAppIcons.PAC : gate.pkg);
     }
 
     private void addOfflineTool(PreferenceCategory cat, SettingsHost h, boolean mood) {
@@ -1122,25 +1124,26 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
         return h.pkgVersion(pkg) != null && !CompatChecker.isPackageDisabled(requireContext(), pkg);
     }
 
-    private void addVersionRow(PreferenceCategory cat, String label, String ver) {
+    private void addVersionRow(PreferenceCategory cat, String label, String pkg, String ver) {
         boolean installed = ver != null && !ver.trim().isEmpty();
-        addValuePref(cat, 0, label, null,
-                installed ? ver.trim() : "Not installed",
-                installed ? R.color.oneui_text_secondary : R.color.oneui_warning);
+        // Keep the version below the package name so an icon and long version never
+        // squeeze the title out of a narrow cover screen or the open drawer's pane.
+        InstalledAppIcons.bind(addActionPref(cat, label, installed ? ver.trim() : "Not installed",
+                installed ? R.color.oneui_text_secondary : R.color.oneui_warning, null), pkg);
     }
 
     private void addQuickActionsAndFlags(PreferenceScreen screen, SettingsHost h,
                                          String appLabel, String appPkg,
                                          List<String> restartPkgs, String flagsBody) {
         PreferenceCategory act = addCategory(screen, "Quick actions");
-        addNavigationPref(act, 0,
+        InstalledAppIcons.bind(addNavigationPref(act, 0,
                 "Open Samsung Galaxy AI settings",
                 "Jump to Settings > Galaxy AI",
                 null,
-                h::openSamsungGalaxyAiSettings);
+                h::openSamsungGalaxyAiSettings), "com.android.settings");
         Intent launch = h.safeLaunchIntent(appPkg);
         if (launch != null) {
-            addNavigationPref(act, 0,
+            InstalledAppIcons.bind(addNavigationPref(act, 0,
                     "Open " + appLabel,
                     null,
                     null,
@@ -1150,7 +1153,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                         } catch (Throwable t) {
                             h.showToast("Could not open " + appLabel + ".");
                         }
-                    });
+                    }), appPkg);
         }
         addActionPref(act,
                 "Restart this feature's apps",

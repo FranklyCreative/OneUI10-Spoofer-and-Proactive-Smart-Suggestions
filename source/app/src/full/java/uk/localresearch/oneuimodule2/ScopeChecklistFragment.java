@@ -125,6 +125,7 @@ public final class ScopeChecklistFragment extends Fragment {
         row.setFocusable(false);
         row.setBackground(null);
         if (muted) row.setAlpha(0.58f);
+        InstalledAppIcons.bind(row, e.packageName);
 
         TextView tvTitle = row.findViewById(R.id.row_title);
         TextView tvSub = row.findViewById(R.id.row_subtitle);

@@ -14,12 +14,18 @@ public class ParseTest {
     }
   }
   static void testCreationTools() throws Exception {
+    final int notesVersion = WhatsNew.NOTES_VERSION;
+    check("Release notes match the current build", notesVersion == BuildConfig.VERSION_CODE);
     check("Release notes appear on upgrade and stay closed after dismissal",
-        WhatsNew.Policy.shouldShow(79, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(79, 78, 100L, 200L)
-        && !WhatsNew.Policy.shouldShow(79, 79, 100L, 200L) && !WhatsNew.Policy.shouldShow(79, 80, 100L, 200L));
+        WhatsNew.Policy.shouldShow(notesVersion, 0, 100L, 200L)
+        && WhatsNew.Policy.shouldShow(notesVersion, notesVersion - 1, 100L, 200L)
+        && !WhatsNew.Policy.shouldShow(notesVersion, notesVersion, 100L, 200L)
+        && !WhatsNew.Policy.shouldShow(notesVersion, notesVersion + 1, 100L, 200L));
     check("Fresh installs, invalid dates and other releases skip these notes",
-        !WhatsNew.Policy.shouldShow(79, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(79, 0, 0L, 100L)
-        && !WhatsNew.Policy.shouldShow(79, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(80, 0, 100L, 200L));
+        !WhatsNew.Policy.shouldShow(notesVersion, 0, 100L, 100L)
+        && !WhatsNew.Policy.shouldShow(notesVersion, 0, 0L, 100L)
+        && !WhatsNew.Policy.shouldShow(notesVersion, 0, 300L, 200L)
+        && !WhatsNew.Policy.shouldShow(notesVersion + 1, 0, 100L, 200L));
     SnowDrift drift = new SnowDrift();
     drift.fit(240f);
     drift.deposit(.5f, 1f);
@@ -601,6 +607,16 @@ public class ParseTest {
     try { SetupHelpClient.buildPrompt(ctx, "   "); } catch (IllegalArgumentException ok) { rejectedBlank = true; }
     boolean rejectedLong = false;
     try { SetupHelpClient.buildPrompt(ctx, "a".repeat(SetupHelpClient.MAX_QUESTION + 1)); } catch (IllegalArgumentException ok) { rejectedLong = true; }
+    check("Fixed banner clears cover screens, split windows, unfolded widths and short DeX windows",
+        !BannerSpace.fits(319, 600, 1f) && !BannerSpace.fits(839, 1800, 2.625f)
+        && BannerSpace.fits(840, 1800, 2.625f) && BannerSpace.fits(1400, 1800, 2f)
+        && !BannerSpace.fits(1400, 710, 2f));
+    String coffeeCode = "UI-" + "0".repeat(32);
+    check("Coffee removal is app-specific and the public note cannot restore",
+        CoffeeCode.valid(coffeeCode) && CoffeeCode.valid(CoffeeCode.create())
+        && !CoffeeCode.valid("SR-" + "0".repeat(32))
+        && !CoffeeCode.valid(CoffeeCode.note(coffeeCode))
+        && "UI-coffee-6e4ba496cfb4addc3658d775be978799".equals(CoffeeCode.note(coffeeCode)));
     check("SetupHelpClient resolves model safely, enforces privacy/safety rules and validates questions",
         SetupHelpClient.DEFAULT_MODEL.equals(SetupHelpClient.resolveModel(null))
         && SetupHelpClient.DEFAULT_MODEL.equals(SetupHelpClient.resolveModel("bad model/../../x"))
@@ -1718,6 +1734,11 @@ public class ParseTest {
         && FeatureSearch.find("samsung headline superuser", false, java.util.Map.of()).get(0).key == null
         && FeatureSearch.find("headline", true, java.util.Map.of(Config.K_SYSUI_HEADLINE, true))
             .stream().anyMatch(hit -> Config.K_SYSUI_HEADLINE.equals(hit.key)));
+    check("Headline lighting uses the saved preset when filtering active features",
+        FeatureSearch.find("headline lighting", true,
+            java.util.Map.of(Config.K_HEADLINE_LIGHTING_PRESET, "nowbar")).size() == 1
+        && FeatureSearch.find("headline lighting", true,
+            java.util.Map.of(Config.K_HEADLINE_LIGHTING_PRESET, "unknown")).isEmpty());
     check("Auto setup preserves both saved and Vector Headline choices",
         java.util.Arrays.asList(autoS26, autoPort, CompatChecker.computeAutoSetupPrefs(noVector),
                 CompatChecker.computeAutoSetupPrefs(null)).stream().noneMatch(m ->
@@ -1979,7 +2000,12 @@ public class ParseTest {
         WindowPolicy.toolbarActions(384, 210, 48, true) == 1
         && WindowPolicy.toolbarActions(320, 245, 48, true) == 0
         && WindowPolicy.toolbarActions(480, 210, 48, true) == 2
-        && WindowPolicy.toolbarActions(320, 240, 48, false) == 2);
+                && WindowPolicy.toolbarActions(320, 240, 48, false) == 0);
+        check("window: keep search before coffee on a narrow top level",
+                WindowPolicy.toolbarActions(320, 180, 48, false) == 1
+                && WindowPolicy.toolbarActions(384, 180, 48, false) == 2
+                && WindowPolicy.toolbarActions(384, 180, 48, true) == 1
+                && WindowPolicy.toolbarActions(0, 180, 48, true) == 0);
     check("Haptics consolidate repeated touch events but preserve outcomes",
         OneUiHaptics.allowFeedback(OneUiHaptics.Effect.TAP, -1)
         && !OneUiHaptics.allowFeedback(OneUiHaptics.Effect.TAP, 12)
@@ -4665,7 +4691,7 @@ public class ParseTest {
         && !toolbarMenuXml.contains("action_install_tour")
         && !toolbarMenuXml.contains("action_run_auto_setup")
         && !toolbarMenuXml.contains("action_check_updates")
-        && fullBridgeUiSrc.contains("\"Setup complete \\u00b7 Tap to review\"")
+        && fullBridgeUiSrc.contains("\"Module active \\u00b7 Tap to review\"")
         && fullBridgeUiSrc.contains("\"1. Root & Hook Manager\"")
         && fullBridgeUiSrc.contains("\"2. Enable & Tick Scope\"")
         && fullBridgeUiSrc.contains("\"3. Restart Apps & Verify\"")

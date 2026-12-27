@@ -126,6 +126,66 @@ public class FullNavigationTest {
         click("Notification settings");
         assertTrue(current() instanceof FeatureHubFragments.ProactiveSmartFeatureFragment);
     }
+    private GalaxyHeadlineFragment openHeadlineTestPage(){
+        org.robolectric.shadows.ShadowBuild.setManufacturer("samsung");
+        boot();
+        a.getSpoofPrefs().edit().putBoolean(Config.K_ENABLED,false)
+                .putBoolean(Config.K_SYSUI_HEADLINE,false).commit();
+        sample(false);
+        click("Galaxy Headline");
+        org.robolectric.util.ReflectionHelpers.setField(a,"device",new CompatChecker.DeviceSnapshot(
+                37,90500,20263,null,null,null,false,null,false,false,false,false,false));
+        return (GalaxyHeadlineFragment)current();
+    }
+    // Complete only the UI side of the operation. Tests never invoke a real root request.
+    private void headlineRead(GalaxyHeadlineFragment page,int token,boolean elevated,String result){
+        org.robolectric.util.ReflectionHelpers.setField(page,"generation",token);
+        org.robolectric.util.ReflectionHelpers.setField(page,"working",true);
+        org.robolectric.util.ReflectionHelpers.setField(page,"needsCheck",elevated);
+        page.finishRead(token,elevated,result);
+    }
+    @Test public void headlineSeparatesSavedAndVerifiedValues(){
+        GalaxyHeadlineFragment page=openHeadlineTestPage();
+        headlineRead(page,90,false,"true");
+        assertNotNull(find(page.getPreferenceScreen(),"Saved value · On"));
+        assertNull(find(page.getPreferenceScreen(),"Verified with Superuser · On"));
+        headlineRead(page,91,true,"true");
+        assertNotNull(find(page.getPreferenceScreen(),"Verified with Superuser · On"));
+        headlineRead(page,92,false,"true");
+        assertNotNull(find(page.getPreferenceScreen(),"Verified with Superuser · On"));
+        headlineRead(page,93,false,"false");
+        assertNotNull(find(page.getPreferenceScreen(),"Saved value · Off"));
+        assertNull(find(page.getPreferenceScreen(),"Verified with Superuser · Off"));
+        headlineRead(page,94,false,"");
+        assertNotNull(find(page.getPreferenceScreen(),"Check saved value"));
+        assertFalse(find(page.getPreferenceScreen(),"Use Galaxy Headline").isEnabled());
+        headlineRead(page,95,true,"");
+        assertNotNull(find(page.getPreferenceScreen(),"Verified with Superuser · System default"));
+        assertTrue(find(page.getPreferenceScreen(),"Use Galaxy Headline").isEnabled());
+        assertFalse(a.getSpoofPrefs().getBoolean(Config.K_SYSUI_HEADLINE,true));
+    }
+    @Test public void headlineDeniedOrInterruptedStaysUnconfirmedAcrossRecreation(){
+        GalaxyHeadlineFragment page=openHeadlineTestPage();
+        headlineRead(page,70,true,null);
+        assertNotNull(find(page.getPreferenceScreen(),"Check with Superuser"));
+        ctl.pause().resume();idle();
+        assertFalse(find(page.getPreferenceScreen(),"Use Galaxy Headline").isEnabled());
+        assertNotNull(find(page.getPreferenceScreen(),"Check with Superuser"));
+        // Simulate a second explicit check which is still awaiting a response as the phone folds.
+        org.robolectric.util.ReflectionHelpers.setField(page,"generation",71);
+        org.robolectric.util.ReflectionHelpers.setField(page,"working",true);
+        resize("w744dp-h844dp-night-xhdpi");
+        page.finishRead(71,true,"true");
+        GalaxyHeadlineFragment restored=(GalaxyHeadlineFragment)current();
+        assertNotSame(page,restored);
+        assertNotNull(find(restored.getPreferenceScreen(),"Check with Superuser"));
+        assertFalse(find(restored.getPreferenceScreen(),"Use Galaxy Headline").isEnabled());
+        assertFalse(PermanentSettings.originals(a).contains(PermanentOption.HEADLINE.name()));
+        headlineRead(restored,72,true,"true");
+        assertNotNull(find(restored.getPreferenceScreen(),"Verified with Superuser · On"));
+        assertFalse(a.getSpoofPrefs().getBoolean(Config.K_ENABLED,true));
+        assertFalse(a.getSpoofPrefs().getBoolean(Config.K_SYSUI_HEADLINE,true));
+    }
     @Test public void headlineIsReachableWithoutVector(){
         boot();
         assertFalse(a.isModuleHookActive());
@@ -271,5 +331,338 @@ public class FullNavigationTest {
         a.getSupportFragmentManager().popBackStackImmediate();idle();
         assertTrue(current() instanceof CustomisationFragment);
         assertSampleWithinPane();
+    }
+
+    // Optional renders of native views for local visual review. Never capture user data.
+    private void render(String name) {
+        render(name,a.getWindow().getDecorView());
+    }
+    private void render(String name, View root) {
+        String dir=System.getenv("ONEUI_LAYOUT_PROOFS");
+        if(dir==null || dir.isBlank()) return;
+        android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(root.getWidth(),root.getHeight(),
+                android.graphics.Bitmap.Config.ARGB_8888);
+        root.draw(new android.graphics.Canvas(bitmap));
+        java.io.File folder=new java.io.File(dir);
+        assertTrue(folder.isDirectory() || folder.mkdirs());
+        try(java.io.OutputStream out=new java.io.FileOutputStream(new java.io.File(folder,name+".png"))) {
+            assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out));
+        } catch(java.io.IOException e) {throw new AssertionError(e);}
+        finally { bitmap.recycle(); }
+    }
+    @Test @org.robolectric.annotation.Config(qualifiers="w320dp-h710dp-notnight-xhdpi")
+    public void compactCoverAndUnfoldedLandscape(){
+        boot();idle();
+        render("home-cover");
+        sample(false);idle();assertSampleWithinPane();
+        render("customise-cover");
+        a.collapseForSearch();idle();idle();
+        render("customise-cover-pinned");
+        resize("w744dp-h844dp-notnight-xhdpi");
+        assertSampleWithinPane();
+        render("customise-inner");
+        resize("w844dp-h366dp-land-night-xhdpi");
+        assertSampleWithinPane();
+        render("customise-landscape");
+        a.selectTab(R.id.nav_home);idle();
+        render("home-landscape");
+    }
+
+    private static int top(View view) {
+        int[] point = new int[2];
+        view.getLocationInWindow(point);
+        return point[1];
+    }
+
+    private void scrollHomeToLink(String proof) {
+        androidx.core.widget.NestedScrollView home = a.findViewById(R.id.home_scroll);
+        a.collapseForSearch();
+        idle();
+        home.scrollTo(0, home.getChildAt(0).getHeight());
+        idle();
+        View reviews = a.findViewById(R.id.galaxy_reviews);
+        assertTrue(reviews.isShown());
+        assertTrue(reviews.isClickable());
+        android.graphics.Rect shown = new android.graphics.Rect();
+        assertTrue("Reviews are reachable by scrolling", reviews.getGlobalVisibleRect(shown));
+        assertEquals("Link cannot be clipped", reviews.getHeight(), shown.height());
+        assertTrue(reviews.getHeight() >= Math.round(48 * a.getResources().getDisplayMetrics().density));
+        View nav = a.findViewById(R.id.bottom_chrome_container);
+        int end = nav.isShown() ? top(nav) : top(home) + home.getHeight();
+        assertTrue("The entire reviews link clears navigation", top(reviews) + reviews.getHeight() <= end);
+        assertEquals(View.GONE, a.findViewById(R.id.support_banner).getVisibility());
+        assertEquals(0, ((android.view.ViewGroup)a.findViewById(R.id.support_banner)).getChildCount());
+        render(proof);
+    }
+
+    @Test @org.robolectric.annotation.Config(qualifiers="w320dp-h710dp-notnight-xhdpi")
+    public void reviewsAreLocalAndStayClearOfNavigation() {
+        boot(); idle();
+        scrollHomeToLink("reviews-cover");
+        assertTrue(a.findViewById(R.id.galaxy_reviews).performClick());
+        android.content.Intent link = Shadows.shadowOf(a).getNextStartedActivity();
+        assertNotNull(link);
+        assertEquals(android.content.Intent.ACTION_VIEW, link.getAction());
+        assertEquals("https://frankonedigital.com/reviews", link.getDataString());
+        resize("w744dp-h844dp-night-xhdpi");
+        scrollHomeToLink("reviews-inner");
+        resize("w280dp-h450dp-night-xhdpi");
+        scrollHomeToLink("reviews-split");
+        if (BuildConfig.LOCAL_SUPPORT_PREVIEW) {
+            SharedPreferences p = a.getSharedPreferences("reviews_UI", 0);
+            p.edit().putBoolean("hidden", true).commit();
+            idle();
+            assertFalse(a.findViewById(R.id.galaxy_reviews).isShown());
+            resize("w360dp-h785dp-night-xhdpi");
+            assertFalse(a.findViewById(R.id.galaxy_reviews).isShown());
+            p.edit().remove("hidden").commit();
+            idle();
+            scrollHomeToLink("reviews-restored");
+        }
+        if (SupportBanner.enabled() && (BuildConfig.DEBUG || Config.IS_PREVIEW)) {
+            SharedPreferences p = a.getSharedPreferences("demo_UI", 0);
+            p.edit().putBoolean("verified", true).commit();
+            idle();
+            assertFalse(a.findViewById(R.id.galaxy_reviews).isShown());
+            assertFalse(a.findViewById(R.id.support_banner).isShown());
+            p.edit().putBoolean("verified", false).putBoolean("test_banner", true).commit();
+            idle();
+            assertFalse(a.findViewById(R.id.galaxy_reviews).isShown());
+            assertEquals(0, a.findViewById(R.id.support_banner).getHeight());
+            p.edit().remove("test_banner").remove("verified").commit();
+            idle();
+            scrollHomeToLink("reviews-restored");
+        }
+    }
+
+    @Test @org.robolectric.annotation.Config(qualifiers="w720dp-h320dp-land-night-xhdpi")
+    public void shortLogsKeepControlsAndResults() {
+        boot();
+        a.navigateToSubPage(new LiveLogsFragment(), "Live logs", "");
+        idle();idle();
+        View controls = a.findViewById(R.id.logs_controls);
+        View output = a.findViewById(R.id.logs_structured_card);
+        assertTrue(output.getHeight() > 0);
+        assertTrue(top(controls) + controls.getHeight() <= top(output));
+        assertEquals(View.GONE, a.findViewById(R.id.drawer_label).getVisibility());
+        a.findViewById(R.id.btn_log_errors).performClick();
+        a.findViewById(R.id.btn_log_mode).performClick();
+        a.findViewById(R.id.btn_log_pause).performClick();
+        idle();
+        render("logs-landscape");
+        resize("w300dp-h510dp-night-xhdpi");
+        assertTrue(a.findViewById(R.id.logs_raw_card).isShown());
+        assertTrue(a.findViewById(R.id.logs_raw_card).getHeight() > 0);
+        assertEquals(a.getString(R.string.logs_resume),
+                ((TextView)a.findViewById(R.id.btn_log_pause)).getText().toString());
+        assertFalse(((androidx.appcompat.widget.SwitchCompat)a.findViewById(R.id.switch_log_root)).isChecked());
+        render("logs-narrow");
+    }
+
+    private void posture(android.graphics.Rect hinge, boolean vertical) {
+        View frame=a.findViewById(R.id.settings_pane_host);
+        FoldWindow window=(FoldWindow)frame.getTag(R.id.fold_geometry);
+        assertNotNull(window);
+        windowInsets(frame);
+        window.update(hinge,vertical);
+        idle();idle();
+    }
+
+    private AlertDialog supportOptions() {
+        CoffeePrompt.showManual(a);
+        idle();
+        AlertDialog menu = (AlertDialog) ShadowDialog.getLatestDialog();
+        assertNotNull(menu);
+        assertTrue(menu.isShowing());
+        return menu;
+    }
+
+    private void chooseSupport(String label) {
+        android.widget.ListView options = supportOptions().getListView();
+        assertNotNull(options);
+        for (int i=0;i<options.getCount();i++) {
+            if (!label.equals(String.valueOf(options.getItemAtPosition(i)))) continue;
+            assertTrue(options.performItemClick(options.getChildAt(i),i,options.getItemIdAtPosition(i)));
+            idle();
+            return;
+        }
+        fail("Missing support menu choice: " + label);
+    }
+
+    @Test public void coffeeReminderAndReviewMenuAreIndependent() {
+        boot();
+        SharedPreferences prefs = a.getSharedPreferences(CoffeePrompt.PREFS,0);
+        prefs.edit().clear().commit();
+        assertTrue(CoffeePrompt.showOnStartupIfEligible(a));
+        idle();
+        AlertDialog reminder = (AlertDialog)ShadowDialog.getLatestDialog();
+        assertTrue(reminder.isShowing());
+        long shown = prefs.getLong("last_shown",0);
+        assertTrue(shown > 0);
+        java.util.ArrayList<View> buttons = new java.util.ArrayList<>();
+        reminder.getWindow().getDecorView().findViewsWithText(buttons,
+                a.getString(R.string.coffee_cta),View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+        assertEquals(1,buttons.size());
+        assertTrue(buttons.get(0).performClick());
+        idle();
+        if (SupportBanner.enabled()) {
+            AlertDialog menu = (AlertDialog)ShadowDialog.getLatestDialog();
+            assertTrue(menu.isShowing());
+            menu.cancel();
+        } else {
+            android.content.Intent tip = Shadows.shadowOf(a).getNextStartedActivity();
+            assertNotNull(tip);
+            assertEquals(CoffeePrompt.URL,tip.getDataString());
+        }
+        assertFalse(prefs.getBoolean("dismissed",false));
+        assertEquals(shown,prefs.getLong("last_shown",0));
+        assertFalse(CoffeePrompt.showOnStartupIfEligible(a));
+        supportOptions().cancel();
+        idle();
+        if (BuildConfig.LOCAL_SUPPORT_PREVIEW) {
+            chooseSupport("Hide Galaxy reviews");
+            assertFalse(a.findViewById(R.id.galaxy_reviews).isShown());
+            chooseSupport("Show Galaxy reviews");
+            assertTrue(a.findViewById(R.id.galaxy_reviews).isShown());
+            chooseSupport("Preview supporter mode");
+            assertTrue(SupportBanner.adFree(a));
+            assertFalse(a.findViewById(R.id.galaxy_reviews).isShown());
+            chooseSupport("End supporter preview");
+            assertFalse(SupportBanner.adFree(a));
+            assertTrue(a.findViewById(R.id.galaxy_reviews).isShown());
+        }
+        assertFalse(prefs.getBoolean("dismissed",false));
+        assertEquals(shown,prefs.getLong("last_shown",0));
+
+        CoffeePrompt explicit = new CoffeePrompt();
+        android.os.Bundle args = new android.os.Bundle();
+        args.putBoolean("startup",true);
+        explicit.setArguments(args);
+        explicit.showNow(a.getSupportFragmentManager(),"verifyOptOut");
+        ((AlertDialog)explicit.requireDialog()).getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+        idle();
+        assertTrue(prefs.getBoolean("dismissed",false));
+    }
+
+    private void windowInsets(View view) {
+        android.view.WindowInsets insets = new android.view.WindowInsets.Builder()
+                .setInsets(android.view.WindowInsets.Type.statusBars(),android.graphics.Insets.of(0,48,0,0))
+                .setInsets(android.view.WindowInsets.Type.navigationBars(),android.graphics.Insets.of(0,0,0,96))
+                .build();
+        // FoldWindow requests a fresh window dispatch on every posture change.
+        // Supply the taskbar at the window boundary for those later traversals too.
+        View parent = (View)view.getParent();
+        parent.setOnApplyWindowInsetsListener((v, actual) -> insets);
+        parent.dispatchApplyWindowInsets(insets);
+    }
+
+    private static int startX(View view) {
+        int[] point = new int[2];
+        view.getLocationInWindow(point);
+        return point[0];
+    }
+
+    @Test @org.robolectric.annotation.Config(qualifiers="w744dp-h844dp-notnight-xhdpi")
+    public void bookTabletopAndFlatKeepTheSamePage() {
+        boot();
+        sample(true);
+        View frame=a.findViewById(R.id.settings_pane_host);
+        View host=a.findViewById(R.id.settings_content_host);
+        View drawer=a.findViewById(R.id.responsive_pane_drawer);
+        int w=frame.getWidth(), h=frame.getHeight();
+        assertTrue(w>0 && h>0);
+        int normalWidth=host.getWidth();
+        posture(new android.graphics.Rect(w/2-10,0,w/2+10,h),true);
+        assertTrue("Detail starts past the hinge", startX(host) >= w/2+10);
+        assertTrue("Drawer ends before the hinge", startX(drawer)+drawer.getWidth() <= w/2-10);
+        assertEquals("Drawer fills its page with matching gutters",
+                w/2-10-16,startX(drawer)+drawer.getWidth());
+        assertEquals("Book keeps the taskbar",96,a.getBottomChromeClearancePx());
+        assertSampleWithinPane();
+        render("book");
+        posture(new android.graphics.Rect(0,h/2,w,h/2),false);
+        assertTrue("Detail stays above horizontal fold", top(host)+host.getHeight() <= h/2);
+        assertEquals("No second taskbar above the fold",0,a.getBottomChromeClearancePx());
+        assertSampleWithinPane();
+        render("tabletop");
+        posture(null, false);
+        assertEquals("Original pane width after opening", normalWidth, host.getWidth());
+        assertEquals(96,a.getBottomChromeClearancePx());
+        assertEquals(R.id.nav_customise,a.getCurrentTabId());
+        assertSampleWithinPane();
+    }
+
+    @Test @org.robolectric.annotation.Config(qualifiers="w744dp-h844dp-notnight-xhdpi")
+    public void previewSheetTracksFoldWhileOpen() {
+        boot();
+        sample(false);
+        View frame = a.findViewById(R.id.settings_pane_host);
+        int w = frame.getWidth(), h = frame.getHeight();
+        posture(new android.graphics.Rect(w/2-10,0,w/2+10,h),true);
+        click("Smart Replies");
+        android.app.Dialog dialog = ShadowDialog.getLatestDialog();
+        assertTrue(dialog.isShowing());
+        View root = dialog.getWindow().getDecorView();
+        View editor = root.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        View preview = root.findViewById(R.id.preview_scroll);
+        assertNotNull(preview);
+        idle();
+        assertTrue("Draft is in the reading pane", startX(editor) >= w/2+10);
+        assertTrue("No right clipping",startX(editor)+editor.getWidth() <= w);
+        measure(root);
+        LinearLayout chips = root.findViewById(R.id.sheet_chips);
+        assertTrue(chips.getChildAt(0).performClick());
+        String draft = ((TextView)root.findViewById(R.id.sheet_title)).getText().toString();
+        assertTrue(draft.contains("Draft"));
+        render("sheet-book", root);
+        posture(new android.graphics.Rect(0,h/2,w,h/2),false);
+        assertTrue("Touch controls below the fold", top(editor) > h/2);
+        assertTrue("Editor fits on screen", top(editor)+editor.getHeight() <= h);
+        assertTrue(preview.getHeight() > 0);
+        measure(root);
+        assertEquals(draft,((TextView)root.findViewById(R.id.sheet_title)).getText().toString());
+        render("sheet-tabletop",root);
+        android.view.ViewGroup stack = (android.view.ViewGroup) ((android.view.ViewGroup)preview).getChildAt(0);
+        View settings = stack.getChildAt(stack.getChildCount()-1);
+        preview.scrollTo(0,stack.getHeight());
+        idle();
+        assertTrue("Last button reachable",top(settings) >= top(preview)
+                && top(settings)+settings.getHeight() <= top(preview)+preview.getHeight());
+        assertTrue("Apply remains above system navigation",
+                top(root.findViewById(R.id.preview_apply)) >= top(preview));
+        render("sheet-tabletop-end",root);
+        posture(null,false);
+        assertEquals("Centred when flat",w/2,startX(editor)+editor.getWidth()/2,1);
+        assertTrue(dialog.isShowing());
+        assertEquals(draft,((TextView)root.findViewById(R.id.sheet_title)).getText().toString());
+        dialog.dismiss();idle();
+        click("Action chips");
+        dialog = ShadowDialog.getLatestDialog();
+        root = dialog.getWindow().getDecorView();
+        posture(new android.graphics.Rect(w/2-10,0,w/2+10,h),true);
+        measure(root);
+        editor = root.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        assertTrue("Action chips follow book posture",startX(editor) >= w/2+10);
+        View outside = root.findViewById(com.google.android.material.R.id.container);
+        assertTrue(outside.performClick());
+        idle();
+        assertFalse("Tap on unused pane closes sheet",dialog.isShowing());
+        assertSampleWithinPane();
+    }
+
+    @Test @org.robolectric.annotation.Config(qualifiers="fa-rIR-ldrtl-w760dp-h774dp-night-xhdpi")
+    public void rtlBookKeepsTheMenuOnTheRight() {
+        boot();
+        sample(false);
+        View frame=a.findViewById(R.id.settings_pane_host);
+        int w=frame.getWidth(), h=frame.getHeight();
+        assertEquals(View.LAYOUT_DIRECTION_RTL,frame.getLayoutDirection());
+        posture(new android.graphics.Rect(w/2,0,w/2,h),true);
+        View host=a.findViewById(R.id.settings_content_host);
+        View drawer=a.findViewById(R.id.responsive_pane_drawer);
+        assertTrue("RTL detail on left",startX(host)+host.getWidth() <= w/2);
+        assertTrue("RTL menu on right",startX(drawer) >= w/2);
+        assertSampleWithinPane();
+        render("book-rtl");
     }
 }

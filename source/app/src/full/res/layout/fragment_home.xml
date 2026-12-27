@@ -378,5 +378,33 @@
             style="@style/Widget.FeaturesUnlocker.Sub.Card"
             android:orientation="vertical" />
 
+        <!-- Sits in the document flow, above the scroll view's measured bottom clearance. -->
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/galaxy_reviews"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginHorizontal="@dimen/oneui_card_margin_h"
+            android:minHeight="48dp"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp"
+            android:background="?attr/selectableItemBackground"
+            android:drawableStart="@drawable/ic_oui_news_outline"
+            android:drawableTint="@color/oneui_text_secondary"
+            android:drawablePadding="10dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/galaxy_reviews_open"
+            android:text="@string/galaxy_reviews"
+            android:textColor="@color/oneui_text_secondary"
+            android:textSize="14sp" />
+
+        <FrameLayout
+            android:id="@+id/support_banner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

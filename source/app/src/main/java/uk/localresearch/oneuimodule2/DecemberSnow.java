@@ -10,6 +10,7 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.view.Display;
 import android.view.MotionEvent;
 import android.view.View;
@@ -24,6 +25,7 @@ import java.util.Random;
 /** Touch passes through to the app. Snow settles only at the safe lower window edge. */
 public final class DecemberSnow extends View {
     private static final String ENABLED = "december_snow";
+    static final long SAVER_FRAME_MS = 36L; // about 28 fps, independent of a 60/120 Hz display
     private static final int COS_STEPS = 256;
     private static final float RAD_TO_COS_IDX = COS_STEPS / 6.2831853f;
     private static final float[] COS_TABLE = new float[COS_STEPS];
@@ -52,7 +54,11 @@ public final class DecemberSnow extends View {
         ViewGroup root = activity.findViewById(android.R.id.content);
         if (root == null) return;
         for (int i = root.getChildCount() - 1; i >= 0; i--) {
-            if (root.getChildAt(i) instanceof DecemberSnow) root.removeViewAt(i);
+            if (root.getChildAt(i) instanceof DecemberSnow) {
+                DecemberSnow snow = (DecemberSnow) root.getChildAt(i);
+                if (!enabled(activity)) snow.field.reset();
+                root.removeViewAt(i);
+            }
         }
     }
 
@@ -60,8 +66,49 @@ public final class DecemberSnow extends View {
         return month == Calendar.DECEMBER && allowed && motion;
     }
 
+    /** Some phones turn off framework animators in power saving even when the user
+     * explicitly allows motion. A zero system animation scale always wins. */
+    static boolean motionAllowed(Context context) {
+        PowerManager power = context.getSystemService(PowerManager.class);
+        return motionAllowed(context, power != null && power.isPowerSaveMode());
+    }
+
+    private static boolean motionAllowed(Context context, boolean saving) {
+        boolean framework = ValueAnimator.areAnimatorsEnabled();
+        try {
+            float scale = Settings.Global.getFloat(context.getContentResolver(),
+                    Settings.Global.ANIMATOR_DURATION_SCALE, framework ? 1f : 0f);
+            return allowsMotion(scale, framework, saving);
+        } catch (RuntimeException unavailable) {
+            return framework;
+        }
+    }
+
+    static boolean allowsMotion(float scale, boolean framework, boolean saving) {
+        return Float.isFinite(scale) && scale > 0f && (framework || saving);
+    }
+
+    static String summary(Context context) {
+        if (!motionAllowed(context)) return context.getString(R.string.snow_reduced_motion);
+        PowerManager power = context.getSystemService(PowerManager.class);
+        return context.getString(power != null && power.isPowerSaveMode()
+                ? R.string.snow_power_saving : R.string.snow_summary);
+    }
+
+    // The first frame of each local minute rechecks the date. Clock and time-zone
+    // changes therefore need no alarm, broadcast receiver or per-frame Calendar.
+    static long seasonCheckDelay(Calendar local) {
+        if (local.get(Calendar.MONTH) != Calendar.DECEMBER) return 0L;
+        return 60_000L - local.get(Calendar.SECOND) * 1000L - local.get(Calendar.MILLISECOND);
+    }
+
     static int flakeCount(int widthDp) {
-        return Math.max(155, Math.min(500,Math.round(widthDp * .70f)));
+        return Math.max(155, Math.min(SnowField.LIMIT, Math.round(widthDp * .70f)));
+    }
+
+    static int flakeCount(int widthDp, boolean saving) {
+        int normal = flakeCount(widthDp);
+        return saving ? Math.round(normal * .5f) : normal;
     }
 
     // Android retains the previous instance on rotation, but not after process death.
@@ -75,9 +122,8 @@ public final class DecemberSnow extends View {
     }
 
     public static void attach(Activity activity, int... targetIds) {
-        if (activity == null || activity.isFinishing()) return;
-        PowerManager power = activity.getSystemService(PowerManager.class);
-        boolean motion = ValueAnimator.areAnimatorsEnabled() && (power == null || !power.isPowerSaveMode());
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        boolean motion = motionAllowed(activity);
         if (!eligible(Calendar.getInstance().get(Calendar.MONTH), enabled(activity), motion)) {
             stop(activity);
             return;
@@ -114,8 +160,8 @@ public final class DecemberSnow extends View {
         return COS_TABLE[idx];
     }
 
-    private final SnowDrift floor = new SnowDrift(9f);
-    private boolean seeded;
+    private final SnowField field;
+    private final SnowDrift floor;
     private float fallTilt, targetTilt, transportTime;
     private android.hardware.SensorManager sensors;
     private final android.hardware.SensorEventListener tiltListener = new android.hardware.SensorEventListener() {
@@ -128,14 +174,21 @@ public final class DecemberSnow extends View {
     };
     static float projectedTilt(float x, float y, int rotation) {
         float right = rotation == 1 ? y : rotation == 2 ? x : rotation == 3 ? -y : -x;
+        if (!Float.isFinite(right)) return 0f;
         return Math.max(-1f, Math.min(1f, right / android.hardware.SensorManager.GRAVITY_EARTH));
     }
     private void listenTilt() {
         sensors = getContext().getSystemService(android.hardware.SensorManager.class);
         if (sensors == null) return;
         for (int type : new int[]{android.hardware.Sensor.TYPE_GRAVITY, android.hardware.Sensor.TYPE_ACCELEROMETER}) {
-            android.hardware.Sensor s = sensors.getDefaultSensor(type);
-            if (s != null && sensors.registerListener(tiltListener, s, android.hardware.SensorManager.SENSOR_DELAY_GAME)) break;
+            try {
+                android.hardware.Sensor s = sensors.getDefaultSensor(type);
+                int delay = powerSaving ? android.hardware.SensorManager.SENSOR_DELAY_UI
+                        : android.hardware.SensorManager.SENSOR_DELAY_GAME;
+                if (s != null && sensors.registerListener(tiltListener, s, delay)) break;
+            } catch (RuntimeException unavailable) {
+                // Gravity can disappear while a Fold changes displays. Try the accelerometer.
+            }
         }
     }
     private void stopTilt() {
@@ -174,6 +227,8 @@ public final class DecemberSnow extends View {
 
     private final ViewGroup root;
     private final PowerManager powerManager;
+    private boolean powerSaving;
+    private long nextPolicyMs;
     private final float dp;
     private final float invDp;
     private final Random rng = new Random();
@@ -186,11 +241,12 @@ public final class DecemberSnow extends View {
     private final Paint nearShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint nearPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint driftPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Rect safe = new Rect();
+    private final Rect safe;
+    private int clipBottom;
     private final int[] winLoc = new int[2];
 
     // Primitive Structure-of-Arrays for all flakes (ZERO Flake objects).
-    private final int count;
+    private int count;
     private final float[] px;
     private final float[] py;
     private final float[] vx;
@@ -219,7 +275,7 @@ public final class DecemberSnow extends View {
     private int puffCursor;
 
     // Animation loop state (continuous while visible).
-    private long startMs = -1L;
+    private long nextSeasonMs;
     private long previousMs;
     private long nextBoundsMs;
     private long nextRelaxMs;
@@ -231,28 +287,30 @@ public final class DecemberSnow extends View {
         super(activity);
         this.root = root;
         this.powerManager = activity.getSystemService(PowerManager.class);
+        powerSaving = powerManager != null && powerManager.isPowerSaveMode();
         this.dp = getResources().getDisplayMetrics().density;
         this.invDp = 1f / Math.max(0.5f, dp);
         setWillNotDraw(false);
-        setAlpha(0f);
+        field = SnowField.forActivity(activity);
+        safe = field.bounds;
+        floor = field.floor;
+        setAlpha(field.startMs < 0 ? 0f : Math.min(1f, (SystemClock.uptimeMillis() - field.startMs) / 350f));
         setClickable(false);
         setFocusable(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
 
-        int widthDp = getResources().getConfiguration().screenWidthDp;
-        count = flakeCount(widthDp);
-        px = new float[count];
-        py = new float[count];
-        vx = new float[count];
-        vy = new float[count];
-        baseVy = new float[count];
-        phase = new float[count];
-        sway = new float[count];
-        layer = new byte[count];
+        px = field.px;
+        py = field.py;
+        vx = field.vx;
+        vy = field.vy;
+        baseVy = field.baseVy;
+        phase = field.phase;
+        sway = field.sway;
+        layer = new byte[SnowField.LIMIT];
 
         int farCap = 0, midCap = 0, nearCap = 0;
-        for (int i = 0; i < count; i++) {
-            int bucket = i % 100;
+        for (int i = 0; i < SnowField.LIMIT; i++) {
+            int bucket = (i * 37) % 100; // preserve all three layers even in a small power-saving window
             byte l = (byte) (bucket < 55 ? 0 : (bucket < 88 ? 1 : 2));
             layer[i] = l;
             if (l == 0) farCap++;
@@ -308,23 +366,23 @@ public final class DecemberSnow extends View {
 
     void resumeLoop() {
         if (loopRunning || !isAttachedToWindow()) return;
-        loopRunning = true; listenTilt();
+        loopRunning = true;
+        listenTilt();
         previousMs = SystemClock.uptimeMillis();
-        nextBoundsMs = 0L;
+        nextPolicyMs = nextSeasonMs = nextBoundsMs = 0L;
         postOnAnimation(tick);
     }
 
     private void pauseLoop() {
         if (!loopRunning) return;
-        loopRunning = false; stopTilt();
+        loopRunning = false;
+        stopTilt();
+        clearTouch();
         removeCallbacks(tick);
     }
 
     private boolean canAnimateNow() {
-        if (!ValueAnimator.areAnimatorsEnabled()) return false;
-        if (powerManager != null && (powerManager.isPowerSaveMode() || !powerManager.isInteractive())) {
-            return false;
-        }
+        if (powerManager != null && !powerManager.isInteractive()) return false;
         try {
             Display d = getDisplay();
             if (d != null && d.getState() != Display.STATE_ON) return false;
@@ -336,19 +394,38 @@ public final class DecemberSnow extends View {
         @Override
         public void run() {
             if (!loopRunning || !isAttachedToWindow()) return;
-            if (!enabled(getContext()) || !ValueAnimator.areAnimatorsEnabled()
-                    || (powerManager != null && powerManager.isPowerSaveMode())) {
-                loopRunning = false; stopTilt();
-                root.removeView(DecemberSnow.this);
-                return;
+            long now = SystemClock.uptimeMillis();
+            if (now >= nextSeasonMs) {
+                long delay = seasonCheckDelay(Calendar.getInstance());
+                if (delay == 0L) {
+                    pauseLoop();
+                    field.reset();
+                    root.removeView(DecemberSnow.this);
+                    return;
+                }
+                nextSeasonMs = now + delay;
+            }
+            if (now >= nextPolicyMs) {
+                boolean saving = powerManager != null && powerManager.isPowerSaveMode();
+                if (!enabled(getContext()) || !motionAllowed(getContext(), saving)) {
+                    pauseLoop();
+                    root.removeView(DecemberSnow.this);
+                    return;
+                }
+                if (powerSaving != saving) {
+                    powerSaving = saving;
+                    stopTilt();
+                    listenTilt();
+                    nextBoundsMs = 0L;
+                }
+                nextPolicyMs = now + 250L;
             }
             if (!canAnimateNow()) {
-                loopRunning = false; stopTilt();
+                pauseLoop();
                 return;
             }
-            long now = SystemClock.uptimeMillis();
-            if (startMs < 0L) startMs = previousMs = now;
-            long elapsed = now - startMs;
+            if (field.startMs < 0L) field.startMs = previousMs = now;
+            long elapsed = now - field.startMs;
             float dt = Math.min(0.05f, Math.max(0.001f, (now - previousMs) * 0.001f));
             previousMs = now;
 
@@ -357,38 +434,66 @@ public final class DecemberSnow extends View {
                     updateBounds();
                     nextBoundsMs = now + 220L;
                 }
-                if (!safe.isEmpty()) {
-                    if(!seeded){seedFirstDust();seeded=true;} if (now >= nextRelaxMs) {
+                if (initialized) {
+                    if (now >= nextRelaxMs) {
                         floor.relax();
                         nextRelaxMs = now + 450L;
                     }
-                    advanceTilt(dt); step(dt, elapsed * 0.001f);
+                    advanceTilt(dt);
+                    step(dt, elapsed * 0.001f);
                     float targetAlpha = Math.min(1f, elapsed / 350f);
                     if (getAlpha() != targetAlpha) setAlpha(targetAlpha);
                     invalidate();
                 }
             }
-            postOnAnimation(this);
+            if (powerSaving) {
+                postDelayed(this, Math.max(1L, SAVER_FRAME_MS - (SystemClock.uptimeMillis() - now)));
+            } else {
+                postOnAnimation(this);
+            }
         }
     };
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-        seeded = false;
-        initialized = false;
+        super.onSizeChanged(w, h, oldw, oldh);
+        updateBounds();
         nextBoundsMs = 0L;
+    }
+
+    @Override public WindowInsets onApplyWindowInsets(WindowInsets insets) {
+        nextBoundsMs = 0L;
+        if (getWidth() > 0 && getHeight() > 0) updateBounds();
+        return super.onApplyWindowInsets(insets);
+    }
+
+    private void clearTouch() {
+        touchActive = false;
+        touchVx = touchVy = tapBurst = wakeTimer = 0f;
     }
 
     /** Handles non-consuming window touch events to create air eddies and carve settled drifts. */
     void handleTouch(MotionEvent ev) {
         if (!initialized || safe.isEmpty()) return;
         int action = ev.getActionMasked();
+        if (action == MotionEvent.ACTION_CANCEL) {
+            clearTouch();
+            return;
+        }
         getLocationInWindow(winLoc);
         float x = ev.getX() - winLoc[0];
         float y = ev.getY() - winLoc[1];
         long now = SystemClock.uptimeMillis();
 
-        if(action==MotionEvent.ACTION_MOVE || action==MotionEvent.ACTION_POINTER_DOWN) brushOthers(ev); if (action == MotionEvent.ACTION_DOWN) {
+        if (action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_POINTER_DOWN) brushOthers(ev);
+        if (action == MotionEvent.ACTION_POINTER_UP && ev.getActionIndex() == 0 && ev.getPointerCount() > 1) {
+            // The surviving pointer must not inherit a fling from the lifted finger.
+            clearTouch();
+            touchActive = true;
+            touchX = lastTouchX = ev.getX(1) - winLoc[0];
+            touchY = lastTouchY = ev.getY(1) - winLoc[1];
+            lastTouchMs = now;
+        } else if (action == MotionEvent.ACTION_DOWN) {
             touchActive = true;
             touchX = lastTouchX = x;
             touchY = lastTouchY = y;
@@ -399,6 +504,12 @@ public final class DecemberSnow extends View {
             tapBurst = 1.0f;
             disturbDriftsNear(x, y, 220f, 0f, -160f * dp);
         } else if (action == MotionEvent.ACTION_MOVE) {
+            // A resize can change coordinates in the middle of a drag.
+            if (!touchActive) {
+                lastTouchX = x;
+                lastTouchY = y;
+                lastTouchMs = now;
+            }
             float dt = Math.max(0.004f, (now - lastTouchMs) * 0.001f);
             float rawVx = (x - lastTouchX) / dt;
             float rawVy = (y - lastTouchY) / dt;
@@ -416,7 +527,7 @@ public final class DecemberSnow extends View {
             wakeTimer = 0.24f;
             float speedDp = (float) Math.hypot(touchVx, touchVy) * invDp;
             disturbDriftsNear(x, y, speedDp, touchVx, touchVy);
-        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+        } else if (action == MotionEvent.ACTION_UP) {
             touchActive = false;
             wakeTimer = Math.max(wakeTimer, 0.22f);
         }
@@ -427,10 +538,10 @@ public final class DecemberSnow extends View {
         float radiusDp = Math.min(46f, 22f + speedDpSec * 0.022f);
         float strength = Math.max(0.28f, Math.min(0.85f, 0.30f + speedDpSec / 950f));
 
-        if (!safe.isEmpty() && !floor.isEmpty()) {
+        if (clipBottom == safe.bottom && !safe.isEmpty() && !floor.isEmpty()) {
             if (y >= safe.bottom - 9f * dp - reachPx && y <= safe.bottom + 24f * dp) {
                 float frac = Math.max(0f, Math.min(1f, (x-safe.left) / safe.width()));
-                float surfY = safe.bottom - floor.surface(frac) * dp;
+                float surfY = safe.bottom - bankHeight(floor.surface(frac), frac) * dp;
                 float kicked = floor.disturb(frac, radiusDp * 1.15f, strength);
                 if (kicked > 0.04f) {
                     kickUpPowder(x, Math.min(safe.bottom, surfY), radiusDp * dp * 0.65f, kicked, fvx, fvy);
@@ -458,17 +569,38 @@ public final class DecemberSnow extends View {
     }
 
     private void updateBounds() {
-        safe.set(0, 0, getWidth(), getHeight());
         WindowInsets wi = getRootWindowInsets();
-        if (wi != null) {
-            Insets bars = wi.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-            safe.left += bars.left;
-            safe.top += bars.top;
-            safe.right -= bars.right;
-            safe.bottom -= bars.bottom;
+        Insets bars = wi == null ? Insets.NONE : wi.getInsets(
+                WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+        int keyboard = wi == null ? 0 : wi.getInsets(WindowInsets.Type.ime()).bottom;
+        fitWindow(getWidth(), getHeight(), bars, keyboard);
+    }
+
+    /** Keep the bank at the bottom of the window, never on the moving keyboard edge. */
+    void fitWindow(int width, int height, Insets bars, int keyboard) {
+        int right = width - bars.right, bottom = height - bars.bottom;
+        int visible = Math.min(bottom, height - keyboard);
+        if (right <= bars.left || visible <= bars.top) {
+            initialized = false;
+            clearTouch();
+            return;
         }
-        if (safe.isEmpty()) return;
-        floor.fit(safe.width() * invDp);
+        int desired = flakeCount(Math.round((right - bars.left) / dp), powerSaving);
+        boolean changed = !initialized || count != desired || safe.left != bars.left || safe.top != bars.top
+                || safe.right != right || safe.bottom != bottom;
+        if (!changed && clipBottom == visible) return;
+        clearTouch();
+        clipBottom = visible;
+        if (changed) {
+            int kept = field.resize(bars.left, bars.top, right, bottom, dp, desired);
+            count = field.count;
+            puffCursor %= count;
+            if (kept == 0) seedFirstDust();
+            for (int i = kept; i < count; i++) spawnFlake(i, true);
+            initialized = true;
+        }
+        batchPoints();
+        invalidate();
     }
 
     private void spawnFlake(int i, boolean randomY) {
@@ -497,11 +629,6 @@ public final class DecemberSnow extends View {
     }
 
     private void step(float dt, float time) {
-        if (!initialized) {
-            for (int i = 0; i < count; i++) spawnFlake(i, true);
-            initialized = true;
-        }
-
         // Decay finger wake & tap burst smoothly after finger lift.
         if (!touchActive && wakeTimer > 0f) {
             wakeTimer = Math.max(0f, wakeTimer - dt);
@@ -537,8 +664,6 @@ public final class DecemberSnow extends View {
         float dragY = Math.min(1f, dt * 3.4f);
 
         int salt = ++frameSalt;
-
-        int fc = 0, mc = 0, nc = 0;
 
         for (int i = 0; i < count; i++) {
             float x = px[i];
@@ -589,7 +714,7 @@ public final class DecemberSnow extends View {
             if (y >= floorBandTop && cvy > 0f) {
                 // Bottom floor snowbank accumulation.
                 float frac = (x - safeLeft) / Math.max(1f, safeWidth);
-                float surf = safeBottom - floor.surface(frac) * dp;
+                float surf = safeBottom - bankHeight(floor.surface(frac), frac) * dp;
                 if (y >= surf) {
                     if (l >= 1 && (((i + salt) * 0x5F356495) >>> 22) < 560) {
                         floor.deposit(frac, l == 2 ? .84f : .64f);
@@ -613,8 +738,16 @@ public final class DecemberSnow extends View {
                 vx[i] = cvx;
                 vy[i] = cvy;
             }
+        }
+        batchPoints();
+    }
 
-            // Append into per-layer flat vertex buffer for batched drawPoints().
+    private void batchPoints() {
+        int fc = 0, mc = 0, nc = 0;
+        float safeTop = safe.top, safeBottom = clipBottom;
+        for (int i = 0; i < count; i++) {
+            float x = px[i], y = py[i];
+            byte l = layer[i];
             if (y >= safeTop - 2f * dp && y <= safeBottom + 2f * dp) {
                 if (l == 0) {
                     farPts[fc++] = x;
@@ -634,6 +767,14 @@ public final class DecemberSnow extends View {
         nearCount = nc;
     }
 
+    // A saturated bank keeps the same soft, uneven crest while the window resizes.
+    // Use the same surface for painting, landing and the start of finger-driven puffs.
+    static float bankHeight(float height, float fraction) {
+        if (height <= 5f) return height;
+        float shape = .26f + .17f * fastCos(fraction * 18f) + .08f * fastCos(fraction * 53f);
+        return height - (height - 5f) * shape;
+    }
+
     // No outlines or flat strokes. Individual clumps vanish when brushed below the threshold.
     private void drawPowder(Canvas c) {
         if (floor.isEmpty() || floor.segments() < 2) return;
@@ -642,7 +783,7 @@ public final class DecemberSnow extends View {
         for(int pass=0;pass<2;pass++){
             driftPaint.setColor(pass==0 ? 0xffcee4f6 : 0xfffcfdff);
             for(int i=1;i<n;i++){
-                float h = floor.height(i);
+                float h = bankHeight(floor.height(i), (float) i / n);
                 if(h < .65f) continue;
                 float weight = Math.min(1f,(h-.65f)/1.25f);
                 float x=safe.left + dx*i;
@@ -660,8 +801,8 @@ public final class DecemberSnow extends View {
     protected void onDraw(Canvas canvas) {
         if (!initialized || safe.isEmpty()) return;
         int save = canvas.save();
-        canvas.clipRect(safe);
-        drawPowder(canvas);
+        canvas.clipRect(safe.left, safe.top, safe.right, clipBottom);
+        if (clipBottom == safe.bottom) drawPowder(canvas);
 
         // 2. Batched drawPoints across 3 depth parallax layers (6 total GPU draw calls!).
         if (farCount > 0) {

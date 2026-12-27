@@ -392,6 +392,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
 
         private GemmaStatusCardPreference statusCardPref;
         private Preference detailsPref;
+        private Preference importPref;
         private Preference backendPref;
         private Preference unloadPref;
         private DestructivePref removePref;
@@ -430,7 +431,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             });
             actionsCat.addPreference(detailsPref);
 
-            Preference importPref = new Preference(ctx);
+            importPref = new Preference(ctx);
             importPref.setPersistent(false);
             importPref.setWidgetLayoutResource(R.layout.pref_widget_chevron);
             importPref.setTitle("Import model from storage");
@@ -512,10 +513,14 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
                         .setTitle("Remove imported model?")
                         .setMessage("This deletes the imported .litertlm copy from app-private storage. Rules-based suggestions will continue to work locally.")
                         .setPositiveButton("Remove", (d, w) -> {
-                            ModelStore.clear(ctx);
                             SuggestionsSettingsActivity host = host();
+                            if (!ModelJobs.remove(ctx)) {
+                                if (host != null) host.toast(ModelJobs.busy()
+                                        ? "Wait for the current model task to finish."
+                                        : "Could not remove the local model.");
+                                return;
+                            }
                             if (host != null) {
-                                host.importMessage = null;
                                 OneUiHaptics.play(host, OneUiHaptics.Effect.CONFIRM);
                                 host.toast("Model removed");
                             }
@@ -636,19 +641,22 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
             if (!isAdded()) return;
             Context ctx = requireContext();
             SuggestionsSettingsActivity host = host();
+            boolean busy = ModelJobs.busy();
+            if (importPref != null) importPref.setEnabled(!busy);
             if (backendPref != null) {
+                backendPref.setEnabled(!busy);
                 backendPref.setSummary(SmartRepliesUiModel.backendShortLabel(SuggestionsConfig.gemmaBackend(ctx)));
             }
             if (unloadPref != null) {
                 boolean loaded = GemmaRuntime.isEngineLoaded();
-                unloadPref.setEnabled(loaded);
+                unloadPref.setEnabled(loaded && !busy);
                 unloadPref.setSummary(loaded
                         ? "Loaded on " + GemmaRuntime.activeBackend() + " \u00b7 Tap to free RAM now"
                         : "Engine is currently idle");
             }
             if (removePref != null) {
                 boolean hasModel = ModelStore.current(ctx) != null || GemmaRuntime.pickModel(ctx) != null;
-                removePref.setEnabled(hasModel);
+                removePref.setEnabled(hasModel && !busy);
             }
             if (statusCardPref != null) {
                 statusCardPref.bindState(host);
@@ -896,7 +904,7 @@ public final class SuggestionsPrefsFragment extends PreferenceFragmentCompat
 
             for (String[] row : rows) {
                 final String pkg = row[1];
-                SwitchPreferenceCompat sw = new SwitchPreferenceCompat(ctx);
+                SwitchPreferenceCompat sw = InstalledAppIcons.appSwitch(ctx, pkg);
                 sw.setTitle(row[0].trim().isEmpty() ? pkg : row[0]);
                 sw.setSummary(pkg);
                 sw.setPersistent(false);

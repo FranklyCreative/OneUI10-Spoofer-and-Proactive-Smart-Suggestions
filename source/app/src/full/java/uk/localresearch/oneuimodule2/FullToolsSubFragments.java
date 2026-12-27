@@ -30,16 +30,18 @@ final class FullToolsSubFragments {
     /** Snapshot of installed vs missing core tool groups for Home and Download Hub badges. */
     static final class DownloadOverview {
         final boolean hasRootManager;
+        final boolean hasHookManager;
         final boolean hasHookOrShizuku;
         final boolean hasAiConfigured;
         final boolean hasCompanionOrPatch;
         final int installedCount;
         final int missingCount;
 
-        DownloadOverview(boolean hasRootManager, boolean hasHookOrShizuku,
+        DownloadOverview(boolean hasRootManager, boolean hasHookManager, boolean hasShizuku,
                          boolean hasAiConfigured, boolean hasCompanionOrPatch) {
             this.hasRootManager = hasRootManager;
-            this.hasHookOrShizuku = hasHookOrShizuku;
+            this.hasHookManager = hasHookManager;
+            this.hasHookOrShizuku = hasHookManager || hasShizuku;
             this.hasAiConfigured = hasAiConfigured;
             this.hasCompanionOrPatch = hasCompanionOrPatch;
             int ok = 0;
@@ -53,22 +55,36 @@ final class FullToolsSubFragments {
 
         String homeSummary() {
             return HomeUiState.formatDownloadHubSummary(installedCount, missingCount)
-                    + " \u00b7 Root, Vector, AI models & APKs";
+                    + " \u00b7 Managers, AI models & APKs";
+        }
+
+        // Package visibility tells us which manager apps are installed, never a root
+        // grant, a running framework, or which apps the user selected in its scope.
+        boolean managersInstalled() {
+            return hasRootManager && hasHookManager;
+        }
+
+        String managerSummary() {
+            if (managersInstalled()) return "Root and hook manager apps installed. Check activation separately.";
+            if (hasHookManager) return "Hook manager installed. Review root manager options.";
+            if (hasHookOrShizuku) return "Shizuku can help with restarts. App hooks need Vector or LSPosed.";
+            if (hasRootManager) return "Root manager installed. Check Vector or LSPosed.";
+            return "Review root managers and hook frameworks in Downloads.";
         }
 
         static DownloadOverview probe(Context ctx, SettingsHost h) {
             boolean root = firstVer(h, RootManager.BAKA, RootManager.KSU, RootManager.NEXT,
                     "com.topjohnwu.magisk") != null;
-            boolean hooks = h.isModuleHookActive()
-                    || firstVer(h, "org.matrix.vector.manager", "org.lsposed.vector",
-                    "org.lsposed.manager", "io.github.jingmatrix.lsposed", RestartAccess.MANAGER) != null;
+            boolean hooks = firstVer(h, "org.matrix.vector.manager", "org.lsposed.vector",
+                    "org.lsposed.manager", "io.github.jingmatrix.lsposed") != null;
+            boolean shizuku = firstVer(h, RestartAccess.MANAGER) != null;
             boolean ai = AiRouter.canUseAi(ctx)
                     || CollectionsKeyStore.hasApiKey(ctx, CollectionsKeyStore.PROVIDER_GEMINI)
                     || GemmaRuntime.pickModel(ctx) != null;
             CompatChecker.DeviceSnapshot dev = h.getDeviceSnapshot();
             boolean comp = h.pkgVersion(BetaSupport.LABS) != null
                     || (dev != null && (dev.floatingXmlMounted || dev.torchBindMounted || dev.torchFlagPresent));
-            return new DownloadOverview(root, hooks, ai, comp);
+            return new DownloadOverview(root, hooks, shizuku, ai, comp);
         }
     }
 

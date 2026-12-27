@@ -72,12 +72,9 @@ public final class CameraPrefsFragment extends BaseSeslPrefsFragment {
         Intent camera = h.safeLaunchIntent(BetaSupport.CAMERA);
         if (camera != null) {
             androidx.preference.Preference shortcut = addNavigationPref(setup,
-                    R.drawable.ic_oui_image_outline, "Open Camera",
+                    R.drawable.ic_oui_camera_outline, "Open Camera",
                     "Pro video → Open Gate, or Portrait video → Video size.", null, () -> open(camera));
-            try { shortcut.setIcon(ctx.getPackageManager().getApplicationIcon(BetaSupport.CAMERA)); }
-            catch (android.content.pm.PackageManager.NameNotFoundException | SecurityException unavailable) {
-                MenuArtwork.icon(shortcut, R.drawable.ic_oui_image_outline, MenuArtwork.Tint.PINK);
-            }
+            InstalledAppIcons.bind(shortcut, BetaSupport.CAMERA);
         }
         if (matched || gate || fps || cinema) addActionPref(setup, "Restart Camera", "Save any recording first.", null,
                 () -> h.promptRestartPackages(Collections.singletonList(BetaSupport.CAMERA), false));

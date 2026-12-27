@@ -7,16 +7,19 @@ import android.provider.OpenableColumns;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.Locale;
 
 /** Copies a user-picked .litertlm model into app-private storage. No network. */
 final class ModelStore {
     private ModelStore() {}
+    private static final String STAGING_PREFIX = ".oneui-model-import-";
 
     interface Progress {
         void onProgress(long copied, long total);
-        void onDone(File file);
-        void onError(String message);
     }
 
     static File modelsDir(Context c) {
@@ -36,11 +39,12 @@ final class ModelStore {
         return f.isFile() ? f : null;
     }
 
-    static void clear(Context c) {
-        GemmaRuntime.release();
+    static boolean clear(Context c) {
         File f = current(c);
-        if (f != null && f.isFile()) f.delete();
+        if (f != null && f.isFile() && !f.delete()) return false;
+        GemmaRuntime.release();
         SuggestionsConfig.prefs(c).edit().remove(SuggestionsConfig.K_MODEL_NAME).apply();
+        return true;
     }
 
     static String displayName(Context c, Uri uri) {
@@ -53,11 +57,13 @@ final class ModelStore {
         } catch (Throwable ignored) {}
         if (name == null || name.length() == 0) {
             String p = uri.getLastPathSegment();
-            name = p == null ? "model.litertlm" : p;
+            name = p == null ? "" : p;
         }
-        // Keep the name in the models folder, no path separators
-        name = name.replace('\\', '_').replace('/', '_');
-        if (!name.endsWith(".litertlm") && !name.endsWith(".task")) name = name + ".litertlm";
+        // A generic Android picker can return any document. Never relabel it as a model.
+        name = name.replace('\\', '_').replace('/', '_').trim();
+        if (name.toLowerCase(Locale.ROOT).endsWith(".litertlm")) {
+            name = name.substring(0, name.length() - ".litertlm".length()) + ".litertlm";
+        }
         return name;
     }
 
@@ -65,55 +71,65 @@ final class ModelStore {
         try (Cursor cur = c.getContentResolver().query(uri, null, null, null, null)) {
             if (cur != null && cur.moveToFirst()) {
                 int i = cur.getColumnIndex(OpenableColumns.SIZE);
-                if (i >= 0) return cur.getLong(i);
+                if (i >= 0 && !cur.isNull(i)) return cur.getLong(i);
             }
         } catch (Throwable ignored) {}
         return -1;
     }
 
-    static void importUri(Context c, Uri uri, Progress cb) {
-        File out = null;
+    static File importUri(Context c, Uri uri, Progress progress) throws IOException {
+        String name = displayName(c, uri);
+        if (!name.endsWith(".litertlm") || name.equals(".litertlm")) {
+            throw new IOException("Choose a .litertlm file, such as " + GemmaRuntime.RECOMMENDED_MODEL + ".");
+        }
+        long total = sizeOf(c, uri);
+        if (total > GemmaRuntime.MAX_MODEL_BYTES) {
+            throw new IOException("File is over the 5 GB limit. Use " + GemmaRuntime.RECOMMENDED_MODEL + ".");
+        }
+        File dir = modelsDir(c);
+        // Only one import can run in this process. If Android killed the
+        // previous process mid-copy, recover its staging space before checking
+        // the free space for this attempt. Never sweep model files.
+        File[] abandoned = dir.listFiles((folder, entry) ->
+                entry.startsWith(STAGING_PREFIX) && entry.endsWith(".partial"));
+        if (abandoned != null) {
+            for (File temp : abandoned) if (temp.isFile()) temp.delete();
+        }
+        long free = dir.getUsableSpace();
+        if (total > 0 && free > 0 && total + 200L * 1024 * 1024 > free) {
+            throw new IOException("Not enough free storage to copy the model.");
+        }
+
+        // Stage beside the selected model. Never remove or truncate a working copy first.
+        File pending = File.createTempFile(STAGING_PREFIX, ".partial", dir);
         try {
-            String name = displayName(c, uri);
-            long total = sizeOf(c, uri);
-            if (total > GemmaRuntime.MAX_MODEL_BYTES) {
-                throw new IllegalStateException("File is " + GemmaRuntime.formatSize(total)
-                        + ", too big for on-device use (limit about 5 GB). Use " + GemmaRuntime.RECOMMENDED_MODEL + ".");
-            }
-            if (!name.endsWith(".litertlm")) {
-                throw new IllegalStateException("Only .litertlm files work with LiteRT-LM. Use " + GemmaRuntime.RECOMMENDED_MODEL + ".");
-            }
-            long free = modelsDir(c).getUsableSpace();
-            if (total > 0 && free > 0 && total + 200L * 1024 * 1024 > free) {
-                throw new IllegalStateException("Not enough free storage to copy the model.");
-            }
-            GemmaRuntime.release();
-            out = new File(modelsDir(c), name + ".partial");
             long copied = 0;
             byte[] buf = new byte[256 * 1024];
             try (InputStream in = c.getContentResolver().openInputStream(uri);
-                 FileOutputStream fos = new FileOutputStream(out)) {
-                if (in == null) throw new IllegalStateException("Could not open the file");
+                 FileOutputStream fos = new FileOutputStream(pending)) {
+                if (in == null) throw new IOException("Could not open the file.");
                 int n;
-                while ((n = in.read(buf)) >= 0) {
-                    if (n == 0) continue;
-                    fos.write(buf, 0, n);
+                while ((n = in.read(buf)) != -1) {
+                    if (n == 0) throw new IOException("The file provider stopped responding. Try again.");
                     copied += n;
-                    if (copied > GemmaRuntime.MAX_MODEL_BYTES) throw new IllegalStateException("File is over the 5 GB limit");
-                    if (cb != null) cb.onProgress(copied, total);
+                    if (copied > GemmaRuntime.MAX_MODEL_BYTES) throw new IOException("File is over the 5 GB limit.");
+                    if (total >= 0 && copied > total) throw new IOException("File size changed during import. Try again.");
+                    fos.write(buf, 0, n);
+                    if (progress != null) progress.onProgress(copied, total);
                 }
-                fos.flush();
+                if (copied == 0 || (total >= 0 && copied != total)) {
+                    throw new IOException("The file is empty or incomplete. Check the download and try again.");
+                }
+                fos.getFD().sync();
             }
-            File dest = new File(modelsDir(c), name);
-            if (dest.exists()) dest.delete();
-            if (!out.renameTo(dest)) {
-                throw new IllegalStateException("Could not finish saving the model file");
-            }
+            File dest = new File(dir, name);
+            Files.move(pending.toPath(), dest.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             SuggestionsConfig.prefs(c).edit().putString(SuggestionsConfig.K_MODEL_NAME, name).apply();
-            if (cb != null) cb.onDone(dest);
-        } catch (Throwable t) {
-            if (out != null && out.exists()) out.delete();
-            if (cb != null) cb.onError(t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage());
+            GemmaRuntime.release();
+            return dest;
+        } finally {
+            if (pending.exists()) pending.delete();
         }
     }
 }

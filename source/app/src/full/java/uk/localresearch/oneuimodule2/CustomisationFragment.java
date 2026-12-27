@@ -4,15 +4,36 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.*;
 import android.widget.*;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.widget.NestedScrollView;
+import androidx.fragment.app.DialogFragment;
+import androidx.fragment.app.FragmentManager;
 import androidx.preference.*;
-import java.util.Calendar;
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 /** The sample is local. Real controls use the existing Full settings, opt-ins and access checks. */
 public final class CustomisationFragment extends BaseSeslPrefsFragment {
+    private static final String CHOICE = "preview_choice";
+    private static final String STYLE_SHEET = "notification_style";
+    private int sampleChoice = -1;
+
+    @Override public void onCreate(@Nullable Bundle state) {
+        if (state != null) sampleChoice = state.getInt(CHOICE, -1);
+        super.onCreate(state);
+    }
+
+    @Override public void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt(CHOICE, sampleChoice);
+    }
+
     @Override protected boolean isTopLevelTab(){ return true; }
     private SettingsActivity a(){ return (SettingsActivity)requireActivity(); }
     private SharedPreferences prefs(){ return DecemberSnow.preferences(requireContext()); }
@@ -21,7 +42,6 @@ public final class CustomisationFragment extends BaseSeslPrefsFragment {
         return addNavigationPref(cat,icon,title,detail,null,action);
     }
     private void change(String key,boolean value){ prefs().edit().putBoolean(key,value).apply(); }
-    private static void text(View root,int id,String text){ ((TextView)root.findViewById(id)).setText(text); }
     private void openLighting(){
         host().navigateToSubPage(new FeatureHubFragments.SystemUiFeatureFragment(),
                 "System UI & Lock Screen","Now Bar, Gemini Live and lighting");
@@ -39,12 +59,12 @@ public final class CustomisationFragment extends BaseSeslPrefsFragment {
         else startActivity(new Intent(requireContext(),SuggestionsSettingsActivity.class));
     }
     private void snowToggle(PreferenceCategory cat){
-        addSwitchPref(cat,R.drawable.ic_oui_weather_snow,"December snow",getString(R.string.snow_summary),
+        addSwitchPref(cat,R.drawable.ic_oui_weather_snow,getString(R.string.snow_title),DecemberSnow.summary(a()),
                 DecemberSnow.enabled(a()),true,on->{
                     DecemberSnow.setEnabled(a(),on);
                     if(on) a().startLaunchSnow(false);
                     a().invalidateOptionsMenu();
-                    if(on && OneUiSparkleView.isReduceMotion(a())) a().showToast("Snow pauses in power saving or with reduced motion.");
+                    if(on && !DecemberSnow.motionAllowed(a())) a().showToast(DecemberSnow.summary(a()));
                 });
     }
     private TextView createChip(String text, int trailingIconRes) {
@@ -83,10 +103,10 @@ public final class CustomisationFragment extends BaseSeslPrefsFragment {
     }
 
 
-    private void fillSample(View root,boolean chips,boolean shortStyle){
+    private void fillSample(View root, boolean chips, boolean shortStyle,
+                            int choice, java.util.function.IntConsumer onChoose) {
         TextView heading = root.findViewById(R.id.sheet_title);
-        heading.setMaxLines(2);
-        text(root,R.id.sheet_title,chips?"Sam · Meeting tomorrow at 6 pm":"Sam · Can we meet at six?");
+        heading.setText(chips ? "Sam · Meeting tomorrow at 6 pm" : "Sam · Can we meet at six?");
         ImageView star=root.findViewById(R.id.sheet_card_star);
         if(!(star instanceof OneUiSparkleView)){
             ViewGroup parent=(ViewGroup) star.getParent();
@@ -100,7 +120,12 @@ public final class CustomisationFragment extends BaseSeslPrefsFragment {
         answers.removeAllViews();
         String[] labels=chips?new String[]{"Add event","Add reminder"}:
                 shortStyle?new String[]{"Sounds good","Maybe later"}:new String[]{"Yes, six works","How about seven?"};
-        for(String label:labels){
+        for (int i = 0; i < labels.length; i++) {
+            final int index = i;
+            String label = labels[i];
+            String result = chips ? (i == 0 ? "Event · Tomorrow at 6 pm" : "Reminder · Tomorrow at 5 pm")
+                    : "Draft · " + label;
+            if (i == choice) heading.setText(result);
             TextView option=createChip(label,chips?0:R.drawable.ic_oui_send);
             // Let the parent measure each pill against the same padded content box.
             LinearLayout.LayoutParams cell=(LinearLayout.LayoutParams)option.getLayoutParams();
@@ -115,8 +140,9 @@ public final class CustomisationFragment extends BaseSeslPrefsFragment {
             option.setClipToOutline(true);
             option.setOnClickListener(v->{
                 OneUiHaptics.play(v,OneUiHaptics.Effect.TAP);
-                text(root,R.id.sheet_title,chips?(label.equals("Add event")?"Event · Tomorrow at 6 pm":"Reminder · Tomorrow at 5 pm"):"Draft · "+label);
-                root.findViewById(R.id.sheet_title).announceForAccessibility("Preview only. "+label);
+                onChoose.accept(index);
+                heading.setText(result);
+                heading.announceForAccessibility("Preview only. "+label);
                 a().pulseGlow(AiEdgeGlowOverlay.PulseKind.APPLY);
             });
             answers.addView(option);
@@ -130,7 +156,8 @@ public final class CustomisationFragment extends BaseSeslPrefsFragment {
                 super.onBindViewHolder(holder);
                 holder.setDividerAllowedBelow(false);
                 holder.setDividerAllowedAbove(false);
-                if(isAdded()) fillSample(holder.itemView,chips,prefs().getBoolean("short",false));
+                if(isAdded()) fillSample(holder.itemView, chips, prefs().getBoolean("short",false),
+                        sampleChoice, index -> sampleChoice = index);
             }
         };
         sample.setPersistent(false);
@@ -158,8 +185,49 @@ public final class CustomisationFragment extends BaseSeslPrefsFragment {
         nav(effects,R.drawable.ic_oui_palette,"Appearance and haptics","Feedback, animations and vibration",this::openAppearance);
     }
     private void showStyle(boolean chips){
-        com.google.android.material.bottomsheet.BottomSheetDialog sheet=new com.google.android.material.bottomsheet.BottomSheetDialog(a());
-        ScrollView scroll=new ScrollView(a());
+        FragmentManager manager = getChildFragmentManager();
+        if (manager.isStateSaved() || manager.findFragmentByTag(STYLE_SHEET) != null) return;
+        StyleSheet sheet = new StyleSheet();
+        Bundle args = new Bundle();
+        args.putBoolean("chips", chips);
+        args.putBoolean("brief", prefs().getBoolean("short", false));
+        sheet.setArguments(args);
+        sheet.showNow(manager, STYLE_SHEET);
+    }
+
+    /** Keep the sheet and its uncommitted sample independent of the saved preference. */
+    public static final class StyleSheet extends DialogFragment {
+        private boolean brief;
+        private int choice;
+
+        @NonNull @Override public BottomSheetDialog onCreateDialog(@Nullable Bundle state) {
+            Bundle args = requireArguments();
+            brief = state == null ? args.getBoolean("brief") : state.getBoolean("brief");
+            choice = state == null ? -1 : state.getInt(CHOICE, -1);
+            CustomisationFragment page = (CustomisationFragment) requireParentFragment();
+            return page.createStyleSheet(this, args.getBoolean("chips"));
+        }
+
+        @Override public void onSaveInstanceState(@NonNull Bundle out) {
+            super.onSaveInstanceState(out);
+            out.putBoolean("brief", brief);
+            out.putInt(CHOICE, choice);
+        }
+
+        @Override public void onStart() {
+            super.onStart();
+            BottomSheetDialog dialog = (BottomSheetDialog) requireDialog();
+            ((SettingsActivity) requireActivity()).styleSheet(dialog);
+            dialog.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
+        }
+    }
+
+    private BottomSheetDialog createStyleSheet(StyleSheet editor, boolean chips) {
+        BottomSheetDialog sheet = new BottomSheetDialog(a());
+        int limit = sheet.getBehavior().getMaxWidth();
+        if (limit <= 0 || limit > dp(560)) sheet.getBehavior().setMaxWidth(dp(560));
+        NestedScrollView scroll = new NestedScrollView(a());
+        scroll.setId(R.id.preview_scroll);
         LinearLayout stack=new LinearLayout(a());
         stack.setOrientation(LinearLayout.VERTICAL);
         stack.setPadding(dp(20),dp(12),dp(20),dp(24));
@@ -179,16 +247,21 @@ public final class CustomisationFragment extends BaseSeslPrefsFragment {
         stack.addView(title);
         View card=LayoutInflater.from(a()).inflate(R.layout.five_sample,stack,false);
         stack.addView(card);
-        boolean brief=prefs().getBoolean("short",false);
-        fillSample(card,chips,brief);
-        androidx.appcompat.widget.SwitchCompat toggle=new androidx.appcompat.widget.SwitchCompat(a());
+        fillSample(card, chips, editor.brief, editor.choice, index -> editor.choice = index);
         if(!chips){
+            androidx.appcompat.widget.SwitchCompat toggle=new androidx.appcompat.widget.SwitchCompat(a());
+            toggle.setId(R.id.preview_brief);
+            toggle.setSaveEnabled(false);
             toggle.setText("Brief replies");
             toggle.setTextSize(17);
             toggle.setMinHeight(dp(54));
-            toggle.setChecked(brief);
+            toggle.setChecked(editor.brief);
             stack.addView(toggle);
-            toggle.setOnCheckedChangeListener((v,b)->fillSample(card,false,b));
+            toggle.setOnCheckedChangeListener((v,b) -> {
+                editor.brief = b;
+                editor.choice = -1;
+                fillSample(card, false, b, -1, index -> editor.choice = index);
+            });
         }
         TextView hint=new TextView(a());
         hint.setText(chips?"Tap a chip to preview it. This sample can’t create events or reminders.":
@@ -197,13 +270,16 @@ public final class CustomisationFragment extends BaseSeslPrefsFragment {
         hint.setPadding(dp(4),dp(8),dp(4),dp(16));
         stack.addView(hint);
         Button apply=new androidx.appcompat.widget.AppCompatButton(a());
+        apply.setId(R.id.preview_apply);
         apply.setText("Use this preview");
         apply.setAllCaps(false);
+        apply.setSingleLine(false);
         apply.setOnClickListener(v->{
             SharedPreferences.Editor ed=prefs().edit().putBoolean("chips",chips);
-            if(!chips)ed.putBoolean("short",toggle.isChecked());
+            if(!chips)ed.putBoolean("short",editor.brief);
             ed.apply();
-            sheet.dismiss();
+            sampleChoice = editor.choice;
+            editor.dismiss();
             reloadScreen();
             getListView().post(()->{if(isAdded() && getView()!=null)getListView().scrollToPosition(0);});
         });
@@ -216,6 +292,7 @@ public final class CustomisationFragment extends BaseSeslPrefsFragment {
         Button settings=new androidx.appcompat.widget.AppCompatButton(a());
         settings.setText(chips?"Action chip settings":"Smart Reply settings");
         settings.setAllCaps(false);
+        settings.setSingleLine(false);
         settings.setMinHeight(dp(48));
         settings.setPadding(dp(24),dp(10),dp(24),dp(10));
         SeslDesignHelper.applySecondaryPill(settings);
@@ -223,10 +300,8 @@ public final class CustomisationFragment extends BaseSeslPrefsFragment {
         more.gravity=Gravity.CENTER_HORIZONTAL;
         more.topMargin=dp(8);
         stack.addView(settings,more);
-        settings.setOnClickListener(v->{sheet.dismiss();openSettings(chips);});
+        settings.setOnClickListener(v->{editor.dismiss();openSettings(chips);});
         sheet.setContentView(scroll);
-        sheet.show();
-        SeslGlassHelper.styleBottomSheet(sheet);
-        sheet.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+        return sheet;
     }
 }

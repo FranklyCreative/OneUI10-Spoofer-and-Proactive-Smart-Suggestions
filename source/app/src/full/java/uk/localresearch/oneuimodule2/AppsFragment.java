@@ -1,7 +1,7 @@
 package uk.localresearch.oneuimodule2;
 
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -18,6 +18,8 @@ import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceScreen;
 
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Unified Full-edition Features tab (nav_system) grouped cleanly by Samsung app name
@@ -27,6 +29,9 @@ import java.util.EnumMap;
 public final class AppsFragment extends BaseSeslPrefsFragment {
     private static final String STATE_QUERY = "apps_query";
     private static final String STATE_SELECTED = "apps_selected";
+    private static final String STATE_FOCUSED = "apps_focused";
+    private static final String STATE_CURSOR = "apps_cursor";
+    private static final String STATE_END = "apps_end";
 
     private PreferenceCategory appGroups;
     private PreferenceCategory systemAdvancedGroup;
@@ -44,6 +49,9 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
     private java.util.Map<String, ?> saved = java.util.Collections.emptyMap();
     private java.util.List<FeatureSearch> found = java.util.Collections.emptyList();
     private AppCompatCheckBox filter;
+
+    @Override
+    boolean hasOpenSearch() { return searching; }
 
     @Override
     boolean closeSearch() {
@@ -76,12 +84,14 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
 
     @Override
     public void onCreate(@Nullable Bundle state) {
-        super.onCreate(state);
+        // PreferenceFragmentCompat builds the initial list during super.onCreate().
+        // Restore the query first so list state is applied to the matching results.
         if (state != null) {
             searching = state.getBoolean("searching", false);
             query = state.getString(STATE_QUERY, "");
             selectedOnly = state.getBoolean(STATE_SELECTED, false);
         }
+        super.onCreate(state);
     }
 
     @Override
@@ -90,6 +100,24 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         out.putBoolean("searching", searching);
         out.putString(STATE_QUERY, query == null ? "" : query);
         out.putBoolean(STATE_SELECTED, selectedOnly);
+        if (searching && search != null) {
+            out.putBoolean(STATE_FOCUSED, search.hasFocus());
+            out.putInt(STATE_CURSOR, search.getSelectionStart());
+            out.putInt(STATE_END, search.getSelectionEnd());
+        }
+    }
+
+    @Override
+    public void onViewStateRestored(@Nullable Bundle state) {
+        super.onViewStateRestored(state);
+        // The field intentionally opts out of automatic text saving. Preserve selection
+        // in the same temporary state as the query, including over a change of display.
+        if (state == null || !searching) return;
+        if (!isHidden() && state.getBoolean(STATE_FOCUSED)) search.requestFocus();
+        int n = search.length();
+        int start = state.getInt(STATE_CURSOR, n);
+        int end = state.getInt(STATE_END, n);
+        if (start >= 0 && start <= n && end >= 0 && end <= n) search.setSelection(start, end);
     }
 
     @Override
@@ -361,7 +389,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 return;
         }
         Bundle args = page.getArguments() == null ? new Bundle() : new Bundle(page.getArguments());
-        args.putString("search_row", hit.title);
+        args.putString("search_row", hit.targetRow());
         page.setArguments(args);
         h.navigateToSubPage(page, destTitle, "Search result");
     }
@@ -393,14 +421,54 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         return FlavorUiBridge.SETTINGS_ABOUT;
     }
 
+    // The index groups several apps under each topic. Resolve specific feature artwork once
+    // per screen build, then clone it so filtering never shares drawable state between rows.
+    private final Map<String, Drawable.ConstantState> searchIcons = new HashMap<>();
+
+    private Drawable searchIcon(FeatureSearch hit) {
+        if (FeatureSearch.HEADLINE.equals(hit.title)) {
+            return SeslDesignHelper.tintedIcon(requireContext(), R.drawable.ic_oui_notification_outline,
+                    R.color.oneui_text_primary);
+        }
+        String[] packages = iconPackages(hit);
+        if (packages == null || packages.length == 0) return null;
+        Drawable.ConstantState cached = searchIcons.get(packages[0]);
+        if (cached != null) return cached.newDrawable(getResources()).mutate();
+        Drawable icon = InstalledAppIcons.resolve(requireContext(), packages);
+        if (icon != null) searchIcons.put(packages[0], icon.getConstantState());
+        return icon;
+    }
+
+    static String[] iconPackages(FeatureSearch hit) {
+        String key = hit.key;
+        if (key == null) return null;
+        if (hit.group == AppTopic.OTHER && key.startsWith(Config.K_PRESET_PREFIX)) {
+            String id = key.substring(Config.K_PRESET_PREFIX.length());
+            // The broad Samsung Apps group has no single representative package.
+            return "samsungapps".equals(id) ? null : Config.PRESETS.get(id);
+        }
+        if (Config.AppGate.SCHEDULE.key.equals(key) || (Config.K_PRESET_PREFIX + "transcript_assist").equals(key))
+            return new String[]{Config.AppGate.SCHEDULE.pkg};
+        if (Config.K_BROWSER_DEV_MENU.equals(key)) return new String[]{Config.BROWSER, Config.BROWSER_BETA};
+        if ((Config.K_PRESET_PREFIX + "bixby").equals(key) || Config.K_BIXBY_WEB_AUTOMATION.equals(key)
+                || Config.K_BIXBY_BROWSER_BRIDGE.equals(key)) return new String[]{InstalledAppIcons.BIXBY};
+        if (Config.K_WEATHER_PDE.equals(key) || Config.AppGate.WEATHER.key.equals(key))
+            return new String[]{InstalledAppIcons.WEATHER};
+        if (Config.K_PAC_GEMINI_PROVIDER.equals(key) || Config.AppGate.DAILY_BRIEF.key.equals(key))
+            return new String[]{InstalledAppIcons.PAC};
+        if (Config.K_PRO_SCAN.equals(key)) return new String[]{Config.PKG_VEX_SCANNER, BetaSupport.CAMERA};
+        return null;
+    }
+
     private void applyFilter() {
         if (empty == null) return;
-        boolean browsing = query.isEmpty() && !selectedOnly;
+        boolean browsing = query.trim().isEmpty() && !selectedOnly;
         if (appGroups != null) appGroups.setVisible(browsing);
         if (systemAdvancedGroup != null) systemAdvancedGroup.setVisible(browsing);
         if (clear != null) clear.setVisibility(query.isEmpty() ? View.GONE : View.VISIBLE);
 
         if (browsing) {
+            found = java.util.Collections.emptyList();
             matches.removeAll();
             matches.setVisible(false);
             if (searchTopics != null) searchTopics.setVisible(false);
@@ -415,8 +483,15 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
             covered.add(hit.group);
             String detail = hit.group.title + (hit.key == null ? "" : hit.on(saved) ? "  \u00b7  On" : "  \u00b7  Off");
             Preference match = addNavigationPref(matches, 0, hit.title, detail, null, () -> openResult(hit));
+            match.setSingleLineTitle(false);
+            Drawable specific = searchIcon(hit);
+            if (specific != null) {
+                match.setIconSpaceReserved(true);
+                match.setIcon(specific);
+                continue;
+            }
             Preference source = rows.get(hit.group);
-            android.graphics.drawable.Drawable art = source == null ? null : source.getIcon();
+            Drawable art = source == null ? null : source.getIcon();
             if (art != null && art.getConstantState() != null) {
                 match.setIcon(art.getConstantState().newDrawable(getResources()).mutate());
                 match.setIconSpaceReserved(true);
@@ -453,6 +528,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         SettingsHost h = host();
         if (h == null) return;
         rows.clear();
+        searchIcons.clear();
         SharedPreferences p = h.getSpoofPrefs();
         java.util.Map<String, Object> current = new java.util.HashMap<>(p.getAll());
         current.put(FeatureSearch.ALERT, ReleaseAlertJob.enabled(requireContext()));
@@ -490,7 +566,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 null,
                 () -> h.navigateToSubPage(new FeatureHubFragments.ProactiveSmartFeatureFragment(),
                         "Smart Suggestions & Proactive", "Proactive chips, Gemini & Now Brief"));
-        MenuArtwork.icon(smartRow, R.drawable.ic_oui_message_bot, MenuArtwork.Tint.ORANGE);
+        applyTopicIcon(requireContext(), smartRow, AppTopic.BRIEF, Config.AppGate.DAILY_BRIEF.pkg, R.drawable.ic_oui_message_bot);
 
         // 3. Gallery
         boolean galleryUsable = usable(h, "com.sec.android.gallery3d");
@@ -507,22 +583,22 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         applyTopicIcon(requireContext(), galleryRow, AppTopic.GALLERY, "com.sec.android.gallery3d", R.drawable.ic_oui_image_outline);
 
         // 4. Camera
-        Preference cameraRow = addNavigationPref(appGroups, R.drawable.ic_oui_image_outline,
+        Preference cameraRow = addNavigationPref(appGroups, R.drawable.ic_oui_camera_outline,
                 "Camera",
                 "ProScan, Open Gate 4:3, 24 fps Portrait video, Torch Fix & presets",
                 null,
                 () -> h.navigateToSubPage(new CameraPrefsFragment(),
                         "Camera", "ProScan, Open Gate & Portrait video"));
-        applyTopicIcon(requireContext(), cameraRow, AppTopic.CAMERA, BetaSupport.CAMERA, R.drawable.ic_oui_image_outline);
+        applyTopicIcon(requireContext(), cameraRow, AppTopic.CAMERA, BetaSupport.CAMERA, R.drawable.ic_oui_camera_outline);
 
         // 5. Samsung Keyboard & Writing
-        Preference writingRow = addNavigationPref(appGroups, R.drawable.ic_oui_edit,
+        Preference writingRow = addNavigationPref(appGroups, R.drawable.ic_oui_keyboard,
                 "Samsung Keyboard & Writing",
                 "Writing Assist, Voice Recorder Transcript Assist & scheduled recording",
                 null,
                 () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_WRITING),
                         "Samsung Keyboard & Writing", "Writing & Transcript Assist"));
-        applyTopicIcon(requireContext(), writingRow, AppTopic.WRITING, "com.samsung.android.honeyboard", R.drawable.ic_oui_edit);
+        applyTopicIcon(requireContext(), writingRow, AppTopic.WRITING, InstalledAppIcons.KEYBOARD, R.drawable.ic_oui_keyboard);
 
         // 6. Bixby & Samsung Internet
         Preference bixbyRow = addNavigationPref(appGroups, R.drawable.ic_oui_bixby,
@@ -540,7 +616,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 null,
                 () -> h.navigateToSubPage(new FeatureHubFragments.PhoneMediaHealthFragment(),
                         "Phone, Media & Health", "Calls, Cast, Health & Collection"));
-        MenuArtwork.icon(phoneRow, R.drawable.ic_oui_call, MenuArtwork.Tint.MINT);
+        applyTopicIcon(requireContext(), phoneRow, AppTopic.CALLS, InstalledAppIcons.PHONE, R.drawable.ic_oui_call);
 
         // 8. Other Samsung Apps
         Preference otherRow = addNavigationPref(appGroups, R.drawable.ic_oui_apps_outline,
@@ -581,14 +657,14 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 "AI Select, Ask Bixby and Bixby Web Automation",
                 () -> h.navigateToSubPage(new FeatureHubFragments.BixbyInternetFeatureFragment(),
                         "Bixby & Samsung Internet", "AI Select, automation & browser"));
-        registerSearchTopic(AppTopic.WRITING, "com.samsung.android.honeyboard", R.drawable.ic_oui_edit,
+        registerSearchTopic(AppTopic.WRITING, InstalledAppIcons.KEYBOARD, R.drawable.ic_oui_keyboard,
                 "Writing Assist and Voice Recorder transcripts",
                 () -> h.navigateToSubPage(AiSuiteSubFragment.newInstance(AiSuiteSubFragment.SUITE_WRITING),
                         "Samsung Keyboard & Writing", "Writing & Transcript Assist"));
         registerSearchTopic(AppTopic.COLLECTION, "com.samsung.android.app.memory", R.drawable.ic_oui_labs_outline,
                 "Manual AI provider settings for My Collection",
                 () -> h.navigateToSubPage(new MyCollectionsAiFragment(), "My Collection", "Manual AI tools"));
-        registerSearchTopic(AppTopic.CAMERA, BetaSupport.CAMERA, R.drawable.ic_oui_image_outline,
+        registerSearchTopic(AppTopic.CAMERA, BetaSupport.CAMERA, R.drawable.ic_oui_camera_outline,
                 "ProScan, Open Gate and 24 fps Portrait video",
                 () -> h.navigateToSubPage(new CameraPrefsFragment(), "Camera", "ProScan, Open Gate & Portrait video"));
         registerSearchTopic(AppTopic.GALLERY, "com.sec.android.gallery3d", R.drawable.ic_oui_image_outline,
@@ -642,15 +718,12 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
 
     static void applyTopicIcon(android.content.Context ctx, Preference item, AppTopic topic,
                                String pkg, int fallback) {
-        if (pkg != null && !pkg.isEmpty()) {
-            try {
-                PackageManager pm = ctx.getPackageManager();
-                android.content.pm.ApplicationInfo app = pm.getApplicationInfo(pkg, 0);
-                if (app.icon != 0) {
-                    item.setIcon(pm.getApplicationIcon(app));
-                    return;
-                }
-            } catch (Throwable ignored) {}
+        item.setSingleLineTitle(false);
+        Drawable icon = InstalledAppIcons.installed(ctx, pkg);
+        if (icon != null) {
+            item.setIconSpaceReserved(true);
+            item.setIcon(icon);
+            return;
         }
         MenuArtwork.Tint tone;
         switch (topic) {

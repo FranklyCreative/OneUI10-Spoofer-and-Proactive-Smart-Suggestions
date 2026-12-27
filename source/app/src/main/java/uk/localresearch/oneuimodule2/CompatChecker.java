@@ -761,12 +761,13 @@ final class CompatChecker {
             tips.add(new DiagnosticTip(
                     "error",
                     "APK mounted on incremental-fs (Vector cannot load)",
-                    "Installed via ADB Incremental Install (incremental-fs), which Vector cannot read from its isolated mount namespace. Reinstall from your phone's file manager, or over ADB with: adb install --no-incremental -r oneuimodule2-v3.3.apk (no reboot needed).",
+                    "Vector can’t read this incremental install. Reinstall the same OneUi Pro edition from My Files. "
+                            + "For ADB, replace OneUi-Pro.apk with your downloaded file name and run adb install --no-incremental -r OneUi-Pro.apk.",
                     null));
         } else if (!d.moduleActive || !d.worldReadable) {
             String detail = !d.worldReadable
                     ? "Settings sharing is unavailable. Enable OneUi Pro in LSPosed or Vector, then reopen this app so scoped apps can read your settings."
-                    : "The Xposed hook is not active in this process yet. Enable OneUi Pro in LSPosed or Vector and reopen the app.";
+                    : "Check that Vector or LSPosed is active, enable this edition of OneUi Pro in Modules, then reopen it. Galaxy Headline can use Superuser separately.";
             tips.add(new DiagnosticTip("error", "LSPosed / Vector module inactive", detail, null));
         }
 

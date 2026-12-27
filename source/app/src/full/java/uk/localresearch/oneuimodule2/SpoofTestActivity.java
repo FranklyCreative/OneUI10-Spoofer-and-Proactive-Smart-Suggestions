@@ -54,8 +54,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class SpoofTestActivity extends AppCompatActivity {
 
     private static final String FEATURE_ONEUI_10 = "com.samsung.android.oneui.version.100000";
+    private static final String TITLE = "Spoof Check";
 
     private CollapsingToolbarLayout collapsingToolbar;
+    private int toolbarActions;
     private LinearLayout bannerCard;
     private TextView bannerTitleView;
     private TextView bannerBodyView;
@@ -85,26 +87,23 @@ public final class SpoofTestActivity extends AppCompatActivity {
         View contentHost = findViewById(R.id.spoof_content_host);
         View scrollView = findViewById(R.id.spoof_scroll);
         if (rootFrameView != null && contentHost != null && scrollView != null) {
+            FoldWindow fold = FoldWindow.bind(this, rootFrameView);
             ViewCompat.setOnApplyWindowInsetsListener(rootFrameView, (v, insets) -> {
-                Insets sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-                Insets safeBars = insets.getInsets(
-                        WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-                contentHost.setPadding(safeBars.left, safeBars.top, safeBars.right, 0);
+                Insets safeBars = fold.single(insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                        | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime()));
+                contentHost.setPadding(safeBars.left, safeBars.top, safeBars.right, safeBars.bottom);
                 scrollView.setPadding(
                         scrollView.getPaddingLeft(),
                         scrollView.getPaddingTop(),
                         scrollView.getPaddingRight(),
-                        sysBars.bottom + dp(28));
+                        dp(28));
                 return insets;
             });
             ViewCompat.requestApplyInsets(rootFrameView);
         }
 
         AppBarLayout appBar = findViewById(R.id.spoof_app_bar);
-        if (appBar != null) {
-            appBar.setUseFloatingToolbar(false);
-            appBar.seslSetAllowStateToHide(false);
-        }
+        if (appBar != null) SubUiStyle.bindHeader(appBar);
 
         collapsingToolbar = findViewById(R.id.spoof_collapsing_toolbar);
         Toolbar toolbar = findViewById(R.id.spoof_toolbar);
@@ -114,6 +113,16 @@ public final class SpoofTestActivity extends AppCompatActivity {
         contentContainer = findViewById(R.id.spoof_content);
 
         setSupportActionBar(toolbar);
+        SeslGlassHelper.attachToolbarOverflowWatcher(toolbar);
+        toolbarActions = availableActions(toolbar);
+        toolbar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l == or - ol) return;
+            int slots = availableActions(toolbar);
+            if (slots != toolbarActions) {
+                toolbarActions = slots;
+                invalidateOptionsMenu();
+            }
+        });
         ActionBar ab = getSupportActionBar();
         if (ab != null) {
             ab.setDisplayHomeAsUpEnabled(true);
@@ -122,12 +131,12 @@ public final class SpoofTestActivity extends AppCompatActivity {
         toolbar.setNavigationIcon(SubUiStyle.tintedOuiIcon(this, R.drawable.ic_oui_back, R.color.oneui_text_primary));
         toolbar.setNavigationOnClickListener(v -> finish());
         if (collapsingToolbar != null) {
-            collapsingToolbar.setTitle("Built-in Spoof Check");
+            collapsingToolbar.setTitle(TITLE);
             collapsingToolbar.seslSetSubtitle("Checking isolated :spoofcheck process...");
         }
-        toolbar.setTitle("Built-in Spoof Check");
+        toolbar.setTitle(TITLE);
         if (ab != null) {
-            ab.setTitle("Built-in Spoof Check");
+            ab.setTitle(TITLE);
         }
 
         View copyBtn = findViewById(R.id.spoof_copy_btn);
@@ -166,9 +175,26 @@ public final class SpoofTestActivity extends AppCompatActivity {
         refreshAsync(false);
     }
 
+    static int availableActions(Toolbar toolbar) {
+        // Use the destination title throughout the SESL expanded/pinned crossfade.
+        android.util.DisplayMetrics metrics = toolbar.getResources().getDisplayMetrics();
+        android.text.TextPaint paint = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        paint.setTypeface(Typeface.DEFAULT_BOLD);
+        paint.setTextSize(Math.max(19f * metrics.density,
+                TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 19f, metrics)));
+        int title = (int) Math.ceil(paint.measureText(TITLE) + 10 * metrics.density);
+        int width = toolbar.getWidth() > 0 ? toolbar.getWidth()
+                : Math.round(toolbar.getResources().getConfiguration().screenWidthDp * metrics.density);
+        return WindowPolicy.toolbarActions(width, title, Math.round(48 * metrics.density), true);
+    }
+
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_spoof_test, menu);
+        menu.findItem(R.id.action_spoof_copy).setShowAsAction(toolbarActions >= 2
+                ? MenuItem.SHOW_AS_ACTION_IF_ROOM : MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.findItem(R.id.action_spoof_refresh).setShowAsAction(toolbarActions >= 1
+                ? MenuItem.SHOW_AS_ACTION_IF_ROOM : MenuItem.SHOW_AS_ACTION_NEVER);
         int iconTint = ContextCompat.getColor(this, R.color.oneui_text_primary);
         for (int i = 0; i < menu.size(); i++) {
             MenuItem item = menu.getItem(i);
@@ -511,7 +537,7 @@ public final class SpoofTestActivity extends AppCompatActivity {
         wrap.setOrientation(LinearLayout.VERTICAL);
         wrap.setPadding(0, dp(12), 0, dp(12));
 
-        LinearLayout top = new LinearLayout(this);
+        AdaptivePairLayout top = new AdaptivePairLayout(this, null);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
 

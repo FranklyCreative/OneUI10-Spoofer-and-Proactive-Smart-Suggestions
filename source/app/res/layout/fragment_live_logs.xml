@@ -7,152 +7,152 @@
     android:orientation="vertical"
     android:paddingTop="4dp">
 
-    <!-- Search, Filter, Mode & Live Update Controls Card -->
-    <androidx.appcompat.widget.SeslLinearLayoutCompat
+    <uk.localresearch.oneuimodule2.LogControlsScroll
+        android:id="@+id/logs_controls"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@drawable/sesl_sub_card_bg"
+        android:clipToOutline="true"
         android:layout_marginHorizontal="@dimen/oneui_card_margin_h"
-        android:layout_marginBottom="@dimen/oneui_card_gap"
-        android:background="@color/oneui_surface"
-        android:orientation="vertical"
-        android:paddingHorizontal="18dp"
-        android:paddingVertical="14dp"
-        app:seslLayoutRoundedCorner="corner_all">
+        android:layout_marginBottom="@dimen/oneui_card_gap">
 
-        <androidx.appcompat.widget.AppCompatEditText
-            android:id="@+id/logs_search_input"
+        <!-- Search, Filter, Mode & Live Update Controls Card -->
+        <androidx.appcompat.widget.SeslLinearLayoutCompat
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Search logs..."
-            android:imeOptions="actionSearch"
-            android:inputType="text"
-            android:maxLines="1"
-            android:minHeight="44dp"
-            android:textColor="@color/oneui_text_primary"
-            android:textColorHint="@color/oneui_text_secondary"
-            android:textSize="@dimen/oneui_text_summary" />
+            android:orientation="vertical"
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="14dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:orientation="horizontal">
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btn_log_all"
-                style="@style/Widget.FeaturesUnlocker.Button.Primary"
-                android:layout_width="0dp"
+            <androidx.appcompat.widget.AppCompatEditText
+                android:id="@+id/logs_search_input"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:minHeight="40dp"
-                android:text="All" />
+                android:hint="Search logs..."
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:minHeight="48dp"
+                android:textColor="@color/oneui_text_primary"
+                android:textColorHint="@color/oneui_text_secondary"
+                android:textSize="@dimen/oneui_text_summary" />
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btn_log_spoof"
-                style="@style/Widget.FeaturesUnlocker.Button.Secondary"
-                android:layout_width="0dp"
+            <uk.localresearch.oneuimodule2.LogActionRow
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="3dp"
-                android:layout_weight="1"
-                android:minHeight="40dp"
-                android:text="Hooks" />
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btn_log_errors"
-                style="@style/Widget.FeaturesUnlocker.Button.Secondary"
-                android:layout_width="0dp"
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btn_log_all"
+                    style="@style/Widget.FeaturesUnlocker.Button.Primary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:text="All" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btn_log_spoof"
+                    style="@style/Widget.FeaturesUnlocker.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:text="Hooks" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btn_log_errors"
+                    style="@style/Widget.FeaturesUnlocker.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:text="Errors" />
+            </uk.localresearch.oneuimodule2.LogActionRow>
+
+            <!-- View Mode & Live Pause/Export Row -->
+            <uk.localresearch.oneuimodule2.LogActionRow
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:minHeight="40dp"
-                android:text="Errors" />
-        </LinearLayout>
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
 
-        <!-- View Mode & Live Pause/Export Row -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btn_log_mode"
+                    style="@style/Widget.FeaturesUnlocker.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:text="@string/logs_mode_raw" />
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btn_log_mode"
-                style="@style/Widget.FeaturesUnlocker.Button.Secondary"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:minHeight="40dp"
-                android:text="@string/logs_mode_raw" />
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btn_log_pause"
+                    style="@style/Widget.FeaturesUnlocker.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:text="@string/logs_pause" />
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btn_log_pause"
-                style="@style/Widget.FeaturesUnlocker.Button.Secondary"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="3dp"
-                android:layout_weight="1"
-                android:minHeight="40dp"
-                android:text="@string/logs_pause" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btn_log_export"
-                style="@style/Widget.FeaturesUnlocker.Button.Secondary"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:minHeight="40dp"
-                android:text="@string/logs_export" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/logs_root_row"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:gravity="center_vertical"
-            android:minHeight="48dp"
-            android:orientation="horizontal">
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btn_log_export"
+                    style="@style/Widget.FeaturesUnlocker.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:text="@string/logs_export" />
+            </uk.localresearch.oneuimodule2.LogActionRow>
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:id="@+id/logs_root_row"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="10dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal">
 
-                <TextView
-                    android:layout_width="match_parent"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="Include root logs (opt-in)"
-                    android:textColor="@color/oneui_text_primary"
-                    android:textSize="@dimen/oneui_text_pref_title" />
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
-                <TextView
-                    style="@style/FeaturesUnlocker.SecondaryText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Inspect system-wide Xposed hook and crash logs" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Include root logs (opt-in)"
+                        android:textColor="@color/oneui_text_primary"
+                        android:textSize="@dimen/oneui_text_pref_title" />
+
+                    <TextView
+                        style="@style/FeaturesUnlocker.SecondaryText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Inspect system-wide Xposed hook and crash logs" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switch_log_root"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
             </LinearLayout>
 
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/switch_log_root"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-        </LinearLayout>
+            <!-- New Entries Indicator while Paused -->
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btn_log_new_entries"
+                style="@style/Widget.FeaturesUnlocker.Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:visibility="gone" />
 
-        <!-- New Entries Indicator while Paused -->
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btn_log_new_entries"
-            style="@style/Widget.FeaturesUnlocker.Button.Primary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:visibility="gone" />
-
-    </androidx.appcompat.widget.SeslLinearLayoutCompat>
+        </androidx.appcompat.widget.SeslLinearLayoutCompat>
+    </uk.localresearch.oneuimodule2.LogControlsScroll>
 
     <!-- Structured RecyclerView Card (Default Mode) -->
     <androidx.appcompat.widget.SeslLinearLayoutCompat
@@ -183,13 +183,19 @@
             android:clipToPadding="false"
             android:paddingBottom="16dp" />
 
-        <TextView
-            android:id="@+id/logs_empty_view"
-            style="@style/FeaturesUnlocker.SecondaryText"
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/logs_empty_scroll"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:padding="20dp"
-            android:visibility="gone" />
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:visibility="gone">
+            <TextView
+                android:id="@+id/logs_empty_view"
+                style="@style/FeaturesUnlocker.SecondaryText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="20dp" />
+        </androidx.core.widget.NestedScrollView>
     </androidx.appcompat.widget.SeslLinearLayoutCompat>
 
     <!-- Raw Monospace View Card (Toggleable) -->
@@ -200,7 +206,8 @@
         android:layout_marginHorizontal="@dimen/oneui_card_margin_h"
         android:layout_marginBottom="@dimen/oneui_card_gap"
         android:layout_weight="1"
-        android:background="@color/oneui_surface"
+        android:background="@drawable/sesl_sub_card_bg"
+        android:clipToOutline="true"
         android:visibility="gone">
 
         <TextView

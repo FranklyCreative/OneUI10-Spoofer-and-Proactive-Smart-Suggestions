@@ -1,4 +1,6 @@
 <resources>
+    <item name="page_base_bottom" type="id" />
+    <item name="fold_geometry" type="id" />
     <string name="toggle_drawer">Toggle navigation drawer</string>
     <string name="drawer_heading">OneUi Pro</string>
 </resources>

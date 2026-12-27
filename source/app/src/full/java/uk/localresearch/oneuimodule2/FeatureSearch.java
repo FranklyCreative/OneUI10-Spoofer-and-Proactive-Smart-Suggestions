@@ -112,7 +112,7 @@ final class FeatureSearch {
             new FeatureSearch(HEALTH, page.title, null, page.searchTerms);
         new FeatureSearch(BETA,"Galaxy S27 wallpapers",null,"infinity dex");
         new FeatureSearch(BETA,"Proactive Assistance (OneUi Pro)",Config.K_PROACTIVE_ASSISTANCE,"on-device suggestions allowlist quick panel");
-        new FeatureSearch(BETA,"Connect Gemini API key",null,"gemini api key studio proactive chips");
+        new FeatureSearch(BETA,"Connect Gemini API key",null,"manage gemini ai api key studio proactive chips");
         new FeatureSearch(BETA,"Bixby web automation unlock",Config.K_BIXBY_WEB_AUTOMATION,"sbrowser automation");
         new FeatureSearch(BETA,"Bixby browser bridge",Config.K_BIXBY_BROWSER_BRIDGE,"sdevicecontrol web automation 5.0.20.14");
         new FeatureSearch(BETA,"PAC Gemini provider unlock",Config.K_PAC_GEMINI_PROVIDER,"google openai personal agent");
@@ -133,8 +133,21 @@ final class FeatureSearch {
         new FeatureSearch(group,title,Config.K_PRESET_PREFIX+id,extras);
     }
 
+    // These controls use dynamic labels as device readiness or key setup changes.
+    // Their section headings are stable, and no private values enter the index.
+    String targetRow() {
+        if ("Gemini Understander readiness".equals(title)) return "Gemini Understander";
+        if ("Connect Gemini API key".equals(title)) return "Proactive Assistance";
+        return title;
+    }
+
     boolean on(Map<String,?> values) {
         if (key == null) return false;
+        if (Config.K_HEADLINE_LIGHTING_PRESET.equals(key)) {
+            Object preset = values.get(key);
+            return preset instanceof String && !Config.D_HEADLINE_LIGHTING_PRESET.equals(
+                    Config.normalizeHeadlineLightingPreset((String) preset));
+        }
         if (Config.K_HEALTH_ASSIST.equals(key) && Boolean.TRUE.equals(values.get(Config.K_PRESET_PREFIX+"health_assist"))) return true;
         if (Config.K_NOW_SUITE.equals(key) && Boolean.TRUE.equals(values.get(Config.K_PRESET_PREFIX+"now_suite"))) return true;
         if (Config.K_HAPTICS.equals(key) && !values.containsKey(key)) return Config.D_HAPTICS;

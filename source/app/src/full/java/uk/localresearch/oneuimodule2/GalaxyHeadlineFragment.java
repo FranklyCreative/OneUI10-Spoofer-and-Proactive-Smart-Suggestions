@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.UserManager;
@@ -19,11 +20,13 @@ import java.util.Collections;
 /** Native Samsung Headline. The saved phone flag is independent of the Vector override. */
 public final class GalaxyHeadlineFragment extends BaseSeslPrefsFragment {
     private static final PermanentOption FLAG = PermanentOption.HEADLINE;
+    private static final String RECHECK = "headline_needs_superuser_check";
     private final Handler main = new Handler(Looper.getMainLooper());
     private String value;
     private String feedback;
     private boolean working;
     private boolean checkedWithRoot;
+    private boolean needsCheck;
     private int generation;
 
     static void open(SettingsHost host) {
@@ -48,9 +51,20 @@ public final class GalaxyHeadlineFragment extends BaseSeslPrefsFragment {
                 && !SysUiCrashGuard.isPaused(requireContext());
     }
 
+    @Override public void onCreate(Bundle state) {
+        // Preserve uncertainty across a fold or process recreation. Never save or replay an action.
+        if (state != null) needsCheck = state.getBoolean(RECHECK);
+        super.onCreate(state);
+    }
+
+    @Override public void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean(RECHECK, needsCheck);
+    }
+
     @Override public void onResume() {
         super.onResume();
-        if (owner() && !working) read(false);
+        if (owner() && !working && !needsCheck) read(false);
     }
 
     @Override public void onDestroyView() {
@@ -70,27 +84,40 @@ public final class GalaxyHeadlineFragment extends BaseSeslPrefsFragment {
         SettingsHost h = host();
         if (h == null || working || !owner()) return;
         int token = ++generation;
+        boolean previousCheck = needsCheck;
+        String previousFeedback = feedback;
         working = true;
+        needsCheck = elevated;
         feedback = null;
         reloadScreen();
         Runnable task = () -> {
             String result = PermanentSettings.readHeadline(elevated);
-            main.post(() -> {
-                if (!current(token)) return;
-                working = false;
-                value = result;
-                checkedWithRoot = elevated && FLAG.accepts(result);
-                if (elevated && !checkedWithRoot) {
-                    feedback = "Couldn’t read Headline. Check that OneUi Pro has Superuser access and try again.";
-                }
-                reloadScreen();
-            });
+            main.post(() -> finishRead(token, elevated, result));
         };
         if (!elevated) h.runBackground(task);
         else if (!h.runExclusiveAsync(task)) {
             working = false;
+            needsCheck = previousCheck;
+            feedback = previousFeedback;
             reloadScreen();
         }
+    }
+
+    void finishRead(int token, boolean elevated, String result) {
+        if (!current(token) || !working) return;
+        working = false;
+        // A Superuser prompt can pause the activity. A later ordinary read may confirm
+        // the same explicit value, but a blank read could just be a hidden property.
+        checkedWithRoot = FLAG.accepts(result) && (elevated
+                || (checkedWithRoot && !result.isEmpty() && result.equals(value)));
+        needsCheck = elevated && !checkedWithRoot;
+        value = result;
+        feedback = needsCheck ? "Couldn’t read Headline. Check OneUi Pro’s Superuser access and tap to retry." : null;
+        reloadScreen();
+    }
+
+    private boolean knownValue() {
+        return !needsCheck && FLAG.accepts(value) && (!value.isEmpty() || checkedWithRoot);
     }
 
     @Override protected void buildPreferences(@NonNull PreferenceScreen screen) {
@@ -102,7 +129,7 @@ public final class GalaxyHeadlineFragment extends BaseSeslPrefsFragment {
                     "Open OneUi Pro in the main profile on a compatible Samsung Galaxy.", null, null);
             return;
         }
-        boolean known = FLAG.accepts(value);
+        boolean known = knownValue();
         boolean on = FLAG.enabled(value);
         boolean supported = CompatChecker.supportsNativeHeadline(h.getDeviceSnapshot());
         boolean paused = SysUiCrashGuard.isPaused(requireContext());
@@ -117,13 +144,14 @@ public final class GalaxyHeadlineFragment extends BaseSeslPrefsFragment {
             return false; // Display only the value read back from the phone.
         });
 
-        String state = working ? "Checking phone setting…" : !known ? "Can’t read this setting"
-                : value.isEmpty() && !checkedWithRoot ? "System default or hidden"
-                : "Saved value · " + FLAG.describe(value);
+        String state = working ? "Checking phone setting…" : needsCheck ? "Check with Superuser"
+                : !known ? "Check saved value"
+                : (checkedWithRoot ? "Verified with Superuser · " : "Saved value · ") + FLAG.describe(value);
         String detail = feedback != null ? feedback : working ? "Please wait."
-                : !known || (value.isEmpty() && !checkedWithRoot)
-                ? "Tap to check with Superuser. This only reads the setting."
-                : "Tap to check again with Superuser. A saved value can take effect after System UI restarts.";
+                : needsCheck ? "The last action wasn’t confirmed. Tap to read the value without changing it."
+                : !known ? "Android may hide this setting. Tap to read it with Superuser before making changes."
+                : checkedWithRoot ? "Tap to check again. System UI may need a restart to show the change."
+                : "Tap to verify with Superuser. This only reads the setting.";
         addActionPref(mainCard, state, detail, null, working ? null : () -> read(true));
 
         if (!supported || paused) {
@@ -141,15 +169,15 @@ public final class GalaxyHeadlineFragment extends BaseSeslPrefsFragment {
         addActionPref(about, R.drawable.ic_oui_restart, "Restart System UI",
                 "Review the restart after changing Headline, or wait until you restart your phone.",
                 null, () -> h.promptRestartPackages(Collections.emptyList(), true)).setEnabled(!working);
-        Intent clock = h.safeLaunchIntent("com.sec.android.app.clockpackage");
-        addActionPref(about, clock == null ? "Try a timer" : "Open Clock to try a timer",
+        Intent clock = h.safeLaunchIntent(InstalledAppIcons.CLOCK);
+        InstalledAppIcons.bind(addActionPref(about, clock == null ? "Try a timer" : "Open Clock to try a timer",
                 "Start a timer and leave Clock. Only supported live notifications can show a pill.",
                 null, clock == null ? null : () -> {
                     try { startActivity(clock); }
                     catch (ActivityNotFoundException | SecurityException unavailable) {
                         h.showToast("Open Clock manually to try a timer.");
                     }
-                });
+                }), InstalledAppIcons.CLOCK);
 
         PreferenceCategory options = addCategory(screen, "More options");
         String original = PermanentSettings.originals(requireContext()).getString(FLAG.name(), null);
@@ -168,7 +196,7 @@ public final class GalaxyHeadlineFragment extends BaseSeslPrefsFragment {
     }
 
     private void confirm(String before, String target, boolean restore) {
-        if (working || !owner() || !FLAG.accepts(before) || !FLAG.accepts(target)) return;
+        if (working || !owner() || !knownValue() || !value.equals(before) || !FLAG.accepts(target)) return;
         boolean enabling = FLAG.enabled(target);
         if (enabling && !canEnable()) return;
         String action = restore ? "Restore" : enabling ? "Turn on" : "Turn off";
@@ -187,11 +215,12 @@ public final class GalaxyHeadlineFragment extends BaseSeslPrefsFragment {
     private void apply(String before, String target) {
         SettingsHost h = host();
         if (h == null || working || !isAdded() || getView() == null || !owner()
-                || !FLAG.accepts(before) || !FLAG.accepts(target)
+                || !knownValue() || !value.equals(before) || !FLAG.accepts(target)
                 || (FLAG.enabled(target) && !canEnable())) return;
         Context app = requireContext().getApplicationContext();
         int token = ++generation;
         working = true;
+        needsCheck = true;
         feedback = null;
         if (!h.runExclusiveAsync(() -> {
             PermanentOption.Result result = PermanentSettings.change(app, FLAG, before, target);
@@ -199,6 +228,7 @@ public final class GalaxyHeadlineFragment extends BaseSeslPrefsFragment {
                 if (!current(token)) return;
                 working = false;
                 if (result == PermanentOption.Result.VERIFIED) {
+                    needsCheck = false;
                     checkedWithRoot = true;
                     value = target;
                     feedback = "Verified with Superuser. Restart System UI below when you’re ready.";
@@ -212,7 +242,10 @@ public final class GalaxyHeadlineFragment extends BaseSeslPrefsFragment {
                 }
                 reloadScreen();
             });
-        })) working = false;
+        })) {
+            working = false;
+            needsCheck = false;
+        }
         reloadScreen();
     }
 }

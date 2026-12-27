@@ -238,7 +238,7 @@ final class FeatureHubFragments {
 
             boolean nowUnlocked = !h.isCategoryDimmed(CompatChecker.CAT_NOW_SUITE);
             boolean nowOn = prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE) || h.isPresetOn("now_suite");
-            addSplitSuitePref(repliesCat,
+            InstalledAppIcons.bind(addSplitSuitePref(repliesCat,
                     R.drawable.ic_oui_wallpaper,
                     "Enable Now Suite AI",
                     "Daily Now Brief summaries, Now Nudge cards, PAC & Photo Ambient wallpapers",
@@ -254,7 +254,7 @@ final class FeatureHubFragments {
                                 .commit();
                         h.onPrefChanged();
                         if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                    });
+                    }), BriefPage.PDI);
             addNavigationPref(repliesCat,
                     R.drawable.ic_oui_notification_outline,
                     BriefPage.TITLE,
@@ -313,8 +313,8 @@ final class FeatureHubFragments {
             PreferenceCategory ready = addCategory(screen, getString(R.string.proactive_cat_readiness));
             addValuePref(ready, 0, getString(R.string.proactive_ready_ai_version),
                     null, ProactiveAssistanceFragment.readAiVersion(), null);
-            addValuePref(ready, 0, getString(R.string.proactive_ready_smartsuggestions),
-                    null, ProactiveAssistanceFragment.versionOf(ctx, SmartSuggestionsAiLift.TARGET), null);
+            InstalledAppIcons.bind(addValuePref(ready, 0, getString(R.string.proactive_ready_smartsuggestions),
+                    null, ProactiveAssistanceFragment.versionOf(ctx, SmartSuggestionsAiLift.TARGET), null), SmartSuggestionsAiLift.TARGET);
             boolean personal = ProactiveAssistanceFragment.personalContextResolves(ctx);
             addValuePref(ready, 0, getString(R.string.proactive_ready_personal_context),
                     null,
@@ -331,7 +331,7 @@ final class FeatureHubFragments {
             PreferenceCategory expCat = addCategory(screen, "Now Brief & Weather experiments");
             boolean nowOn = prefs.getBoolean(Config.K_NOW_SUITE, Config.D_NOW_SUITE);
             boolean dailyReady = nowOn && h.isPresetOn(Config.AppGate.DAILY_BRIEF.preset);
-            addSwitchPref(expCat, "PAC Daily Brief",
+            InstalledAppIcons.bind(addSwitchPref(expCat, "PAC Daily Brief",
                     dailyReady ? "Let Smart Suggestions request a daily brief. Restart Smart Suggestions after switching."
                             : "Enable Now Suite AI above to use this option.",
                     prefs.getBoolean(Config.AppGate.DAILY_BRIEF.key, false),
@@ -339,15 +339,15 @@ final class FeatureHubFragments {
                     checked -> {
                         prefs.edit().putBoolean(Config.AppGate.DAILY_BRIEF.key, checked).commit();
                         h.onPrefChanged();
-                    });
-            addSwitchPref(expCat, "Weather Personal Data Engine (PDE)",
+                    }), InstalledAppIcons.PAC);
+            InstalledAppIcons.bind(addSwitchPref(expCat, "Weather Personal Data Engine (PDE)",
                     "Experimental hook forcing ProfileFeaturesInfo.getSupportPDE() in Samsung Weather.",
                     prefs.getBoolean(Config.K_WEATHER_PDE, Config.D_WEATHER_PDE),
                     !h.isCategoryDimmed(CompatChecker.CAT_NOW_SUITE),
                     checked -> {
                         prefs.edit().putBoolean(Config.K_WEATHER_PDE, checked).commit();
                         h.onPrefChanged();
-                    });
+                    }), InstalledAppIcons.WEATHER);
             addNavigationPref(expCat, R.drawable.ic_oui_apps_outline,
                     "More Now brief options",
                     "Audio brief, weather in the 4\u00d72 widget and card scrolling",
@@ -406,7 +406,7 @@ final class FeatureHubFragments {
             boolean unlocked = addAvailabilityGateIfNeeded(screen, CompatChecker.CAT_AI_SELECT);
 
             PreferenceCategory bixCat = addCategory(screen, "Bixby & AI Select");
-            addSwitchPref(bixCat,
+            InstalledAppIcons.bind(addSwitchPref(bixCat,
                     R.drawable.ic_oui_bixby,
                     "Enable AI Select & Ask Bixby",
                     "Unlocks Ask Bixby and My Collection UI inside Samsung Capture (including A-series support)",
@@ -415,14 +415,14 @@ final class FeatureHubFragments {
                     checked -> {
                         prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "aiselect", checked).commit();
                         h.onPrefChanged();
-                    });
-            addSwitchPref(bixCat,
+                    }), "com.samsung.android.app.smartcapture", InstalledAppIcons.BIXBY);
+            InstalledAppIcons.bind(addSwitchPref(bixCat,
                     R.drawable.ic_oui_bixby,
                     "Bixby AI & Voice Wakeup",
                     "Applies AI-safe Bixby flags inside Bixby Agent and Bixby Voice Wakeup",
                     h.isPresetOn("bixby"),
                     unlocked,
-                    checked -> h.togglePresetWithFeatureSync("bixby", checked));
+                    checked -> h.togglePresetWithFeatureSync("bixby", checked)), InstalledAppIcons.BIXBY);
             addSwitchPref(bixCat,
                     R.drawable.ic_oui_message_bot,
                     getString(R.string.bixby_web_toggle_title),
@@ -435,7 +435,7 @@ final class FeatureHubFragments {
                     });
 
             PreferenceCategory netCat = addCategory(screen, "Samsung Internet");
-            addSwitchPref(netCat,
+            InstalledAppIcons.bind(addSwitchPref(netCat,
                     R.drawable.ic_oui_apps_outline,
                     "Samsung Internet developer menu",
                     "Show developer settings in Samsung Internet or Beta. Select each browser separately in Vector.",
@@ -444,7 +444,7 @@ final class FeatureHubFragments {
                     checked -> {
                         prefs.edit().putBoolean(Config.K_BROWSER_DEV_MENU, checked).commit();
                         h.onPrefChanged();
-                    });
+                    }), Config.BROWSER, Config.BROWSER_BETA);
             addValuePref(netCat, 0, getString(R.string.bixby_ready_version),
                     null, ProactiveAssistanceFragment.versionOf(ctx, BixbyWebAutomationHooks.TARGET), null);
             addValuePref(netCat, 0, getString(R.string.bixby_ready_browser),
@@ -571,7 +571,7 @@ final class FeatureHubFragments {
                     bridgeOn ? "On" : "Off", null);
 
             PreferenceCategory pac = addCategory(screen, getString(R.string.proactive_cat_pac));
-            addSwitchPref(pac,
+            InstalledAppIcons.bind(addSwitchPref(pac,
                     R.drawable.ic_oui_labs_outline,
                     getString(R.string.pac_gemini_toggle_title),
                     getString(R.string.pac_gemini_toggle_summary),
@@ -580,7 +580,7 @@ final class FeatureHubFragments {
                     checked -> {
                         prefs.edit().putBoolean(Config.K_PAC_GEMINI_PROVIDER, checked).commit();
                         h.onPrefChanged();
-                    });
+                    }), InstalledAppIcons.PAC);
             String pacVer = ProactiveAssistanceFragment.versionOf(ctx, PacProviderHooks.TARGET);
             boolean pacInstalled = !"not installed".equals(pacVer);
             addValuePref(pac, 0, getString(R.string.pac_ready_version), null, pacVer, null);
@@ -616,7 +616,7 @@ final class FeatureHubFragments {
             // Calls & Interpreter
             PreferenceCategory callCat = addCategory(screen, "Phone, Calls & Interpreter");
             boolean moreUnlocked = !h.isCategoryDimmed(CompatChecker.CAT_MORE_AI);
-            addSwitchPref(callCat,
+            InstalledAppIcons.bind(addSwitchPref(callCat,
                     R.drawable.ic_oui_call,
                     "Enable Call, Browsing, Interpreter & Video AI",
                     "Call Assist, In-Call UI Live Translate, Interpreter, Audio Eraser & Video AI (AI-safe mode)",
@@ -625,13 +625,14 @@ final class FeatureHubFragments {
                     checked -> {
                         prefs.edit().putBoolean(Config.K_PRESET_PREFIX + "galaxy_ai_more", checked).commit();
                         h.onPrefChanged();
-                    });
+                    }), InstalledAppIcons.PHONE);
             androidx.preference.SwitchPreferenceCompat callRecPref = addSwitchPref(callCat,
                     "Record calls in other apps (CSC)",
                     "Off by default. Hooks CscFeature_VoiceCall_ConfigRecording on AI 20271. Preserves consent announcements and Knox restrictions.",
                     prefs.getBoolean(Config.K_CALL_RECORDING_OTHER_APPS, Config.D_CALL_RECORDING_OTHER_APPS),
                     moreUnlocked,
                     null);
+            InstalledAppIcons.bind(callRecPref, InstalledAppIcons.PHONE);
             callRecPref.setOnPreferenceChangeListener((pref, next) -> {
                 boolean wantOn = Boolean.TRUE.equals(next);
                 if (!wantOn) {
@@ -665,7 +666,7 @@ final class FeatureHubFragments {
             PreferenceCategory mediaCat = addCategory(screen, "Smart View & Cast");
             boolean svAvail = !h.isCategoryDimmed(CompatChecker.CAT_SMART_VIEW);
             boolean svOn = prefs.getBoolean(Config.K_SMART_VIEW, Config.D_SMART_VIEW) || h.isPresetOn("smart_view");
-            addSwitchPref(mediaCat,
+            InstalledAppIcons.bind(addSwitchPref(mediaCat,
                     R.drawable.ic_oui_smart_view,
                     "Smart View & Cast",
                     svAvail ? "App Cast, D2D Quick Connect & Continuity inside Smart Mirroring"
@@ -679,13 +680,13 @@ final class FeatureHubFragments {
                                 .commit();
                         h.onPrefChanged();
                         if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                    });
+                    }), InstalledAppIcons.SMART_VIEW);
 
             // Samsung Health & My Collection
             PreferenceCategory healthCat = addCategory(screen, "Samsung Health & My Collection");
             boolean healthAvail = !h.isCategoryDimmed(CompatChecker.CAT_HEALTH_ASSIST);
             boolean healthOn = prefs.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST) || h.isPresetOn("health_assist");
-            addSplitSuitePref(healthCat,
+            InstalledAppIcons.bind(addSplitSuitePref(healthCat,
                     R.drawable.ic_oui_samsung_health,
                     "Enable Health Assist AI",
                     "Energy Score, Health Assist insights & Mood analysis shortcuts inside Samsung Health",
@@ -701,14 +702,14 @@ final class FeatureHubFragments {
                                 .commit();
                         h.onPrefChanged();
                         if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                    });
-            addNavigationPref(healthCat,
+                    }), HealthShortcut.PACKAGE);
+            InstalledAppIcons.bind(addNavigationPref(healthCat,
                     R.drawable.ic_oui_labs_outline,
                     "My Collection",
                     "Manual AI provider settings (" + CollectionsKeyStore.buildEntrySummary(ctx) + ")",
                     null,
                     () -> h.navigateToSubPage(new MyCollectionsAiFragment(),
-                            "My Collection", "Manual AI tools"));
+                            "My Collection", "Manual AI tools")), InstalledAppIcons.MEMORY);
 
             FullToolsSubFragments.addContextualDownloadRow(this, screen, h,
                     FullToolsSubFragments.SEC_COMPANIONS,

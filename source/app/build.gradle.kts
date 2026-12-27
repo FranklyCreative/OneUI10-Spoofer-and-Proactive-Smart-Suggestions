@@ -16,8 +16,8 @@ android {
         applicationId = "uk.localresearch.oneuimodule2"
         minSdk = 30
         targetSdk = 34
-        versionCode = 80
-        versionName = "5.0.1"
+        versionCode = 81
+        versionName = "5.0.2"
 
         ndk {
             abiFilters += "arm64-v8a"
@@ -32,6 +32,9 @@ android {
     flavorDimensions += "distribution"
     productFlavors {
         create("full") {
+            // The unit-test manifest merger reads the flavour map separately.
+            // Only the optional network manifest references this placeholder.
+            manifestPlaceholders["supportAdsAppId"] = ""
             dimension = "distribution"
             applicationId = "uk.localresearch.oneuimodule2"
             targetSdk = 34
@@ -189,6 +192,7 @@ dependencies {
 
     // Official Samsung One UI vector icons (@drawable/ic_oui_*)
     implementation("io.github.oneuiproject:icons:1.1.0")
+    implementation("androidx.window:window-java:1.5.1")
 
     // On-device Gemma 4 via LiteRT-LM: non-transitive AARs supply only the exact 3 arm64-v8a
     // native libs (libLiteRt.so, libLiteRtClGlAccelerator.so, liblitertlm_jni.so) and Java API
@@ -213,4 +217,60 @@ tasks.withType<Test>().configureEach {
     System.getenv("ROBOLECTRIC_REPO")?.let { systemProperty("robolectric.dependency.repo.url", it) }
     jvmArgs("--add-opens=java.base/java.lang=ALL-UNNAMED","--enable-native-access=ALL-UNNAMED")
     testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+}
+
+// Default to the local, tap-only reviews link. Play never includes promotions or ads.
+fun supportSetting(key: String) = providers.gradleProperty(key)
+    .orElse(providers.environmentVariable(key)).orNull.orEmpty().trim()
+
+val adsAppId = supportSetting("ONEUI_ADMOB_APP_ID")
+val bannerId = supportSetting("ONEUI_ADMOB_BANNER_ID")
+val supportOrigin = supportSetting("ONEUI_SUPPORT_ORIGIN")
+require(supportOrigin.isEmpty() || supportOrigin.matches(Regex("https://[A-Za-z0-9.-]+"))) {
+    "ONEUI_SUPPORT_ORIGIN must be an HTTPS origin without a trailing slash."
+}
+val promotion = supportSetting("ONEUI_AD_MODE").ifEmpty { "reviews" }
+require(promotion in setOf("reviews", "test", "paid")) {
+    "Select reviews, test or paid for ONEUI_AD_MODE."
+}
+val productionAds = promotion == "paid"
+if (productionAds) {
+    require(adsAppId.matches(Regex("ca-app-pub-[0-9]{16}~[0-9]{10}")) &&
+        bannerId.matches(Regex("ca-app-pub-[0-9]{16}/[0-9]{10}")) &&
+        adsAppId.substringBefore("~") == bannerId.substringBefore("/") &&
+        !adsAppId.startsWith("ca-app-pub-3940256099942544") && supportOrigin.isNotEmpty()) {
+        "Live banners require matching, non-demo ONEUI AdMob IDs and the coffee verification service."
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val development = variant.buildType in setOf("debug", "preview")
+        val direct = variant.flavorName == "full"
+        val demo = direct && development && promotion == "test"
+        val enabled = demo || (direct && variant.buildType == "release" && productionAds)
+        val src = when {
+            !direct -> "offline"
+            enabled -> "network"
+            else -> "reviews"
+        }
+        variant.sources.java?.addStaticSourceDirectory("src/$src/java")
+        if (direct) {
+            variant.sources.res?.addStaticSourceDirectory("src/$src/res")
+        }
+        variant.buildConfigFields!!.put("LOCAL_SUPPORT_PREVIEW", com.android.build.api.variant.BuildConfigField(
+            "boolean", (direct && development && !enabled).toString(), null))
+        if (enabled) {
+            variant.sources.manifests.addStaticManifestFile("src/network/AndroidManifest.xml")
+            variant.manifestPlaceholders.put("supportAdsAppId",
+                if (demo) "ca-app-pub-3940256099942544~3347511713" else adsAppId)
+            dependencies.add("${variant.name}Implementation", "com.google.android.gms:play-services-ads:25.6.0")
+            dependencies.add("${variant.name}Implementation", "com.google.android.ump:user-messaging-platform:4.0.0")
+            val unit = if (demo) "ca-app-pub-3940256099942544/6300978111" else bannerId
+            variant.buildConfigFields!!.put("BANNER_UNIT", com.android.build.api.variant.BuildConfigField(
+                "String", "\"$unit\"", null))
+            variant.buildConfigFields!!.put("SUPPORT_ORIGIN", com.android.build.api.variant.BuildConfigField(
+                "String", "\"" + (if (demo) "" else supportOrigin) + "\"", null))
+        }
+    }
 }

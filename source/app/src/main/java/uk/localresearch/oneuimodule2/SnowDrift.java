@@ -29,15 +29,42 @@ final class SnowDrift {
 
     float maxHeight() { return maxHeight; }
 
+    private int segmentsFor(float widthDp) {
+        return Math.min(heights.length - 1, Math.max(4, Math.round(widthDp / 2f)));
+    }
+
     void fit(float widthDp) {
         if (widthDp <= 0f) {
             clear();
             return;
         }
-        int samples = Math.min(heights.length - 1, Math.max(4, Math.round(widthDp / 2f)));
+        int samples = segmentsFor(widthDp);
         if (samples != last) clear();
         width = widthDp;
         last = samples;
+    }
+
+    /** A resized window is the same floor. Keep settled powder and brushed gaps at their
+     * relative positions. Work outwards on shrink and backwards on growth to reuse the array. */
+    void resizeFloor(float widthDp) {
+        if (widthDp <= 0f || empty || last == 0) {
+            fit(widthDp);
+            return;
+        }
+        int samples = segmentsFor(widthDp);
+        if (samples != last) {
+            boolean growing = samples > last;
+            float spacing = widthDp / samples;
+            for (int i = growing ? samples - 1 : 1; i > 0 && i < samples; i += growing ? -1 : 1) {
+                float limit = Math.min(maxHeight, Math.min(i, samples - i) * spacing);
+                heights[i] = Math.min(limit, surface((float) i / samples));
+            }
+            if (!growing) Arrays.fill(heights, samples, last + 1, 0f);
+            heights[0] = heights[samples] = 0f;
+            last = samples;
+            recheckEmpty();
+        }
+        width = widthDp;
     }
 
     void clear() {

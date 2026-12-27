@@ -116,7 +116,7 @@ final class FlavorUiBridge {
     }
 
     static String buildTabTitle(Context ctx, int navId) {
-        if (navId == R.id.nav_customise) return "Customisation";
+        if (navId == R.id.nav_customise) return ctx.getString(R.string.customise_title);
         if (navId == R.id.nav_system) return ctx.getString(R.string.features_tab);
         if (navId == R.id.nav_tools) return ctx.getString(R.string.settings_tab);
         return ctx.getString(R.string.dest_home);
@@ -125,7 +125,7 @@ final class FlavorUiBridge {
     static String buildTabSubtitle(Context ctx, int navId, SharedPreferences prefs,
                                    CompatChecker.DeviceSnapshot device,
                                    boolean worldReadable, boolean moduleActive) {
-        if (navId == R.id.nav_customise) return "Notifications, lighting and effects";
+        if (navId == R.id.nav_customise) return ctx.getString(R.string.customise_summary);
         if (navId == R.id.nav_system) {
             return buildFeaturesSubtitle();
         }
@@ -319,7 +319,20 @@ final class FlavorUiBridge {
         }
     }
 
+    static String scopeSummary(boolean activeHere, boolean readable, boolean enabled, int installed) {
+        if (!activeHere) return "Enable " + (Config.IS_PREVIEW ? "OneUi Pro Preview" : "OneUi Pro")
+                + " in Vector or LSPosed. Include this app in the scope.";
+        if (!readable) return "Module loaded here. Review settings sharing before checking app scope.";
+        if (!enabled) return "Module loaded here. Turn on Module hooks on Home to use it in other apps.";
+        return "Active in this app. Review scope for " + installed
+                + (installed == 1 ? " installed app." : " installed apps.");
+    }
+
     static void bindHomeFragment(final HomeFragment frag, final View rootView, final SettingsHost host) {
+        rootView.findViewById(R.id.galaxy_reviews).setOnClickListener(v -> {
+            OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
+            host.openUrl("https://frankonedigital.com/reviews");
+        });
         final Context ctx = frag.requireContext();
         final SharedPreferences prefs = host.getSpoofPrefs();
         final CompatChecker.DeviceSnapshot device = host.getDeviceSnapshot();
@@ -328,10 +341,12 @@ final class FlavorUiBridge {
 
         boolean enabled = prefs.getBoolean(Config.K_ENABLED, Config.D_ENABLED);
         boolean setupDone = isSetupCompleted(prefs);
+        boolean activeHere = host.isModuleHookActive();
+        boolean readable = host.isWorldReadable();
         boolean incFs = device != null && device.apkOnIncrementalFs;
         HomeUiState.Snapshot uiState = HomeUiState.resolve(
-                host.isModuleHookActive(),
-                host.isWorldReadable(),
+                activeHere,
+                readable,
                 incFs,
                 enabled,
                 setupDone,
@@ -403,8 +418,10 @@ final class FlavorUiBridge {
                 styleBadge(ctx, badge, ctx.getString(R.string.home_status_inactive),
                         R.color.oneui_warning, R.color.oneui_warning_container);
                 if (sparkleHost != null) sparkleHost.setVisibility(View.GONE);
-                headline.setText("Module hooks are inactive");
-                detail.setText("Use Vector or LSPosed for app hooks. For Galaxy Headline, open Customise and use Superuser alone.");
+                headline.setText(activeHere ? "Settings sharing is unavailable" : "Module hooks are inactive");
+                detail.setText((activeHere ? "The module loaded here. Check settings sharing in your manager."
+                        : "Check activation in Vector or LSPosed.")
+                        + " For Galaxy Headline, open Customise and use Superuser alone.");
                 String mgrLabel = (host.safeLaunchIntent("org.matrix.vector.manager") != null
                         || host.safeLaunchIntent("org.lsposed.vector") != null) ? "Open Vector"
                         : (host.safeLaunchIntent("org.lsposed.manager") != null
@@ -490,7 +507,7 @@ final class FlavorUiBridge {
                         : ("Ready on " + formatDeviceSoftwareShort(device)));
                 int suitesOn = countEnabledGalaxyAiSuites(prefs);
                 detail.setText(suitesOn + " of 7 Galaxy AI suites enabled \u00b7 "
-                        + finalInstalledScope + " managed apps.");
+                        + finalInstalledScope + (finalInstalledScope == 1 ? " matching app." : " matching apps."));
                 heroActions.setVisibility(View.GONE);
                 compatDivider.setVisibility(View.VISIBLE);
                 compatRow.setVisibility(View.VISIBLE);
@@ -561,48 +578,45 @@ final class FlavorUiBridge {
             setupCard.removeAllViews();
             setupCard.setVisibility(View.VISIBLE);
             boolean collapsed = HomeUiState.shouldAutoCollapseSetupChecklist(
-                    host.isModuleHookActive(), host.isWorldReadable(), enabled, frag.isSetupChecklistExpanded());
+                    activeHere, readable, enabled, frag.isSetupChecklistExpanded());
             if (collapsed) {
                 frag.addQuickRow(setupCard,
                         R.drawable.ic_oui_checkbox_checked_outline,
-                        "Setup complete \u00b7 Tap to review",
-                        "Hooks active \u00b7 Review 3-step checklist or replay installation tour",
-                        "Ready", R.color.oneui_success, R.color.oneui_success_container,
+                        "Module active \u00b7 Tap to review",
+                        "Review app scope and run the built-in check",
+                        "Active", R.color.oneui_success, R.color.oneui_success_container,
                         frag::toggleSetupChecklistExpanded,
                         false);
             } else {
-                boolean activeNow = host.isModuleHookActive() && host.isWorldReadable() && enabled;
+                boolean activeNow = activeHere && readable && enabled;
                 if (activeNow) {
                     frag.addQuickRow(setupCard,
                             R.drawable.ic_oui_checkbox_checked_outline,
-                            "Setup complete \u00b7 Tap to collapse",
-                            "All 3 steps ready on " + SeslDesignHelper.friendlyCurrentDeviceName(),
+                            "Module active \u00b7 Tap to collapse",
+                            "Active in OneUi Pro. Check each app in your manager.",
                             "Hide", R.color.oneui_text_secondary, R.color.oneui_surface_variant,
                             frag::toggleSetupChecklistExpanded,
                             true);
                 }
-                boolean step1Done = dlOverview.hasRootManager && dlOverview.hasHookOrShizuku;
+                boolean step1Done = dlOverview.managersInstalled();
                 frag.addQuickRow(setupCard,
                         R.drawable.ic_oui_security_outline,
                         "1. Root & Hook Manager",
-                        step1Done ? "Root & Vector/LSPosed detected \u00b7 Tap to manage downloads"
-                                : "Install BakaSU/OneSU/KernelSU & Vector via official links",
-                        step1Done ? "Ready" : "Step 1",
+                        dlOverview.managerSummary(),
+                        step1Done ? "Installed" : "Review",
                         step1Done ? R.color.oneui_success : R.color.oneui_warning,
                         step1Done ? R.color.oneui_success_container : R.color.oneui_warning_container,
                         () -> host.navigateToSubPage(new FullToolsSubFragments.SetupDownloadsFragment(),
                                 "Download Modules & Tools", "Official HTTPS links only"),
                         true);
 
-                boolean step2Done = host.isModuleHookActive() && host.isWorldReadable();
                 frag.addQuickRow(setupCard,
                         R.drawable.ic_oui_checkbox_checked_outline,
                         "2. Enable & Tick Scope",
-                        step2Done ? "Module active \u00b7 " + finalInstalledScope + " managed apps ready in Vector"
-                                : "Enable OneUi Pro in Vector, tick target apps & run Auto-setup",
-                        step2Done ? "Active" : "Step 2",
-                        step2Done ? R.color.oneui_success : R.color.oneui_warning,
-                        step2Done ? R.color.oneui_success_container : R.color.oneui_warning_container,
+                        scopeSummary(activeHere, readable, enabled, finalInstalledScope),
+                        activeNow ? "Review" : "Step 2",
+                        activeNow ? R.color.oneui_primary : R.color.oneui_warning,
+                        activeNow ? R.color.oneui_surface_variant : R.color.oneui_warning_container,
                         () -> host.navigateToSubPage(new ScopeChecklistFragment(),
                                 "Managed Apps", finalInstalledScope + " installed apps"),
                         true);
@@ -614,9 +628,9 @@ final class FlavorUiBridge {
                         hasPending ? HomeUiState.formatPendingCardSummary(
                                 pending.packagesToForceStop.size(), pending.needsSystemUiRestart)
                                 : "Apply changes and verify One UI 10 & AI 20271 in Spoof Check",
-                        hasPending ? "Pending" : (activeNow ? "Verified" : "Step 3"),
-                        hasPending ? R.color.oneui_warning : (activeNow ? R.color.oneui_success : R.color.oneui_primary),
-                        hasPending ? R.color.oneui_warning_container : (activeNow ? R.color.oneui_success_container : R.color.oneui_surface_variant),
+                        hasPending ? "Pending" : (activeNow ? "Check" : "Step 3"),
+                        hasPending ? R.color.oneui_warning : R.color.oneui_primary,
+                        hasPending ? R.color.oneui_warning_container : R.color.oneui_surface_variant,
                         () -> host.navigateToSubPage(new FullToolsSubFragments.RestartVerifyFragment(),
                                 "Restart & Verify", "Pending restarts & Spoof Check"),
                         true);
@@ -661,7 +675,8 @@ final class FlavorUiBridge {
         frag.addQuickRow(quickCard,
                 R.drawable.ic_oui_checkbox_checked_outline,
                 "Managed Apps (Scope Checklist)",
-                finalInstalledScope + " installed apps match your current switches",
+                finalInstalledScope == 1 ? "1 installed app matches your current switches" :
+                        finalInstalledScope + " installed apps match your current switches",
                 null, 0, 0,
                 () -> host.navigateToSubPage(new ScopeChecklistFragment(),
                         "Managed Apps", finalInstalledScope + " installed apps"),
@@ -749,16 +764,19 @@ final class FlavorUiBridge {
         PreferenceCategory lookCat = frag.addCategory(screen, SETTINGS_APPEARANCE);
         frag.addHapticsPreferencesInto(lookCat, prefs);
         frag.addSwitchPref(lookCat,
-                R.drawable.ic_oui_star,
+                R.drawable.ic_oui_weather_snow,
                 ctx.getString(R.string.snow_title),
-                ctx.getString(R.string.snow_summary),
+                DecemberSnow.summary(ctx),
                 DecemberSnow.enabled(ctx),
                 true,
                 checked -> {
                     if (ctx instanceof SettingsActivity) {
                         SettingsActivity sa = (SettingsActivity) ctx;
                         DecemberSnow.setEnabled(sa, checked);
-                        if (checked) sa.startLaunchSnow(false);
+                        if (checked) {
+                            sa.startLaunchSnow(false);
+                            if (!DecemberSnow.motionAllowed(sa)) sa.showToast(DecemberSnow.summary(sa));
+                        }
                         sa.invalidateOptionsMenu();
                     }
                 });
@@ -812,8 +830,8 @@ final class FlavorUiBridge {
                 () -> h.openUrl(Config.URL_RELEASES));
         Preference coffee = frag.addNavigationPref(aboutCat, 0,
                 "Buy Me a Coffee",
-                "Optional support for Chris at FrankOneDigital. Opens in your browser.",
-                null, () -> h.openUrl(CoffeePrompt.URL));
+                frag.getString(SupportBanner.enabled() ? R.string.coffee_banner_summary : R.string.coffee_reviews_summary),
+                null, () -> CoffeePrompt.showManual((SettingsActivity) frag.requireActivity()));
         coffee.setIconSpaceReserved(true);
         coffee.setIcon(R.drawable.ic_buy_me_coffee);
         frag.addNavigationPref(aboutCat,
@@ -893,7 +911,7 @@ final class FlavorUiBridge {
                 "Buy Me a Coffee",
                 "Optional support for Chris at FrankOneDigital",
                 null,
-                () -> h.openUrl(CoffeePrompt.URL));
+                () -> CoffeePrompt.showManual((SettingsActivity) frag.requireActivity()));
         frag.addNavigationPref(commCat, 0,
                 "Follow @frankonedigital on X",
                 "Release announcements and One UI tips",

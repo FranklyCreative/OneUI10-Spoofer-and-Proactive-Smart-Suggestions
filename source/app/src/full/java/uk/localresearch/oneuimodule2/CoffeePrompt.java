@@ -54,6 +54,7 @@ public final class CoffeePrompt extends DialogFragment {
 
     static boolean showOnStartupIfEligible(SettingsActivity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
+        if (SupportBanner.adFree(activity)) return false;
         FragmentManager fm = activity.getSupportFragmentManager();
         if (fm.isStateSaved()) return false;
         if (fm.findFragmentByTag(TAG) != null) return true;
@@ -77,7 +78,7 @@ public final class CoffeePrompt extends DialogFragment {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         FragmentManager fm = activity.getSupportFragmentManager();
         if (fm.isStateSaved() || fm.findFragmentByTag(TAG) != null) return;
-        newInstance(false).show(fm, TAG);
+        if (!SupportBanner.options(activity)) newInstance(false).show(fm, TAG);
     }
 
     private static CoffeePrompt newInstance(boolean startup) {
@@ -227,7 +228,7 @@ public final class CoffeePrompt extends DialogFragment {
         ctaLabel.setTextColor(BRAND_INK);
         LinearLayout.LayoutParams ctaLabelLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        ctaLabelLp.leftMargin = dp(ctx, 8);
+        ctaLabelLp.setMarginStart(dp(ctx, 8));
         cta.addView(ctaLabel, ctaLabelLp);
 
         LinearLayout.LayoutParams ctaLp = new LinearLayout.LayoutParams(
@@ -237,12 +238,11 @@ public final class CoffeePrompt extends DialogFragment {
 
         cta.setOnClickListener(v -> {
             OneUiHaptics.play(v, OneUiHaptics.Effect.CONFIRM);
-            Context appCtx = v.getContext().getApplicationContext();
-            appCtx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                    .edit().putBoolean(KEY_DISMISSED, true).apply();
+            // Opening a browser or a support menu does not confirm a purchase.
+            // Only the explicit opt-out below changes the reminder preference.
             SettingsActivity act = getActivity() instanceof SettingsActivity ? (SettingsActivity) getActivity() : null;
             dismissAllowingStateLoss();
-            if (act != null) act.openUrl(URL);
+            if (act != null && (!SupportBanner.enabled() || !SupportBanner.options(act))) act.openUrl(URL);
         });
 
         AlertDialog.Builder builder = new AlertDialog.Builder(ctx).setView(scroll);

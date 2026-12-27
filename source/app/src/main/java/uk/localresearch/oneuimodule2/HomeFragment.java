@@ -52,6 +52,7 @@ public final class HomeFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        SupportBanner.attach(this, view);
         NestedScrollView home = view.findViewById(R.id.home_scroll);
         View review = view.findViewById(R.id.btn_home_review_apply);
         if(home != null && review != null) {

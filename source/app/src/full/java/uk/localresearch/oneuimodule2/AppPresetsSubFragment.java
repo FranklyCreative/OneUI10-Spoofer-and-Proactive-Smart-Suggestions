@@ -81,8 +81,8 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
                     });
             if (expandedUnavailable) {
                 for (String[] m : missing) {
-                    addActionPref(unavailCat, R.drawable.ic_oui_info_outline, m[0],
-                            "Package missing or disabled: " + m[1], null, null);
+                    InstalledAppIcons.bind(addActionPref(unavailCat, m[0],
+                            "Package missing or disabled: " + m[1], null, null), m[1]);
                 }
             }
         }
@@ -152,7 +152,7 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
         String installBadge = installed > 0
                 ? (total > 1 ? ("Installed (" + installed + "/" + total + ")") : "Installed")
                 : "Missing or disabled";
-        addSwitchPref(cat,
+        androidx.preference.Preference row = addSwitchPref(cat,
                 title,
                 desc + " \u00b7 " + installBadge,
                 h.isPresetOn(id),
@@ -161,5 +161,7 @@ public final class AppPresetsSubFragment extends BaseSeslPrefsFragment {
                     h.togglePresetWithFeatureSync(id, checked);
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
+        if ("samsungapps".equals(id) || pkgs == null) InstalledAppIcons.bind(row);
+        else InstalledAppIcons.bind(row, pkgs);
     }
 }

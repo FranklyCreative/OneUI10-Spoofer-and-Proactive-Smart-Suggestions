@@ -24,10 +24,10 @@ final class WindowPolicy {
         return available > 0 && available >= leading + trailing + gap;
     }
 
-    // Budget for Up, overflow, and the SESL title margins before pinning extra actions.
-    static int toolbarActions(int paneWidth, int titleWidth, int slot, boolean detail) {
-        if (!detail || slot <= 0 || paneWidth <= 0) return 2;
-        int free = paneWidth - titleWidth - 2 * slot - slot / 2;
+    // Reserve More, the title margins and (when present) Back or the drawer button.
+    static int toolbarActions(int paneWidth, int titleWidth, int slot, boolean navigationIcon) {
+        if (slot <= 0 || paneWidth <= 0) return 0;
+        int free = paneWidth - titleWidth - (navigationIcon ? 2 : 1) * slot - slot / 2;
         return Math.max(0, Math.min(2, free / slot));
     }
 

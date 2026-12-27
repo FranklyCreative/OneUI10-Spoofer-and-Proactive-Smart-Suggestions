@@ -117,28 +117,28 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     private AiEdgeGlowOverlay aiGlow;
 
     private int lastFoldAvailWidth = -1;
+    private FoldWindow foldWindow;
+    private int bookStartPx;
+    private int foldTopPx, foldBottomPx;
     private int toolbarActions = 2;
+    private String destinationTitle;
 
     int toolbarActionSlots() { return toolbarActions; }
 
     private void fitToolbarActions() {
         android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
-        int slots = 2;
         // SESL clears Toolbar.getTitle() while it crossfades the expanded and pinned headers.
         // Use the page title itself so the menu is stable throughout that transition.
-        if (isInSubPage() && !subPageHeaders.isEmpty()) {
-            String label = subPageHeaders.peek().title;
-            if (label == null) label = "";
-            android.text.TextPaint paint = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-            paint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-            paint.setTextSize(Math.max(19f * metrics.density, android.util.TypedValue.applyDimension(
-                    android.util.TypedValue.COMPLEX_UNIT_SP, 19f, metrics)));
-            int titleWidth = (int) Math.ceil(paint.measureText(label) + 10 * metrics.density);
-            int available = lastFoldAvailWidth > 0 ? lastFoldAvailWidth :
-                    Math.round(getResources().getConfiguration().screenWidthDp * metrics.density);
-            slots = WindowPolicy.toolbarActions(available, titleWidth,
-                    Math.round(48f * metrics.density), true);
-        }
+        if (destinationTitle == null || BuildConfig.IS_PLAY_FLAVOR) return;
+        android.text.TextPaint paint = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        paint.setTypeface(Typeface.DEFAULT_BOLD);
+        paint.setTextSize(Math.max(19f * metrics.density, android.util.TypedValue.applyDimension(
+                android.util.TypedValue.COMPLEX_UNIT_SP, 19f, metrics)));
+        int titleWidth = (int) Math.ceil(paint.measureText(destinationTitle) + 10 * metrics.density);
+        int available = lastFoldAvailWidth > 0 ? lastFoldAvailWidth :
+                Math.round(getResources().getConfiguration().screenWidthDp * metrics.density);
+        int slots = WindowPolicy.toolbarActions(available, titleWidth,
+                Math.round(48f * metrics.density), pane != null || isInSubPage());
         if (slots != toolbarActions) {
             toolbarActions = slots;
             invalidateOptionsMenu();
@@ -210,6 +210,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
         setSupportActionBar(toolbar);
         SeslGlassHelper.attachToolbarOverflowWatcher(toolbar);
+        foldWindow = FoldWindow.bind(this, findViewById(wideNavigation ? R.id.settings_pane_host : R.id.settings_root));
         if (wideNavigation) bindDrawer(savedInstanceState);
         toolbar.setNavigationOnClickListener(v -> {
             if (pane != null && getSupportFragmentManager().getBackStackEntryCount() == 0) {
@@ -242,17 +243,23 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                     WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             Insets imeInsets = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
             imeVisible = imeInsets.bottom > sysBars.bottom;
-            safeBottomPx = safeBars.bottom;
+            if (!wideNavigation) {
+                Insets region = foldWindow.single(Insets.NONE);
+                foldTopPx = region.top;
+                foldBottomPx = region.bottom;
+                v.setPadding(region.left, region.top, region.right, region.bottom);
+            }
+            safeBottomPx = Math.max(0, safeBars.bottom - foldBottomPx);
             // In two panes the outer frame already protects both columns from side cutouts.
             int left = wideNavigation ? 0 : safeBars.left;
             int right = wideNavigation ? 0 : safeBars.right;
-            contentHost.setPadding(left, safeBars.top, right,
-                    imeVisible ? imeInsets.bottom : 0);
+            contentHost.setPadding(left, Math.max(0, safeBars.top - foldTopPx), right,
+                    imeVisible ? Math.max(0, imeInsets.bottom - foldBottomPx) : 0);
             bottomChromeContainer.setPadding(
                     padH + left,
                     padTop,
                     padH + right,
-                    padBottom + safeBars.bottom);
+                    padBottom + safeBottomPx);
             if (contentHost.getWidth() > 0) applyResponsiveFoldLayout(true);
             syncFloatingBottomChrome();
             return windowInsets;
@@ -418,6 +425,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         if (pendingRestartBar != null) SeslGlassHelper.applyPendingBarSurface(pendingRestartBar);
         startLaunchSnow(false);
         refreshAllState();
+        SupportBanner.refreshSupport(this);
         FlavorUiBridge.resumeAlerts(this);
         coldStartOffer = false;
     }
@@ -495,7 +503,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             DecemberSnow.setEnabled(this, enabled);
             if (enabled) startLaunchSnow(false);
             item.setChecked(enabled);
-            showToast(enabled ? getString(R.string.snow_summary) : "December snow is off.");
+            showToast(enabled ? DecemberSnow.summary(this) : getString(R.string.snow_disabled));
             refreshCurrentFragment();
             return true;
         }
@@ -576,7 +584,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         tx.commitAllowingStateLoss();
         activeTabTag = tag;
         if (appBarLayout != null) {
-            appBarLayout.seslSetExpanded(!isWideOrCompactHeaderMode());
+            appBarLayout.seslSetExpanded(canExpandHeader(target));
         }
         syncMasterSwitchBar();
         refreshHeaderAndChrome();
@@ -619,18 +627,39 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         return null;
     }
 
+    private static boolean visiblePage(Fragment page) {
+        return page != null && page.isAdded() && !page.isHidden()
+                && page.getId() == R.id.fragment_container;
+    }
+
+    private void applyBottomClearance(Fragment page) {
+        if (page instanceof HomeFragment) {
+            ((HomeFragment) page).setDynamicBottomInsetPx(bottomChromeClearancePx);
+        } else if (page instanceof BaseSeslPrefsFragment) {
+            ((BaseSeslPrefsFragment) page).setDynamicBottomInsetPx(bottomChromeClearancePx);
+        } else {
+            // Scope, companion versions and live logs own their scroll surfaces.
+            // Keep the original XML spacing when a taskbar, IME or pending bar changes.
+            View root = page.getView();
+            if (root == null) return;
+            if (root.getTag(R.id.page_base_bottom) == null) {
+                root.setTag(R.id.page_base_bottom, root.getPaddingBottom());
+            }
+            int bottom = (Integer) root.getTag(R.id.page_base_bottom) + bottomChromeClearancePx;
+            if (root.getPaddingBottom() != bottom) {
+                root.setPadding(root.getPaddingLeft(), root.getPaddingTop(), root.getPaddingRight(), bottom);
+            }
+        }
+    }
+
     private void pushBottomClearanceToActiveFragment() {
         FragmentManager fm = getSupportFragmentManager();
         if (fm.isDestroyed()) return;
         List<Fragment> fragments = fm.getFragments();
         for (int i = fragments.size() - 1; i >= 0; i--) {
             Fragment f = fragments.get(i);
-            if (f != null && f.isAdded() && !f.isHidden()) {
-                if (f instanceof HomeFragment) {
-                    ((HomeFragment) f).setDynamicBottomInsetPx(bottomChromeClearancePx);
-                } else if (f instanceof BaseSeslPrefsFragment) {
-                    ((BaseSeslPrefsFragment) f).setDynamicBottomInsetPx(bottomChromeClearancePx);
-                }
+            if (visiblePage(f)) {
+                applyBottomClearance(f);
                 return;
             }
         }
@@ -664,11 +693,17 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             View scroll = current.getView().findViewById(R.id.home_scroll);
             if (scroll != null) scroll.scrollTo(0, 0);
         }
-        appBarLayout.seslSetExpanded(!imeVisible && !isWideOrCompactHeaderMode());
+        appBarLayout.seslSetExpanded(canExpandHeader(current));
         return true;
     }
 
+    private boolean canExpandHeader(@Nullable Fragment page) {
+        return !imeVisible && !isWideOrCompactHeaderMode()
+                && !(page instanceof BaseSeslPrefsFragment && ((BaseSeslPrefsFragment) page).hasOpenSearch());
+    }
+
     private boolean persistentDrawer() {
+        if (bookStartPx > 0) return true;
         Configuration cfg = getResources().getConfiguration();
         return WindowPolicy.persistentDrawer(cfg.screenWidthDp, cfg.screenHeightDp, cfg.fontScale);
     }
@@ -681,11 +716,6 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         Configuration cfg = getResources().getConfiguration();
         int width = Math.round(d * WindowPolicy.drawerWidthDp(cfg.screenWidthDp, cfg.fontScale));
         View frame = findViewById(R.id.settings_pane_host);
-        ViewCompat.setOnApplyWindowInsetsListener(frame, (v, insets) -> {
-            Insets safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-            v.setPadding(safe.left, 0, safe.right, 0);
-            return insets;
-        });
         drawer.setMaxWidth(width);
         pane.setOutsideTouchEnabled(false);
         for (PaneState mode : PaneState.values()) {
@@ -694,21 +724,41 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                     defaults.getElevation(), defaults.getBlur(), 1f));
         }
         View content = findViewById(R.id.responsive_pane_content);
+        ViewCompat.setOnApplyWindowInsetsListener(frame, (v, insets) -> {
+            Insets safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            int previous = bookStartPx;
+            bookStartPx = foldWindow.bookStart(safe, width);
+            Insets region = bookStartPx == 0 ? foldWindow.single(Insets.NONE) : Insets.NONE;
+            foldTopPx = region.top;
+            foldBottomPx = region.bottom;
+            v.setPadding(Math.max(safe.left, region.left), foldTopPx,
+                    Math.max(safe.right, region.right), foldBottomPx);
+            if (previous != bookStartPx) {
+                int target = foldWindow.drawerWidth(bookStartPx, width);
+                // SESL caches the first expanded width on its ConstraintLayout.
+                // Change the bound before applying the new animation target.
+                androidx.constraintlayout.widget.ConstraintLayout.LayoutParams params =
+                        (androidx.constraintlayout.widget.ConstraintLayout.LayoutParams) drawer.getLayoutParams();
+                params.matchConstraintMaxWidth = target;
+                drawer.setLayoutParams(params);
+                drawer.setMaxWidth(target);
+                ResponsiveConfig config = pane.getPaneConfig(PaneState.OPENED);
+                pane.setPaneConfig(PaneState.OPENED, config.copy(target,
+                        config.getElevation(), config.getBlur(), 1f));
+                if (bookStartPx > 0 && !pane.isOpen()) pane.open(false);
+                setPaneStart(content, pane.isOpen() ? target : drawer.getWidth(), d);
+            }
+            return insets;
+        });
         // SESL clamps the closed width to an icon rail. Follow its actual measured
         // edge instead of guessing the width from the animation fraction.
         TextView heading = findViewById(R.id.drawer_label);
         drawer.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
             int measured = r-l;
-            int gap = Math.round(13*d);
-            int margin = measured + gap;
-            android.view.ViewGroup.MarginLayoutParams lp =
-                    (android.view.ViewGroup.MarginLayoutParams)content.getLayoutParams();
-            if (lp.getMarginStart()!=margin) {
-                lp.setMarginStart(margin);
-                content.setLayoutParams(lp);
-            }
+            setPaneStart(content, measured, d);
             boolean labels = measured >= width - Math.round(16*d);
-            heading.setVisibility(labels ? View.VISIBLE : View.INVISIBLE);
+            // In a short landscape window every destination must stay within easy reach.
+            heading.setVisibility(labels ? View.VISIBLE : View.GONE);
             // ResponsiveDrawerLayout measures its children at the expanded width
             // while clipping the outer frame. Keep the collapsed highlight circular.
             android.view.ViewGroup.LayoutParams menuParams = sideMenu.getLayoutParams();
@@ -734,7 +784,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scroll,(v,insets)->{
             androidx.core.graphics.Insets safe=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()
                     | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
-            v.setPadding(0,safe.top,0,safe.bottom);
+            v.setPadding(0, Math.max(0, safe.top - foldTopPx), 0, Math.max(0, safe.bottom - foldBottomPx));
             return insets;
         });
         Menu menu = bottomNav.getMenu();
@@ -788,9 +838,19 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             content.setLayoutParams(lp);
         }
         pane.post(() -> {
-            if (open) pane.open(false); else pane.close(false);
+            if (open || bookStartPx > 0) pane.open(false); else pane.close(false);
             appBarLayout.seslSetExpanded(false);
         });
+    }
+
+    private void setPaneStart(View content, int drawerWidth, float density) {
+        // SESL may relayout on every animation frame. Never move the detail pane onto a separating hinge.
+        int margin = Math.max(bookStartPx, drawerWidth + Math.round(13 * density));
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) content.getLayoutParams();
+        if (lp.getMarginStart() != margin) {
+            lp.setMarginStart(margin);
+            content.setLayoutParams(lp);
+        }
     }
 
     private void syncFloatingBottomChrome() {
@@ -845,7 +905,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     private boolean isWideOrCompactHeaderMode() {
         Configuration cfg = getResources().getConfiguration();
-        return WindowPolicy.compactHeader(cfg.screenWidthDp, cfg.screenHeightDp, cfg.fontScale);
+        return foldTopPx > 0 || foldBottomPx > 0 ||
+                WindowPolicy.compactHeader(cfg.screenWidthDp, cfg.screenHeightDp, cfg.fontScale);
     }
 
     private void applyResponsiveFoldLayout(boolean collapseIfCompact) {
@@ -854,12 +915,14 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         int availWidth = settingsContentHost.getWidth() - settingsContentHost.getPaddingLeft() - settingsContentHost.getPaddingRight();
         Configuration cfg = getResources().getConfiguration();
         int screenWdp = cfg.screenWidthDp;
+        int visibleHeight = cfg.screenHeightDp - Math.round((foldTopPx + foldBottomPx) /
+                getResources().getDisplayMetrics().density);
         int orient = cfg.orientation;
         boolean compact = isWideOrCompactHeaderMode();
 
-        if (appBarLayout != null && (screenWdp != lastFoldScreenWidthDp || cfg.screenHeightDp != lastFoldScreenHeightDp || orient != lastFoldOrientation)) {
+        if (appBarLayout != null && (screenWdp != lastFoldScreenWidthDp || visibleHeight != lastFoldScreenHeightDp || orient != lastFoldOrientation)) {
             lastFoldScreenWidthDp = screenWdp;
-            lastFoldScreenHeightDp = cfg.screenHeightDp;
+            lastFoldScreenHeightDp = visibleHeight;
             lastFoldOrientation = orient;
             appBarLayout.seslSetCustomHeightProportion(false, compact ? 0.16f : 0.26f);
             if (collapseIfCompact && compact) {
@@ -927,7 +990,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         List<Fragment> fragments = fm.getFragments();
         for (int i = fragments.size() - 1; i >= 0; i--) {
             Fragment f = fragments.get(i);
-            if (f != null && f.isAdded() && !f.isHidden()) {
+            if (visiblePage(f)) {
                 refreshFragmentInstance(f);
                 return;
             }
@@ -935,12 +998,11 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     }
 
     private void refreshFragmentInstance(@Nullable Fragment f) {
-        if (f == null || !f.isAdded() || f.isDetached()) return;
+        if (!visiblePage(f)) return;
+        applyBottomClearance(f);
         if (f instanceof HomeFragment) {
-            ((HomeFragment) f).setDynamicBottomInsetPx(bottomChromeClearancePx);
             ((HomeFragment) f).refreshUi();
         } else if (f instanceof BaseSeslPrefsFragment) {
-            ((BaseSeslPrefsFragment) f).setDynamicBottomInsetPx(bottomChromeClearancePx);
             ((BaseSeslPrefsFragment) f).reloadScreen();
         } else if (f instanceof CompanionMatrixFragment) {
             ((CompanionMatrixFragment) f).refreshUi();
@@ -1251,7 +1313,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             SubPageHeader hdr = subPageHeaders.peek();
             toolbar.setNavigationIcon(SeslDesignHelper.tintedIcon(
                     this, R.drawable.ic_oui_back, R.color.oneui_text_primary));
-            toolbar.setNavigationContentDescription("Back");
+            toolbar.setNavigationContentDescription(androidx.appcompat.R.string.abc_action_bar_up_description);
             applyDestinationTitle(hdr.title, hdr.subtitle != null ? hdr.subtitle : "");
             SubPageSwitchController subCtrl = findActiveSubPageSwitchController();
             masterSwitchBar.setVisibility(subCtrl != null ? View.VISIBLE : View.GONE);
@@ -1259,7 +1321,10 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 syncMasterSwitchBar();
             }
         } else {
-            if (pane == null) toolbar.setNavigationIcon(null);
+            if (pane == null) {
+                toolbar.setNavigationIcon(null);
+                toolbar.setNavigationContentDescription(null);
+            }
             else {
                 toolbar.setNavigationIcon(SeslDesignHelper.tintedIcon(this, R.drawable.ic_oui_drawer, R.color.oneui_text_primary));
                 toolbar.setNavigationContentDescription(R.string.toggle_drawer);
@@ -1296,26 +1361,25 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     private static TextView findExtendedTitleView(ViewGroup parent, String titleText) {
         if (parent == null) return null;
-        TextView fallback = null;
         for (int i = 0; i < parent.getChildCount(); i++) {
             View v = parent.getChildAt(i);
             if (v instanceof Toolbar) continue;
             if (v instanceof TextView) {
                 TextView tv = (TextView) v;
                 if (titleText != null && titleText.contentEquals(tv.getText())) return tv;
-                if (fallback == null) fallback = tv;
             } else if (v instanceof ViewGroup) {
                 TextView found = findExtendedTitleView((ViewGroup) v, titleText);
                 if (found != null) return found;
             }
         }
-        return fallback;
+        return null;
     }
 
     private void applyDestinationTitle(String title, String subtitle) {
         String safeTitle = (title != null && !title.trim().isEmpty())
                 ? title.trim() : getString(R.string.dest_home);
         String safeSub = subtitle != null ? subtitle : "";
+        destinationTitle = safeTitle;
         collapsingToolbar.setTitle(safeTitle);
         collapsingToolbar.seslSetSubtitle(safeSub);
         toolbar.setTitle(safeTitle);
@@ -1342,7 +1406,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 R.animator.sesl_fragment_close_enter,
                 R.animator.sesl_fragment_close_exit);
         for (Fragment existing : fm.getFragments()) {
-            if (existing != null && existing.isAdded() && !existing.isHidden()) {
+            if (visiblePage(existing)) {
                 tx.hide(existing);
             }
         }
@@ -1452,6 +1516,11 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         showRestartReviewSheet(plan, false);
     }
 
+    void styleSheet(BottomSheetDialog sheet) {
+        SeslGlassHelper.styleBottomSheet(sheet);
+        if (foldWindow != null) foldWindow.followSheet(sheet);
+    }
+
     private void showRestartReviewSheet(final RestartHelper.RestartPlan plan, final boolean coversFullPendingDiff) {
         final BottomSheetDialog sheet = new BottomSheetDialog(this);
         View content = getLayoutInflater().inflate(R.layout.sheet_pending_restarts, null);
@@ -1522,7 +1591,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         });
 
         sheet.show();
-        SeslGlassHelper.styleBottomSheet(sheet);
+        styleSheet(sheet);
     }
 
     private void executeRestartPlan(final RestartHelper.RestartPlan plan, final boolean coversFullPendingDiff,
