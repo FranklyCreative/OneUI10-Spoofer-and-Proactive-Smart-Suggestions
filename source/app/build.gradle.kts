@@ -16,7 +16,7 @@ android {
         applicationId = "uk.localresearch.oneuimodule2"
         minSdk = 30
         targetSdk = 34
-        versionCode = 81
+        versionCode = 82
         versionName = "5.0.2"
 
         ndk {

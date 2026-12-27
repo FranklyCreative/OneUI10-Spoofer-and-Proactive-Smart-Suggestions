@@ -62,11 +62,14 @@ public class ParseTest {
     drift.deposit(.25f, 1f);
     drift.clear();
     check("Removing a control clears its snow", drift.isEmpty() && drift.surface(.25f) == 0);
-    check("December snow stays gentle at phone widths",
-        DecemberSnow.flakeCount(360) == 252 && DecemberSnow.flakeCount(412) == 288);
-    check("December micro-snow density is bounded on compact and wide windows",
-        DecemberSnow.flakeCount(0) == 155 && DecemberSnow.flakeCount(200) == 155
-        && DecemberSnow.flakeCount(600) == 420 && DecemberSnow.flakeCount(1440) == 500);
+    check("December snow is fuller on phones and halves its count in power saving",
+        DecemberSnow.flakeCount(360) == 360 && DecemberSnow.flakeCount(412) == 412
+        && DecemberSnow.flakeCount(384,832,true) == 192);
+    check("December snow density is bounded on compact and wide windows",
+        DecemberSnow.flakeCount(0) == 208 && DecemberSnow.flakeCount(200) == 208
+        && DecemberSnow.flakeCount(600) == 600 && DecemberSnow.flakeCount(1440) == 736
+        && DecemberSnow.flakeCount(844,366,false) == 551
+        && DecemberSnow.flakeCount(400,200,false) == 142);
     String decSnowSrc = java.nio.file.Files.readString(
         java.nio.file.Path.of("app/src/main/java/uk/localresearch/oneuimodule2/DecemberSnow.java"));
     String settingsActSrc = java.nio.file.Files.readString(

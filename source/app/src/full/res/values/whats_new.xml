@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">What’s new in %1$s</string>
-    <string name="whats_new_body"><b>Fold and split screen</b>\nThe menu and title adapt to the space available. Keep your place in search and notification previews when you unfold your phone. December snow stays on with fewer flakes in power saving.\n\n<b>Galaxy Headline</b>\nOn supported phones, open Customise → Galaxy Headline and approve Superuser. Vector can stay off.\n\n<b>Galaxy reviews</b>\nA small link at the end of Home opens FrankOneDigital in your browser. You can hide it from the coffee menu.</string>
+    <string name="whats_new_body"><b>December snow</b>\nMore snow falls, and the flakes are larger with a faint grey outline. Snow settles along the tops of visible cards and buttons. Tilt your phone to make it slide or brush it away with a finger. With Power saving on, fewer flakes fall.</string>
     <string name="whats_new_close">Close</string>
 </resources>

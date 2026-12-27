@@ -48,8 +48,8 @@ public class DecemberSnowTest {
         assertFalse(DecemberSnow.allowsMotion(0f, true, true));
         assertFalse(DecemberSnow.allowsMotion(0f, false, true));
         assertTrue(DecemberSnow.SAVER_FRAME_MS >= 34L && DecemberSnow.SAVER_FRAME_MS <= 41L);
-        assertEquals(126, DecemberSnow.flakeCount(360, true));
-        assertEquals(250, DecemberSnow.flakeCount(800, true));
+        assertEquals(180, DecemberSnow.flakeCount(360, true));
+        assertEquals(368, DecemberSnow.flakeCount(800, true));
     }
 
     @Test public void simulatedSaverRetainsAnInteractiveBankAndRespectsTheSystemScale() {
@@ -57,7 +57,7 @@ public class DecemberSnowTest {
         ComponentActivity host = controller.get();
         SnowField field = SnowField.forActivity(host);
         normal.fitWindow(360, 800, Insets.NONE, 0);
-        assertEquals(252, field.count);
+        assertEquals(360, field.count);
         field.floor.clear();
         field.floor.deposit(.5f, 2f);
         float peak = field.floor.surface(.5f);
@@ -66,7 +66,7 @@ public class DecemberSnowTest {
         assertTrue(DecemberSnow.motionAllowed(host));
         DecemberSnow reduced = view();
         reduced.fitWindow(360, 800, Insets.NONE, 0);
-        assertEquals(126, field.count);
+        assertEquals(180, field.count);
         assertEquals(peak, field.floor.surface(.5f), .001f);
         MotionEvent tap = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, 180f, 797f, 0);
         try { reduced.handleTouch(tap); } finally { tap.recycle(); }
@@ -91,7 +91,7 @@ public class DecemberSnowTest {
         DecemberSnow snow = view();
         snow.fitWindow(360, 800, Insets.NONE, 0);
         SnowField field = SnowField.forActivity(controller.get());
-        assertEquals(252, field.count);
+        assertEquals(360, field.count);
         field.px[0] = 90f;
         field.py[0] = 200f;
         field.floor.clear();
@@ -108,7 +108,7 @@ public class DecemberSnowTest {
         DecemberSnow inside = view();
         inside.fitWindow(750, 840, Insets.of(12, 10, 18, 30), 0);
         assertSame(field, SnowField.forActivity(controller.get()));
-        assertEquals(500, field.count);
+        assertEquals(720, field.count);
         assertEquals(192f, field.px[0], .01f);
         assertEquals(210f, field.py[0], .01f);
         assertEquals(peak, field.floor.surface(.5f), .001f);

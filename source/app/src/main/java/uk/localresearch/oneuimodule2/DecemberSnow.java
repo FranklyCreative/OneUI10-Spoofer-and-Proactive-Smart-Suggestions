@@ -22,7 +22,7 @@ import android.widget.FrameLayout;
 import java.util.Calendar;
 import java.util.Random;
 
-/** Touch passes through to the app. Snow settles only at the safe lower window edge. */
+/** Touch passes through. Flakes can settle on real visible controls and the lower bank. */
 public final class DecemberSnow extends View {
     private static final String ENABLED = "december_snow";
     static final long SAVER_FRAME_MS = 36L; // about 28 fps, independent of a 60/120 Hz display
@@ -103,12 +103,20 @@ public final class DecemberSnow extends View {
     }
 
     static int flakeCount(int widthDp) {
-        return Math.max(155, Math.min(SnowField.LIMIT, Math.round(widthDp * .70f)));
+        return Math.max(208, Math.min(SnowField.LIMIT, widthDp));
     }
 
     static int flakeCount(int widthDp, boolean saving) {
         int normal = flakeCount(widthDp);
         return saving ? Math.round(normal * .5f) : normal;
+    }
+
+    static int flakeCount(int widthDp, int heightDp, boolean saving) {
+        // Keep short pop-ups and landscape windows readable at larger flake sizes.
+        int areaLimit = (int) Math.min(SnowField.LIMIT,
+                Math.max(96L, (long) widthDp * heightDp / 560));
+        int count = Math.min(flakeCount(widthDp), areaLimit);
+        return saving ? Math.round(count * .5f) : count;
     }
 
     // Android retains the previous instance on rotation, but not after process death.
@@ -162,6 +170,8 @@ public final class DecemberSnow extends View {
 
     private final SnowField field;
     private final SnowDrift floor;
+    private final SnowCaps caps;
+    private final SnowCaps.Spill spill = this::dropFromControl;
     private float fallTilt, targetTilt, transportTime;
     private android.hardware.SensorManager sensors;
     private final android.hardware.SensorEventListener tiltListener = new android.hardware.SensorEventListener() {
@@ -203,6 +213,7 @@ public final class DecemberSnow extends View {
         transportTime %= .05f;
         if (Math.abs(fallTilt) < .06f) return;
         floor.traceTilt(fallTilt, 9f);
+        caps.slide(fallTilt, spill);
     }
     private void seedFirstDust() {
         dust(floor, 4.8f);
@@ -234,11 +245,11 @@ public final class DecemberSnow extends View {
     private final Random rng = new Random();
 
     // Pre-allocated paints for batched drawPoints (ZERO per-frame allocations).
-    private final Paint farShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint farOutline = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint farPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint midShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint midOutline = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint midPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint nearShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint nearOutline = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint nearPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint driftPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Rect safe;
@@ -321,21 +332,25 @@ public final class DecemberSnow extends View {
         midPts = new float[midCap * 2];
         nearPts = new float[nearCap * 2];
 
-        configurePointPaints();
+        boolean night = (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        caps = new SnowCaps(root, this, ids, night);
+        configurePointPaints(night);
 
     }
 
-    private void configurePointPaints() {
-        float farDiam = Math.max(0.75f, 0.9f * dp);
-        float midDiam = Math.max(1.05f, 1.6f * dp);
-        float nearDiam = Math.max(1.50f, 2.45f * dp);
-
-        setupDotPaint(farShadowPaint, farDiam + 0.18f * dp, 0x1A477491);
-        setupDotPaint(farPaint, farDiam, 0x8CEAF4FC);
-        setupDotPaint(midShadowPaint, midDiam + 0.24f * dp, 0x2B477491);
-        setupDotPaint(midPaint, midDiam, 0xCCFFFFFF);
-        setupDotPaint(nearShadowPaint, nearDiam + 0.28f * dp, 0x44477491);
-        setupDotPaint(nearPaint, nearDiam, 0xF5FFFFFF);
+    private void configurePointPaints(boolean night) {
+        // Two concentric dots give a narrow, continuous rim even against white cards.
+        float farDiam = 1.46f * dp;
+        float midDiam = 2.36f * dp;
+        float nearDiam = 3.55f * dp;
+        setupDotPaint(farOutline, farDiam + .66f * dp, night ? 0x378C9095 : 0x6C787B80);
+        setupDotPaint(farPaint, farDiam, 0xCDEEF2F6);
+        setupDotPaint(midOutline, midDiam + .79f * dp, night ? 0x5091969D : 0x8073767A);
+        setupDotPaint(midPaint, midDiam, 0xE9FCFDFE);
+        setupDotPaint(nearOutline, nearDiam + .91f * dp, night ? 0x619B9EA4 : 0x90727479);
+        setupDotPaint(nearPaint, nearDiam, 0xF8FFFFFF);
     }
 
     private static void setupDotPaint(Paint p, float strokeWidth, int color) {
@@ -348,12 +363,14 @@ public final class DecemberSnow extends View {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        caps.attach();
         resumeLoop();
     }
 
     @Override
     protected void onDetachedFromWindow() {
         pauseLoop();
+        caps.detach();
         super.onDetachedFromWindow();
     }
 
@@ -518,6 +535,13 @@ public final class DecemberSnow extends View {
             rawVy = Math.max(-maxV, Math.min(maxV, rawVy));
             touchVx = touchVx * 0.50f + rawVx * 0.50f;
             touchVy = touchVy * 0.50f + rawVy * 0.50f;
+            // Coalesced pointer events can skip an entire small button.
+            int steps = Math.min(10, (int) (Math.hypot(x - lastTouchX, y - lastTouchY) * invDp / 18f));
+            for (int i = 1; i < steps; i++) {
+                float t = (float) i / steps;
+                caps.brush(lastTouchX + (x - lastTouchX) * t, lastTouchY + (y - lastTouchY) * t,
+                        28f * dp, .72f);
+            }
             touchX = x;
             touchY = y;
             lastTouchX = x;
@@ -538,6 +562,8 @@ public final class DecemberSnow extends View {
         float radiusDp = Math.min(46f, 22f + speedDpSec * 0.022f);
         float strength = Math.max(0.28f, Math.min(0.85f, 0.30f + speedDpSec / 950f));
 
+        float brushed = caps.brush(x, y, radiusDp * dp, strength);
+        if (brushed > .1f) kickUpPowder(x, y, radiusDp * dp * .35f, brushed, fvx, fvy);
         if (clipBottom == safe.bottom && !safe.isEmpty() && !floor.isEmpty()) {
             if (y >= safe.bottom - 9f * dp - reachPx && y <= safe.bottom + 24f * dp) {
                 float frac = Math.max(0f, Math.min(1f, (x-safe.left) / safe.width()));
@@ -568,6 +594,16 @@ public final class DecemberSnow extends View {
         puffCursor = cur;
     }
 
+    private void dropFromControl(float x, float y, float tilt) {
+        if (count == 0) return;
+        int i = puffCursor;
+        puffCursor = (i + 1) % count;
+        px[i] = x;
+        py[i] = y;
+        vx[i] = tilt * 75f * dp;
+        vy[i] = baseVy[i] + 42f * dp;
+    }
+
     private void updateBounds() {
         WindowInsets wi = getRootWindowInsets();
         Insets bars = wi == null ? Insets.NONE : wi.getInsets(
@@ -585,7 +621,8 @@ public final class DecemberSnow extends View {
             clearTouch();
             return;
         }
-        int desired = flakeCount(Math.round((right - bars.left) / dp), powerSaving);
+        int desired = flakeCount(Math.round((right - bars.left) / dp),
+                Math.round((bottom - bars.top) / dp), powerSaving);
         boolean changed = !initialized || count != desired || safe.left != bars.left || safe.top != bars.top
                 || safe.right != right || safe.bottom != bottom;
         if (!changed && clipBottom == visible) return;
@@ -599,6 +636,7 @@ public final class DecemberSnow extends View {
             for (int i = kept; i < count; i++) spawnFlake(i, true);
             initialized = true;
         }
+        caps.fit(safe, clipBottom);
         batchPoints();
         invalidate();
     }
@@ -628,7 +666,7 @@ public final class DecemberSnow extends View {
                 : safe.top - rng.nextFloat() * 14f * dp;
     }
 
-    private void step(float dt, float time) {
+    void step(float dt, float time) {
         // Decay finger wake & tap burst smoothly after finger lift.
         if (!touchActive && wakeTimer > 0f) {
             wakeTimer = Math.max(0f, wakeTimer - dt);
@@ -711,11 +749,17 @@ public final class DecemberSnow extends View {
             if (x < safeLeft) x += safeWidth;
             else if (x >= safeRight) x -= safeWidth;
 
-            if (y >= floorBandTop && cvy > 0f) {
+            float radius = (l == 0 ? farOutline : l == 1 ? midOutline : nearOutline).getStrokeWidth() * .5f;
+            int chance = ((i * 0x632BE5AB) ^ (salt * 0x9E3779B9)) >>> 22;
+            if (cvy > 0f && y < clipBottom && caps.catchFlake(px[i], py[i], x, y, radius, l, chance)) {
+                spawnFlake(i, false);
+                continue;
+            }
+            if (y + radius >= floorBandTop && cvy > 0f) {
                 // Bottom floor snowbank accumulation.
                 float frac = (x - safeLeft) / Math.max(1f, safeWidth);
                 float surf = safeBottom - bankHeight(floor.surface(frac), frac) * dp;
-                if (y >= surf) {
+                if (y + radius >= surf) {
                     if (l >= 1 && (((i + salt) * 0x5F356495) >>> 22) < 560) {
                         floor.deposit(frac, l == 2 ? .84f : .64f);
                     }
@@ -802,28 +846,21 @@ public final class DecemberSnow extends View {
         if (!initialized || safe.isEmpty()) return;
         int save = canvas.save();
         canvas.clipRect(safe.left, safe.top, safe.right, clipBottom);
+        caps.refresh(SystemClock.uptimeMillis(), powerSaving);
+        caps.draw(canvas);
         if (clipBottom == safe.bottom) drawPowder(canvas);
 
         // 2. Batched drawPoints across 3 depth parallax layers (6 total GPU draw calls!).
         if (farCount > 0) {
-            canvas.save();
-            canvas.translate(0f, 0.16f * dp);
-            canvas.drawPoints(farPts, 0, farCount, farShadowPaint);
-            canvas.restore();
+            canvas.drawPoints(farPts, 0, farCount, farOutline);
             canvas.drawPoints(farPts, 0, farCount, farPaint);
         }
         if (midCount > 0) {
-            canvas.save();
-            canvas.translate(0f, 0.22f * dp);
-            canvas.drawPoints(midPts, 0, midCount, midShadowPaint);
-            canvas.restore();
+            canvas.drawPoints(midPts, 0, midCount, midOutline);
             canvas.drawPoints(midPts, 0, midCount, midPaint);
         }
         if (nearCount > 0) {
-            canvas.save();
-            canvas.translate(0f, 0.26f * dp);
-            canvas.drawPoints(nearPts, 0, nearCount, nearShadowPaint);
-            canvas.restore();
+            canvas.drawPoints(nearPts, 0, nearCount, nearOutline);
             canvas.drawPoints(nearPts, 0, nearCount, nearPaint);
         }
 

@@ -9,7 +9,7 @@ import androidx.lifecycle.ViewModelStoreOwner;
 
 /** The activity owns its snow across a display change. No views, listeners or context survive. */
 public final class SnowField extends ViewModel {
-    static final int LIMIT = 500;
+    static final int LIMIT = 736;
     final SnowDrift floor = new SnowDrift(9f);
     final Rect bounds = new Rect();
     final float[] px = new float[LIMIT], py = new float[LIMIT];

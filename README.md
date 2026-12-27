@@ -7,7 +7,7 @@ Hidden Features unlocker
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones with a native **Samsung One UI 9 (SESL9)** interface that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, optional automatic GitHub release notifications and manual update checks, and optional on-device Gemma 4 reply suggestions.
 
 - Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "OneUi Pro"; package ID is unchanged so v2.x/v3.x installs upgrade cleanly in place)
-- Preview source version 5.0.2 (versionCode 81)
+- Preview source version 5.0.2 (versionCode 82)
 - Full follows stable GitHub releases. Preview 4.7.3 and later check for Preview prereleases separately. Older Preview versions need one manual Preview update. Each edition offers a manual check and optional daily alerts.
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
@@ -137,7 +137,7 @@ OneUi Pro 5.0.0 Preview brings the four-tab SESL9 interface to the Full edition,
 - **Check my Galaxy** runs local diagnostics. Review a finding or restart one app at a time. Other pending changes stay in the list.
 - **Customise** lets you try Smart Replies and action chips with a sample notification. Use the settings button in each sheet to configure real suggestions.
 - **Favourites** gives you shortcuts to Gallery, Camera, Samsung Health, Voice Recorder, Smart Replies and Customisation.
-- **December snow** responds to touch and tilt and settles at the bottom of the screen. Turn it on or off in **Customise**. Power saving halves the number of flakes and slows down the animation updates. Turning off system animations pauses the snow. The toolbar coffee glow and three-day reminder have separate switches.
+- **December snow** has larger white flakes with a faint grey rim. Snow collects on visible cards, buttons, icons, headings and the lower edge of the screen. Tilt your phone or brush it away with your finger. Turn it on or off in **Customise**. Power saving halves the flake count and slows the animation updates. Turning off system animations pauses the snow. The coffee glow and three-day reminder have separate switches.
 - **Foldables** keep the same four destinations in a navigation drawer when the window is wide enough.
 
 ### Installation
@@ -426,6 +426,7 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 
 ## Changelog
 
+- **5.0.2 Preview (code 82)** refreshes December snow in light and dark mode. This replaces the first 5.0.2 APK at the same download link. Install it over build 81 to get the snow update.
 - **5.0.2 Preview (code 81)** improves Fold and split-screen layouts, restores search and preview state after resizing, preserves December snow through rotation and adds an optional Galaxy reviews link at the end of Home.
 - **5.0.1 Preview (code 80)** gives Galaxy Headline its own Superuser control, verification, restore and separate restart review. Auto setup preserves the optional Vector override.
 

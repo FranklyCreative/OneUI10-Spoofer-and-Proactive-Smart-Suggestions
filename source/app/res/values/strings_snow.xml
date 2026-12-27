@@ -1,7 +1,7 @@
 <resources>
     <string name="snow_title">December snow</string>
-    <string name="snow_summary">Snow falls in December. Tilt your phone or brush snow from the lower edge.</string>
-    <string name="snow_power_saving">Fewer flakes fall in December with power saving on. Tilt your phone or brush the snow away.</string>
+    <string name="snow_summary">In December, snow settles on cards and buttons. Tilt your phone or brush it away with a finger.</string>
+    <string name="snow_power_saving">Power saving reduces snowfall. You can still tilt your phone or brush snow off cards and buttons.</string>
     <string name="snow_reduced_motion">Snow pauses while animations are turned off on your phone.</string>
     <string name="snow_disabled">December snow is off.</string>
     <string name="snow_off">Turn off December snow</string>
