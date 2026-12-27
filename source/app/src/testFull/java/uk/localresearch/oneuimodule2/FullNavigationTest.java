@@ -126,6 +126,56 @@ public class FullNavigationTest {
         click("Notification settings");
         assertTrue(current() instanceof FeatureHubFragments.ProactiveSmartFeatureFragment);
     }
+    @Test public void headlineIsReachableWithoutVector(){
+        boot();
+        assertFalse(a.isModuleHookActive());
+        a.selectTab(R.id.nav_system);
+        idle();
+        click("Galaxy Headline");
+        assertTrue(current() instanceof GalaxyHeadlineFragment);
+        sample(false);
+        click("Galaxy Headline");
+        assertTrue(current() instanceof GalaxyHeadlineFragment);
+        assertNotNull(find(current().getPreferenceScreen(),"Unavailable here"));
+        assertNull(find(current().getPreferenceScreen(),"Use Galaxy Headline"));
+    }
+    @Test @org.robolectric.annotation.Config(qualifiers="w320dp-h720dp-night-xhdpi")
+    public void headlineOffersASeparateConfirmationAndReview(){
+        org.robolectric.shadows.ShadowBuild.setManufacturer("samsung");
+        boot();
+        assertFalse(a.isModuleHookActive());
+        a.getSpoofPrefs().edit().putBoolean(Config.K_ENABLED,false)
+                .putBoolean(Config.K_SYSUI_HEADLINE,false).commit();
+        sample(false);
+        click("Galaxy Headline");
+        GalaxyHeadlineFragment page=(GalaxyHeadlineFragment)current();
+        assertNotNull(find(page.getPreferenceScreen(),"No Vector required"));
+        // Supply a supported device and an observed phone value. Never invoke su in this test.
+        org.robolectric.util.ReflectionHelpers.setField(a,"device",new CompatChecker.DeviceSnapshot(
+                37,90500,20263,null,null,null,false,null,false,false,false,false,false));
+        org.robolectric.util.ReflectionHelpers.setField(page,"generation",99);
+        org.robolectric.util.ReflectionHelpers.setField(page,"working",false);
+        org.robolectric.util.ReflectionHelpers.setField(page,"value","false");
+        page.reloadScreen();
+        Preference sw=find(page.getPreferenceScreen(),"Use Galaxy Headline");
+        assertTrue(sw.isEnabled());
+        assertFalse(sw.callChangeListener(true));
+        AlertDialog dialog=(AlertDialog)ShadowDialog.getLatestDialog();
+        assertTrue(dialog.isShowing());
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+        idle();
+        assertFalse(a.getSpoofPrefs().getBoolean(Config.K_ENABLED,true));
+        assertFalse(a.getSpoofPrefs().getBoolean(Config.K_SYSUI_HEADLINE,true));
+        assertFalse(PermanentSettings.originals(a).contains(PermanentOption.HEADLINE.name()));
+        click("Restart System UI");
+        android.app.Dialog review=ShadowDialog.getLatestDialog();
+        assertTrue(review.isShowing());
+        assertEquals(View.VISIBLE,review.findViewById(R.id.sheet_sysui_section).getVisibility());
+        assertEquals(View.GONE,review.findViewById(R.id.sheet_apps_section).getVisibility());
+        review.findViewById(R.id.sheet_btn_later).performClick();
+        idle();
+        assertFalse(review.isShowing());
+    }
     @Test public void snowAndCalendar() {
         assertTrue(DecemberSnow.eligible(Calendar.DECEMBER,true,true));
         assertFalse(DecemberSnow.eligible(Calendar.NOVEMBER,true,true));

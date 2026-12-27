@@ -10,7 +10,7 @@ enum PermanentOption {
     VIBRATE("secure", "status_bar_show_vibrate_icon", "Vibrate icon", "Show the status bar icon in vibrate mode."),
     ONE_HAND("system", "any_screen_enabled", "One-handed mode", "Shrink the display for easier reach."),
     CONTROL("system", "multi_control_enabled", "Multi Control", "Requires another compatible Galaxy device and Samsung account setup."),
-    HEADLINE(null, Config.PROP_SYSUI_HEADLINE, "Samsung Headline", "Status bar pill. The separate Vector switch can override this value."),
+    HEADLINE(null, Config.PROP_SYSUI_HEADLINE, "Galaxy Headline", "Show live activities in the status bar using Superuser."),
     BIXBY(null, Config.PROP_BLOCK_BIXBY_EFFECT, "Bixby automation effects", "Experimental. Clears the block flag when on. Requires Headline and a supported routine."),
     WFD(null, Config.PROP_WFD_ENABLE, "Wireless display flag", "Experimental. Does not enable every Smart View feature.");
 

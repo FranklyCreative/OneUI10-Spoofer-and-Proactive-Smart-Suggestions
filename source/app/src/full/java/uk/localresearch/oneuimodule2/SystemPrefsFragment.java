@@ -67,38 +67,7 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
 
-        boolean hlAvail = !h.isCategoryDimmed(CompatChecker.CAT_HEADLINE);
-        boolean hlOn = prefs.getBoolean(Config.K_SYSUI_HEADLINE, Config.D_SYSUI_HEADLINE);
-        boolean hlPaused = SysUiCrashGuard.isPaused(requireContext());
-        if (hlPaused) {
-            Preference hlPref = addBadgeNavigationPref(sysCat,
-                    R.drawable.ic_oui_notification_outline,
-                    "Samsung Headline",
-                    "Paused by crash-loop guard",
-                    getString(R.string.diag_state_failed),
-                    R.color.oneui_error, R.color.oneui_error_container,
-                    () -> h.navigateToSubPage(new HeadlineSubFragment(),
-                            "Samsung Headline", "Crash-loop guard active"));
-            hlPref.setDotVisibility(true);
-        } else {
-            String hlSum = !hlAvail
-                    ? h.unavailableBadge(CompatChecker.CAT_HEADLINE, "Requires One UI 9.5")
-                    : "Gemini Live and ongoing activities";
-            addSplitSuitePref(sysCat,
-                    R.drawable.ic_oui_notification_outline,
-                    "Headline hook",
-                    hlSum,
-                    null,
-                    hlAvail,
-                    hlOn,
-                    () -> h.navigateToSubPage(new HeadlineSubFragment(),
-                            "Samsung Headline", "Status pill & crash-loop guard"),
-                    checked -> {
-                        prefs.edit().putBoolean(Config.K_SYSUI_HEADLINE, checked).commit();
-                        h.onPrefChanged();
-                        if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
-                    });
-        }
+        GalaxyHeadlineFragment.addEntry(this, sysCat);
 
         boolean svAvail = !h.isCategoryDimmed(CompatChecker.CAT_SMART_VIEW);
         boolean svOn = prefs.getBoolean(Config.K_SMART_VIEW, Config.D_SMART_VIEW)

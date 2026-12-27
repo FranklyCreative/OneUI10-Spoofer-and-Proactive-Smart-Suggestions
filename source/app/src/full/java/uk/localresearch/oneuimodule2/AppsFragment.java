@@ -240,7 +240,10 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         String destTitle = hit.group.title;
         switch (hit.group) {
             case SYSTEM:
-                if ("Edge panel".equals(hit.title)) {
+                if (FeatureSearch.HEADLINE.equals(hit.title)) {
+                    GalaxyHeadlineFragment.open(h);
+                    return;
+                } else if ("Edge panel".equals(hit.title)) {
                     page = new FeatureHubFragments.SystemUiFeatureFragment();
                     destTitle = "System UI & Lock Screen";
                 } else if ("Smart View & Cast".equals(hit.title)) {
@@ -460,6 +463,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
 
         // Top-level Samsung app sub-menus (1-8)
         appGroups = addCategory(screen, "Samsung apps");
+        GalaxyHeadlineFragment.addEntry(this, appGroups);
 
         // 1. System UI & Lock Screen
         boolean nowBarOn = p.getBoolean(Config.K_NOW_BAR_AGSL_GLOW, Config.D_NOW_BAR_AGSL_GLOW);

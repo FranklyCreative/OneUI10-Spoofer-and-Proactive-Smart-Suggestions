@@ -10,6 +10,7 @@ final class FeatureSearch {
     static final String GALLERY_MORE="More Gallery features";
     static final String GALLERY_HELP="Settings and help";
     static final String ALERT = "_ui_update_alerts";
+    static final String HEADLINE = "Galaxy Headline";
     private static void tool(String section, String title, String key, String terms) {
         new FeatureSearch(TOOLS, title, key, terms, section);
     }
@@ -85,7 +86,8 @@ final class FeatureSearch {
         new FeatureSearch(GALLERY,"Gen video settings",null,"samsung",GALLERY_HELP);
         new FeatureSearch(GALLERY,"Recompose",null,"move photo adjust", GALLERY_HELP);
         new FeatureSearch(GALLERY,"Home screen video",null,"wallpaper loop", GALLERY_MORE);
-        new FeatureSearch(GEMINI,"Enable Samsung Headline hook",Config.K_SYSUI_HEADLINE,"pill ongoing notification now bar");
+        new FeatureSearch(SYSTEM,HEADLINE,null,"samsung headline status bar pill ongoing activity notifications live timer music root superuser without vector permanent unlocks");
+        new FeatureSearch(GEMINI,"Vector override for Headline",Config.K_SYSUI_HEADLINE,"enable samsung headline hook pill ongoing notification now bar");
         new FeatureSearch(GEMINI,"Headline lighting preview",Config.K_HEADLINE_LIGHTING_PRESET,"nudge now bar google headline glow guiding light gus");
         new FeatureSearch(GEMINI,"GUS nudge test hook",Config.K_SYSUI_NUDGE_GUS_TEST,"nudge_action_gus nudge_recall_gus SmartReplyNudge");
         new FeatureSearch(GEMINI,"Gemini Live in Headline",Config.K_HEADLINE_GEMINI_LIVE,"ai agent floating feature live notification google shader automation energy");

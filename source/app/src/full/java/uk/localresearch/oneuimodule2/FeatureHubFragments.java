@@ -42,6 +42,8 @@ final class FeatureHubFragments {
                                 "System UI Advanced", "Crash-loop guard, test glows & GUS"));
             }
 
+            GalaxyHeadlineFragment.addEntry(this, addCategory(screen, "Status bar"));
+
             // Now Bar AGSL glow
             PreferenceCategory nowBarCat = addCategory(screen, "Lock Screen Now Bar");
             boolean nowBarGlowOn = prefs.getBoolean(Config.K_NOW_BAR_AGSL_GLOW, Config.D_NOW_BAR_AGSL_GLOW);
@@ -75,8 +77,8 @@ final class FeatureHubFragments {
                         h.onPrefChanged();
                     });
 
-            // Gemini Live & Status Bar Headline
-            PreferenceCategory hlCat = addCategory(screen, "Gemini Live & Status Bar Headline");
+            // Optional Vector effects are independent of the saved phone setting.
+            PreferenceCategory hlCat = addCategory(screen, "Gemini Live effects · Vector");
             boolean geminiLiveOn = prefs.getBoolean(Config.K_HEADLINE_GEMINI_LIVE, Config.D_HEADLINE_GEMINI_LIVE);
             boolean googleEnergyOn = prefs.getBoolean(Config.K_HEADLINE_GOOGLE_ENERGY, Config.D_HEADLINE_GOOGLE_ENERGY);
             addSwitchPref(hlCat,

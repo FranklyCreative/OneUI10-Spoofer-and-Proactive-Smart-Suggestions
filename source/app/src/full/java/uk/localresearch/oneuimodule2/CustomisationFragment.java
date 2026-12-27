@@ -138,6 +138,7 @@ public final class CustomisationFragment extends BaseSeslPrefsFragment {
         sample.setLayoutResource(R.layout.five_sample);
         preview.addPreference(sample);
         PreferenceCategory alerts=addCategory(s,"Notifications");
+        GalaxyHeadlineFragment.addEntry(this, alerts);
         nav(alerts,R.drawable.ic_oui_message_bot,"Smart Replies",chips?"Reply style and suggestions":
             prefs().getBoolean("short",false)?"Showing brief replies":"Showing conversational replies",()->showStyle(false));
         nav(alerts,R.drawable.ic_oui_star_outline,"Action chips",chips?"Showing events and reminders":"Events, reminders and more",()->showStyle(true));

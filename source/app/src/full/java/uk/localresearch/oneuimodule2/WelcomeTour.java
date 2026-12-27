@@ -118,7 +118,14 @@ public final class WelcomeTour extends DialogFragment {
         action.setSingleLine(false);
         action.setMaxLines(3);
         action.setOnClickListener(v -> {
-            if (step==ROOT && !Config.IS_PREVIEW) checkRoot();
+            if (step==ROOT && Config.IS_PREVIEW) {
+                SettingsActivity a=(SettingsActivity)requireActivity();
+                dismiss();
+                a.getWindow().getDecorView().post(() -> {
+                    if (!a.isFinishing() && !a.isDestroyed() && !a.getSupportFragmentManager().isStateSaved())
+                        GalaxyHeadlineFragment.open(a);
+                });
+            } else if (step==ROOT) checkRoot();
             else if (step==PHOTO_ASSIST)
                 ((SettingsActivity)requireActivity()).openUrl(ContributorLinks.LABS_RELEASE);
         });
@@ -180,9 +187,10 @@ public final class WelcomeTour extends DialogFragment {
 
     private void bindAction() {
         boolean root=step==ROOT && !Config.IS_PREVIEW;
-        action.setVisibility(root || step==PHOTO_ASSIST ? View.VISIBLE : View.GONE);
+        action.setVisibility(step==ROOT || step==PHOTO_ASSIST ? View.VISIBLE : View.GONE);
         action.setEnabled(!root || !checking);
         action.setText(step==PHOTO_ASSIST ? "Download Galaxy Labs"
+                : Config.IS_PREVIEW ? "Open Galaxy Headline"
                 : checking ? "Checking…" : lastCheck==null ? "Check root access" : "Check again");
         status.setVisibility(root && lastCheck!=null ? View.VISIBLE : View.GONE);
         status.setText(root ? lastCheck : null);
@@ -199,7 +207,8 @@ public final class WelcomeTour extends DialogFragment {
         boolean previewIntro = step == ROOT && Config.IS_PREVIEW;
         heading.setText(previewIntro ? "OneUi Pro Preview" : TITLE[step]);
         detail.setText(previewIntro
-                ? "You’re using Preview. Use Preview updates only. The Full app is a separate installation."
+                ? "Galaxy Headline only needs Superuser on supported phones. Open it here or in Customise. "
+                    + "Tap Next for features that use Vector.\n\nPreview has separate settings and updates."
                 : BODY[step]);
         stopDemo();
         if (previewIntro) {

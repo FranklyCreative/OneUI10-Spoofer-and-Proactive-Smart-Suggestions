@@ -1001,7 +1001,7 @@ final class CompatChecker {
      * Pure-Java 1-tap "Auto-set up for my phone" recommendation map.
      * Returns ONLY compatible, installed safe preference keys and values.
      * NEVER enables risky presets (samsung_camera, store, settings), any_scoped, model spoof,
-     * or unsupported Samsung Headline.
+     * or the optional Headline override. Never change an existing Headline choice.
      */
     static Map<String, Object> computeAutoSetupPrefs(DeviceSnapshot d) {
         Map<String, Object> out = new LinkedHashMap<>();
@@ -1020,7 +1020,6 @@ final class CompatChecker {
         out.put(Config.K_PRESET_PREFIX + Config.PRESET_GEMINI_AGENT, Boolean.FALSE);
 
         if (d == null) {
-            out.put(Config.K_SYSUI_HEADLINE, Boolean.FALSE);
             out.put(Config.K_AI_ASSIST_SUITE, Boolean.FALSE);
             out.put(Config.K_OBJECT_ERASER, Boolean.FALSE);
             out.put(Config.K_HEALTH_ASSIST, Boolean.FALSE);
@@ -1031,10 +1030,6 @@ final class CompatChecker {
         }
 
         Map<String, FeatureStatus> ev = evaluate(d);
-
-        // Headline only on genuine One UI 9.5 (Android 17, SDK 37) without Port ROM mismatch
-        FeatureStatus hl = ev.get(CAT_HEADLINE);
-        out.put(Config.K_SYSUI_HEADLINE, Boolean.valueOf(hl != null && hl.available && !d.isPortRomMismatch()));
 
         // AI Select / Ask Bixby only when SDK >= 35 and required versions are installed
         FeatureStatus aiSel = ev.get(CAT_AI_SELECT);
@@ -1465,6 +1460,12 @@ final class CompatChecker {
                 liveEffectGs, zoomEnhancer, smartView, galleryLiveWallpaper, edgePanel, false);
     }
 
+    // The native setting works before module setup. Reject older firmware and mismatched ports.
+    static boolean supportsNativeHeadline(DeviceSnapshot device) {
+        return device != null && device.isOneUi95OrNewer() && !device.isPortRomMismatch()
+                && (device.realOneUiInt <= 0 || device.realOneUiInt >= 90500);
+    }
+
     // Query only the selected targets. A separate list previously missed Edge panels.
     private static List<ScopeEntry> collectScope(java.util.function.Predicate<String> available,
             Set<String> enabledPresets, boolean aiSuite, boolean photoAssist, boolean healthAssist,
@@ -1479,8 +1480,8 @@ final class CompatChecker {
         boolean wantNow = nowSuite || hasPreset(enabledPresets, "now_suite");
         if (headline || wantNow) {
             String r = (headline && wantNow)
-                    ? "Samsung Headline status bar pill & Now Brief notifications"
-                    : (headline ? "Samsung Headline status bar pill" : "Now Brief notification flags");
+                    ? "Optional Headline override and Now Brief notifications"
+                    : (headline ? "Optional Vector override for Galaxy Headline" : "Now Brief notification flags");
             addScope(collected, "System UI", "com.android.systemui", r);
         }
 

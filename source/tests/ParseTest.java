@@ -1705,9 +1705,25 @@ public class ParseTest {
         hasInactiveTip && hasPortTip && hasLabsTip && hasRiskyFix && hasMissingComp);
     java.util.Map<String, Object> autoS26 = CompatChecker.computeAutoSetupPrefs(s26uFull);
     java.util.Map<String, Object> autoPort = CompatChecker.computeAutoSetupPrefs(portRomSnap);
+    CompatChecker.DeviceSnapshot noVector = new CompatChecker.DeviceSnapshot(
+        37, 90500, 20263, null, null, null, false, null, false, false, false, false, false);
+    check("Galaxy Headline uses native support even with module hooks, Google and AI updates absent",
+        CompatChecker.supportsNativeHeadline(noVector)
+        && CompatChecker.supportsNativeHeadline(s26uFull)
+        && !CompatChecker.supportsNativeHeadline(null)
+        && !CompatChecker.supportsNativeHeadline(portRomSnap)
+        && !CompatChecker.supportsNativeHeadline(oneUi90Snap));
+    check("Headline search separates Superuser from the optional Vector override",
+        FeatureSearch.find("galaxy headline", false, java.util.Map.of()).get(0).group == AppTopic.SYSTEM
+        && FeatureSearch.find("samsung headline superuser", false, java.util.Map.of()).get(0).key == null
+        && FeatureSearch.find("headline", true, java.util.Map.of(Config.K_SYSUI_HEADLINE, true))
+            .stream().anyMatch(hit -> Config.K_SYSUI_HEADLINE.equals(hit.key)));
+    check("Auto setup preserves both saved and Vector Headline choices",
+        java.util.Arrays.asList(autoS26, autoPort, CompatChecker.computeAutoSetupPrefs(noVector),
+                CompatChecker.computeAutoSetupPrefs(null)).stream().noneMatch(m ->
+                    m.containsKey(Config.K_SYSUI_HEADLINE) || m.containsKey(Config.PROP_SYSUI_HEADLINE)));
     check("v3.0 compat: computeAutoSetupPrefs enables safe installed features only and never risky/unsupported",
         Boolean.TRUE.equals(autoS26.get(Config.K_ENABLED))
-        && Boolean.TRUE.equals(autoS26.get(Config.K_SYSUI_HEADLINE))
         && Boolean.TRUE.equals(autoS26.get(Config.K_HEALTH_ASSIST))
         && Boolean.TRUE.equals(autoS26.get(Config.K_NOW_SUITE))
         && Boolean.FALSE.equals(autoS26.get(Config.K_MODEL_ON))
@@ -1715,7 +1731,6 @@ public class ParseTest {
         && Boolean.FALSE.equals(autoS26.get(Config.K_PRESET_PREFIX + "samsung_camera"))
         && Boolean.FALSE.equals(autoS26.get(Config.K_PRESET_PREFIX + "store"))
         && Boolean.FALSE.equals(autoS26.get(Config.K_PRESET_PREFIX + "settings"))
-        && Boolean.FALSE.equals(autoPort.get(Config.K_SYSUI_HEADLINE))
         && Boolean.FALSE.equals(autoPort.get(Config.K_HEALTH_ASSIST))
         && Boolean.FALSE.equals(autoPort.get(Config.K_NOW_SUITE)));
     CompatChecker.DeviceSummary sumS26 = CompatChecker.summarizeForDevice(s26uFull);
@@ -1893,7 +1908,6 @@ public class ParseTest {
     java.util.Map<String, Object> autoNull = CompatChecker.computeAutoSetupPrefs(null);
     check("v3.0 compat: computeAutoSetupPrefs(null) returns safe minimal defaults",
         Boolean.TRUE.equals(autoNull.get(Config.K_ENABLED))
-        && Boolean.FALSE.equals(autoNull.get(Config.K_SYSUI_HEADLINE))
         && Boolean.FALSE.equals(autoNull.get(Config.K_PRESET_PREFIX + "samsung_camera")));
     CompatChecker.DeviceSummary sumNull = CompatChecker.summarizeForDevice(null);
     check("v3.0 compat: summarizeForDevice(null) handles null safely",
@@ -2570,6 +2584,24 @@ public class ParseTest {
         public boolean save(String v) { if (refuseBackup) return false; original = v; return true; }
     }
     FakeOption testOption = new FakeOption();
+    FakeOption phoneFlag = new FakeOption();
+    phoneFlag.value = "";
+    PermanentOption headlineFlag = PermanentOption.HEADLINE;
+    check("Headline saves the old value, reads back the new value and restores the phone default",
+        headlineFlag.needsRoot() && "persist.debug.sysui.headline".equals(headlineFlag.key)
+        && headlineFlag.apply(phoneFlag, phoneFlag, "", "true") == PermanentOption.Result.VERIFIED
+        && "".equals(phoneFlag.original) && headlineFlag.enabled(phoneFlag.value)
+        && headlineFlag.apply(phoneFlag, phoneFlag, "true", "true") == PermanentOption.Result.VERIFIED
+        && phoneFlag.writes == 1
+        && headlineFlag.apply(phoneFlag, phoneFlag, "true", phoneFlag.original) == PermanentOption.Result.VERIFIED
+        && phoneFlag.original == null && "".equals(phoneFlag.value) && phoneFlag.writes == 2);
+    phoneFlag.value = "true";
+    phoneFlag.ignoreWrite = true;
+    check("Headline refuses stale values and never reports a failed write as saved",
+        headlineFlag.apply(phoneFlag, phoneFlag, "", "false") == PermanentOption.Result.STALE
+        && phoneFlag.writes == 2
+        && headlineFlag.apply(phoneFlag, phoneFlag, "true", "false") == PermanentOption.Result.UNVERIFIED
+        && "true".equals(phoneFlag.original) && "true".equals(phoneFlag.value));
     check("Stale and absent settings cannot be overwritten",
         PermanentOption.SPLIT.apply(testOption, testOption, "1", "0") == PermanentOption.Result.STALE
         && PermanentOption.SPLIT.apply(testOption, testOption, null, "1") == PermanentOption.Result.STALE

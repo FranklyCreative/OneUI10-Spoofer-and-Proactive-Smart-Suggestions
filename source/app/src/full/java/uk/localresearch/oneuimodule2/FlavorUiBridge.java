@@ -403,10 +403,8 @@ final class FlavorUiBridge {
                 styleBadge(ctx, badge, ctx.getString(R.string.home_status_inactive),
                         R.color.oneui_warning, R.color.oneui_warning_container);
                 if (sparkleHost != null) sparkleHost.setVisibility(View.GONE);
-                headline.setText(!host.isWorldReadable()
-                        ? "Enable OneUi Pro in Vector or LSPosed"
-                        : "Module is not active yet");
-                detail.setText("Turn on OneUi Pro in your Xposed manager, tick target apps, then reopen this app.");
+                headline.setText("Module hooks are inactive");
+                detail.setText("Use Vector or LSPosed for app hooks. For Galaxy Headline, open Customise and use Superuser alone.");
                 String mgrLabel = (host.safeLaunchIntent("org.matrix.vector.manager") != null
                         || host.safeLaunchIntent("org.lsposed.vector") != null) ? "Open Vector"
                         : (host.safeLaunchIntent("org.lsposed.manager") != null

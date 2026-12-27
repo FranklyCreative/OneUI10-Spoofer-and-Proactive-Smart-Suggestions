@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">What’s new in %1$s</string>
-    <string name="whats_new_body"><b>OneUi Pro 5.0</b>\nCheck my Galaxy brings local diagnostics and individual review to Home. Customise shows interactive Smart Replies and action chips, with links to the real notification and lighting settings.\n\nDecember snow reacts to tilt and touch. The toolbar coffee glow is optional. The four destinations adapt to larger screens.\n\nIf you use Vector, enable only one edition at a time. Avoid a KernelSU soft reboot with Galaxy Labs Full folders enabled.</string>
+    <string name="whats_new_body"><b>Galaxy Headline</b>\nOpen Customise → Galaxy Headline to show timers, calls and other live activities in the status bar. On supported Galaxy phones, Superuser is enough. You can leave Vector and Module hooks off.\n\nOneUi Pro checks the saved setting and lets you restore the original value. You decide when to restart System UI. Auto setup leaves your Headline choices alone.</string>
     <string name="whats_new_close">Close</string>
 </resources>

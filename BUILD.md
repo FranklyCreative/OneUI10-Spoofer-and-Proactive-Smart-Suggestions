@@ -160,6 +160,6 @@ extras/                  Optional standalone check app & torch-fix module
 
 ## 5.0 Preview validation
 
-Build the functional pre-release from the source directory with ./gradlew :app:assembleFullPreview. Use the Preview signing key and check its SHA-256 certificate against the previous public Preview. The signed asset name expected by the update checker is Features-Unlocker-5.0.0-Preview.apk, paired with its .sha256 file and the v5.0.0-preview pre-release tag.
+Build the functional pre-release from the source directory with ./gradlew :app:assembleFullPreview. Use the Preview signing key and check its SHA-256 certificate against the previous public Preview. For 5.0.1, use Features-Unlocker-5.0.1-Preview.apk and its .sha256 file with the v5.0.1-preview pre-release tag when publishing.
 
 Run the existing JVM suite with ./test.sh and the native layout tests with ./gradlew :app:testFullDebugUnitTest. The latter exercise the Full interface, including light and dark layouts, the notification sheet and cover-to-inner-screen transitions. They do not activate device hooks.

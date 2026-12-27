@@ -16,8 +16,8 @@ android {
         applicationId = "uk.localresearch.oneuimodule2"
         minSdk = 30
         targetSdk = 34
-        versionCode = 79
-        versionName = "5.0.0"
+        versionCode = 80
+        versionName = "5.0.1"
 
         ndk {
             abiFilters += "arm64-v8a"

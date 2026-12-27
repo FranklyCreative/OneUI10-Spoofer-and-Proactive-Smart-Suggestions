@@ -51,7 +51,12 @@ final class PermanentSettings {
     }
 
     static boolean headlineSaved() {
-        return PermanentOption.HEADLINE.enabled(readProperty(PermanentOption.HEADLINE, false));
+        return PermanentOption.HEADLINE.enabled(readHeadline(false));
+    }
+
+    /** A single-property probe. No Shizuku, app scope, or module state is needed. */
+    static String readHeadline(boolean withSuperuser) {
+        return readProperty(PermanentOption.HEADLINE, withSuperuser);
     }
 
     private static String readProperty(PermanentOption option, boolean elevated) {

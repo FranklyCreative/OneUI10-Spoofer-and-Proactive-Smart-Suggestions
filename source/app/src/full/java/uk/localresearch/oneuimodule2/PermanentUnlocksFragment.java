@@ -118,11 +118,12 @@ public final class PermanentUnlocksFragment extends BaseSeslPrefsFragment {
         }
 
         PreferenceCategory root = addCategory(screen, "One-time root · Saved phone flags");
+        GalaxyHeadlineFragment.addEntry(this, root);
         addActionPref(root, "Check flags with root",
                 "Use if Android hides values. Each change needs root once. Firmware and app support still matter.",
                 null, busy ? null : () -> refresh(true));
         for (PermanentOption option : PermanentOption.values()) {
-            if (option.needsRoot()) addOption(root, option, originals, true);
+            if (option.needsRoot() && option != PermanentOption.HEADLINE) addOption(root, option, originals, true);
         }
         addActionPref(root, "Review System UI restart",
                 "After changing Headline, restart System UI with root or wait for the next phone restart.",
@@ -143,7 +144,7 @@ public final class PermanentUnlocksFragment extends BaseSeslPrefsFragment {
         SettingsHost h = host();
         if (h == null) return false;
         if (option == PermanentOption.WFD) return h.isCategoryAvailable(CompatChecker.CAT_SMART_VIEW);
-        if (option == PermanentOption.HEADLINE || option == PermanentOption.BIXBY) {
+        if (option == PermanentOption.BIXBY) {
             CompatChecker.DeviceSnapshot device = h.getDeviceSnapshot();
             return device != null && device.isOneUi95OrNewer() && !device.isPortRomMismatch()
                     && !SysUiCrashGuard.isPaused(requireContext());
@@ -182,9 +183,6 @@ public final class PermanentUnlocksFragment extends BaseSeslPrefsFragment {
                 + option.detail + "\n\n" + (option.needsRoot()
                 ? "This writes a device-wide property using root. It can stay active even if you remove the app."
                 : "Shizuku will change this One UI setting. It may affect the whole device.");
-        if (option == PermanentOption.HEADLINE) {
-            message += " The hook crash guard cannot undo this flag. System UI will not restart automatically.";
-        }
         SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
                 .setTitle(option.title).setMessage(message)
                 .setNegativeButton(android.R.string.cancel, null)

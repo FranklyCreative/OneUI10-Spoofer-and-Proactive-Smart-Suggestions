@@ -7,7 +7,7 @@ Hidden Features unlocker
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones with a native **Samsung One UI 9 (SESL9)** interface that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, optional automatic GitHub release notifications and manual update checks, and optional on-device Gemma 4 reply suggestions.
 
 - Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "OneUi Pro"; package ID is unchanged so v2.x/v3.x installs upgrade cleanly in place)
-- Preview source version 5.0.0 (versionCode 79)
+- Preview source version 5.0.1 (versionCode 80)
 - Full follows stable GitHub releases. Preview 4.7.3 and later check for Preview prereleases separately. Older Preview versions need one manual Preview update. Each edition offers a manual check and optional daily alerts.
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
@@ -112,7 +112,19 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
 
-## OneUi Pro 5.0.0 Preview
+## OneUi Pro 5.0.1 Preview
+
+### Galaxy Headline with Superuser
+
+On a compatible Samsung phone running One UI 9.5 or later, open **Customise → Galaxy Headline**. You can also open it directly from **Features** or the Preview welcome screen. Turn on **Use Galaxy Headline** and approve the change. Allow Superuser for the edition you opened. If the phone hides the value, tap the status row to check it with Superuser first.
+
+The phone reads `persist.debug.sysui.headline` when System UI starts. Choose **Restart System UI** and review the prompt, or wait until you restart the phone. Start a timer in Clock, then go Home to look for the pill. A saved value confirms the phone setting only. It cannot add support to older firmware or make every notification a live activity.
+
+Vector, LSPosed, Shizuku, Module hooks, Gemini and notification access for OneUi Pro are unnecessary for this setting. The separate **Vector override for Headline** remains available in System UI Advanced. Samsung firmware and other overrides can still display live activities after you turn off the saved flag. Auto setup leaves the flag and the Vector override alone.
+
+The phone setting is shared across editions and can survive an uninstall. The edition that changes it keeps a private copy of the original value. Use **Restore original setting** in that edition before uninstalling if you want to revert it.
+
+### Other 5.0 features
 
 OneUi Pro 5.0.0 Preview brings the four-tab SESL9 interface to the Full edition, based on 4.8.23.
 
@@ -124,9 +136,9 @@ OneUi Pro 5.0.0 Preview brings the four-tab SESL9 interface to the Full edition,
 
 ### Installation
 
-Download **Features-Unlocker-5.0.0-Preview.apk**. This is the signed **OneUi Pro Preview** package (`uk.localresearch.oneuimodule2.preview`). It updates the existing Preview channel and installs alongside the stable app.
+The signed **Features-Unlocker-5.0.1-Preview.apk** uses the **OneUi Pro Preview** package (`uk.localresearch.oneuimodule2.preview`). It updates the existing Preview channel and installs alongside the stable app.
 
-Back up your settings first. Use **only one edition at a time** in Vector or LSPosed. A fresh Preview installation has separate settings, module activation and notification access. For ADB installation use `adb install --no-incremental -r Features-Unlocker-5.0.0-Preview.apk`.
+Back up your settings first. Use **only one edition at a time** in Vector or LSPosed. A fresh Preview installation has separate app preferences, module activation and notification access. For ADB installation use `adb install --no-incremental -r Features-Unlocker-5.0.1-Preview.apk`.
 
 This is a pre-release for supported Samsung devices. Module features require a compatible root and hook setup. Available features depend on your firmware and installed apps. The notification samples never send messages.
 
@@ -319,8 +331,8 @@ A separate KernelSU module that can restore the flashlight is in [extras/torch-f
 
 - A rooted Samsung phone on One UI 9.x (Android 17). Minimum Android is 11 (API 30), built and tested primarily for One UI 9.5.
 - 64-bit ARM (arm64-v8a) only.
-- OneSU, KernelSU or Magisk, with ZygiskNext (or another Zygisk provider).
-- Vector or LSPosed (Zygisk version).
+- For the saved Galaxy Headline setting, a compatible Samsung System UI and working Superuser access.
+- For module features, a compatible root manager, Zygisk provider and Vector or LSPosed.
 - For Gemma suggestions: about 2.6 GB free for the model file, plus room for the copy the app makes (see below).
 
 ## Install
@@ -346,7 +358,7 @@ Recommended scope:
 - Samsung Notes (`com.samsung.android.app.notes`), Gallery (`com.sec.android.gallery3d`), and SoundAlive (`com.sec.android.app.soundalive`).
 - Clock and Weather (`com.sec.android.app.clockpackage`, `com.sec.android.daemonapp`) are on by default. Samsung Camera (`com.sec.android.app.camera`) is off by default in a separate experimental preset because spoofing One UI 10 or AI 20271 inside Camera can crash on non-S26 devices and older One UI builds.
 
-Optional: **System UI** (`com.android.systemui`). Tick it if you want native **Samsung Headline** status bar live-activity pills (via `persist.debug.sysui.headline=true` and AI version `20271` inside System UI only, without running terminal `setprop`) and/or opt-in inline Gemma suggestions inside notifications. The version and model spoof never runs in System UI.
+Select **System UI** (`com.android.systemui`) in Vector only for features that run within it, such as the optional Headline override or inline Gemma replies. The Superuser setting for Galaxy Headline works independently of this scope. OneUi Pro leaves the System UI model and One UI version unchanged.
 
 Do **not** spoof Galaxy Store or Settings. Settings can crash, and Galaxy Store may then offer apps that will not run. Samsung Account, Pay, Wallet, Knox, Find My Mobile and Google Play services are always blocked by the module, even if scoped.
 
@@ -407,6 +419,8 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 | Galaxy S23, S22, S21 (One UI 6.1, Android 14) | Works | Unavailable (Capture 6.3.50 requires Android 15 / SDK 35) | Needs Android 17 | Needs One UI 9.5 | Rules fallback / Gemma if 8 GB+ RAM |
 
 ## Changelog
+
+- **5.0.1 Preview (code 80)** gives Galaxy Headline its own Superuser control, verification, restore and separate restart review. Auto setup preserves the optional Vector override.
 
 - **5.0.0 Preview (code 79)** adds Customise, Check my Galaxy, individual restart review, favourites and interactive December snow.
 - **4.8.23 (code 78)**: Completely deletes the floating Proactive Assistance popup overlay (`ProactivePopupController.java`, `proactive_floating_popup` preference/backup/bug-report plumbing, `EXTRA_PROACTIVE_POPUP` bridge extras, and `Test proactive popup` UI button), keeping in-notification Proactive Assistance chips (`ProactiveSysUiChips`, `Ranking.getNudgeActions`, Gemini API key integration), native SmartSuggestions / Now Nudge lift, cleaner `v4.8.22` restart buttons, and 3-tab Full navigation intact. Play stays isolated and exact 7 Full / 3 Play permissions are unchanged.

@@ -323,9 +323,9 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                             .putExtra(Settings.EXTRA_APP_PACKAGE, GOOGLE)));
         }
         addNavigationPref(live, R.drawable.ic_oui_settings_outline,
-                "Saved Headline setting", Boolean.TRUE.equals(saved)
-                        ? "On · No extra hook needed" : "Review the phone setting",
-                null, () -> h.navigateToSubPage(new PermanentUnlocksFragment(), "Permanent unlocks", "Samsung Headline"));
+                "Galaxy Headline", Boolean.TRUE.equals(saved)
+                        ? "Saved on this phone · No Vector override needed" : "Use Superuser to check or change the phone setting",
+                null, () -> GalaxyHeadlineFragment.open(h));
 
         PreferenceCategory lighting = addCategory(screen, "Headline lighting preview");
         lighting.addPreference(new HeadlineLightingPreviewPreference(requireContext(), lightingPreset, false));
@@ -403,10 +403,10 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
 
         PreferenceCategory ctl = addCategory(screen, "Advanced");
         addSwitchPref(ctl,
-                "Enable Samsung Headline hook",
-                "Forces the pill on while the module is active. Manage the saved phone setting under Permanent unlocks.",
+                "Vector override for Headline",
+                "Optional. With Module hooks on and System UI selected in Vector, this can keep Headline on even when the saved phone setting is off.",
                 prefs.getBoolean(Config.K_SYSUI_HEADLINE, Config.D_SYSUI_HEADLINE),
-                unlocked,
+                selected || (unlocked && !paused),
                 checked -> {
                     prefs.edit().putBoolean(Config.K_SYSUI_HEADLINE, checked).commit();
                     h.onPrefChanged();
