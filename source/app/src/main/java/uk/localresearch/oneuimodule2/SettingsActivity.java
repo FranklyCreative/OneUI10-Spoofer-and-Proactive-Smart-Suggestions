@@ -411,6 +411,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     @Override
     protected void onResume() {
         super.onResume();
+        SupportBanner.refreshSupport(this);
         if (!wideNavigation) SeslGlassHelper.applyFloatingPillGlass(bottomNav);
         if (pendingRestartBar != null) SeslGlassHelper.applyPendingBarSurface(pendingRestartBar);
         startLaunchSnow(false);

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ad_title">Support OneUi Pro</string>
+    <string name="ad_demo">Test adverts · OneUi Pro</string>
+    <string name="ad_test_on">Show test banners</string>
+    <string name="ad_test_off">Try ad-free mode</string>
+    <string name="ad_tip_only">Buy a coffee · tip only</string>
+    <string name="ad_remove">Remove ads with a coffee</string>
+    <string name="ad_check">Check payment</string>
+    <string name="ad_keep">Copy private restore code</string>
+    <string name="ad_restore">Restore with a code</string>
+    <string name="ad_privacy">Ad privacy options</string>
+    <string name="ad_active">Thank you · OneUi Pro is ad-free</string>
+    <string name="ad_open">Copy and open</string>
+    <string name="ad_explain">Paste this reference as the entire coffee message to remove ads in OneUi Pro only.\n\n%1$s\n\nReturn here to verify, then keep your private restore code. The app rechecks payment daily when open.</string>
+    <string name="ad_invalid">Enter the private code for OneUi Pro</string>
+    <string name="ad_copied">Copied</string>
+    <string name="ad_unavailable">Couldn’t connect. Try again later.</string>
+    <string name="ad_pending">No matching payment yet. Check again shortly.</string>
+    <string name="ad_refunded">Coffee refunded · adverts restored</string>
+    <string name="ad_data">How adverts use data</string>
+    <string name="ad_data_info">Google may process your IP address, device information, ad interactions and diagnostics for non-personalised banners. Your content stays out of ad requests. Coffee verification sends only a private app code to the support service over HTTPS.</string>
+</resources>

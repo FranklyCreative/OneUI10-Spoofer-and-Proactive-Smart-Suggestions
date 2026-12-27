@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ad_title">حمایت از OneUi Pro</string>
+    <string name="ad_demo">تبلیغات آزمایشی · OneUi Pro</string>
+    <string name="ad_test_on">نمایش بنرهای آزمایشی</string>
+    <string name="ad_test_off">آزمایش حالت بدون تبلیغ</string>
+    <string name="ad_tip_only">خرید قهوه · فقط حمایت</string>
+    <string name="ad_remove">حذف تبلیغات با خرید قهوه</string>
+    <string name="ad_check">بررسی پرداخت</string>
+    <string name="ad_keep">کپی کد خصوصی بازیابی</string>
+    <string name="ad_restore">بازیابی با کد</string>
+    <string name="ad_privacy">حریم خصوصی تبلیغات</string>
+    <string name="ad_active">سپاس · OneUi Pro بدون تبلیغ است</string>
+    <string name="ad_open">کپی و باز کردن</string>
+    <string name="ad_explain">برای حذف تبلیغات فقط در OneUi Pro تنها این شناسه را در پیام قهوه قرار دهید.\n\n%1$s\n\nبرای بررسی برگردید و کد خصوصی را نگه دارید. بررسی روزانه هنگام باز شدن انجام می‌شود.</string>
+    <string name="ad_invalid">کد خصوصی OneUi Pro را وارد کنید</string>
+    <string name="ad_copied">کپی شد</string>
+    <string name="ad_unavailable">اتصال برقرار نشد. بعداً تلاش کنید.</string>
+    <string name="ad_pending">پرداخت یافت نشد. کمی بعد بررسی کنید.</string>
+    <string name="ad_refunded">قهوه بازپرداخت شد · تبلیغات فعال شد</string>
+    <string name="ad_data">اطلاعات تبلیغات</string>
+    <string name="ad_data_info">گوگل ممکن است برای تبلیغات غیرشخصی از نشانی IP، مشخصات دستگاه، تعاملات و داده‌های تشخیصی استفاده کند. محتوای شما ارسال نمی‌شود. فقط یک کد خصوصی از طریق HTTPS برای تأیید پرداخت فرستاده می‌شود.</string>
+</resources>

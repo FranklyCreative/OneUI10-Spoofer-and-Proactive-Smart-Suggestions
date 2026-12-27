@@ -32,6 +32,7 @@ android {
     flavorDimensions += "distribution"
     productFlavors {
         create("full") {
+            manifestPlaceholders["supportAdsAppId"] = ""
             dimension = "distribution"
             applicationId = "uk.localresearch.oneuimodule2"
             targetSdk = 34
@@ -99,6 +100,7 @@ android {
 
     buildTypes {
         debug {
+            manifestPlaceholders["supportAdsAppId"] = "ca-app-pub-3940256099942544~3347511713"
             isMinifyEnabled = false
         }
         release {
@@ -111,7 +113,9 @@ android {
         // A non-debuggable Full build for testing alongside the signed public APK.
         create("preview") {
             initWith(getByName("release"))
-            applicationIdSuffix = ".preview"
+            val localPreview = providers.gradleProperty("localPreview").orNull == "true"
+            if (localPreview) signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = if (localPreview) ".preview.ads" else ".preview"
             versionNameSuffix = "-preview"
             matchingFallbacks += "release"
         }
@@ -200,4 +204,48 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.0")
     implementation("org.jetbrains.kotlin:kotlin-reflect:2.4.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+}
+
+// Only direct downloads can show banners. Unconfigured releases omit both SDKs.
+fun supportSetting(key: String) = providers.gradleProperty(key)
+    .orElse(providers.environmentVariable(key)).orNull.orEmpty().trim()
+
+val adsAppId = supportSetting("ONEUI_ADMOB_APP_ID")
+val bannerId = supportSetting("ONEUI_ADMOB_BANNER_ID")
+val supportOrigin = supportSetting("ONEUI_SUPPORT_ORIGIN")
+require(supportOrigin.isEmpty() || supportOrigin.matches(Regex("https://[A-Za-z0-9.-]+"))) {
+    "ONEUI_SUPPORT_ORIGIN must be an HTTPS origin without a trailing slash."
+}
+val productionAds = adsAppId.isNotEmpty() || bannerId.isNotEmpty()
+if (productionAds) {
+    require(adsAppId.matches(Regex("ca-app-pub-[0-9]{16}~[0-9]{10}")) &&
+        bannerId.matches(Regex("ca-app-pub-[0-9]{16}/[0-9]{10}")) &&
+        adsAppId.substringBefore("~") == bannerId.substringBefore("/") &&
+        !adsAppId.startsWith("ca-app-pub-3940256099942544") && supportOrigin.isNotEmpty()) {
+        "Live banners require matching, non-demo ONEUI AdMob IDs and the coffee verification service."
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val demo = variant.buildType in setOf("debug", "preview")
+        val direct = variant.flavorName == "full"
+        val enabled = direct && (demo || productionAds)
+        val src = if (enabled) "network" else "offline"
+        variant.sources.java?.addStaticSourceDirectory("src/$src/java")
+        if (direct) {
+            variant.manifestPlaceholders.put("supportAdsAppId",
+                if (demo) "ca-app-pub-3940256099942544~3347511713" else adsAppId)
+        }
+        if (enabled) {
+            variant.sources.res?.addStaticSourceDirectory("src/network/res")
+            dependencies.add("${variant.name}Implementation", "com.google.android.gms:play-services-ads:25.6.0")
+            dependencies.add("${variant.name}Implementation", "com.google.android.ump:user-messaging-platform:4.0.0")
+            val unit = if (demo) "ca-app-pub-3940256099942544/6300978111" else bannerId
+            variant.buildConfigFields!!.put("BANNER_UNIT", com.android.build.api.variant.BuildConfigField(
+                "String", "\"$unit\"", null))
+            variant.buildConfigFields!!.put("SUPPORT_ORIGIN", com.android.build.api.variant.BuildConfigField(
+                "String", "\"" + (if (demo) "" else supportOrigin) + "\"", null))
+        }
+    }
 }

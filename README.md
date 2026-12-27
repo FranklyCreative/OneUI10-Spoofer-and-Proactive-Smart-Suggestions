@@ -112,6 +112,10 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
 
+## Banner and supporter preview
+
+The Full development build has one small test banner at the end of Home. The coffee button opens a local ad-free trial, privacy information and, where required, Google’s ad privacy choices. A test tip is optional and never counted as payment. Full builds without publisher settings retain the existing tip flow. Play has no coffee purchase integration or ads SDK. See [build settings and privacy checks](SUPPORT.md).
+
 ## OneUi Pro 4.8.23
 
 Completely removes the floating blue-glow Proactive Assistance popup overlay (`ProactivePopupController`, `proactive_floating_popup`, and `Test proactive popup` button) from System UI, the System UI bridge, backup/report schemas, and Full settings. In-notification Proactive Assistance chips (`ProactiveSysUiChips`, `Ranking.getNudgeActions`, `SuggestionsListenerService`, Gemini API key integration), native Samsung SmartSuggestions / Now Nudge lift, cleaner non-glowing restart and Home setup buttons, and the 3-tab Full navigation remain intact. Exact 7 Full permissions are unchanged.
@@ -389,6 +393,8 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 | Galaxy S23, S22, S21 (One UI 6.1, Android 14) | Works | Unavailable (Capture 6.3.50 requires Android 15 / SDK 35) | Needs Android 17 | Needs One UI 9.5 | Rules fallback / Gemma if 8 GB+ RAM |
 
 ## Changelog
+
+- **Unreleased** — Added one consent-gated Full banner, an app-specific coffee reference and private restore code, and a local ad-free trial for test builds. Local suggestions, system hooks and notification features remain separate.
 
 - **4.8.23 (code 78)**: Completely deletes the floating Proactive Assistance popup overlay (`ProactivePopupController.java`, `proactive_floating_popup` preference/backup/bug-report plumbing, `EXTRA_PROACTIVE_POPUP` bridge extras, and `Test proactive popup` UI button), keeping in-notification Proactive Assistance chips (`ProactiveSysUiChips`, `Ranking.getNudgeActions`, Gemini API key integration), native SmartSuggestions / Now Nudge lift, cleaner `v4.8.22` restart buttons, and 3-tab Full navigation intact. Play stays isolated and exact 7 Full / 3 Play permissions are unchanged.
 - **4.8.22 (code 77)**: Removes the animated outer glow from all Restart and generic Home setup utility buttons (`SettingsActivity` floating bar, `FlavorUiBridge` Home pending-restart and primary setup buttons, `FeatureHubFragments` and `HeadlineSubFragment` `Restart System UI now` rows), keeping in-app glows strictly on genuine Gemini/AI controls and `Preview glow`.

@@ -601,6 +601,16 @@ public class ParseTest {
     try { SetupHelpClient.buildPrompt(ctx, "   "); } catch (IllegalArgumentException ok) { rejectedBlank = true; }
     boolean rejectedLong = false;
     try { SetupHelpClient.buildPrompt(ctx, "a".repeat(SetupHelpClient.MAX_QUESTION + 1)); } catch (IllegalArgumentException ok) { rejectedLong = true; }
+    check("Fixed banner clears cover screens, split windows, unfolded widths and short DeX windows",
+        !BannerSpace.fits(319, 600, 1f) && !BannerSpace.fits(839, 1800, 2.625f)
+        && BannerSpace.fits(840, 1800, 2.625f) && BannerSpace.fits(1400, 1800, 2f)
+        && !BannerSpace.fits(1400, 710, 2f));
+    String coffeeCode = "UI-" + "0".repeat(32);
+    check("Coffee removal is app-specific and the public note cannot restore",
+        CoffeeCode.valid(coffeeCode) && CoffeeCode.valid(CoffeeCode.create())
+        && !CoffeeCode.valid("SR-" + "0".repeat(32))
+        && !CoffeeCode.valid(CoffeeCode.note(coffeeCode))
+        && "UI-coffee-6e4ba496cfb4addc3658d775be978799".equals(CoffeeCode.note(coffeeCode)));
     check("SetupHelpClient resolves model safely, enforces privacy/safety rules and validates questions",
         SetupHelpClient.DEFAULT_MODEL.equals(SetupHelpClient.resolveModel(null))
         && SetupHelpClient.DEFAULT_MODEL.equals(SetupHelpClient.resolveModel("bad model/../../x"))

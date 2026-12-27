@@ -54,6 +54,7 @@ public final class CoffeePrompt extends DialogFragment {
 
     static boolean showOnStartupIfEligible(SettingsActivity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
+        if (SupportBanner.enabled()) return false; // Avoid stacking requests on the consent form.
         FragmentManager fm = activity.getSupportFragmentManager();
         if (fm.isStateSaved()) return false;
         if (fm.findFragmentByTag(TAG) != null) return true;
@@ -77,7 +78,7 @@ public final class CoffeePrompt extends DialogFragment {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         FragmentManager fm = activity.getSupportFragmentManager();
         if (fm.isStateSaved() || fm.findFragmentByTag(TAG) != null) return;
-        newInstance(false).show(fm, TAG);
+        if (!SupportBanner.options(activity)) newInstance(false).show(fm, TAG);
     }
 
     private static CoffeePrompt newInstance(boolean startup) {
