@@ -46,6 +46,9 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
     private AppCompatCheckBox filter;
 
     @Override
+    View pinnedFilter() { return controls; }
+
+    @Override
     boolean closeSearch() {
         if (!searching || controls == null) return false;
         closeKeyboard();

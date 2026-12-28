@@ -114,6 +114,7 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
 
 ## In review
 
+- Scroll down to see the title and actions settle onto separate rounded backgrounds. Reverse the swipe to pull them back. The buttons stay in place, and the list stays clear of fixed switches and search fields.
 - Tab changes fade the previous labels out before the next page appears. Opening a tool and going back use the SESL 9 page transitions in the current reading direction.
 - Fast taps keep one copy of a page. Returning through search keeps the selected text and highlighted result in place when the display changes size.
 - The overflow menu keeps its readable background. Menu styling and updates to the space above the navigation bar stop repeating once the layout has settled.

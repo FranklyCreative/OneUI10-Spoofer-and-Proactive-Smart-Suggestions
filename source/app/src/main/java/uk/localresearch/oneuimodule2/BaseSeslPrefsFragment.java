@@ -36,6 +36,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         return getActivity() instanceof SettingsHost ? (SettingsHost) getActivity() : null;
     }
 
+    @Nullable View pinnedFilter() { return null; }
     boolean closeSearch() { return false; }
 
     /** Override and return true on top-level preference tabs so the last card clears floating bottom chrome. */

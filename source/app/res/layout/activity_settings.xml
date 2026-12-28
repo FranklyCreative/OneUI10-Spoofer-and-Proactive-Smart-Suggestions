@@ -17,6 +17,7 @@
 
         <androidx.coordinatorlayout.widget.CoordinatorLayout
             android:id="@+id/settings_coordinator"
+            android:clipChildren="false"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:background="@color/oneui_background">
@@ -26,7 +27,7 @@
                 style="@style/Widget.Design.AppBarLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@color/oneui_background"
+                android:background="@android:color/transparent"
                 app:elevation="0dp"
                 app:expanded="true"
                 app:seslHeightProportion="0.26"
@@ -43,6 +44,13 @@
                     app:title="@string/dest_home"
                     app:toolbarId="@id/toolbar">
 
+                    <uk.localresearch.oneuimodule2.ScrollHeader
+                        android:id="@id/scroll_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="?attr/actionBarSize"
+                        android:layout_gravity="bottom"
+                        app:layout_collapseMode="pin" />
+
                     <androidx.appcompat.widget.Toolbar
                         android:id="@+id/toolbar"
                         android:layout_width="match_parent"
@@ -55,6 +63,8 @@
 
             <LinearLayout
                 android:id="@+id/content_column"
+                android:clipToPadding="false"
+                android:clipChildren="false"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
@@ -70,6 +80,7 @@
 
                 <androidx.fragment.app.FragmentContainerView
                     android:id="@+id/fragment_container"
+                    android:clipChildren="false"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="1" />
