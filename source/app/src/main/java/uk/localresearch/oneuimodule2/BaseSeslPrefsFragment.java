@@ -45,6 +45,8 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         return false;
     }
 
+    private boolean freshlyBuilt;
+
     @Override
     public void onCreatePreferences(@Nullable Bundle savedInstanceState, @Nullable String rootKey) {
         seslSetRoundedCorner(true);
@@ -53,6 +55,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         SettingsHost h = host();
         if (h != null && h.getSpoofPrefs() != null) {
             buildPreferences(screen);
+            freshlyBuilt = true;
         }
     }
 
@@ -66,7 +69,8 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
     public void onResume() {
         super.onResume();
         applyBottomClearance();
-        reloadScreen();
+        if (!freshlyBuilt && !isHidden()) reloadScreen();
+        freshlyBuilt = false;
         Bundle args=getArguments();
         if (args!=null && args.containsKey("search_row")) {
             String title=args.getString("search_row");

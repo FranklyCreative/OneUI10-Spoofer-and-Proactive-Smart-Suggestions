@@ -231,7 +231,7 @@ final class SeslGlassHelper {
         public void onWindowFocusChanged(boolean hasFocus) {
             if (hasFocus) return;
             Toolbar toolbar = toolbarRef.get();
-            if (toolbar != null && toolbar.isAttachedToWindow()) {
+            if (toolbar != null && toolbar.isShown() && toolbar.isOverflowMenuShowing()) {
                 enhanceToolbarOverflowPopup(toolbar);
             }
         }
@@ -334,15 +334,18 @@ final class SeslGlassHelper {
         if (popup == null || !popup.isShowing()) return false;
         View content = popup.getContentView();
         if (content == null) return false;
-        styleMenuPanel(content, popup);
-        // A list popup can finish applying its preset on the first layout.
+        View surface = styleMenuPanel(content, popup);
+        Drawable panel = surface.getBackground();
+        // Only repeat the work if the first layout replaced this menu's surface.
         content.post(() -> {
-            if (popup.isShowing() && popup.getContentView() == content) styleMenuPanel(content, popup);
+            if (popup.isShowing() && popup.getContentView() == content && surface.getBackground() != panel) {
+                styleMenuPanel(content, popup);
+            }
         });
         return true;
     }
 
-    private static void styleMenuPanel(@NonNull View content, @NonNull PopupWindow popup) {
+    private static View styleMenuPanel(@NonNull View content, @NonNull PopupWindow popup) {
         Context ctx = content.getContext();
         Object background = invokeFirst(popup.getClass(), popup,
                 new String[]{"seslGetBackgroundView"}, new Class<?>[]{}, new Object[]{});
@@ -365,6 +368,7 @@ final class SeslGlassHelper {
         surface.setBackground(createPopupGlassDrawable(ctx, !isReduceTransparencyEnabled(ctx), padding));
         surface.setPadding(padding.left, padding.top, padding.right, padding.bottom);
         applySoftShadow(surface, 4f, SeslDesignHelper.isDarkMode(ctx));
+        return surface;
     }
 
     @NonNull
@@ -417,22 +421,14 @@ final class SeslGlassHelper {
     }
 
     private static void runWithShortRetry(@NonNull View scheduler, @NonNull BooleanSupplier attempt) {
-        final boolean[] done = new boolean[]{false};
-        scheduler.post(() -> {
-            if (!done[0] && attempt.getAsBoolean()) {
-                done[0] = true;
+        if (!scheduler.isShown() || attempt.getAsBoolean()) return;
+        scheduler.postOnAnimation(() -> {
+            if (scheduler.isShown() && !attempt.getAsBoolean()) {
+                scheduler.postDelayed(() -> {
+                    if (scheduler.isShown()) attempt.getAsBoolean();
+                }, 60L);
             }
         });
-        scheduler.postDelayed(() -> {
-            if (!done[0] && scheduler.isAttachedToWindow() && attempt.getAsBoolean()) {
-                done[0] = true;
-            }
-        }, 40L);
-        scheduler.postDelayed(() -> {
-            if (!done[0] && scheduler.isAttachedToWindow() && attempt.getAsBoolean()) {
-                done[0] = true;
-            }
-        }, 100L);
     }
 
     /**

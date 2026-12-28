@@ -149,6 +149,12 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     private int currentTabId = R.id.nav_home;
     private String activeTabTag = null;
+    private boolean committingTab;
+    private int requestedTab = View.NO_ID;
+    private boolean animateRequestedTab;
+    private boolean openingPage;
+    private boolean measuringChrome;
+    private int titleRequest;
     private boolean suppressSwitchBarCallback = false;
     private boolean suppressNavCallback = false;
     private boolean imeVisible = false;
@@ -320,7 +326,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             }
             if (returnToTop(id)) return true;
             OneUiHaptics.play(bottomNav, OneUiHaptics.Effect.TICK);
-            showTopLevelTab(id);
+            showTopLevelTab(id, true);
             return true;
         });
 
@@ -330,11 +336,15 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             FragmentManager fm = getSupportFragmentManager();
             if (fm.isDestroyed()) return;
             int count = fm.getBackStackEntryCount();
+            boolean opened = openingPage;
+            openingPage = false;
             while (subPageHeaders.size() > count) {
                 subPageHeaders.pop();
             }
             refreshHeaderAndChrome();
-            refreshCurrentFragment();
+            // The arriving page has just built its list. Only a returning page needs new rows.
+            if (!opened && !committingTab) refreshCurrentFragment();
+            else pushBottomClearanceToActiveFragment();
         });
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -362,7 +372,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             currentTabId = R.id.nav_home;
         }
         if (savedInstanceState == null || getSupportFragmentManager().getBackStackEntryCount() == 0) {
-            showTopLevelTab(currentTabId);
+            showTopLevelTab(currentTabId, false);
         }
         syncBottomNavSelection(currentTabId);
 
@@ -556,42 +566,71 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
      * ScreenRig 2.0.0 add/show/hide top-level tab switching pattern.
      * Avoids tearing down child FragmentManagers on tab change or activity pause.
      */
-    private void showTopLevelTab(int navId) {
+    private void showTopLevelTab(int navId, boolean animate) {
         FragmentManager fm = getSupportFragmentManager();
-        if (fm.isDestroyed() || isFinishing() || isDestroyed()) return;
-
+        if (fm.isDestroyed() || fm.isStateSaved() || isFinishing() || isDestroyed()) return;
+        // A second tap can precede the asynchronous add. Only the final destination should win.
+        if (committingTab) {
+            requestedTab = navId;
+            animateRequestedTab = animate;
+            return;
+        }
         String tag = tagForTab(navId);
         currentTabId = navId;
-        if (fm.getBackStackEntryCount() > 0 && !fm.isStateSaved()) {
+        boolean leavingPage = fm.getBackStackEntryCount() > 0;
+        if (leavingPage) {
             subPageHeaders.clear();
             fm.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
         }
 
         Set<String> topTags = FlavorUiBridge.topTabTags();
-        FragmentTransaction tx = fm.beginTransaction();
-        for (Fragment existing : fm.getFragments()) {
-            if (existing != null && topTags.contains(existing.getTag()) && !tag.equals(existing.getTag())) {
-                tx.hide(existing);
-            }
-        }
         Fragment target = fm.findFragmentByTag(tag);
+        boolean returning = target != null;
+        FragmentTransaction tx = fm.beginTransaction().setReorderingAllowed(true);
+        // Search and restored destinations manage their own focus and scroll anchor. A
+        // fragment fade there can refocus the field and displace a just-highlighted result.
+        if (animate && !leavingPage && activeTabTag != null && !tag.equals(activeTabTag)
+                && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            tx.setCustomAnimations(R.animator.peer_tab_enter, R.animator.peer_tab_exit);
+        } else if (returning && !leavingPage) {
+            // An unspecified transition can start a 450 ms slide on an already-mounted tab.
+            // Reset a faded view in place. Keep SESL's lifecycle on the first search entry.
+            int immediate = R.animator.sesl_fragment_close_enter_pop_over;
+            tx.setCustomAnimations(immediate, immediate);
+        }
+        for (Fragment existing : fm.getFragments()) {
+            if (existing == null || existing.getId() != R.id.fragment_container
+                    || !topTags.contains(existing.getTag())) continue;
+            if (fm.findFragmentByTag(existing.getTag()) != existing) tx.remove(existing);
+            else if (existing != target && (leavingPage || !existing.isHidden())) tx.hide(existing);
+        }
         if (target == null) {
             target = createTabFragment(navId);
             tx.add(R.id.fragment_container, target, tag);
         } else {
             tx.show(target);
         }
-        tx.commitAllowingStateLoss();
-        activeTabTag = tag;
+        final Fragment destination = target;
+        committingTab = true;
+        tx.runOnCommit(() -> {
+            committingTab = false;
+            activeTabTag = tag;
+            int latest = requestedTab;
+            requestedTab = View.NO_ID;
+            if (fm.isDestroyed() || isFinishing() || isDestroyed()) return;
+            if (latest != View.NO_ID && latest != navId) {
+                showTopLevelTab(latest, animateRequestedTab);
+                return;
+            }
+            // Avoid a second synchronous preference rebuild in the opening animation.
+            if (returning && !destination.isHidden()) refreshFragmentInstance(destination);
+            else pushBottomClearanceToActiveFragment();
+        });
+        tx.commit();
         if (appBarLayout != null) {
             appBarLayout.seslSetExpanded(canExpandHeader(target));
         }
-        syncMasterSwitchBar();
         refreshHeaderAndChrome();
-        final Fragment refreshTarget = target;
-        if (toolbar != null) {
-            toolbar.post(() -> refreshFragmentInstance(refreshTarget));
-        }
     }
 
     private void syncMasterSwitchBar() {
@@ -681,7 +720,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     // A second tap returns to the start of the list without resetting search or switches.
     private boolean returnToTop(int tab) {
         FragmentManager fm = getSupportFragmentManager();
-        if (tab != currentTabId || fm.getBackStackEntryCount() != 0) return false;
+        if (committingTab || tab != currentTabId || fm.getBackStackEntryCount() != 0) return false;
         Fragment current = fm.findFragmentByTag(tagForTab(tab));
         if (current instanceof BaseSeslPrefsFragment && current.getView() != null) {
             androidx.recyclerview.widget.RecyclerView list = ((BaseSeslPrefsFragment) current).getListView();
@@ -824,7 +863,10 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             row.setOnClickListener(v -> {
                 if (!persistentDrawer()) pane.close();
                 OneUiHaptics.play(v, OneUiHaptics.Effect.TICK);
-                if (!returnToTop(item.getItemId())) selectTab(item.getItemId());
+                if (!returnToTop(item.getItemId())) {
+                    showTopLevelTab(item.getItemId(), true);
+                    syncBottomNavSelection(item.getItemId());
+                }
             });
             sideMenu.addView(row,-1,-2);
         }
@@ -893,7 +935,11 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             bottomNav.setVisibility(showBottomNav ? View.VISIBLE : View.GONE);
         }
         bottomChromeContainer.setVisibility((showPendingBar || showBottomNav) ? View.VISIBLE : View.GONE);
+        if (measuringChrome) return;
+        measuringChrome = true;
         bottomChromeContainer.post(() -> {
+            measuringChrome = false;
+            if (isFinishing() || isDestroyed()) return;
             int h = bottomChromeContainer.getVisibility() == View.VISIBLE ? bottomChromeContainer.getHeight() : 0;
             h = WindowPolicy.clearance(safeBottomPx, h, imeVisible);
             if (h != bottomChromeClearancePx) {
@@ -1347,8 +1393,9 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         Configuration cfg = getResources().getConfiguration();
         boolean landscape = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE;
         final float sp = HolidayTitle.expandedTitleSp(isHero, cfg.screenWidthDp, landscape);
+        int request = ++titleRequest;
         collapsingToolbar.post(() -> {
-            if (isFinishing() || isDestroyed() || collapsingToolbar == null) return;
+            if (request != titleRequest || isFinishing() || isDestroyed() || collapsingToolbar == null) return;
             TextView extended = findExtendedTitleView(collapsingToolbar, safeTitle);
             if (extended != null) {
                 extended.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp);
@@ -1397,15 +1444,19 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     @Override
     public void navigateToSubPage(Fragment fragment, String title, String subtitle) {
         FragmentManager fm = getSupportFragmentManager();
-        if (fm.isDestroyed() || isFinishing() || isDestroyed()) return;
+        if (openingPage || fm.isStateSaved() || fm.isDestroyed() || isFinishing() || isDestroyed()) return;
+        openingPage = true;
         subPageHeaders.push(new SubPageHeader(title, subtitle));
 
-        FragmentTransaction tx = fm.beginTransaction();
-        tx.setCustomAnimations(
-                R.animator.sesl_fragment_open_enter,
-                R.animator.sesl_fragment_open_exit,
-                R.animator.sesl_fragment_close_enter,
-                R.animator.sesl_fragment_close_exit);
+        FragmentTransaction tx = fm.beginTransaction().setReorderingAllowed(true);
+        if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            boolean rtl = getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            tx.setCustomAnimations(
+                    rtl ? R.animator.sesl_fragment_open_enter_rtl : R.animator.sesl_fragment_open_enter,
+                    rtl ? R.animator.sesl_fragment_open_exit_rtl : R.animator.sesl_fragment_open_exit,
+                    rtl ? R.animator.sesl_fragment_close_enter_rtl : R.animator.sesl_fragment_close_enter,
+                    rtl ? R.animator.sesl_fragment_close_exit_rtl : R.animator.sesl_fragment_close_exit);
+        }
         for (Fragment existing : fm.getFragments()) {
             if (visiblePage(existing)) {
                 tx.hide(existing);
@@ -1414,16 +1465,15 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         String subTag = "sub_" + (++subPageSeq);
         tx.add(R.id.fragment_container, fragment, subTag);
         tx.addToBackStack(title);
-        tx.commitAllowingStateLoss();
+        tx.commit();
         boolean searchTarget = fragment.getArguments()!=null && fragment.getArguments().containsKey("search_row");
         appBarLayout.seslSetExpanded(!searchTarget && !isWideOrCompactHeaderMode());
-        refreshHeaderAndChrome();
-        toolbar.post(this::refreshHeaderAndChrome);
+        // The back stack listener updates the title and toolbar once the new page is visible.
     }
 
     @Override
     public void selectTab(int navItemId) {
-        showTopLevelTab(navItemId);
+        showTopLevelTab(navItemId, false);
         syncBottomNavSelection(navItemId);
     }
 

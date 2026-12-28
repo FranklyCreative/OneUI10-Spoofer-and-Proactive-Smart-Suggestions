@@ -112,6 +112,12 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
 
+## In review
+
+- Tab changes fade the previous labels out before the next page appears. Opening a tool and going back use the SESL 9 page transitions in the current reading direction.
+- Fast taps keep one copy of a page. Returning through search keeps the selected text and highlighted result in place when the display changes size.
+- The overflow menu keeps its readable background. Menu styling and updates to the space above the navigation bar stop repeating once the layout has settled.
+
 ## OneUi Pro 5.0.3 Preview
 
 Apply actions line up in equal columns or stack when text needs more room. Setup and Apply results stay visible without a lighting animation.

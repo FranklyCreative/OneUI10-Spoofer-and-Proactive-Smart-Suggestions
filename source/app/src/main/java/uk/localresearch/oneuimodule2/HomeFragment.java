@@ -27,6 +27,7 @@ public final class HomeFragment extends Fragment {
     private View rootView;
     private int dynamicBottomInsetPx = -1;
     private boolean setupChecklistExpanded = false;
+    private boolean freshlyBuilt;
 
     boolean isSetupChecklistExpanded() {
         return setupChecklistExpanded;
@@ -35,6 +36,19 @@ public final class HomeFragment extends Fragment {
     void toggleSetupChecklistExpanded() {
         setupChecklistExpanded = !setupChecklistExpanded;
         refreshUi();
+        View card = rootView == null ? null : rootView.findViewById(R.id.home_setup_card);
+        if (card == null) return;
+        card.animate().cancel();
+        if (!android.animation.ValueAnimator.areAnimatorsEnabled() || !card.isShown()) {
+            card.setAlpha(1f);
+            card.setTranslationY(0f);
+            return;
+        }
+        // Animate only the changed card, keeping the header, bottom actions and scroll anchor still.
+        card.setAlpha(0.78f);
+        card.setTranslationY(-4f * getResources().getDisplayMetrics().density);
+        card.animate().alpha(1f).translationY(0f).setDuration(170L)
+                .setInterpolator(new android.view.animation.PathInterpolator(0.22f, 0.5f, 0f, 1f)).start();
     }
 
     @Nullable
@@ -65,13 +79,15 @@ public final class HomeFragment extends Fragment {
         }
         applyBottomClearance();
         refreshUi();
+        freshlyBuilt = true;
     }
 
     @Override
     public void onResume() {
         super.onResume();
         applyBottomClearance();
-        refreshUi();
+        if (!freshlyBuilt && !isHidden()) refreshUi();
+        freshlyBuilt = false;
     }
 
     void setDynamicBottomInsetPx(int px) {
