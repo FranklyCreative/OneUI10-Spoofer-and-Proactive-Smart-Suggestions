@@ -106,6 +106,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     private AppBarLayout appBarLayout;
     private CollapsingToolbarLayout collapsingToolbar;
     private Toolbar toolbar;
+    private ScrollHeader scrollHeader;
     private View settingsContentHost;
     private View contentColumn;
     private SeslSwitchBar masterSwitchBar;
@@ -227,6 +228,14 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
             handleBackNavigation();
         });
+        // Keep the SESL extended title and Back handling. Only the surfaces behind
+        // the pinned controls change when the list moves under the toolbar.
+        scrollHeader = findViewById(R.id.scroll_header);
+        scrollHeader.track(toolbar);
+        appBarLayout.setTranslationZ(1f);
+        collapsingToolbar.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        collapsingToolbar.setContentScrimColor(android.graphics.Color.TRANSPARENT);
+        collapsingToolbar.setStatusBarScrimColor(android.graphics.Color.TRANSPARENT);
         appBarLayout.setUseFloatingToolbar(false);
         appBarLayout.seslSetAllowStateToHide(false);
         collapsingToolbar.seslEnableFadeToolbarTitle(true);
@@ -672,6 +681,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     }
 
     private void applyBottomClearance(Fragment page) {
+        followPage(page);
         if (page instanceof HomeFragment) {
             ((HomeFragment) page).setDynamicBottomInsetPx(bottomChromeClearancePx);
         } else if (page instanceof BaseSeslPrefsFragment) {
@@ -688,6 +698,18 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             if (root.getPaddingBottom() != bottom) {
                 root.setPadding(root.getPaddingLeft(), root.getPaddingTop(), root.getPaddingRight(), bottom);
             }
+        }
+    }
+
+    private void followPage(Fragment page) {
+        if (scrollHeader == null || page == null || page.isHidden() || page.getView() == null) return;
+        View root = page.getView();
+        if (page instanceof BaseSeslPrefsFragment) {
+            BaseSeslPrefsFragment prefsPage = (BaseSeslPrefsFragment) page;
+            scrollHeader.bind(prefsPage.getListView(), root, masterSwitchBar, prefsPage.pinnedFilter());
+        } else {
+            View home = page instanceof HomeFragment ? root.findViewById(R.id.home_scroll) : null;
+            scrollHeader.bind(home, root, masterSwitchBar, null);
         }
     }
 

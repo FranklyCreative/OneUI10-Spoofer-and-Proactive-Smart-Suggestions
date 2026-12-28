@@ -54,6 +54,9 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
     boolean hasOpenSearch() { return searching; }
 
     @Override
+    View pinnedFilter() { return controls; }
+
+    @Override
     boolean closeSearch() {
         if (!searching || controls == null) return false;
         closeKeyboard();

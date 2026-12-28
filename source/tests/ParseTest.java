@@ -4749,6 +4749,16 @@ public class ParseTest {
         && !playBridgeCheckSrc.contains("LSPosed"));
     String settingsActSrc = java.nio.file.Files.readString(
         java.nio.file.Path.of("app/src/main/java/uk/localresearch/oneuimodule2/SettingsActivity.java"));
+    String scrollHeaderSrc = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/src/main/java/uk/localresearch/oneuimodule2/ScrollHeader.java"));
+    check("The scroll header follows the active list and protects fixed controls",
+        settingsActSrc.contains("prefsPage.getListView(), root, masterSwitchBar, prefsPage.pinnedFilter()")
+        && scrollHeaderSrc.contains("removeOnScrollListener(listListener)")
+        && scrollHeaderSrc.contains("IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS"));
+    check("Header drawing stays inside the bar and honours reduced motion",
+        scrollHeaderSrc.contains("ValueAnimator.areAnimatorsEnabled()")
+        && scrollHeaderSrc.contains("canvas.drawRect(0, 0, getWidth(), getHeight(), cover)")
+        && !scrollHeaderSrc.contains("canvas.drawColor("));
     check("v4.8.22 removes animated outer glow from all Restart and Home setup utility buttons while keeping Ask Gemini and Preview glows",
         !settingsActSrc.contains("AiGlowButtonFrame.wrap(pendingBarAction")
         && !fullBridgeUiSrc.contains("AiGlowButtonFrame.wrap(btnReview")

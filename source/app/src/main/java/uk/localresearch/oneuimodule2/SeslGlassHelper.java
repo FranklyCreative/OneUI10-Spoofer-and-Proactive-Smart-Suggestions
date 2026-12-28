@@ -231,23 +231,22 @@ final class SeslGlassHelper {
         public void onWindowFocusChanged(boolean hasFocus) {
             if (hasFocus) return;
             Toolbar toolbar = toolbarRef.get();
-            if (toolbar != null && toolbar.isShown() && toolbar.isOverflowMenuShowing()) {
+            if (toolbar != null && toolbar.isShown()
+                    && (toolbar.isOverflowMenuShowing() || toolbar.isOverflowMenuShowPending())) {
                 enhanceToolbarOverflowPopup(toolbar);
             }
         }
 
         @Override
-        public void onViewAttachedToWindow(View v) {}
+        public void onViewAttachedToWindow(View v) {
+            v.getViewTreeObserver().addOnWindowFocusChangeListener(this);
+        }
 
         @Override
         public void onViewDetachedFromWindow(View v) {
             ViewTreeObserver vto = v.getViewTreeObserver();
             if (vto != null && vto.isAlive()) {
                 vto.removeOnWindowFocusChangeListener(this);
-            }
-            v.removeOnAttachStateChangeListener(this);
-            if (v instanceof Toolbar) {
-                sOverflowWatchers.remove(v);
             }
         }
     }
@@ -284,8 +283,9 @@ final class SeslGlassHelper {
         if (toolbar == null || sOverflowWatchers.containsKey(toolbar)) return;
         ToolbarOverflowWatcher watcher = new ToolbarOverflowWatcher(toolbar);
         sOverflowWatchers.put(toolbar, watcher);
-        toolbar.getViewTreeObserver().addOnWindowFocusChangeListener(watcher);
+        // SESL can move a toolbar to another parent on a Fold or a restored page.
         toolbar.addOnAttachStateChangeListener(watcher);
+        if (toolbar.isAttachedToWindow()) watcher.onViewAttachedToWindow(toolbar);
     }
 
     /** The SESL overflow window is created asynchronously after the toolbar action. */
