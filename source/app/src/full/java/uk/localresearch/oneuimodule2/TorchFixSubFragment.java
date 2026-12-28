@@ -81,17 +81,17 @@ public final class TorchFixSubFragment extends BaseSeslPrefsFragment {
                         ? "Re-patches stock camera-feature.xml with flashlight + 1920\u00d71440 Open Gate in one bind-mount (DirtyFrag-safe)"
                         : "Bind-mounts patched camera-feature.xml live in the global mount namespace (DirtyFrag-safe)",
                 unlocked && !glOpenGate ? R.color.oneui_primary : null,
-                unlocked && !glOpenGate ? () -> runLive(h, openGateOn) : null);
+                unlocked && !glOpenGate ? () -> SystemChangeReview.show(this, SystemChangeReview.Action.LIVE, () -> runLive(h, openGateOn)) : null);
         addActionPref(actCat,
                 "Install persistent boot module",
                 "Installs the Torch Fix root module v2.1 for permanent root setups",
                 null,
-                unlocked ? () -> runInstall(h) : null);
+                unlocked ? () -> SystemChangeReview.show(this, SystemChangeReview.Action.INSTALL, () -> runInstall(h)) : null);
         addActionPref(actCat,
                 "Save module ZIP",
                 "Export " + TorchFixHelper.ZIP_FILENAME + " to flash manually",
                 null,
-                unlocked ? h::startTorchZipExport : null);
+                unlocked ? () -> SystemChangeReview.show(this, SystemChangeReview.Action.EXPORT, h::startTorchZipExport) : null);
         addActionPref(actCat,
                 "Remove live Camera XML patch",
                 "Restores stock camera-feature.xml right away with zero reboot",

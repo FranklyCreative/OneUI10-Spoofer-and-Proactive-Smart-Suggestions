@@ -99,8 +99,8 @@
         <item name="android:lineHeight">@dimen/oneui_line_button</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:gravity">center</item>
-        <item name="android:maxLines">2</item>
-        <item name="android:ellipsize">end</item>
+        <item name="android:singleLine">false</item>
+        <item name="android:textAlignment">center</item>
     </style>
     <!-- A dedicated drawable prevents SESL from applying its stock menu blur preset. -->
     <color name="overflow_panel_fill">#FAFCFCFE</color>

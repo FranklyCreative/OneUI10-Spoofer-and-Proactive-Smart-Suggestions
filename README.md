@@ -7,7 +7,7 @@ Hidden Features unlocker
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones with a native **Samsung One UI 9 (SESL9)** interface that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, optional automatic GitHub release notifications and manual update checks, and optional on-device Gemma 4 reply suggestions.
 
 - Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "OneUi Pro"; package ID is unchanged so v2.x/v3.x installs upgrade cleanly in place)
-- Preview source version 5.0.2 (versionCode 82)
+- Preview source version 5.0.3 (versionCode 83)
 - Full follows stable GitHub releases. Preview 4.7.3 and later check for Preview prereleases separately. Older Preview versions need one manual Preview update. Each edition offers a manual check and optional daily alerts.
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
@@ -34,7 +34,7 @@ For optional app stops, start [Shizuku](https://shizuku.rikka.app/download/) 13 
 
 The companion list checks Android requirements separately from installed versions. An older version is an advisory. Disabled apps are excluded from restart actions and scope recommendations. The scope checklist now checks each selected Edge panel individually.
 
-Keep banking and authentication apps out of the module scope. The built-in exclusions cover specific system and payment packages, including Samsung Pay and Samsung Wallet. Other apps may have their own device requirements even when no module hooks run in them. **Allow any other scoped app** is off by default.
+Keep banking and authentication apps out of the module scope. The built-in exclusions cover specific system and payment packages, including Samsung Pay, Samsung Wallet and Google Wallet. Other apps may have their own device requirements even when no module hooks run in them. **Allow any other scoped app** is off by default.
 
 ### Permanent unlocks
 
@@ -111,6 +111,12 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   3. **Samsung Keyboard (`Honeyboard`) Freeze Fix**: Avoids forcing `FF_GENAI_OFFLINE_LLM` and `FF_GENAI_FOUNDATION_MODEL=3B` inside Samsung Keyboard so devices without local Gauss/AICore keep smooth cloud Writing Assist.
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
+
+## OneUi Pro 5.0.3 Preview
+
+Apply actions line up in equal columns or stack when text needs more room. Setup and Apply results stay visible without a lighting animation.
+
+Automatic setup and ordinary Edge panel switches leave system XML options alone. Review the Google Wallet warning before applying a live patch, installing a startup module or exporting one. Cancel leaves the phone unchanged. A previous patch stays active until removed. Contactless payments can still be unavailable on rooted devices.
 
 ## OneUi Pro 5.0.2 Preview
 

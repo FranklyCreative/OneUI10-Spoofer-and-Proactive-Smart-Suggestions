@@ -42,15 +42,23 @@ public final class AdaptivePairLayout extends LinearLayout {
                     leading = Math.round(minimumDp * density * font);
                 }
             }
-            boolean inline = both && WindowPolicy.inlineControls(width, leading, trailing, gap);
+            boolean inline = both && (buttons
+                    ? WindowPolicy.inlineButtons(width, leading, trailing, gap)
+                    : WindowPolicy.inlineControls(width, leading, trailing, gap));
             setOrientation(inline ? HORIZONTAL : VERTICAL);
             LayoutParams left = (LayoutParams) first.getLayoutParams();
-            left.width = inline ? (buttons ? leading : 0) : LayoutParams.MATCH_PARENT;
-            left.weight = inline ? 1 : 0;
             LayoutParams right = (LayoutParams) second.getLayoutParams();
-            right.width = buttons ? (inline ? trailing : LayoutParams.MATCH_PARENT) : LayoutParams.WRAP_CONTENT;
+            boolean pending = getId() == R.id.pending_restart_bar;
+            left.width = inline ? 0 : LayoutParams.MATCH_PARENT;
+            left.weight = inline ? 1 : 0;
+            right.width = buttons ? (inline ? 0 : LayoutParams.MATCH_PARENT)
+                    : pending && !inline ? LayoutParams.MATCH_PARENT : LayoutParams.WRAP_CONTENT;
             right.weight = buttons && inline ? 1 : 0;
-            right.topMargin = both && !inline && (badge || first instanceof TextView) ? gap : 0;
+            if (buttons) {
+                left.setMarginEnd(0);
+                left.resolveLayoutDirection(getLayoutDirection());
+            }
+            right.topMargin = both && !inline && (buttons || badge || first instanceof TextView) ? gap : 0;
             right.setMarginStart(inline ? gap : 0);
             right.resolveLayoutDirection(getLayoutDirection());
         }

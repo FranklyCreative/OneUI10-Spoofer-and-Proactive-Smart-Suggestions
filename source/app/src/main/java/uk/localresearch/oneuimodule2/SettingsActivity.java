@@ -1267,7 +1267,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     public void pulseGlow(AiEdgeGlowOverlay.PulseKind kind) {
         boolean glowOn = prefs != null && prefs.getBoolean(Config.K_EDGE_GLOW, Config.D_EDGE_GLOW);
         if (aiGlow != null) {
-            aiGlow.pulseIfEnabled(kind, glowOn);
+            aiGlow.pulseIfEnabled(kind, glowOn && WindowPolicy.allowFeedbackGlow(
+                    kind == AiEdgeGlowOverlay.PulseKind.APPLY, kind == AiEdgeGlowOverlay.PulseKind.SETUP));
         }
         if (kind == AiEdgeGlowOverlay.PulseKind.APPLY && toolbar != null) {
             OneUiHaptics.play(toolbar, OneUiHaptics.Effect.AI_PULSE);
@@ -1523,6 +1524,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     private void showRestartReviewSheet(final RestartHelper.RestartPlan plan, final boolean coversFullPendingDiff) {
         final BottomSheetDialog sheet = new BottomSheetDialog(this);
+        if (aiGlow != null) aiGlow.pulseIfEnabled(AiEdgeGlowOverlay.PulseKind.APPLY, false);
         View content = getLayoutInflater().inflate(R.layout.sheet_pending_restarts, null);
         sheet.setContentView(content);
 

@@ -655,6 +655,7 @@ final class Config {
             "com.samsung.android.spayfw", "com.samsung.android.wallet",
             "com.samsung.android.samsungpass",
             "com.google.android.gms", "com.google.android.gsf", "com.android.vending",
+            "com.google.android.apps.walletnfcrel", "com.google.android.apps.nbu.paisa.user",
             "com.samsung.android.knox.attestation", "com.samsung.android.knox.containercore",
             "com.samsung.android.kgclient", "com.samsung.android.fmm",
             "com.osp.app.signin", "com.samsung.android.mobileservice",

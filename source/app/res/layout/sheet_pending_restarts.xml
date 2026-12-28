@@ -102,13 +102,14 @@
         style="@style/Widget.FeaturesUnlocker.Button.Primary"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="18dp"
+        android:layout_marginTop="12dp"
         android:text="@string/pending_sheet_apply" />
 
-    <LinearLayout
+    <uk.localresearch.oneuimodule2.AdaptivePairLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <androidx.appcompat.widget.AppCompatButton
@@ -116,7 +117,6 @@
             style="@style/Widget.FeaturesUnlocker.Button.Secondary"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="6dp"
             android:layout_weight="1"
             android:text="@string/pending_sheet_later" />
 
@@ -125,10 +125,9 @@
             style="@style/Widget.FeaturesUnlocker.Button.Secondary"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:text="@string/pending_sheet_mark_done" />
-    </LinearLayout>
+    </uk.localresearch.oneuimodule2.AdaptivePairLayout>
 
 </LinearLayout>
 </androidx.core.widget.NestedScrollView>

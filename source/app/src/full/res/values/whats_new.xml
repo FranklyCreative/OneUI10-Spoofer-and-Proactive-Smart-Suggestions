@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="whats_new_title">What’s new in %1$s</string>
-    <string name="whats_new_body"><b>December snow</b>\nMore snow falls, and the flakes are larger with a faint grey outline. Snow settles along the tops of visible cards and buttons. Tilt your phone to make it slide or brush it away with a finger. With Power saving on, fewer flakes fall.</string>
+    <string name="whats_new_body"><b>Apply changes</b>\nButtons now stack when space is tight. The music animation stays off while you apply changes. Review system-wide XML changes before proceeding, as they may affect Google Wallet.</string>
     <string name="whats_new_close">Close</string>
 </resources>

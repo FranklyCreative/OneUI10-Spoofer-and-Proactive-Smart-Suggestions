@@ -102,7 +102,7 @@ public final class EdgePanelSubFragment extends BaseSeslPrefsFragment {
                 "Apply Edge panel XML live",
                 "Turns on Edge panel boost and mounts patched floating_feature.xml immediately (no reboot)",
                 unlocked ? R.color.oneui_primary : null,
-                unlocked ? () -> runApplyEdgeXmlLive(h, prefs) : null);
+                unlocked ? () -> SystemChangeReview.show(this, SystemChangeReview.Action.LIVE, () -> runApplyEdgeXmlLive(h, prefs)) : null);
 
         addNavigationPref(actCat,
                 R.drawable.ic_oui_settings_outline,
@@ -141,19 +141,19 @@ public final class EdgePanelSubFragment extends BaseSeslPrefsFragment {
     }
 
     private void runApplyEdgeXmlLive(final SettingsHost h, final SharedPreferences prefs) {
-        prefs.edit()
-                .putBoolean(Config.K_FF_EDGE_PANEL_BOOST, true)
-                .putBoolean(Config.K_EDGE_PANEL, true)
-                .putBoolean(Config.K_PRESET_PREFIX + "edge_panel", true)
-                .commit();
-        h.onPrefChanged();
         final boolean sepBasic = prefs.getBoolean(Config.K_FF_SEP_BASIC_BOOST, Config.D_FF_SEP_BASIC_BOOST);
         if (!h.runExclusiveAsync(() -> {
             final FloatingFeaturePatchHelper.ActionResult r =
                     FloatingFeaturePatchHelper.applyLiveWithRoot(sepBasic, true);
+            if (r.ok) {
+                prefs.edit().putBoolean(Config.K_FF_EDGE_PANEL_BOOST, true)
+                        .putBoolean(Config.K_EDGE_PANEL, true)
+                        .putBoolean(Config.K_PRESET_PREFIX + "edge_panel", true).commit();
+            }
             if (getActivity() != null) {
                 getActivity().runOnUiThread(() -> {
                     if (!isAdded()) return;
+                    if (r.ok) h.onPrefChanged();
                     if (r.ok) h.pulseGlow(AiEdgeGlowOverlay.PulseKind.APPLY);
                     else if (getListView() != null) OneUiHaptics.play(getListView(), OneUiHaptics.Effect.REJECT);
                     SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(requireContext())
