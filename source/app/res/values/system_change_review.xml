@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_change_title">Apply system-wide changes?</string>
+    <string name="system_change_live">This uses root to change Samsung features across the phone. The live change lasts until you remove it or restart the phone.</string>
+    <string name="system_change_boot">This uses root to install a module that reapplies changes each time the phone starts. You’ll need to remove the module to stop it.</string>
+    <string name="system_change_export">Saving this ZIP makes no changes. Installing it later applies system-wide changes at startup.</string>
+    <string name="system_change_wallet">Google Wallet may stop allowing contactless payments on a rooted or modified phone. If you rely on tap to pay, cancel and leave this off.</string>
+    <string name="system_change_continue">Apply changes</string>
+    <string name="system_change_install">Install module</string>
+    <string name="system_change_save">Save ZIP</string>
+    <string name="system_change_export_title">Save a system module?</string>
+    <string name="system_change_hint">Automatic setup leaves XML options alone. Turning off an option here does not remove a patch that is already active.</string>
+    <string name="system_change_off">Off until applied manually</string>
+</resources>

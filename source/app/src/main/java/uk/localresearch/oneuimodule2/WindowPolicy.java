@@ -20,6 +20,14 @@ final class WindowPolicy {
         return heightDp >= 520 && widthDp - drawerWidthDp(widthDp, fontScale) - 13 >= details;
     }
 
+    static boolean allowFeedbackGlow(boolean applying, boolean settingUp) {
+        return !applying && !settingUp;
+    }
+
+    static boolean inlineButtons(int available, int first, int second, int gap) {
+        return available > gap && (available - gap) / 2 >= Math.max(first, second);
+    }
+
     static boolean inlineControls(int available, int leading, int trailing, int gap) {
         return available > 0 && available >= leading + trailing + gap;
     }

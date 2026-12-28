@@ -140,8 +140,7 @@ public final class SysUiReplyHooks implements IXposedHookZygoteInit, IXposedHook
                         Boolean.TRUE.equals(Config.PRESET_DEFAULTS.get("now_suite")));
         boolean edgePanelOn = p.getBoolean(Config.K_EDGE_PANEL, Config.D_EDGE_PANEL)
                 || p.getBoolean(Config.K_PRESET_PREFIX + "edge_panel",
-                        Boolean.TRUE.equals(Config.PRESET_DEFAULTS.get("edge_panel")))
-                || p.getBoolean(Config.K_FF_EDGE_PANEL_BOOST, Config.D_FF_EDGE_PANEL_BOOST);
+                        Boolean.TRUE.equals(Config.PRESET_DEFAULTS.get("edge_panel")));
         boolean inlineRepliesOn = p.getBoolean(Config.K_SYSUI_INLINE_REPLIES, Config.D_SYSUI_INLINE_REPLIES);
         boolean gusTestOn = p.getBoolean(Config.K_SYSUI_NUDGE_GUS_TEST, Config.D_SYSUI_NUDGE_GUS_TEST);
         String gusType = Config.normalizeGusNudgeType(

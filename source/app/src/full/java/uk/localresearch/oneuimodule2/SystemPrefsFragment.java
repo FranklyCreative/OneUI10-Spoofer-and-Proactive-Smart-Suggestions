@@ -36,7 +36,6 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
 
         boolean edgeMissing = device != null && Config.needsEdgePanelBoost(device.edgeConfig);
         boolean edgeOn = prefs.getBoolean(Config.K_EDGE_PANEL, Config.D_EDGE_PANEL)
-                || prefs.getBoolean(Config.K_FF_EDGE_PANEL_BOOST, Config.D_FF_EDGE_PANEL_BOOST)
                 || h.isPresetOn("edge_panel");
         String edgeSum;
         if (edgeOn) {
@@ -60,7 +59,6 @@ public final class SystemPrefsFragment extends BaseSeslPrefsFragment {
                 checked -> {
                     prefs.edit()
                             .putBoolean(Config.K_EDGE_PANEL, checked)
-                            .putBoolean(Config.K_FF_EDGE_PANEL_BOOST, checked)
                             .putBoolean(Config.K_PRESET_PREFIX + "edge_panel", checked)
                             .commit();
                     h.onPrefChanged();

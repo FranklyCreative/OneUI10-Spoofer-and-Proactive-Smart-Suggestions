@@ -667,6 +667,17 @@ public class ParseTest {
         .summary.contains("bad"));
   }
   public static void main(String[] a) throws Exception {
+    check("Wallet is excluded even with broad app scope",
+        Config.isBlocked("com.google.android.apps.walletnfcrel", null)
+        && Config.isBlocked("com.google.android.apps.nbu.paisa.user", null));
+    check("No XML boosts on first use", !Config.D_FF_SEP_BASIC_BOOST && !Config.D_FF_EDGE_PANEL_BOOST);
+    check("Equal actions stack when the longer label needs both columns",
+        WindowPolicy.inlineButtons(248,120,64,8) && !WindowPolicy.inlineButtons(247,64,120,8)
+        && !WindowPolicy.inlineButtons(0,0,0,8));
+    check("Apply and setup never overlay a result with a glow",
+        !WindowPolicy.allowFeedbackGlow(true,false) && !WindowPolicy.allowFeedbackGlow(false,true)
+        && WindowPolicy.allowFeedbackGlow(false,false));
+
     testModuleStatus();
     testCreationTools();
     for (HealthShortcut shortcut : HealthShortcut.values()) {
@@ -2074,8 +2085,8 @@ public class ParseTest {
 
     java.util.Map<String, Object> autoSepLite = CompatChecker.computeAutoSetupPrefs(snapSepLiteUnpatched);
     java.util.Map<String, Object> autoSepBasic = CompatChecker.computeAutoSetupPrefs(snapSepBasic);
-    check("v3.2 compat: computeAutoSetupPrefs enables sep_basic boost on sep_lite_new and skips on sep_basic",
-        Boolean.TRUE.equals(autoSepLite.get(Config.K_FF_SEP_BASIC_BOOST))
+    check("v3.2 compat: automatic setup never selects a system XML boost",
+        !autoSepLite.containsKey(Config.K_FF_SEP_BASIC_BOOST)
         && !autoSepBasic.containsKey(Config.K_FF_SEP_BASIC_BOOST));
 
     java.util.Set<String> v32Inst = new java.util.HashSet<>(java.util.Arrays.asList(
@@ -2850,7 +2861,7 @@ public class ParseTest {
         && CompatChecker.evaluate(readySvSnap).get(CompatChecker.CAT_SMART_VIEW).available
         && CompatChecker.evaluate(readySvSnap).get(CompatChecker.CAT_EDGE_PANEL).available
         && Boolean.TRUE.equals(CompatChecker.computeAutoSetupPrefs(readySvSnap).get(Config.K_SMART_VIEW))
-        && Boolean.TRUE.equals(CompatChecker.computeAutoSetupPrefs(readySvSnap).get(Config.K_FF_EDGE_PANEL_BOOST)));
+        && !CompatChecker.computeAutoSetupPrefs(readySvSnap).containsKey(Config.K_FF_EDGE_PANEL_BOOST));
 
     RestartHelper.PrefsSnapshot v43Base = new RestartHelper.PrefsSnapshot(
         true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",

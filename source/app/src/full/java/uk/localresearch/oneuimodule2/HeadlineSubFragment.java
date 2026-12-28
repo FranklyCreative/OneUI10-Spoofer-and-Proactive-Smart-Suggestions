@@ -329,13 +329,9 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
 
         PreferenceCategory lighting = addCategory(screen, "Headline lighting preview");
         lighting.addPreference(new HeadlineLightingPreviewPreference(requireContext(), lightingPreset, false));
-        lighting.addPreference(new GlowActionButtonPreference(
-                requireContext(),
-                AiGlowButtonFrame.Style.MUSIC,
-                "Preview glow: " + AiPresenceEffectView.labelOf(lightingPreset),
-                "Tap to switch the in-app lighting preview preset",
-                false,
-                () -> promptLightingPreset(prefs, h)));
+        addActionPref(lighting, "Preview glow: " + AiPresenceEffectView.labelOf(lightingPreset),
+                "Choose a lighting effect for the preview above.", null,
+                () -> promptLightingPreset(prefs, h));
         addActionPref(lighting,
                 "About this preview",
                 "These previews simulate the shader look inside OneUi Pro. They are not a capture of stock System UI or PDI. Now Nudge uses travelling colour blobs. Now Bar uses a sweeping border trail. Google Headline (approx.) approximates the Gemini Live pill glow. Guiding Light (in-app) approximates PDI tint and radial glow. Native Guiding Light needs SDK 35. Google nudge glow (approx.) approximates GUS energy dots. RuntimeShader needs SDK 33. Older phones use a painted fallback.",

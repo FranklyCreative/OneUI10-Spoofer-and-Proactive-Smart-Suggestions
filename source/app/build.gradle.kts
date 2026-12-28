@@ -16,8 +16,8 @@ android {
         applicationId = "uk.localresearch.oneuimodule2"
         minSdk = 30
         targetSdk = 34
-        versionCode = 78
-        versionName = "4.8.23"
+        versionCode = 79
+        versionName = "4.8.24"
 
         ndk {
             abiFilters += "arm64-v8a"
@@ -200,4 +200,17 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.0")
     implementation("org.jetbrains.kotlin:kotlin-reflect:2.4.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+}
+
+android.testOptions.unitTests.isIncludeAndroidResources = true
+dependencies {
+    "testFullImplementation"("junit:junit:4.13.2")
+    "testFullImplementation"("org.robolectric:robolectric:4.18.1")
+    "testFullImplementation"(files("../libs/api-82.jar"))
+}
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "2800m"
+    System.getenv("ROBOLECTRIC_REPO")?.let { systemProperty("robolectric.dependency.repo.url", it) }
+    jvmArgs("--add-opens=java.base/java.lang=ALL-UNNAMED","--enable-native-access=ALL-UNNAMED")
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }

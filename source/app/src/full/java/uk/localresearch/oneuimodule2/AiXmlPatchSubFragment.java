@@ -79,6 +79,9 @@ public final class AiXmlPatchSubFragment extends BaseSeslPrefsFragment {
                     prefs.edit().putBoolean(Config.K_FF_EDGE_PANEL_BOOST, checked).commit();
                 });
 
+        addActionPref(optCat, "Before applying", getString(R.string.system_change_hint)
+                + "\n\n" + getString(R.string.system_change_wallet), null, null);
+
         // Actions
         PreferenceCategory actCat = addCategory(screen, "Actions");
         addActionPref(actCat,
@@ -86,17 +89,17 @@ public final class AiXmlPatchSubFragment extends BaseSeslPrefsFragment {
                 "Patches " + FloatingFeaturePatchHelper.SAFE_AI_TAGS.size()
                         + " safe Galaxy AI tags onto a copy of your own XML and bind-mounts live (DirtyFrag-safe)",
                 unlocked ? R.color.oneui_primary : null,
-                unlocked ? () -> runApplyLive(h) : null);
+                unlocked ? () -> SystemChangeReview.show(this, SystemChangeReview.Action.LIVE, () -> runApplyLive(h)) : null);
         addActionPref(actCat,
                 "Install persistent boot module",
                 "Installs a root module AND applies live right now (for permanent root)",
                 null,
-                unlocked ? () -> runInstallPersistent(h) : null);
+                unlocked ? () -> SystemChangeReview.show(this, SystemChangeReview.Action.INSTALL, () -> runInstallPersistent(h)) : null);
         addActionPref(actCat,
                 "Save module ZIP",
                 "Export " + FloatingFeaturePatchHelper.ZIP_FILENAME + " to flash manually",
                 null,
-                unlocked ? h::startAiXmlZipExport : null);
+                unlocked ? () -> SystemChangeReview.show(this, SystemChangeReview.Action.EXPORT, h::startAiXmlZipExport) : null);
         addActionPref(actCat,
                 "Remove live patch",
                 "Restores stock floating_feature.xml immediately (no reboot) and removes boot module",

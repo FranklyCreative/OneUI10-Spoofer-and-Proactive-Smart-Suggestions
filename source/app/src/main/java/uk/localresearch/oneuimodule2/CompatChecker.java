@@ -1077,11 +1077,8 @@ final class CompatChecker {
         out.put(Config.K_PRESET_PREFIX + "goodlock", Boolean.FALSE);
         out.put(Config.K_PRESET_PREFIX + "galaxy_ai_more", Boolean.FALSE);
 
-        if (isSepLiteCategory(d.sepCategory)) {
-            out.put(Config.K_FF_SEP_BASIC_BOOST, Boolean.TRUE);
-        }
+        // XML patch options are manual. Skip both keys to preserve explicit choices.
         if (d.floatingXmlExists && Config.needsEdgePanelBoost(d.edgeConfig)) {
-            out.put(Config.K_FF_EDGE_PANEL_BOOST, Boolean.TRUE);
             out.put(Config.K_EDGE_PANEL, Boolean.valueOf(sdkOk));
             out.put(Config.K_PRESET_PREFIX + "edge_panel", Boolean.valueOf(sdkOk));
         }
