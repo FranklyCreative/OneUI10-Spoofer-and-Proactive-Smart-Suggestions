@@ -14,7 +14,7 @@ import androidx.preference.PreferenceScreen;
  * clearly separates Device software from Target software, removes noisy Active prefixes,
  * and hosts the new AI connections -> My Collections AI entry.
  */
-public final class GalaxyAiPrefsFragment extends BaseSeslPrefsFragment {
+public final class GalaxyAiPrefsFragment extends ReviewablePrefs {
 
     @Override
     protected boolean isTopLevelTab() {
@@ -22,7 +22,7 @@ public final class GalaxyAiPrefsFragment extends BaseSeslPrefsFragment {
     }
 
     @Override
-    protected void buildPreferences(@NonNull PreferenceScreen screen) {
+    protected void buildChoices(@NonNull PreferenceScreen screen) {
         final SettingsHost h = host();
         if (h == null) return;
         final SharedPreferences prefs = h.getSpoofPrefs();

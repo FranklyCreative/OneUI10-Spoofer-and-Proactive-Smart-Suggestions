@@ -228,11 +228,11 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             handleBackNavigation();
         });
         // Keep the SESL extended title and Back handling. Only the surfaces behind
-        // the pinned controls change when the list moves under the toolbar.
+        // the pinned controls change when the list scrolls.
         scrollHeader = findViewById(R.id.scroll_header);
         scrollHeader.track(toolbar);
         appBarLayout.setTranslationZ(1f);
-        collapsingToolbar.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        collapsingToolbar.setBackgroundColor(getColor(R.color.oneui_background));
         collapsingToolbar.setContentScrimColor(android.graphics.Color.TRANSPARENT);
         collapsingToolbar.setStatusBarScrimColor(android.graphics.Color.TRANSPARENT);
         appBarLayout.setUseFloatingToolbar(false);
@@ -667,10 +667,10 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         View root = page.getView();
         if (page instanceof BaseSeslPrefsFragment) {
             BaseSeslPrefsFragment prefsPage = (BaseSeslPrefsFragment) page;
-            scrollHeader.bind(prefsPage.getListView(), root, masterSwitchBar, prefsPage.pinnedFilter());
+            scrollHeader.bind(prefsPage.getListView());
         } else {
             View home = page instanceof HomeFragment ? root.findViewById(R.id.home_scroll) : null;
-            scrollHeader.bind(home, root, masterSwitchBar, null);
+            scrollHeader.bind(home);
         }
     }
 
@@ -1602,6 +1602,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         if (!runExclusiveAsync(() -> {
             final RestartHelper.ExecResult res = appsOnly
                     ? RestartAccess.stopApps(plan) : RestartHelper.executeWithRoot(plan);
+            ReviewHistory.add(this, res.accessGranted && res.allSucceeded(),
+                    appsOnly ? "Restart selected apps" : "Apply managed restarts");
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (!res.accessGranted) {
@@ -1620,6 +1622,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 refreshCurrentFragment();
                 invalidateOptionsMenu();
                 if (res.allSucceeded()) {
+                    OneUiHaptics.play(toolbar, OneUiHaptics.Effect.CONFIRM);
                     pulseGlow(AiEdgeGlowOverlay.PulseKind.APPLY);
                     showToast(res.message);
                 } else {
@@ -1754,7 +1757,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         if (updateChecking) return;
         final String installedVer = installedVersionName();
         if (!runExclusiveAsync(() -> {
-            final UpdateChecker.CheckResult res = UpdateChecker.fetchLatestRelease();
+            final UpdateChecker.CheckResult res = UpdateChecker.fetchChanges();
             runOnUiThread(() -> {
                 updateChecking = false;
                 if (isFinishing() || isDestroyed()) return;
@@ -1779,12 +1782,11 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                     msg.append("Installed: v").append(installedVer).append("\n");
                     msg.append("Latest: ").append(info.tagName).append("\n\n");
                     if (info.notes != null && !info.notes.isEmpty()) msg.append(info.notes).append("\n\n");
-                    msg.append("Remember: reinstall without ADB incremental mode and restart System UI if scoped.");
-                    final String dlUrl = info.apkDownloadUrl != null ? info.apkDownloadUrl : info.htmlUrl;
+                    msg.append("After verification, Android will ask you to confirm the update.");
                     SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
                             .setTitle("Update available: " + info.tagName)
                             .setMessage(msg.toString())
-                            .setPositiveButton("Download APK", (d, w) -> openUrl(dlUrl))
+                            .setPositiveButton("Download & install", (d, w) -> FlavorUiBridge.installUpdate(this, info))
                             .setNeutralButton("Release page", (d, w) -> openUrl(info.htmlUrl))
                             .setNegativeButton("Later", null));
                 } else {
@@ -1980,7 +1982,32 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     }
 
     private void finishRestorePrefs(Map<String, Object> finalParsed) {
+        String changes = SettingsBackupHelper.previewChanges(prefs.getAll(),finalParsed);
+        if (changes.isEmpty()) { showToast("No settings need to change."); return; }
+        String note=BuildConfig.IS_PLAY_FLAVOR ? "" : "System-wide options may affect Wallet. Review these changes first.\n\n";
+        SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(this)
+                .setTitle("Review restored settings")
+                .setMessage(note+changes+"\n\nSettings outside this list will stay as they are.")
+                .setNegativeButton("Cancel",null)
+                .setPositiveButton("Restore", (dialog,which) -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (!changes.equals(SettingsBackupHelper.previewChanges(prefs.getAll(),finalParsed))) {
+                        finishRestorePrefs(finalParsed);
+                        return;
+                    }
+                    applyReviewedRestore(finalParsed);
+                }));
+    }
+
+    private void applyReviewedRestore(Map<String,Object> finalParsed) {
         int count = SettingsBackupHelper.applyToPrefs(prefs, finalParsed);
+        ReviewHistory.add(this,count>=0,"Restore settings");
+        if (count<0) {
+            OneUiHaptics.play(toolbar, OneUiHaptics.Effect.REJECT);
+            showToast("Couldn’t save the restored settings. Check free space before trying again.");
+            return;
+        }
+        OneUiHaptics.play(toolbar, OneUiHaptics.Effect.CONFIRM);
         OneUiHaptics.setEnabledCache(prefs.getBoolean(Config.K_HAPTICS, Config.D_HAPTICS));
         syncMasterSwitchBar();
         onPrefChanged();
@@ -2102,7 +2129,9 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         return presetMap;
     }
 
-    private RestartHelper.PrefsSnapshot readSnapshot() {
+    PendingRestartStore.State pendingForReview() { return pendingState; }
+
+    RestartHelper.PrefsSnapshot readSnapshot() {
         Map<String, Boolean> switches = readPresetMap();
         for (Config.AppGate gate : Config.AppGate.values()) {
             switches.put(gate.key, prefs.getBoolean(gate.key, false));

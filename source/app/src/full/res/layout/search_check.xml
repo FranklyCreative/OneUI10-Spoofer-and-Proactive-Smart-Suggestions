@@ -1,0 +1,5 @@
+<androidx.appcompat.widget.AppCompatImageButton xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/setup_info" android:layout_width="48dp" android:layout_height="48dp"
+    android:background="?attr/selectableItemBackgroundBorderless" android:padding="12dp"
+    android:src="@android:drawable/ic_menu_info_details" android:tint="@color/oneui_text_secondary"
+    android:focusable="true" android:importantForAccessibility="yes"/>

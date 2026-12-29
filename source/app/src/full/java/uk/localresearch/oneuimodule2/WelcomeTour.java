@@ -74,7 +74,9 @@ public final class WelcomeTour extends DialogFragment {
     }
 
     @NonNull @Override public Dialog onCreateDialog(Bundle state) {
-        if (state!=null) step=Math.max(0,Math.min(DEMO.length-1,state.getInt("step",0)));
+        int position=state==null ? requireContext().getSharedPreferences("setup_tour",Context.MODE_PRIVATE)
+                .getInt("resume_step",0) : state.getInt("step",0);
+        step=clampStep(position);
         Context c=requireContext();
         scroll=new ScrollView(c);
         LinearLayout column=new LinearLayout(c);
@@ -132,14 +134,26 @@ public final class WelcomeTour extends DialogFragment {
                 .setPositiveButton("Next",null).create();
     }
 
+    static int clampStep(int index) { return Math.max(0,Math.min(DEMO.length-1,index)); }
+
+    private void saveStep(int index) {
+        requireContext().getSharedPreferences("setup_tour",Context.MODE_PRIVATE)
+                .edit().putInt("resume_step",clampStep(index)).apply();
+    }
+
     @Override public void onStart() {
         super.onStart();
         AlertDialog dialog=(AlertDialog)requireDialog();
         SeslGlassHelper.styleDialog(dialog);
-        dialog.getButton(-3).setOnClickListener(v->{ if(step>0) {step--; bind();} });
+        dialog.getButton(-2).setOnClickListener(v -> {
+            saveStep(step==DEMO.length-1?0:step);
+            dismiss();
+        });
+        dialog.getButton(-3).setOnClickListener(v->{ if(step>0) {step--; saveStep(step); bind();} });
         dialog.getButton(-1).setOnClickListener(v->{
-            if (step<DEMO.length-1) { step++; bind(); return; }
+            if (step<DEMO.length-1) { step++; saveStep(step); bind(); return; }
             SettingsActivity a=(SettingsActivity)requireActivity();
+            saveStep(0);
             dismiss();
             a.selectTab(R.id.nav_system);
             a.getSupportFragmentManager().setFragmentResult("practice_search",new Bundle());
@@ -157,6 +171,7 @@ public final class WelcomeTour extends DialogFragment {
             String issue;
             try { issue=RootLogBridge.rootIssue(); }
             catch (RuntimeException unavailable) { issue="Couldn’t check this session. Try again in a moment."; }
+            ReviewTools.rootObservation(host.getApplicationContext(),issue==null);
             String message=issue==null
                     ? "Root access verified. Tap Next to set up Vector separately."
                     : "Root check incomplete. " + issue + "\n\nCheck the grant for " + Config.PKG

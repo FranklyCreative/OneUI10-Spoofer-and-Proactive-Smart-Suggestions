@@ -156,7 +156,7 @@ jobs:
           if code <= old_code or tuple(map(int, version.split('.'))) <= tuple(map(int, old.split('.'))):
               raise SystemExit(f'Both versionCode and versionName must increase from {old} ({old_code})')
           expected = {'android.permission.' + s for s in
-                      ('ACCESS_NETWORK_STATE', 'RECEIVE_BOOT_COMPLETED', 'POST_NOTIFICATIONS', 'INTERNET', 'VIBRATE')}
+                      ('ACCESS_NETWORK_STATE', 'RECEIVE_BOOT_COMPLETED', 'POST_NOTIFICATIONS', 'INTERNET', 'VIBRATE', 'REQUEST_INSTALL_PACKAGES')}
           expected.update(('uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE', 'moe.shizuku.manager.permission.API_V23'))
           permissions = set(re.findall(r"uses-permission[^:]*: name='([^']+)'", pathlib.Path('permissions.txt').read_text()))
           if permissions != expected:

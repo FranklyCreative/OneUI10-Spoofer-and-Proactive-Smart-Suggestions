@@ -55,7 +55,7 @@ public final class SetupHelpFragment extends BaseSeslPrefsFragment {
             Handler ui = new Handler(Looper.getMainLooper());
             worker.execute(() -> {
                 String answer;
-                try {
+                try (AiTimeline.Session session=AiTimeline.start(getApplication(),AiTimeline.Kind.GUIDE)) {
                     String key = CollectionsKeyStore.readApiKey(getApplication(), CollectionsKeyStore.PROVIDER_GEMINI);
                     String model = CollectionsKeyStore.getModel(getApplication(), CollectionsKeyStore.PROVIDER_GEMINI);
                     answer = SetupHelpClient.ask(key, model, contextSummary, question);

@@ -179,7 +179,7 @@ public final class GalleryGeminiActivity extends AppCompatActivity {
         Bitmap input=panel.bitmap;
         prompt.clearFocus();
         getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(prompt.getWindowToken(),0);
-        work.start(movie?"Creating your video… Keep this window open.":"Editing your photo… Keep this window open.",
+        work.start(movie?AiTimeline.Kind.VIDEO:AiTimeline.Kind.IMAGE,movie?"Creating your video… Keep this window open.":"Editing your photo… Keep this window open.",
                 "Couldn’t finish. Check your Google usage and phone storage before trying again.",app -> {
                     java.io.ByteArrayOutputStream data=new java.io.ByteArrayOutputStream();
                     if(!input.compress(Bitmap.CompressFormat.JPEG,88,data)) return "Couldn’t prepare the photo. Nothing was sent.";

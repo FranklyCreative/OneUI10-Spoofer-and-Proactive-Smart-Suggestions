@@ -31,6 +31,10 @@ import java.util.Set;
  * Contains ZERO root, ZERO system-modification hooks, and ZERO off-Play APK update links.
  */
 final class FlavorUiBridge {
+    static void installUpdate(SettingsActivity activity, UpdateChecker.ReleaseInfo info) {
+        // Updates for this edition are managed by the store.
+    }
+
     static void resumeAlerts(SettingsActivity activity) {}
     static void alertPermissionResult(SettingsActivity activity,int code,int[] results) {}
 
@@ -298,6 +302,10 @@ final class FlavorUiBridge {
                 null, 0, 0,
                 () -> host.openUrl(Config.URL_PRIVACY_POLICY),
                 false);
+    }
+
+    static void addReviewLinks(ToolsPrefsFragment frag, PreferenceCategory links, SettingsHost host) {
+        // The local module workspace and GitHub installer tour are specific to Full.
     }
 
     static void buildToolsPreferences(@NonNull final ToolsPrefsFragment frag,

@@ -67,7 +67,7 @@ jobs:
           python3 - "$apk" <<'PY'
           import re, sys, zipfile
           expected = {'android.permission.' + s for s in
-                      ('ACCESS_NETWORK_STATE', 'RECEIVE_BOOT_COMPLETED', 'POST_NOTIFICATIONS', 'INTERNET', 'VIBRATE')}
+                      ('ACCESS_NETWORK_STATE', 'RECEIVE_BOOT_COMPLETED', 'POST_NOTIFICATIONS', 'INTERNET', 'VIBRATE', 'REQUEST_INSTALL_PACKAGES')}
           expected.update(('uk.localresearch.oneuimodule2.permission.SYSUI_BRIDGE',
                            'moe.shizuku.manager.permission.API_V23'))
           permissions = set(re.findall(r"uses-permission[^:]*: name='([^']+)'", open('permissions.txt').read()))

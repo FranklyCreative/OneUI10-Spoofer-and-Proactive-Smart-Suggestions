@@ -27,6 +27,9 @@ public final class BriefReminder extends BroadcastReceiver {
         if(!time.after(now)) time.add(Calendar.DAY_OF_YEAR,1);
         return time;
     }
+    static Calendar nextScheduled(Context c) {
+        return SummarySchedule.next(BriefPage.prefs(c),Calendar.getInstance());
+    }
     static void sync(Context c) {
         AlarmManager alarms=c.getSystemService(AlarmManager.class);
         PendingIntent tick=PendingIntent.getBroadcast(c,ID,new Intent(c,BriefReminder.class).setAction(TICK),
@@ -36,13 +39,13 @@ public final class BriefReminder extends BroadcastReceiver {
             c.getSystemService(NotificationManager.class).cancel(ID);
             return;
         }
-        alarms.setWindow(AlarmManager.RTC_WAKEUP,next(Calendar.getInstance(),minute(c)).getTimeInMillis(),
+        alarms.setWindow(AlarmManager.RTC_WAKEUP,nextScheduled(c).getTimeInMillis(),
                 15*60*1000L,tick);
     }
     @Override public void onReceive(Context c,Intent intent) {
         if(!enabled(c)) return;
         sync(c);
-        if(!TICK.equals(intent.getAction()) || !allowed(c)) return;
+        if(!TICK.equals(intent.getAction()) || !allowed(c) || SummarySchedule.quiet(BriefPage.prefs(c),Calendar.getInstance())) return;
         NotificationManager nm=c.getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(CHANNEL,"Daily summary reminder",NotificationManager.IMPORTANCE_DEFAULT));
         PendingIntent open=PendingIntent.getActivity(c,ID,new Intent(c,SettingsActivity.class).setAction(OPEN),

@@ -10,8 +10,8 @@ import androidx.preference.PreferenceScreen;
 import java.util.Collections;
 
 /** Camera preferences affect only the opt-in features, never the broad Samsung Camera preset. */
-public final class CameraPrefsFragment extends BaseSeslPrefsFragment {
-    @Override protected void buildPreferences(@NonNull PreferenceScreen screen) {
+public final class CameraPrefsFragment extends ReviewablePrefs {
+    @Override protected void buildChoices(@NonNull PreferenceScreen screen) {
         SettingsHost h = host();
         if (h == null) return;
         Context ctx = requireContext();
@@ -57,6 +57,14 @@ public final class CameraPrefsFragment extends BaseSeslPrefsFragment {
                 on -> request(h, BetaSupport.CINEMA, on, unknown, "both Portrait video options"));
 
         PreferenceCategory setup = addCategory(screen, "Setup");
+        addActionPref(setup,"Resolution and HDR",
+                "Compare Open Gate, Portrait video and Cinematic look before recording.",null,
+                () -> SeslGlassHelper.showGlassDialog(new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                        .setTitle("Camera combinations")
+                        .setMessage("Open Gate\n"+ReviewTools.cameraAdvice(Config.K_CAMERA_OPEN_GATE)
+                                +"\n\nPortrait video\n"+ReviewTools.cameraAdvice(Config.K_PORTRAIT_24)
+                                +"\n\nCinematic look\n"+ReviewTools.cameraAdvice(BetaSupport.CINEMA))
+                        .setPositiveButton("Close",null)));
         if (scan && !labsScan) addActionPref(setup, "ProScan setup",
                 "Select Samsung Document Scan in Vector, then reopen it.", null, null);
         if ((gate && !labsGate) || ((fps || cinema) && !labsPortrait)) {

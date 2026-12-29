@@ -115,9 +115,9 @@ final class OneUiHaptics {
             case TOGGLE_OFF:
                 return new int[]{PRIM_TICK, 60, 0};
             case CONFIRM:
-                return new int[]{PRIM_CLICK, 65, 0, PRIM_CLICK, 95, 55};
+                return new int[]{PRIM_TICK, 36, 0, PRIM_CLICK, 64, 38};
             case REJECT:
-                return new int[]{PRIM_CLICK, 85, 0, PRIM_CLICK, 85, 45};
+                return new int[]{PRIM_CLICK, 64, 0, PRIM_TICK, 46, 75};
             case AI_PULSE:
                 return new int[]{PRIM_TICK, 45, 0, PRIM_CLICK, 68, 38, PRIM_QUICK_RISE, 85, 48};
             default:

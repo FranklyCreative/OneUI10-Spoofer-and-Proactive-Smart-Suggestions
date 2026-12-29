@@ -36,6 +36,28 @@ public class ScrollHeaderTest {
     @Test @Config(qualifiers = "ar-rEG-ldrtl-w320dp-h748dp-night-xhdpi")
     public void rtlCoverAndReversingMidSwipe() { exercise(640, true); }
 
+    @Test @Config(qualifiers = "en-rGB-w740dp-h768dp-xhdpi")
+    public void unfoldedHeaderKeepsItsCentreOpaque() { exercise(1480, false); }
+
+    private static void assertToolbarIsSolid(ScrollHeader header) {
+        // A bright row must never show in the space between the title and the menu.
+        int w = header.getWidth(), h = header.getHeight();
+        View title = header.getChildAt(0), actions = header.getChildAt(1);
+        int x = title.getLeft() < actions.getLeft()
+                ? (title.getRight() + actions.getLeft()) / 2
+                : (actions.getRight() + title.getLeft()) / 2;
+        Bitmap probe = Bitmap.createBitmap(w, h + 2, Bitmap.Config.ARGB_8888);
+        try {
+            probe.eraseColor(Color.MAGENTA);
+            header.draw(new Canvas(probe));
+            for (int y : new int[] {1, h / 2, h - 2}) {
+                assertEquals("A row leaked through the fixed toolbar at " + y,
+                        header.getContext().getColor(R.color.oneui_background), probe.getPixel(x, y));
+            }
+            assertEquals(Color.MAGENTA, probe.getPixel(x, h + 1));
+        } finally { probe.recycle(); }
+    }
+
     private void exercise(int w, boolean rtl) {
         var controller = Robolectric.buildActivity(Activity.class).setup();
         try {
@@ -74,12 +96,12 @@ public class ScrollHeaderTest {
             int restingTop = list.getTop() + list.getPaddingTop();
             header.track(toolbar);
             for (int i = 0; i < 3; i++) {
-                header.bind(list, list, pinned, null);
+                header.bind(list);
                 layout(root, w);
             }
             assertEquals(restingTop, list.getTop() + list.getPaddingTop());
             assertEquals(1536, list.getBottom());
-            assertEquals(128, ScrollHeader.insetOf(list));
+            assertEquals(slot.getBottom(), list.getTop());
             assertEquals(0f, header.getChildAt(0).getAlpha(), .001f);
             // A parent can leave its clip open so shadows extend beyond the bar.
             Bitmap canvas = Bitmap.createBitmap(w, 512, Bitmap.Config.ARGB_8888);
@@ -100,10 +122,12 @@ public class ScrollHeaderTest {
             assertEquals(40, list.getScrollY());
             assertEquals(View.VISIBLE, header.getVisibility());
             assertEquals(.5f, actions.getAlpha(), .01f);
+            assertToolbarIsSolid(header);
             float mid = leading.getTranslationY();
             assertTrue(mid > 0);
             list.scrollTo(0, 120);
             assertEquals(1f, actions.getAlpha(), .001f);
+            assertToolbarIsSolid(header);
             assertEquals(0f, leading.getTranslationY(), .001f);
             assertEquals(View.VISIBLE, actions.getVisibility());
             assertTrue(leading.getWidth() > 0 && actions.getWidth() > 0);
@@ -112,6 +136,7 @@ public class ScrollHeaderTest {
             assertEquals(menuTop, toolbar.seslGetMenuView().getTop());
             list.scrollTo(0, 40);
             assertEquals(mid, leading.getTranslationY(), .001f);
+            assertToolbarIsSolid(header);
             list.scrollTo(0, 10000);
             assertEquals(range, list.getScrollY());
             list.scrollTo(0, 0);
@@ -120,15 +145,14 @@ public class ScrollHeaderTest {
             pinned.setVisibility(View.VISIBLE);
             layout(root, w);
             layout(root, w);
-            assertEquals(0, ScrollHeader.insetOf(list));
             assertEquals(pinned.getBottom(), list.getTop());
             assertEquals(12, list.getPaddingTop());
             pinned.setVisibility(View.GONE);
             layout(root, w);
             layout(root, w);
-            assertEquals(128, ScrollHeader.insetOf(list));
+            assertEquals(slot.getBottom(), list.getTop());
             assertEquals(1536, list.getBottom());
-            header.bind(null, null, null, null);
+            header.bind(null);
             list.scrollTo(0, 100);
             assertEquals(View.INVISIBLE, header.getVisibility());
         } finally {

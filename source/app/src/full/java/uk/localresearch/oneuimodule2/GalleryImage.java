@@ -6,7 +6,8 @@ import org.json.JSONObject;
 
 /** Only a selected, re-encoded image and a user-entered prompt are sent. */
 final class GalleryImage {
-    static final String URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent";
+    static final String MODEL = "gemini-2.5-flash-image";
+    static final String URL = "https://generativelanguage.googleapis.com/v1beta/models/"+MODEL+":generateContent";
     static final int MAX_REPLY = 16 * 1024 * 1024;
     private GalleryImage() {}
 

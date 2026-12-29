@@ -29,6 +29,7 @@ final class FeatureSearch {
     static {
         String setup="Setup & verification", diagnostics="Diagnostics & maintenance";
         tool(setup,"Getting started",null,"installation install how to steps tour guide animations walkthrough vector lsposed root grant superuser bakasu");
+        tool(setup,"Check my setup",null,"working compatibility review guide root shizuku vector installed practice recovery report galaxy glasses restart history");
         tool(setup,"Setup overview",null,"status");
         tool(setup,"Setup guide",null,"instructions");
         tool(setup,"Gemini setup helper",null,"troubleshoot ask help");
@@ -145,14 +146,57 @@ final class FeatureSearch {
         return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+"," ").trim();
     }
 
+    static List<FeatureSearch> all() { return Collections.unmodifiableList(INDEX); }
+
+    // Only public feature names participate. Never use typed searches to train or persist suggestions.
+    private static String canonical(String s) {
+        return s.replace("wide gate","open gate")
+                .replace("portrait movie","portrait video")
+                .replace("short video","shorts").replace("highlights reel","shorts")
+                .replace("remove objects","object eraser").replace("magic eraser","object eraser")
+                .replace("move subject","recompose").replace("generate video","gen video")
+                .replace("video generation","gen video").replace("make a movie","create movie")
+                .replace("smart select","ai select").replace("status pill","headline")
+                .replace("chat summary","notification summary").replace("message digest","notification summary")
+                .replace("voice assistant","bixby").replace("google assistant","gemini")
+                .replace("mood diary","mood").replace("vibrate","haptics");
+    }
+
+    // A single missing, extra, replaced or transposed letter. Avoid fuzzy matching short words,
+    // package codes and numbers such as 24 fps. Only use this fallback after exact search fails.
+    static boolean typo(String word, String token) {
+        int a=word.length(), b=token.length();
+        if (a<5 || b<4 || Math.abs(a-b)>1) return false;
+        for (int n=0;n<a;n++) if (!Character.isLetter(word.charAt(n))) return false;
+        for (int n=0;n<b;n++) if (!Character.isLetter(token.charAt(n))) return false;
+        int i=0;
+        while (i<a && i<b && word.charAt(i)==token.charAt(i)) i++;
+        if (i==a || i==b) return true;
+        if (a!=b) return word.regionMatches(i+(a>b?1:0),token,i+(b>a?1:0),Math.min(a,b)-i);
+        return word.regionMatches(i+1,token,i+1,a-i-1)
+                || (i+1<a && word.charAt(i)==token.charAt(i+1) && word.charAt(i+1)==token.charAt(i)
+                && word.regionMatches(i+2,token,i+2,a-i-2));
+    }
+
+    private static boolean matches(FeatureSearch item, String[] words, boolean fuzzy) {
+        for (String w: words) {
+            if ((" "+item.terms).contains(" "+w)) continue;
+            if (!fuzzy || w.length()<5) return false;
+            boolean matched=false;
+            for (String token:item.terms.split(" ")) if (typo(w,token)) { matched=true; break; }
+            if (!matched) return false;
+        }
+        return true;
+    }
+
     static List<FeatureSearch> find(String text, boolean only, Map<String,?> values) {
-        String q=normalize(text);
+        String q=canonical(normalize(text));
         List<FeatureSearch> out=new ArrayList<>();
         if (q.isEmpty() && !only) return out;
         String[] words=q.split(" ");
-        next: for (FeatureSearch item:INDEX) {
+        for (int pass=0;pass<2 && out.isEmpty();pass++) for (FeatureSearch item:INDEX) {
             if (only && !item.on(values)) continue;
-            for (String w:words) if (!(" "+item.terms).contains(" "+w)) continue next;
+            if (!matches(item,words,pass>0)) continue;
             out.add(item);
         }
         if (!q.isEmpty()) out.sort(Comparator.comparingInt(i -> {

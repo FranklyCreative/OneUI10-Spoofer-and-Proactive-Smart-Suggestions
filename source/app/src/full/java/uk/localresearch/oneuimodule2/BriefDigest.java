@@ -45,6 +45,7 @@ final class BriefDigest {
         final String pkg, title;
         long latest;
         private final Set<String> seen = new HashSet<>();
+        private int filtered;
         String recent = "", highlight = "";
         int score = -1;
         long highlightTime;
@@ -52,7 +53,8 @@ final class BriefDigest {
         int count() { return seen.size(); }
         void accept(String body, String author, long time) {
             if (body.isEmpty() || HIDDEN.matcher(body).matches() || PRIVATE.matcher(body).find()
-                    || PRIVATE.matcher(author).find() || !seen.add(author+"\n"+body)) return;
+                    || PRIVATE.matcher(author).find()) { filtered++; return; }
+            if (!seen.add(author+"\n"+body)) return;
             String prefix = author.isEmpty() || title.equals(author) ? "" : clip(author,24)+" · ";
             String last = "";
             for (String part : body.split("(?<=[.!?。！？])\\s+", 12)) {
@@ -71,7 +73,19 @@ final class BriefDigest {
         }
     }
 
+    // Keep only reason counts for the last explicit scan, never notification content or identifiers.
+    private static volatile String lastCount;
+    static String exclusionSummary() {
+        return lastCount==null ? "Open a summary to check active notifications. Only selected apps in this profile are included."
+                : "Last check of selected apps\n"+lastCount;
+    }
+
     static List<ThreadSummary> collect(StatusBarNotification[] active, Set<String> selected) {
+        return collect(null,active,selected);
+    }
+
+    static List<ThreadSummary> collect(android.content.Context context, StatusBarNotification[] active, Set<String> selected) {
+        int background=0, muted=0, privateContent=0, answered=0, unreadable=0, duplicate=0;
         Map<String,ThreadSummary> result = new LinkedHashMap<>();
         for (StatusBarNotification sbn : active) {
             if (sbn==null || !selected.contains(sbn.getPackageName()) || !allowed(sbn.getPackageName())
@@ -81,17 +95,27 @@ final class BriefDigest {
                 if (n==null || n.extras==null || sbn.isOngoing() || n.visibility==Notification.VISIBILITY_SECRET
                         || (n.flags & (Notification.FLAG_GROUP_SUMMARY | Notification.FLAG_FOREGROUND_SERVICE))!=0
                         || Notification.CATEGORY_CALL.equals(n.category) || Notification.CATEGORY_TRANSPORT.equals(n.category)
-                        || Notification.CATEGORY_PROGRESS.equals(n.category) || Notification.CATEGORY_SERVICE.equals(n.category)) continue;
+                        || Notification.CATEGORY_PROGRESS.equals(n.category) || Notification.CATEGORY_SERVICE.equals(n.category)) {
+                    if (n!=null && n.visibility==Notification.VISIBILITY_SECRET) privateContent++;
+                    else background++;
+                    continue;
+                }
                 Bundle e=n.extras;
                 String title=clean(e.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE));
                 if(title.isEmpty()) title=clean(e.getCharSequence(Notification.EXTRA_TITLE));
-                if(PRIVATE.matcher(title).find()) continue;
+                if(PRIVATE.matcher(title).find()) { privateContent++; continue; }
+                if (context!=null && SummarySchedule.paused(context,sbn.getPackageName(),clip(title,60))) {
+                    muted++;
+                    continue;
+                }
                 String key=sbn.getPackageName()+"\n"+(n.getShortcutId()!=null?n.getShortcutId():title);
                 ThreadSummary t=result.get(key);
                 if(t==null) {
                     t=new ThreadSummary(sbn.getPackageName(),clip(title,60));
                     result.put(key,t);
                 }
+                int before=t.count(), filtered=t.filtered;
+                boolean replied=false;
                 Parcelable[] messages=e.getParcelableArray(Notification.EXTRA_MESSAGES);
                 if(messages!=null && messages.length!=0) {
                     for(int j=messages.length-1;j>=Math.max(0,messages.length-25);j--) {
@@ -100,7 +124,7 @@ final class BriefDigest {
                         Person sender=msg.getParcelable("sender_person");
                         String from=clean(sender==null ? msg.getCharSequence("sender") : sender.getName());
                         // A null sender is our own reply. Don't surface messages already answered.
-                        if(from.isEmpty()) break;
+                        if(from.isEmpty()) { replied=true; break; }
                         t.accept(clean(msg.getCharSequence("text")),from,msg.getLong("time",sbn.getPostTime())+j);
                     }
                 } else {
@@ -113,8 +137,18 @@ final class BriefDigest {
                         t.accept(body,"",sbn.getPostTime());
                     }
                 }
-            } catch (RuntimeException ignored) { /* Malformed notification from another app. */ }
+                if (t.count()==before) {
+                    if (t.filtered>filtered) privateContent++;
+                    else if (replied) answered++;
+                    else if (before>0) duplicate++;
+                    else unreadable++;
+                }
+            } catch (RuntimeException ignored) { unreadable++; }
         }
+        if (context!=null) lastCount="Group, call or ongoing alerts  "+background
+                +"\nHidden, empty or sensitive text  "+privateContent
+                +"\nPaused conversations  "+muted+"\nAlready answered  "+answered
+                +"\nRepeated items  "+duplicate+"\nUnreadable  "+unreadable;
         List<ThreadSummary> rows=new ArrayList<>(result.values());
         rows.removeIf(row -> row.count()==0);
         rows.sort(Comparator.comparingLong((ThreadSummary row)->row.latest).reversed());

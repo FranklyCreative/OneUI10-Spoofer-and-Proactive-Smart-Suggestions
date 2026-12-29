@@ -3,6 +3,7 @@ package uk.localresearch.oneuimodule2;
 /** Play-flavor stub: app updates are delivered strictly through Google Play. */
 final class UpdateChecker {
     private UpdateChecker() {}
+    static CheckResult fetchChanges() { return fetchLatestRelease(); }
 
     static final class ReleaseInfo {
         final String tagName = "";

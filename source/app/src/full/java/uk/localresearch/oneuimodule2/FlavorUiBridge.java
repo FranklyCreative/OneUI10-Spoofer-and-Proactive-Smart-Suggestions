@@ -35,6 +35,10 @@ import java.util.Set;
  * the 5-priority adaptive Home dashboard, Tools maintenance, and About screens.
  */
 final class FlavorUiBridge {
+    static void installUpdate(SettingsActivity activity, UpdateChecker.ReleaseInfo info) {
+        VerifiedUpdate.open(activity, info);
+    }
+
     static void resumeAlerts(SettingsActivity activity) {
         if (BriefReminder.OPEN.equals(activity.getIntent().getAction())) {
             activity.getIntent().setAction(null);
@@ -287,6 +291,7 @@ final class FlavorUiBridge {
             if (launch != null) {
                 try {
                     act.startActivity(launch);
+                    ReviewTools.afterVectorLaunch(act);
                     return;
                 } catch (Throwable ignored) {}
             }
@@ -312,6 +317,8 @@ final class FlavorUiBridge {
     }
 
     static void bindHomeFragment(final HomeFragment frag, final View rootView, final SettingsHost host) {
+        ReviewTools.attach(frag, host);
+        FeatureWorkspace.attach(frag.requireContext(),host.getSpoofPrefs());
         final Context ctx = frag.requireContext();
         final SharedPreferences prefs = host.getSpoofPrefs();
         final CompatChecker.DeviceSnapshot device = host.getDeviceSnapshot();
@@ -827,6 +834,13 @@ final class FlavorUiBridge {
             card.addView(btn, blp);
         }
         return card;
+    }
+
+    static void addReviewLinks(ToolsPrefsFragment frag, PreferenceCategory links, SettingsHost host) {
+        frag.addNavigationPref(links, R.drawable.ic_oui_apps_outline, "My setup",
+                "Favourites, saved setups, beta comparisons and file checks", null, () -> FeatureWorkspace.open(host));
+        frag.addNavigationPref(links, R.drawable.ic_oui_info_outline, "What’s new",
+                "Replay the latest feature tour", null, () -> WhatsNew.replay((SettingsActivity)frag.requireActivity()));
     }
 
     static void buildToolsPreferences(@NonNull final ToolsPrefsFragment frag,

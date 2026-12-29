@@ -19,7 +19,7 @@ import java.util.List;
  * Dedicated SESL9 PreferenceFragmentCompat sub-page for each individual Galaxy AI suite.
  * Keeps every AI domain focused, uncluttered, and backed by live diagnostics & quick actions.
  */
-public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
+public final class AiSuiteSubFragment extends ReviewablePrefs {
 
     private static final String ARG_SUITE = "suite_id";
 
@@ -73,7 +73,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
     }
 
     @Override
-    protected void buildPreferences(@NonNull PreferenceScreen screen) {
+    protected void buildChoices(@NonNull PreferenceScreen screen) {
         final SettingsHost h = host();
         if (h == null) return;
         String suite = getArguments() != null ? getArguments().getString(ARG_SUITE, SUITE_AI_SELECT) : SUITE_AI_SELECT;
@@ -163,9 +163,6 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                 System.currentTimeMillis(),
                 checks.getString("status", null),
                 checks.contains("result") ? checks.getBoolean("result", false) : null);
-        if (checkedAt != 0 && bixbyOnboardingState == AskBixbyDiagnostics.OnboardingState.UNVERIFIED) {
-            checks.edit().remove("installation").remove("result").remove("status").remove("checked").apply();
-        }
 
         AskBixbyDiagnostics.Report report = AskBixbyDiagnostics.evaluateState(
                 device != null ? device.sdkInt : android.os.Build.VERSION.SDK_INT,
@@ -203,10 +200,17 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     () -> showDiagnosticDetailDialog(h, gate, isGate1, isGate3));
         }
 
+        if (checkedAt>0 && bixbyOnboardingState==AskBixbyDiagnostics.OnboardingState.UNVERIFIED) {
+            String previous=checks.getString("status","");
+            String outcome="verified".equals(previous)?"Passed":"incomplete".equals(previous)?"Setup incomplete":"Inconclusive";
+            addActionPref(gates,"Previous Bixby check",outcome+" · "+ReviewTools.stamp(checkedAt)
+                    +"\nThis result is out of date. Recheck before relying on it.",null,null);
+        }
         addActionPref(gates, "Check root access", "Check this app’s root session without collecting logs or restarting apps.", null, () -> {
             android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
             h.runExclusiveAsync(() -> {
                 String problem = RootLogBridge.rootIssue();
+                ReviewTools.rootObservation(app,problem==null);
                 ui.post(() -> {
                     if (!isResumed() || getView() == null) return;
                     androidx.appcompat.app.AlertDialog.Builder dialog = new androidx.appcompat.app.AlertDialog.Builder(requireContext())
@@ -515,6 +519,16 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
                     if (getListView() != null) getListView().postDelayed(this::reloadScreen, 180L);
                 });
         addGalleryButtons(ctl, h, editor, available(h, editor));
+        addActionPref(ctl,"Troubleshoot Gallery","Check Shorts, Recompose and Gen video separately.",null,() -> {
+            String[] titles={"Shorts button","Recompose","Gen video tab"};
+            SeslGlassHelper.showGlassDialog(new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                    .setTitle("Which action isn’t working?").setItems(titles,(d,i) -> {
+                        for (FeatureSearch feature:FeatureSearch.all()) if (titles[i].equals(feature.title)) {
+                            ReviewTools.openItem(this,feature);
+                            return;
+                        }
+                    }).setNegativeButton("Cancel",null));
+        });
         addSwitchPref(ctl,
                 "Search result summary",
                 "Experimental Gallery flag (SUPPORT_SEARCH_RESULT_SUMMARY); fails closed if on-device summary model is unavailable.",
@@ -773,7 +787,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
 
     private void healthLink(PreferenceCategory group, HealthShortcut page, int icon) {
         addNavigationPref(group, icon, page.title,
-                healthRoute(page) != null ? page.summary : page.directions(), null, () -> {
+                healthRoute(page) != null ? page.summary : "This shortcut may have moved. "+page.directions(), null, () -> {
             Intent target = healthRoute(page);
             if (target != null) {
                 try {
@@ -799,7 +813,7 @@ public final class AiSuiteSubFragment extends BaseSeslPrefsFragment {
             dialog.setMessage("Install or enable Samsung Health, then open it to finish setup.")
                     .setPositiveButton(android.R.string.ok, null);
         } else {
-            dialog.setMessage(page.directions() + "\n\nIf the option is missing, check for a Samsung Health update and complete setup.")
+            dialog.setMessage("This shortcut couldn’t open directly. The option may have moved in this Health version.\n\n"+page.directions()+" Check for updates if it is missing.")
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton("Open Samsung Health", (d, w) -> {
                         try { startActivity(home); }

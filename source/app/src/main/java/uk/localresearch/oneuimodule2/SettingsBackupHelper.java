@@ -263,6 +263,29 @@ final class SettingsBackupHelper {
         return parsed != null && Boolean.TRUE.equals(parsed.get(Config.K_GALLERY_ZOOM_ENHANCER));
     }
 
+    /** Mirror applyToPrefs. Never include unknown keys or unvalidated values, even from a legacy build. */
+    static String previewChanges(Map<String, ?> current, Map<String, ?> incoming) {
+        StringBuilder changes = new StringBuilder();
+        for (String key : new java.util.TreeSet<>(incoming.keySet())) {
+            Object value=validateEntry(key,incoming.get(key));
+            if (value==null || value.equals(current.get(key))) continue;
+            Object before=validateEntry(key,current.get(key));
+            String label=key.replace('_',' ').trim();
+            if (label.length()>0) label=Character.toUpperCase(label.charAt(0))+label.substring(1);
+            if (changes.length()!=0) changes.append("\n\n");
+            changes.append(label).append('\n')
+                    .append(current.containsKey(key) ? present(before) : "Default")
+                    .append(" → ").append(present(value));
+        }
+        return changes.toString();
+    }
+
+    private static String present(Object value) {
+        if (value==null) return "Previous value";
+        if (value instanceof Boolean) return Boolean.TRUE.equals(value) ? "On" : "Off";
+        return value.toString().isEmpty() ? "Empty" : value.toString();
+    }
+
     /** Applies a validated map from parseJson into SharedPreferences and returns the number of entries written. */
     static int applyToPrefs(SharedPreferences prefs, Map<String, Object> parsed) {
         if (prefs == null || parsed == null || parsed.isEmpty()) return 0;
@@ -283,7 +306,7 @@ final class SettingsBackupHelper {
                 count++;
             }
         }
-        if (count > 0) ed.commit();
+        if (count > 0 && !ed.commit()) return -1;
         return count;
     }
 }

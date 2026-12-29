@@ -20,14 +20,16 @@ public final class MediaJob extends AndroidViewModel {
 
     public MediaJob(Application app) { super(app); }
 
-    void start(String progress, String error, Task task) {
+    void start(String progress, String error, Task task) { start(null,progress,error,task); }
+
+    void start(AiTimeline.Kind kind, String progress, String error, Task task) {
         if (busy) return;
         saved = null;
         busy = true;
         messages.setValue(progress);
         worker.execute(() -> {
             String result;
-            try { result = task.run(getApplication()); }
+            try (AiTimeline.Session session=AiTimeline.start(getApplication(),kind)) { result = task.run(getApplication()); }
             catch (java.net.SocketTimeoutException timeout) {
                 result = "Request timed out. Check your usage before retrying \u2014 no automatic retry was sent.";
             } catch (Exception failed) { result = error; }

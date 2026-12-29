@@ -175,6 +175,13 @@ final class AiPresenceEffectView extends View {
     private long loopStartMs;
     private float phase;
     private boolean reduced;
+    private boolean stillPreview;
+
+    /** This preview may reduce motion further. It never overrides Android's accessibility preference. */
+    void setStillPreview(boolean still) {
+        stillPreview=still;
+        syncAnimation();
+    }
     private final Choreographer.FrameCallback frameCallback = this::onFrame;
 
     public AiPresenceEffectView(Context context) {
@@ -414,7 +421,7 @@ final class AiPresenceEffectView extends View {
     }
 
     private void syncAnimation() {
-        reduced = OneUiSparkleView.isReduceMotion(getContext());
+        reduced = stillPreview || OneUiSparkleView.isReduceMotion(getContext());
         if (canAnimate()) {
             startAnimation();
         } else {

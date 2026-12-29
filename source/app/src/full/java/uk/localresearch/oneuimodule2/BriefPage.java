@@ -124,7 +124,7 @@ public final class BriefPage extends BaseSeslPrefsFragment {
         reading=true;reloadScreen();
         TASKS.execute(()->{
             StatusBarNotification[] active=SuggestionsListenerService.currentForBrief();
-            List<BriefDigest.ThreadSummary> result=active==null?null:BriefDigest.collect(active,apps);
+            List<BriefDigest.ThreadSummary> result=active==null?null:BriefDigest.collect(c.getApplicationContext(),active,apps);
             MAIN.post(()->{
                 if(job!=request || !isResumed() || isHidden())return;
                 reading=false;
@@ -150,7 +150,13 @@ public final class BriefPage extends BaseSeslPrefsFragment {
             for(BriefDigest.ThreadSummary t:highlights) {
                 String app=label(c,t.pkg);
                 String name=t.title.isEmpty() || t.title.equals(app)?app:app+" · "+t.title;
-                addActionPref(results,name+(t.count()>1?" ("+t.count()+")":""),t.summary(),null,null);
+                addActionPref(results,name+(t.count()>1?" ("+t.count()+")":""),t.summary(),null,sample || t.title.isEmpty() ? null : () -> {
+                    new androidx.appcompat.app.AlertDialog.Builder(c)
+                            .setTitle("Pause this conversation for 24 hours?")
+                            .setMessage("This matches the app and conversation title. Other chats with the same title will also be paused. Messages stay in the original app.")
+                            .setPositiveButton("Pause",(d,w)->{SummarySchedule.mute(c,t.pkg,t.title);clear();reloadScreen();})
+                            .setNegativeButton("Cancel",null).show();
+                });
             }
             addActionPref(results,sample?"Close example":"Clear highlights",null,null,()->{clear();reloadScreen();});
         }
@@ -167,6 +173,12 @@ public final class BriefPage extends BaseSeslPrefsFragment {
             if(getListView()!=null)getListView().scrollToPosition(0);
         });
 
+        if (!sample && highlights!=null && !highlights.isEmpty())
+            addActionPref(local,"Pause a conversation","Tap a highlight to pause matching notifications for 24 hours.",null,null);
+        if (SummarySchedule.prune(c)>0)
+            addActionPref(local,"Resume paused conversations","Clear all local pauses.",null,()->{
+                SummarySchedule.reset(c);clear();reloadScreen();
+            });
         PreferenceCategory schedule=addCategory(screen,"Reminder");
         boolean allowed=BriefReminder.allowed(c);
         boolean daily=BriefReminder.enabled(c);
@@ -178,7 +190,25 @@ public final class BriefPage extends BaseSeslPrefsFragment {
                 daily,allowed || daily,this::reminder);
         int m=BriefReminder.minute(c);
         String time=DateFormat.getTimeFormat(c).format(BriefReminder.next(Calendar.getInstance(),m).getTime());
-        addActionPref(schedule,"Reminder time",time+" · Delivery may vary with battery settings.",null,this::timePicker);
+        addActionPref(schedule,"Weekday reminder",time+" · Delivery may vary with battery settings.",null,this::timePicker);
+        String[] keys={"weekend","from","to"};
+        String[] labels={"Weekend reminder","Quiet hours start","Quiet hours end"};
+        int[] defaults={m,22*60,7*60};
+        for (int i=0;i<keys.length;i++) {
+            final String key=keys[i];
+            final int value=prefs(c).getInt(key,defaults[i]);
+            String clock=DateFormat.getTimeFormat(c).format(BriefReminder.next(Calendar.getInstance(),value).getTime());
+            addActionPref(schedule,labels[i],clock,null,()->new TimePickerDialog(c,(v,h,min)->{
+                prefs(c).edit().putInt(key,h*60+min).apply();
+                BriefReminder.sync(c);
+                if(isAdded())reloadScreen();
+            },value/60,value%60,DateFormat.is24HourFormat(c)).show());
+        }
+        addSwitchPref(schedule,"Use quiet hours","Delay reminders until quiet hours end. Matching start and end times disable this delay.",
+                prefs(c).getBoolean("quiet",false),true,on->{
+                    prefs(c).edit().putBoolean("quiet",on).apply(); BriefReminder.sync(c);reloadScreen();
+                });
+        ReviewTools.addSummaryRows(this,screen);
         if(granted) addActionPref(addCategory(screen,"Privacy"),"Notification access","Allowed · Manage in Android settings",null,this::notificationAccess);
     }
 

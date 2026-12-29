@@ -90,11 +90,13 @@ apksigner sign \
   --out release/oneuimodule2-v4.7.1.apk \
   app/build/outputs/apk/full/release/app-full-release-aligned.apk
 
-# 3. Verify signature, alignment, and seven Full permissions (see AGENTS.md)
+# 3. Verify signature, alignment and the eight Full permissions listed by the release workflow
 apksigner verify --print-certs release/oneuimodule2-v4.7.1.apk
 zipalign -c -P 16 4 release/oneuimodule2-v4.7.1.apk
 aapt2 dump permissions release/oneuimodule2-v4.7.1.apk
 ```
+
+Full 4.9.0 adds REQUEST_INSTALL_PACKAGES for user-confirmed GitHub updates. See the permission checks in the [Full release workflow](.github/workflows/full-release.yml).
 
 ### Installing over an existing copy
 

@@ -22,9 +22,9 @@ final class FeatureHubFragments {
     private FeatureHubFragments() {}
 
     // ==================== 1. SYSTEM UI & LOCK SCREEN ====================
-    public static final class SystemUiFeatureFragment extends BaseSeslPrefsFragment {
+    public static final class SystemUiFeatureFragment extends ReviewablePrefs {
         @Override
-        protected void buildPreferences(@NonNull PreferenceScreen screen) {
+        protected void buildChoices(@NonNull PreferenceScreen screen) {
             final SettingsHost h = host();
             if (h == null) return;
             final SharedPreferences prefs = h.getSpoofPrefs();
@@ -185,9 +185,9 @@ final class FeatureHubFragments {
     }
 
     // ==================== 2. SMART SUGGESTIONS & PROACTIVE ====================
-    public static final class ProactiveSmartFeatureFragment extends BaseSeslPrefsFragment {
+    public static final class ProactiveSmartFeatureFragment extends ReviewablePrefs {
         @Override
-        protected void buildPreferences(@NonNull PreferenceScreen screen) {
+        protected void buildChoices(@NonNull PreferenceScreen screen) {
             final SettingsHost h = host();
             if (h == null) return;
             final SharedPreferences prefs = h.getSpoofPrefs();
@@ -273,9 +273,9 @@ final class FeatureHubFragments {
         }
     }
 
-    public static final class ProactiveAdvancedFragment extends BaseSeslPrefsFragment {
+    public static final class ProactiveAdvancedFragment extends ReviewablePrefs {
         @Override
-        protected void buildPreferences(@NonNull PreferenceScreen screen) {
+        protected void buildChoices(@NonNull PreferenceScreen screen) {
             final SettingsHost h = host();
             if (h == null) return;
             final SharedPreferences prefs = h.getSpoofPrefs();
@@ -354,9 +354,9 @@ final class FeatureHubFragments {
     }
 
     // ==================== 4b. CAMERA ADVANCED ====================
-    public static final class CameraAdvancedFragment extends BaseSeslPrefsFragment {
+    public static final class CameraAdvancedFragment extends ReviewablePrefs {
         @Override
-        protected void buildPreferences(@NonNull PreferenceScreen screen) {
+        protected void buildChoices(@NonNull PreferenceScreen screen) {
             final SettingsHost h = host();
             if (h == null) return;
             final SharedPreferences prefs = h.getSpoofPrefs();
@@ -392,9 +392,9 @@ final class FeatureHubFragments {
     }
 
     // ==================== 6. BIXBY & SAMSUNG INTERNET ====================
-    public static final class BixbyInternetFeatureFragment extends BaseSeslPrefsFragment {
+    public static final class BixbyInternetFeatureFragment extends ReviewablePrefs {
         @Override
-        protected void buildPreferences(@NonNull PreferenceScreen screen) {
+        protected void buildChoices(@NonNull PreferenceScreen screen) {
             final SettingsHost h = host();
             if (h == null) return;
             final SharedPreferences prefs = h.getSpoofPrefs();
@@ -474,9 +474,9 @@ final class FeatureHubFragments {
         }
     }
 
-    public static final class BixbyInternetAdvancedFragment extends BaseSeslPrefsFragment {
+    public static final class BixbyInternetAdvancedFragment extends ReviewablePrefs {
         @Override
-        protected void buildPreferences(@NonNull PreferenceScreen screen) {
+        protected void buildChoices(@NonNull PreferenceScreen screen) {
             final SettingsHost h = host();
             if (h == null) return;
             final SharedPreferences prefs = h.getSpoofPrefs();
@@ -601,9 +601,9 @@ final class FeatureHubFragments {
     }
 
     // ==================== 7. PHONE, MEDIA & HEALTH ====================
-    public static final class PhoneMediaHealthFragment extends BaseSeslPrefsFragment {
+    public static final class PhoneMediaHealthFragment extends ReviewablePrefs {
         @Override
-        protected void buildPreferences(@NonNull PreferenceScreen screen) {
+        protected void buildChoices(@NonNull PreferenceScreen screen) {
             final SettingsHost h = host();
             if (h == null) return;
             final SharedPreferences prefs = h.getSpoofPrefs();
@@ -713,9 +713,9 @@ final class FeatureHubFragments {
     }
 
     // ==================== 9. SYSTEM PATCHES & ADVANCED ====================
-    public static final class SystemPatchesAdvancedFragment extends BaseSeslPrefsFragment {
+    public static final class SystemPatchesAdvancedFragment extends ReviewablePrefs {
         @Override
-        protected void buildPreferences(@NonNull PreferenceScreen screen) {
+        protected void buildChoices(@NonNull PreferenceScreen screen) {
             final SettingsHost h = host();
             if (h == null) return;
             final SharedPreferences prefs = h.getSpoofPrefs();

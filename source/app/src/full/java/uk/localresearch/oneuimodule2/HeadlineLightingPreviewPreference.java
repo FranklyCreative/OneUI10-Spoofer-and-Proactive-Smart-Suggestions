@@ -14,6 +14,14 @@ import androidx.preference.PreferenceViewHolder;
 final class HeadlineLightingPreviewPreference extends Preference {
     private final AiPresenceEffectView.Preset preset;
     private final boolean geminiLiveGlow;
+    private boolean still;
+
+    void setStill(boolean value) {
+        if (still!=value) {
+            still=value;
+            notifyChanged();
+        }
+    }
 
     HeadlineLightingPreviewPreference(Context ctx, AiPresenceEffectView.Preset preset, boolean geminiLiveGlow) {
         super(ctx);
@@ -42,6 +50,7 @@ final class HeadlineLightingPreviewPreference extends Preference {
                     accent = SeslDesignHelper.accentColor(getContext());
                 }
             }
+            effect.setStillPreview(still);
             effect.setDynamicAccent(accent);
             effect.setPreset(preset == AiPresenceEffectView.Preset.OFF
                     ? AiPresenceEffectView.Preset.OFF : shown);

@@ -36,7 +36,6 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         return getActivity() instanceof SettingsHost ? (SettingsHost) getActivity() : null;
     }
 
-    @Nullable View pinnedFilter() { return null; }
     boolean closeSearch() { return false; }
 
     /** Override and return true on top-level preference tabs so the last card clears floating bottom chrome. */
@@ -207,6 +206,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             p.setIconSpaceReserved(false);
         }
+        p.setSingleLineTitle(false);
         p.setTitle(title);
         if (summary != null) p.setSummary(summary);
         if (summaryColorRes != null) {
@@ -247,6 +247,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             p.setIconSpaceReserved(false);
         }
+        p.setSingleLineTitle(false);
         p.setTitle(title);
         if (summary != null && !summary.isEmpty()) p.setSummary(summary);
         if (summaryColorRes != null) {
@@ -284,6 +285,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             p.setIconSpaceReserved(false);
         }
+        p.setSingleLineTitle(false);
         p.setTitle(title);
         if (summary != null && !summary.isEmpty()) p.setSummary(summary);
         if (onClick != null) {
@@ -320,6 +322,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             p.setIconSpaceReserved(false);
         }
+        p.setSingleLineTitle(false);
         p.setTitle(title);
         if (summary != null && !summary.isEmpty()) {
             p.setSummary(summary);
@@ -382,6 +385,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         p.setPersistent(false);
         p.setIconSpaceReserved(true);
         p.setIcon(SeslDesignHelper.tintedIconColor(requireContext(), iconRes, tintColor));
+        p.setSingleLineTitle(false);
         p.setTitle(title);
         p.setSummary(resultSummary);
         if (onInspectDetails != null) {
@@ -414,6 +418,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             p.setIconSpaceReserved(false);
         }
+        p.setSingleLineTitle(false);
         p.setTitle(title);
         if (summary != null && !summary.isEmpty()) p.setSummary(summary);
         p.setOnPreferenceClickListener(pref -> {
@@ -473,6 +478,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             sw.setIconSpaceReserved(false);
         }
+        sw.setSingleLineTitle(false);
         sw.setTitle(title);
         if (summary != null) sw.setSummary(summary);
         sw.setChecked(checked);
@@ -533,6 +539,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         } else {
             sw.setIconSpaceReserved(false);
         }
+        sw.setSingleLineTitle(false);
         sw.setTitle(title);
         sw.setSummary(summary);
         if (summaryColorRes != null) {
@@ -615,6 +622,25 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         void onChanged(boolean checked);
     }
 
+    static boolean stackDetails(int widthDp,float fontScale) {
+        return widthDp>0 && widthDp<380 || fontScale>=1.25f;
+    }
+
+    /** At cover widths move the status below the label, preserving the full text for TalkBack. */
+    private static boolean putBelow(Preference row, PreferenceViewHolder holder, String value) {
+        android.content.res.Configuration config=row.getContext().getResources().getConfiguration();
+        if (value==null || value.isEmpty() || !stackDetails(config.screenWidthDp,config.fontScale)) return false;
+        TextView summary=(TextView)holder.findViewById(android.R.id.summary);
+        if (summary==null) return false;
+        CharSequence original=row.getSummary();
+        summary.setVisibility(View.VISIBLE);
+        summary.setSingleLine(false);
+        summary.setMaxLines(Integer.MAX_VALUE);
+        summary.setEllipsize(null);
+        summary.setText(original==null || original.length()==0 ? value : original+"\n"+value);
+        return true;
+    }
+
     private static final class ValuePreference extends Preference {
         private final String valueText;
         @Nullable private final Integer valueColorRes;
@@ -639,6 +665,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
             }
             TextView tv = (TextView) holder.findViewById(R.id.pref_value_text);
             if (tv != null) {
+                tv.setVisibility(putBelow(this,holder,valueText)?View.GONE:View.VISIBLE);
                 tv.setText(valueText);
                 int col = valueColorRes != null
                         ? ContextCompat.getColor(getContext(), valueColorRes)
@@ -690,7 +717,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
             ImageView ivChevron = (ImageView) holder.findViewById(R.id.pref_status_chevron);
             if (tvBadge != null) {
                 if (badgeText != null && !badgeText.isEmpty()) {
-                    tvBadge.setVisibility(View.VISIBLE);
+                    tvBadge.setVisibility(putBelow(this,holder,badgeText)?View.GONE:View.VISIBLE);
                     tvBadge.setText(badgeText);
                     int bg = ContextCompat.getColor(getContext(), badgeBgRes);
                     int fg = badgeFgRes == R.color.oneui_primary
@@ -799,6 +826,9 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
             if (btnP != null) {
                 if (hasP) {
                     btnP.setVisibility(View.VISIBLE);
+                    btnP.setSingleLine(false);
+                    btnP.setEllipsize(null);
+                    btnP.setMinHeight(SeslDesignHelper.dp(getContext(),48f));
                     btnP.setText(primaryLabel);
                     SeslDesignHelper.applyPrimaryPill(btnP);
                     btnP.setOnClickListener(v -> {
@@ -812,6 +842,9 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
             if (btnS != null) {
                 if (hasS) {
                     btnS.setVisibility(View.VISIBLE);
+                    btnS.setSingleLine(false);
+                    btnS.setEllipsize(null);
+                    btnS.setMinHeight(SeslDesignHelper.dp(getContext(),48f));
                     btnS.setText(secondaryLabel);
                     SeslDesignHelper.applySecondaryPill(btnS);
                     btnS.setOnClickListener(v -> {

@@ -36,6 +36,9 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
     private final EnumMap<AppTopic, Preference> rows = new EnumMap<>(AppTopic.class);
     private String query = "";
     private boolean selectedOnly;
+    private boolean availableOnly;
+    private AppCompatCheckBox available;
+    private FeatureReadiness readiness;
     private boolean searching;
     private View controls;
     private AppCompatEditText search;
@@ -44,9 +47,6 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
     private java.util.Map<String, ?> saved = java.util.Collections.emptyMap();
     private java.util.List<FeatureSearch> found = java.util.Collections.emptyList();
     private AppCompatCheckBox filter;
-
-    @Override
-    View pinnedFilter() { return controls; }
 
     @Override
     boolean closeSearch() {
@@ -64,6 +64,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         ((SettingsActivity) requireActivity()).collapseForSearch();
         if (practice) {
             filter.setChecked(false);
+            available.setChecked(false);
             search.setText("Photo Assist");
             search.setSelection(search.length());
             closeKeyboard();
@@ -84,6 +85,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
             searching = state.getBoolean("searching", false);
             query = state.getString(STATE_QUERY, "");
             selectedOnly = state.getBoolean(STATE_SELECTED, false);
+            availableOnly = state.getBoolean("apps_available",false);
         }
     }
 
@@ -93,6 +95,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         out.putBoolean("searching", searching);
         out.putString(STATE_QUERY, query == null ? "" : query);
         out.putBoolean(STATE_SELECTED, selectedOnly);
+        out.putBoolean("apps_available",availableOnly);
     }
 
     @Override
@@ -118,6 +121,13 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         search.setText(query);
         search.setSelection(query.length());
         filter.setChecked(selectedOnly);
+        available = root.findViewById(R.id.apps_available_only);
+        available.setChecked(availableOnly);
+        available.setOnCheckedChangeListener((button, checked) -> {
+            availableOnly = checked;
+            applyFilter();
+            if (getListView()!=null) getListView().scrollToPosition(0);
+        });
         clear.setOnClickListener(v -> search.setText(""));
         field.setOnClickListener(v -> {
             search.requestFocus();
@@ -164,12 +174,15 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         if (filter != null) filter.setOnCheckedChangeListener(null);
         search = null;
         filter = null;
+        available = null;
         super.onDestroyView();
     }
 
     private void resetFilter() {
         query = "";
         selectedOnly = false;
+        availableOnly = false;
+        if (available!=null) available.setChecked(false);
         if (search != null) {
             search.setText("");
             search.clearFocus();
@@ -189,11 +202,21 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
         SettingsHost h = host();
         if (h == null || !isResumed() || isHidden()) return;
         closeKeyboard();
+        openSaved(this, hit);
+    }
+
+    static void openSaved(BaseSeslPrefsFragment owner, FeatureSearch hit) {
+        SettingsHost h = owner.host();
+        if (h == null || hit == null || !owner.isResumed() || owner.isHidden()) return;
+        if ("Check my setup".equals(hit.title)) {
+            ReviewTools.open(owner);
+            return;
+        }
 
         // Direct actions for Home & Download Hub items
         if (hit.group == AppTopic.TOOLS) {
             if ("Getting started".equals(hit.title)) {
-                WelcomeTour.open(getParentFragmentManager());
+                WelcomeTour.open(owner.getParentFragmentManager());
                 return;
             }
             if ("Setup overview".equals(hit.title)) {
@@ -395,12 +418,13 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
 
     private void applyFilter() {
         if (empty == null) return;
-        boolean browsing = query.isEmpty() && !selectedOnly;
+        boolean browsing = query.isEmpty() && !selectedOnly && !availableOnly;
         if (appGroups != null) appGroups.setVisible(browsing);
         if (systemAdvancedGroup != null) systemAdvancedGroup.setVisible(browsing);
         if (clear != null) clear.setVisibility(query.isEmpty() ? View.GONE : View.VISIBLE);
 
         if (browsing) {
+            found = java.util.Collections.emptyList();
             matches.removeAll();
             matches.setVisible(false);
             if (searchTopics != null) searchTopics.setVisible(false);
@@ -408,13 +432,25 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
             return;
         }
 
-        found = FeatureSearch.find(query, selectedOnly, saved);
+        if (readiness==null) readiness=new FeatureReadiness(this);
+        found = availableOnly && query.trim().isEmpty() && !selectedOnly
+                ? new java.util.ArrayList<>(FeatureSearch.all()) : FeatureSearch.find(query, selectedOnly, saved);
+        if (availableOnly) found.removeIf(item -> readiness.blocker(item)!=null);
         matches.removeAll();
         java.util.EnumSet<AppTopic> covered = java.util.EnumSet.noneOf(AppTopic.class);
         for (FeatureSearch hit : found) {
             covered.add(hit.group);
             String detail = hit.group.title + (hit.key == null ? "" : hit.on(saved) ? "  \u00b7  On" : "  \u00b7  Off");
-            Preference match = addNavigationPref(matches, 0, hit.title, detail, null, () -> openResult(hit));
+            String missing = readiness.blocker(hit);
+            if (missing!=null) detail += "\n" + missing;
+            Preference match = new SearchHitPreference(this,hit);
+            match.setTitle(hit.title);
+            match.setSummary(detail);
+            match.setSingleLineTitle(false);
+            match.setIconSpaceReserved(false);
+            match.setPersistent(false);
+            match.setOnPreferenceClickListener(row -> { openResult(hit); return true; });
+            matches.addPreference(match);
             Preference source = rows.get(hit.group);
             android.graphics.drawable.Drawable art = source == null ? null : source.getIcon();
             if (art != null && art.getConstantState() != null) {
@@ -424,12 +460,12 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
                 MenuArtwork.section(match, hit.group.title);
             }
         }
-        matches.setTitle(selectedOnly ? "Enabled switches" : "Features and settings");
+        matches.setTitle(selectedOnly ? "Enabled switches · Hold to pin" : "Hold to pin · Info opens setup checks");
         matches.setVisible(!found.isEmpty());
 
         boolean hasTopics = false;
         for (AppTopic topic : rows.keySet()) {
-            boolean show = !selectedOnly && !covered.contains(topic) && topic.matches(query, false, false);
+            boolean show = !selectedOnly && !availableOnly && !covered.contains(topic) && topic.matches(query, false, false);
             rows.get(topic).setVisible(show);
             if (show) hasTopics = true;
         }
@@ -452,6 +488,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
     protected void buildPreferences(@NonNull PreferenceScreen screen) {
         SettingsHost h = host();
         if (h == null) return;
+        readiness = null;
         rows.clear();
         SharedPreferences p = h.getSpoofPrefs();
         java.util.Map<String, Object> current = new java.util.HashMap<>(p.getAll());
@@ -463,6 +500,8 @@ public final class AppsFragment extends BaseSeslPrefsFragment {
 
         // Top-level Samsung app sub-menus (1-8)
         appGroups = addCategory(screen, "Samsung apps");
+        addNavigationPref(appGroups, R.drawable.ic_oui_search, "Check my setup",
+                "App compatibility, restarts and recovery", null, () -> ReviewTools.open(this));
 
         // 1. System UI & Lock Screen
         boolean nowBarOn = p.getBoolean(Config.K_NOW_BAR_AGSL_GLOW, Config.D_NOW_BAR_AGSL_GLOW);

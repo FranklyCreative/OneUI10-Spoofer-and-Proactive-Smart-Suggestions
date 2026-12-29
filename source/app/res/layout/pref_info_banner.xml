@@ -46,7 +46,7 @@
             android:textColor="@color/oneui_text_secondary"
             android:textSize="@dimen/oneui_text_summary" />
 
-        <LinearLayout
+        <uk.localresearch.oneuimodule2.AdaptivePairLayout
             android:id="@+id/pref_banner_actions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -57,6 +57,8 @@
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/pref_banner_primary"
+                android:minHeight="48dp"
+                android:singleLine="false"
                 style="@style/Widget.FeaturesUnlocker.Button.Primary"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -65,12 +67,14 @@
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/pref_banner_secondary"
+                android:minHeight="48dp"
+                android:singleLine="false"
                 style="@style/Widget.FeaturesUnlocker.Button.Secondary"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:visibility="gone" />
-        </LinearLayout>
+        </uk.localresearch.oneuimodule2.AdaptivePairLayout>
     </LinearLayout>
 </FrameLayout>

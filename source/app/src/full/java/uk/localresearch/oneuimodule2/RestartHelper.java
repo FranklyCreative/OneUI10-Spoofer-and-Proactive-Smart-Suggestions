@@ -334,6 +334,16 @@ final class RestartHelper {
 
     /** Computes minimal reset/restart actions needed between before and after snapshots (or all enabled if before == null). */
     static RestartPlan computePlan(PrefsSnapshot before, PrefsSnapshot after) {
+        return computePlan(before,after,null);
+    }
+
+    private static void include(Set<String> targets,Map<String, Set<String>> reasons,String reason,String pkg) {
+        targets.add(pkg);
+        if (reasons!=null) reasons.computeIfAbsent(pkg,k -> new LinkedHashSet<>()).add(reason);
+    }
+
+    /** Same planner for the read-only explanation and the restart review. No extra target selection. */
+    static RestartPlan computePlan(PrefsSnapshot before, PrefsSnapshot after, Map<String, Set<String>> reasons) {
         if (after == null) return new RestartPlan(Collections.emptyList(), false);
 
         boolean needsSystemUi;
@@ -369,13 +379,13 @@ final class RestartHelper {
             boolean includePreset = (spoofGlobalsChanged && afterOn) || (before != null && beforeOn != afterOn);
             if (!includePreset) continue;
             for (String p : e.getValue()) {
-                if (isSafePackageToStop(p)) pkgs.add(p);
+                if (isSafePackageToStop(p)) include(pkgs, reasons, (spoofGlobalsChanged && afterOn ? "Global configuration · " : "App selection · ") + id.replace('_',' '), p);
             }
         }
         if (before != null) {
             for (Config.AppGate gate : Config.AppGate.values()) {
                 if (Boolean.TRUE.equals(before.presets.get(gate.key)) != Boolean.TRUE.equals(after.presets.get(gate.key))
-                        && isSafePackageToStop(gate.pkg)) pkgs.add(gate.pkg);
+                        && isSafePackageToStop(gate.pkg)) include(pkgs, reasons, gate.key.replace('_',' '), gate.pkg);
             }
         }
         boolean eraserChanged = (before == null && after.objectEraser)
@@ -387,53 +397,53 @@ final class RestartHelper {
         boolean liveWpChanged = (before == null && after.galleryLiveWallpaper)
                 || (before != null && before.galleryLiveWallpaper != after.galleryLiveWallpaper);
         if (eraserChanged || liveGsChanged) {
-            if (isSafePackageToStop("com.sec.android.gallery3d")) pkgs.add("com.sec.android.gallery3d");
-            if (isSafePackageToStop("com.sec.android.mimage.photoretouching")) pkgs.add("com.sec.android.mimage.photoretouching");
-            if (isSafePackageToStop("com.samsung.android.photoremasterservice")) pkgs.add("com.samsung.android.photoremasterservice");
-            if (isSafePackageToStop("com.samsung.android.imageenhancer")) pkgs.add("com.samsung.android.imageenhancer");
-            if (isSafePackageToStop("com.samsung.android.app.sketchbook")) pkgs.add("com.samsung.android.app.sketchbook");
-            if (isSafePackageToStop("com.samsung.android.liveeffectservice")) pkgs.add("com.samsung.android.liveeffectservice");
-            if (isSafePackageToStop("com.samsung.android.visual.cloudcore")) pkgs.add("com.samsung.android.visual.cloudcore");
-            if (isSafePackageToStop("com.samsung.android.aicore")) pkgs.add("com.samsung.android.aicore");
+            if (isSafePackageToStop("com.sec.android.gallery3d")) include(pkgs, reasons, eraserChanged ? (liveGsChanged ? "Photo Assist and 3D Live effect" : "Photo Assist") : "3D Live effect", "com.sec.android.gallery3d");
+            if (isSafePackageToStop("com.sec.android.mimage.photoretouching")) include(pkgs, reasons, eraserChanged ? (liveGsChanged ? "Photo Assist and 3D Live effect" : "Photo Assist") : "3D Live effect", "com.sec.android.mimage.photoretouching");
+            if (isSafePackageToStop("com.samsung.android.photoremasterservice")) include(pkgs, reasons, eraserChanged ? (liveGsChanged ? "Photo Assist and 3D Live effect" : "Photo Assist") : "3D Live effect", "com.samsung.android.photoremasterservice");
+            if (isSafePackageToStop("com.samsung.android.imageenhancer")) include(pkgs, reasons, eraserChanged ? (liveGsChanged ? "Photo Assist and 3D Live effect" : "Photo Assist") : "3D Live effect", "com.samsung.android.imageenhancer");
+            if (isSafePackageToStop("com.samsung.android.app.sketchbook")) include(pkgs, reasons, eraserChanged ? (liveGsChanged ? "Photo Assist and 3D Live effect" : "Photo Assist") : "3D Live effect", "com.samsung.android.app.sketchbook");
+            if (isSafePackageToStop("com.samsung.android.liveeffectservice")) include(pkgs, reasons, eraserChanged ? (liveGsChanged ? "Photo Assist and 3D Live effect" : "Photo Assist") : "3D Live effect", "com.samsung.android.liveeffectservice");
+            if (isSafePackageToStop("com.samsung.android.visual.cloudcore")) include(pkgs, reasons, eraserChanged ? (liveGsChanged ? "Photo Assist and 3D Live effect" : "Photo Assist") : "3D Live effect", "com.samsung.android.visual.cloudcore");
+            if (isSafePackageToStop("com.samsung.android.aicore")) include(pkgs, reasons, eraserChanged ? (liveGsChanged ? "Photo Assist and 3D Live effect" : "Photo Assist") : "3D Live effect", "com.samsung.android.aicore");
         }
         if (zoomChanged) {
-            if (isSafePackageToStop("com.sec.android.gallery3d")) pkgs.add("com.sec.android.gallery3d");
-            if (isSafePackageToStop("com.samsung.android.photoremasterservice")) pkgs.add("com.samsung.android.photoremasterservice");
+            if (isSafePackageToStop("com.sec.android.gallery3d")) include(pkgs, reasons, "Zoom Enhancer", "com.sec.android.gallery3d");
+            if (isSafePackageToStop("com.samsung.android.photoremasterservice")) include(pkgs, reasons, "Zoom Enhancer", "com.samsung.android.photoremasterservice");
         }
         if (liveWpChanged) {
-            if (isSafePackageToStop("com.sec.android.gallery3d")) pkgs.add("com.sec.android.gallery3d");
-            if (isSafePackageToStop("com.samsung.android.app.dressroom")) pkgs.add("com.samsung.android.app.dressroom");
-            if (isSafePackageToStop("com.samsung.android.wallpaper.live")) pkgs.add("com.samsung.android.wallpaper.live");
+            if (isSafePackageToStop("com.sec.android.gallery3d")) include(pkgs, reasons, "Live wallpapers", "com.sec.android.gallery3d");
+            if (isSafePackageToStop("com.samsung.android.app.dressroom")) include(pkgs, reasons, "Live wallpapers", "com.samsung.android.app.dressroom");
+            if (isSafePackageToStop("com.samsung.android.wallpaper.live")) include(pkgs, reasons, "Live wallpapers", "com.samsung.android.wallpaper.live");
         }
         boolean aiAssistChanged = (before == null && after.aiAssistSuite)
                 || (before != null && before.aiAssistSuite != after.aiAssistSuite);
         if (aiAssistChanged) {
-            if (isSafePackageToStop("com.samsung.android.honeyboard")) pkgs.add("com.samsung.android.honeyboard");
-            if (isSafePackageToStop("com.sec.android.app.voicenote")) pkgs.add("com.sec.android.app.voicenote");
-            if (isSafePackageToStop("com.samsung.android.intellivoiceservice")) pkgs.add("com.samsung.android.intellivoiceservice");
-            if (isSafePackageToStop("com.samsung.android.scs")) pkgs.add("com.samsung.android.scs");
-            if (isSafePackageToStop("com.samsung.android.bixby.agent")) pkgs.add("com.samsung.android.bixby.agent");
-            if (isSafePackageToStop("com.samsung.android.bixby.wakeup")) pkgs.add("com.samsung.android.bixby.wakeup");
+            if (isSafePackageToStop("com.samsung.android.honeyboard")) include(pkgs, reasons, "Writing, Transcript and Bixby AI", "com.samsung.android.honeyboard");
+            if (isSafePackageToStop("com.sec.android.app.voicenote")) include(pkgs, reasons, "Writing, Transcript and Bixby AI", "com.sec.android.app.voicenote");
+            if (isSafePackageToStop("com.samsung.android.intellivoiceservice")) include(pkgs, reasons, "Writing, Transcript and Bixby AI", "com.samsung.android.intellivoiceservice");
+            if (isSafePackageToStop("com.samsung.android.scs")) include(pkgs, reasons, "Writing, Transcript and Bixby AI", "com.samsung.android.scs");
+            if (isSafePackageToStop("com.samsung.android.bixby.agent")) include(pkgs, reasons, "Writing, Transcript and Bixby AI", "com.samsung.android.bixby.agent");
+            if (isSafePackageToStop("com.samsung.android.bixby.wakeup")) include(pkgs, reasons, "Writing, Transcript and Bixby AI", "com.samsung.android.bixby.wakeup");
         }
         boolean healthChanged = (before == null && after.healthAssist)
                 || (before != null && before.healthAssist != after.healthAssist);
         if (healthChanged) {
-            if (isSafePackageToStop("com.sec.android.app.shealth")) pkgs.add("com.sec.android.app.shealth");
+            if (isSafePackageToStop("com.sec.android.app.shealth")) include(pkgs, reasons, "Health Assist", "com.sec.android.app.shealth");
         }
         boolean nowSuiteChanged = (before == null && after.nowSuite)
                 || (before != null && before.nowSuite != after.nowSuite);
         if (nowSuiteChanged) {
-            if (isSafePackageToStop("com.samsung.android.smartsuggestions")) pkgs.add("com.samsung.android.smartsuggestions");
-            if (isSafePackageToStop("com.samsung.android.pac")) pkgs.add("com.samsung.android.pac");
-            if (isSafePackageToStop("com.samsung.android.app.memory")) pkgs.add("com.samsung.android.app.memory");
-            if (isSafePackageToStop("com.samsung.android.app.dressroom")) pkgs.add("com.samsung.android.app.dressroom");
-            if (isSafePackageToStop("com.samsung.android.wallpaper.live")) pkgs.add("com.samsung.android.wallpaper.live");
-            if (isSafePackageToStop("com.samsung.android.rubin.app")) pkgs.add("com.samsung.android.rubin.app");
+            if (isSafePackageToStop("com.samsung.android.smartsuggestions")) include(pkgs, reasons, "Now Suite", "com.samsung.android.smartsuggestions");
+            if (isSafePackageToStop("com.samsung.android.pac")) include(pkgs, reasons, "Now Suite", "com.samsung.android.pac");
+            if (isSafePackageToStop("com.samsung.android.app.memory")) include(pkgs, reasons, "Now Suite", "com.samsung.android.app.memory");
+            if (isSafePackageToStop("com.samsung.android.app.dressroom")) include(pkgs, reasons, "Now Suite", "com.samsung.android.app.dressroom");
+            if (isSafePackageToStop("com.samsung.android.wallpaper.live")) include(pkgs, reasons, "Now Suite", "com.samsung.android.wallpaper.live");
+            if (isSafePackageToStop("com.samsung.android.rubin.app")) include(pkgs, reasons, "Now Suite", "com.samsung.android.rubin.app");
         }
         boolean smartViewChanged = (before == null && after.smartView)
                 || (before != null && before.smartView != after.smartView);
         if (smartViewChanged) {
-            if (isSafePackageToStop("com.samsung.android.smartmirroring")) pkgs.add("com.samsung.android.smartmirroring");
+            if (isSafePackageToStop("com.samsung.android.smartmirroring")) include(pkgs, reasons, "Smart View", "com.samsung.android.smartmirroring");
         }
         boolean edgePanelChanged = (before == null && after.edgePanel)
                 || (before != null && before.edgePanel != after.edgePanel);
@@ -441,7 +451,7 @@ final class RestartHelper {
             String[] edgePkgs = Config.PRESETS.get("edge_panel");
             if (edgePkgs != null) {
                 for (String p : edgePkgs) {
-                    if (isSafePackageToStop(p)) pkgs.add(p);
+                    if (isSafePackageToStop(p)) include(pkgs, reasons, "Edge panel", p);
                 }
             }
         }
@@ -449,51 +459,51 @@ final class RestartHelper {
                 || (before != null && before.callRecordingOtherApps != after.callRecordingOtherApps);
         if (callRecordingChanged) {
             for (String p : Config.CALL_RECORDING_TARGETS) {
-                if (isSafePackageToStop(p)) pkgs.add(p);
+                if (isSafePackageToStop(p)) include(pkgs, reasons, "Call recording", p);
             }
         }
         boolean shortsCountryChanged = (before == null && after.galleryShortsCountry)
                 || (before != null && before.galleryShortsCountry != after.galleryShortsCountry);
         if (shortsCountryChanged) {
-            if (isSafePackageToStop("com.sec.android.gallery3d")) pkgs.add("com.sec.android.gallery3d");
+            if (isSafePackageToStop("com.sec.android.gallery3d")) include(pkgs, reasons, "Shorts region", "com.sec.android.gallery3d");
         }
         boolean openGateChanged = (before == null && after.cameraOpenGate)
                 || (before != null && before.cameraOpenGate != after.cameraOpenGate);
         if (openGateChanged && isSafePackageToStop("com.sec.android.app.camera")) {
-            pkgs.add("com.sec.android.app.camera");
+            include(pkgs, reasons, "Open Gate", "com.sec.android.app.camera");
         }
         boolean proScanChanged = (before == null && after.proScan)
                 || (before != null && before.proScan != after.proScan);
         if (proScanChanged && isSafePackageToStop(Config.PKG_VEX_SCANNER)) {
-            pkgs.add(Config.PKG_VEX_SCANNER);
+            include(pkgs, reasons, "ProScan", Config.PKG_VEX_SCANNER);
         }
         boolean galleryExpChanged = (before == null && (after.gallerySmartLasso || after.gallerySearchSummary))
                 || (before != null && (before.gallerySmartLasso != after.gallerySmartLasso
                         || before.gallerySearchSummary != after.gallerySearchSummary));
         if (galleryExpChanged && isSafePackageToStop("com.sec.android.gallery3d")) {
-            pkgs.add("com.sec.android.gallery3d");
+            include(pkgs, reasons, "Smart Lasso or search summary", "com.sec.android.gallery3d");
         }
         boolean browserDevChanged = (before == null && after.browserDevMenu)
                 || (before != null && before.browserDevMenu != after.browserDevMenu);
         if (browserDevChanged) {
-            if (isSafePackageToStop(Config.BROWSER)) pkgs.add(Config.BROWSER);
-            if (isSafePackageToStop(Config.BROWSER_BETA)) pkgs.add(Config.BROWSER_BETA);
+            if (isSafePackageToStop(Config.BROWSER)) include(pkgs, reasons, "Samsung Internet developer menu", Config.BROWSER);
+            if (isSafePackageToStop(Config.BROWSER_BETA)) include(pkgs, reasons, "Samsung Internet developer menu", Config.BROWSER_BETA);
         }
         boolean videoTabChanged = before == null ? after.videoTab : before.videoTab != after.videoTab;
         if (videoTabChanged && isSafePackageToStop(GalleryMenuPolicy.EDITOR)) {
-            pkgs.add(GalleryMenuPolicy.EDITOR);
+            include(pkgs, reasons, "Gen video tab", GalleryMenuPolicy.EDITOR);
         }
         boolean galleryMenuChanged = before == null ? after.galleryAiMenu
                 : before.galleryAiMenu != after.galleryAiMenu;
         boolean createMovieChanged = (before == null && after.galleryCreateMovie)
                 || (before != null && before.galleryCreateMovie != after.galleryCreateMovie);
         if ((createMovieChanged || galleryMenuChanged) && isSafePackageToStop("com.sec.android.gallery3d")) {
-            pkgs.add("com.sec.android.gallery3d");
+            include(pkgs, reasons, createMovieChanged ? (galleryMenuChanged ? "Create Movie and Shorts" : "Create Movie") : "Shorts button", "com.sec.android.gallery3d");
         }
         boolean weatherPdeChanged = (before == null && after.weatherPde)
                 || (before != null && before.weatherPde != after.weatherPde);
         if (weatherPdeChanged && isSafePackageToStop("com.sec.android.daemonapp")) {
-            pkgs.add("com.sec.android.daemonapp");
+            include(pkgs, reasons, "Weather Personal Data Engine", "com.sec.android.daemonapp");
         }
         return new RestartPlan(new ArrayList<>(pkgs), needsSystemUi);
     }

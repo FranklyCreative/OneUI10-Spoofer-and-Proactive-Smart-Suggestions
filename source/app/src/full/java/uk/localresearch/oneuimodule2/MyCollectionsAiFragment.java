@@ -84,6 +84,8 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
 
         // CARD 2 — CONNECTION
         PreferenceCategory connCat = addCategory(screen, getString(R.string.collections_cat_connection));
+        addNavigationPref(connCat, R.drawable.ic_oui_security_outline, "AI services",
+                "Which provider handles each action, and separate Gemini model checks", null, () -> ReviewTools.openAI(this));
 
         addNavigationPref(connCat,
                 R.drawable.ic_oui_settings_outline,
@@ -461,8 +463,10 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
                     testingConnection = true;
                     reloadScreen();
                     h.runBackground(() -> {
-                        String reply = ManualPrompt.generate(provider, model,
-                                CollectionsKeyStore.readApiKey(app, provider), prompt);
+                        String reply;
+                        try (AiTimeline.Session session=AiTimeline.start(app,AiTimeline.Kind.PROMPT)) {
+                            reply = ManualPrompt.generate(provider,model,CollectionsKeyStore.readApiKey(app, provider), prompt);
+                        }
                         mainHandler.post(() -> {
                             testingConnection = false;
                             if (!isAdded() || getView() == null || !isResumed()) return;
@@ -557,7 +561,9 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
         List<String[]> rows = new ArrayList<>();
         rows.add(new String[]{"Provider", CollectionsKeyStore.providerDisplayName(provider)});
         rows.add(new String[]{"Model", model.isEmpty() ? "Not selected" : model});
-        rows.add(new String[]{"Endpoint", endpoint.isEmpty() ? "Not set" : endpoint});
+        rows.add(new String[]{"Connection", endpoint==null || endpoint.isEmpty() ? "Not set"
+                : CollectionsKeyStore.PROVIDER_CUSTOM.equals(provider) ? "Your custom server"
+                : CollectionsKeyStore.providerDisplayName(provider)+" service"});
         rows.add(new String[]{"Credentials", CollectionsKeyStore.getMaskedKeySummary(ctx, provider)});
         rows.add(new String[]{"Storage", CollectionsKeyStore.isKeystoreAvailable()
                 ? "Android Keystore (AES-256-GCM)" : "Unavailable"});
@@ -726,7 +732,9 @@ public final class MyCollectionsAiFragment extends BaseSeslPrefsFragment {
     }
 
     private String stateDetail(Context ctx, String provider, CollectionsAiClient.TestState state) {
-        String suffix = (lastHttpDetail != null && !lastHttpDetail.isEmpty()) ? (" (" + lastHttpDetail + ")") : "";
+        String suffix = "";
+        if (CollectionsKeyStore.PROVIDER_GEMINI.equals(provider) && state!=CollectionsAiClient.TestState.NOT_TESTED
+                && state!=CollectionsAiClient.TestState.CONNECTING) return ReviewTools.modelMessage(state);
         switch (state) {
             case NEED_KEY:
                 return "Save an API key for " + CollectionsKeyStore.providerDisplayName(provider) + " above";

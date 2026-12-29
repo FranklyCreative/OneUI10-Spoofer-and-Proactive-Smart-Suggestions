@@ -7,7 +7,7 @@ Hidden Features unlocker
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones with a native **Samsung One UI 9 (SESL9)** interface that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, optional automatic GitHub release notifications and manual update checks, and optional on-device Gemma 4 reply suggestions.
 
 - Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "OneUi Pro"; package ID is unchanged so v2.x/v3.x installs upgrade cleanly in place)
-- Source version 4.8.24 (versionCode 79)
+- Source version 4.9.0 (versionCode 80)
 - Full follows stable GitHub releases. Preview 4.7.3 and later check for Preview prereleases separately. Older Preview versions need one manual Preview update. Each edition offers a manual check and optional daily alerts.
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
@@ -112,7 +112,17 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
 
-## In review
+## OneUi Pro 4.9.0
+
+Open **Settings → My setup** to save a group of Camera or Gallery choices and compare it with your current settings before applying it. In **Features**, press and hold a search result to add it to your favourites.
+
+- Replay the four-step tour from **Settings → What’s new**. The toolbar now keeps text clear of the gap between its buttons while you scroll.
+- Search for **Check my setup** to see which switches are on, whether the module is active and what still needs testing. You can inspect a Samsung APK or check a recording’s dimensions and frame rate locally.
+- Set different weekday and weekend reminders for notification summaries. Pause a conversation when you need a break.
+- Review pending restarts and the Wallet warning before making system-wide changes. A saved setting alone cannot confirm that Samsung’s services will work.
+- Full checks the downloaded APK and hands it to Android for confirmation. If Android asks whether OneUi Pro may install apps, you can decline or return to the update screen later.
+
+### Menu changes
 
 - Scroll down to see the title and actions settle onto separate rounded backgrounds. Reverse the swipe to pull them back. The buttons stay in place, and the list stays clear of fixed switches and search fields.
 - Tab changes fade the previous labels out before the next page appears. Opening a tool and going back use the SESL 9 page transitions in the current reading direction.
@@ -402,6 +412,9 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 | Galaxy S23, S22, S21 (One UI 6.1, Android 14) | Works | Unavailable (Capture 6.3.50 requires Android 15 / SDK 35) | Needs Android 17 | Needs One UI 9.5 | Rules fallback / Gemma if 8 GB+ RAM |
 
 ## Changelog
+
+- **4.9.0 (code 80)** adds saved setups, favourite switches, a feature tour, local file checks and verified APK installation through Android. Full requests the Android package installer permission for this action.
+- **4.8.24 (code 79)** aligns Apply and restart actions and adds context to the warnings for system-wide XML changes.
 
 - **4.8.23 (code 78)**: Completely deletes the floating Proactive Assistance popup overlay (`ProactivePopupController.java`, `proactive_floating_popup` preference/backup/bug-report plumbing, `EXTRA_PROACTIVE_POPUP` bridge extras, and `Test proactive popup` UI button), keeping in-notification Proactive Assistance chips (`ProactiveSysUiChips`, `Ranking.getNudgeActions`, Gemini API key integration), native SmartSuggestions / Now Nudge lift, cleaner `v4.8.22` restart buttons, and 3-tab Full navigation intact. Play stays isolated and exact 7 Full / 3 Play permissions are unchanged.
 - **4.8.22 (code 77)**: Removes the animated outer glow from all Restart and generic Home setup utility buttons (`SettingsActivity` floating bar, `FlavorUiBridge` Home pending-restart and primary setup buttons, `FeatureHubFragments` and `HeadlineSubFragment` `Restart System UI now` rows), keeping in-app glows strictly on genuine Gemini/AI controls and `Preview glow`.

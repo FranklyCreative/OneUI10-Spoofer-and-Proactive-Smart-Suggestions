@@ -15,10 +15,10 @@ import androidx.preference.PreferenceScreen;
  * Dedicated SESL9 sub-page for AI Core hooks, custom One UI / SEP / AI targets,
  * and opt-in Device Identity (Galaxy S27 Ultra) spoofing.
  */
-public final class AiCoreSubFragment extends BaseSeslPrefsFragment {
+public final class AiCoreSubFragment extends ReviewablePrefs {
 
     @Override
-    protected void buildPreferences(@NonNull PreferenceScreen screen) {
+    protected void buildChoices(@NonNull PreferenceScreen screen) {
         final SettingsHost h = host();
         if (h == null) return;
         final SharedPreferences prefs = h.getSpoofPrefs();

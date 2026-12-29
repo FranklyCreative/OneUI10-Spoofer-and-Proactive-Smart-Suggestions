@@ -328,7 +328,15 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                 null, () -> h.navigateToSubPage(new PermanentUnlocksFragment(), "Permanent unlocks", "Samsung Headline"));
 
         PreferenceCategory lighting = addCategory(screen, "Headline lighting preview");
-        lighting.addPreference(new HeadlineLightingPreviewPreference(requireContext(), lightingPreset, false));
+        HeadlineLightingPreviewPreference sample=new HeadlineLightingPreviewPreference(requireContext(),lightingPreset,false);
+        lighting.addPreference(sample);
+        boolean still=OneUiSparkleView.isReduceMotion(requireContext());
+        addSwitchPref(lighting,"Compare reduced motion",still
+                        ? "Android has reduced motion enabled. This preview stays still."
+                        : lightingPreset==AiPresenceEffectView.Preset.OFF
+                        ? "Choose a lighting effect to compare it with a still frame."
+                        : "Pause the sample at a still frame. Your live Headline settings stay unchanged.",
+                still,!still && lightingPreset!=AiPresenceEffectView.Preset.OFF,sample::setStill);
         addActionPref(lighting, "Preview glow: " + AiPresenceEffectView.labelOf(lightingPreset),
                 "Choose a lighting effect for the preview above.", null,
                 () -> promptLightingPreset(prefs, h));

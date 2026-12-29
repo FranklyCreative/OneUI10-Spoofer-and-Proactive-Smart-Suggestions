@@ -83,7 +83,7 @@ public final class GalleryStudioFragment extends BaseSeslPrefsFragment {
                     null, () -> {
                         if (!isResumed() || isHidden() || job.busy) return;
                         MediaJob work = job;
-                        work.start("Checking pending video with Google\u2026",
+                        work.start(AiTimeline.Kind.STATUS,"Checking pending video with Google\u2026",
                                 "Status check failed. No new request was sent.", app -> {
                             File out = File.createTempFile("gen-", ".mp4", app.getCacheDir());
                             try {
@@ -138,7 +138,7 @@ public final class GalleryStudioFragment extends BaseSeslPrefsFragment {
                 .setPositiveButton(gemini ? "Send and create" : "Create",(d,w) -> {
                     if (!isResumed() || isHidden() || job.busy) return;
                     MediaJob work = job;
-                    work.start(gemini ? "Gemini is arranging your Short… Keep this page open." : "Making your Short… Keep this page open.",
+                    work.start(gemini ? AiTimeline.Kind.SHORT : null,gemini ? "Gemini is arranging your Short… Keep this page open." : "Making your Short… Keep this page open.",
                             "Could not export the Short. Check storage and try five local JPEGs.",app -> {
                         File out = File.createTempFile("slides-", ".mp4", app.getCacheDir());
                         try {
@@ -193,7 +193,7 @@ public final class GalleryStudioFragment extends BaseSeslPrefsFragment {
             dialog.dismiss();
             MediaJob work = job;
             work.reference = null;
-            work.start("Generating with Google\u2026 You can leave this page while it runs.",
+            work.start(AiTimeline.Kind.VIDEO,"Generating with Google\u2026 You can leave this page while it runs.",
                     "Video generation failed. Check Google\u2019s usage and device storage before trying again.",app -> {
                 String image;
                 try { image = StudioMedia.jpeg(app,uri); }

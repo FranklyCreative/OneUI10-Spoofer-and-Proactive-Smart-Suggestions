@@ -14,12 +14,14 @@ public class ParseTest {
     }
   }
   static void testCreationTools() throws Exception {
-    check("Release notes appear on upgrade and stay closed after dismissal",
-        WhatsNew.Policy.shouldShow(78, 0, 100L, 200L) && WhatsNew.Policy.shouldShow(78, 77, 100L, 200L)
-        && !WhatsNew.Policy.shouldShow(78, 78, 100L, 200L) && !WhatsNew.Policy.shouldShow(78, 79, 100L, 200L));
-    check("Fresh installs, invalid dates and other releases skip these notes",
-        !WhatsNew.Policy.shouldShow(78, 0, 100L, 100L) && !WhatsNew.Policy.shouldShow(78, 0, 0L, 100L)
-        && !WhatsNew.Policy.shouldShow(78, 0, 300L, 200L) && !WhatsNew.Policy.shouldShow(79, 0, 100L, 200L));
+    final int v=WhatsNew.NOTES_VERSION;
+    check("Feature tour appears on fresh install and upgrade", WhatsNew.Policy.shouldShow(v,0,100,100)
+        && WhatsNew.Policy.shouldShow(v,v-1,100,200));
+    check("Patch versions and downgrades never repeat a completed feature tour",
+        !WhatsNew.Policy.shouldShow(v,v,100,200) && !WhatsNew.Policy.shouldShow(v+1,v,100,300)
+        && !WhatsNew.Policy.shouldShow(v,v+1,100,200) && !WhatsNew.Policy.shouldShow(v-1,0,100,200));
+    check("Invalid install times stay quiet",!WhatsNew.Policy.shouldShow(v,0,0,100)
+        && !WhatsNew.Policy.shouldShow(v,0,300,200));
     SnowDrift drift = new SnowDrift();
     drift.fit(240f);
     drift.deposit(.5f, 1f);
@@ -3161,7 +3163,7 @@ public class ParseTest {
         && fullManifest.contains("moe.shizuku.privileged.api")
         && !mainManifest.contains("shizuku")
         && !java.nio.file.Files.readString(java.nio.file.Paths.get("app/src/play/AndroidManifest.xml")).contains("shizuku"));
-    check("v4.3.1 compat, manifest, restart, backup & friendly names: six direct permissions before merging the Shizuku provider, optional signature packs work",
+    check("v4.3.1 compat, manifest, restart, backup & friendly names: seven direct permissions before merging the Shizuku provider, optional signature packs work",
         comp431.size() == 26
         && sigReq != null && sigReq.installed && sigReq.compatibleWithDevice
         && "2/10 installed (infinity1, dex_image5)".equals(sigReq.installedVersion)
@@ -3181,7 +3183,10 @@ public class ParseTest {
         && planLiveWp.packagesToForceStop.contains("com.samsung.android.wallpaper.live")
         && planEraser431.packagesToForceStop.contains("com.samsung.android.imageenhancer")
         && Boolean.TRUE.equals(bk431Out.get(Config.K_GALLERY_LIVE_WALLPAPER))
-        && activePermCount == 6
+        && activePermCount == 7
+        && fullManifest.contains("android.permission.REQUEST_INSTALL_PACKAGES")
+        && !mainManifest.contains("REQUEST_INSTALL_PACKAGES")
+        && !java.nio.file.Files.readString(java.nio.file.Paths.get("app/src/play/AndroidManifest.xml")).contains("REQUEST_INSTALL_PACKAGES")
         && fullManifest.contains("android.permission.ACCESS_NETWORK_STATE")
         && fullManifest.contains("android.permission.RECEIVE_BOOT_COMPLETED")
         && !mainManifest.contains("android.permission.RECEIVE_BOOT_COMPLETED")
@@ -4680,12 +4685,13 @@ public class ParseTest {
     String scrollHeaderSrc = java.nio.file.Files.readString(
         java.nio.file.Path.of("app/src/main/java/uk/localresearch/oneuimodule2/ScrollHeader.java"));
     check("The scroll header follows the active list and protects fixed controls",
-        settingsActSrc.contains("prefsPage.getListView(), root, masterSwitchBar, prefsPage.pinnedFilter()")
+        settingsActSrc.contains("scrollHeader.bind(prefsPage.getListView())")
         && scrollHeaderSrc.contains("removeOnScrollListener(listListener)")
         && scrollHeaderSrc.contains("IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS"));
     check("Header drawing stays inside the bar and honours reduced motion",
         scrollHeaderSrc.contains("ValueAnimator.areAnimatorsEnabled()")
-        && scrollHeaderSrc.contains("canvas.drawRect(0, 0, getWidth(), getHeight(), cover)")
+        && scrollHeaderSrc.contains("setBackgroundColor(context.getColor(R.color.oneui_background))")
+        && !scrollHeaderSrc.contains("lp.topMargin -=")
         && !scrollHeaderSrc.contains("canvas.drawColor("));
     check("v4.8.22 removes animated outer glow from all Restart and Home setup utility buttons while keeping Ask Gemini and Preview glows",
         !settingsActSrc.contains("AiGlowButtonFrame.wrap(pendingBarAction")

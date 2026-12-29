@@ -39,7 +39,7 @@ public final class AiXmlPatchSubFragment extends BaseSeslPrefsFragment {
                 null);
         addActionPref(statusCat,
                 "Boot persistence module",
-                ps.bootModuleInstalled ? "Boot module installed" : "Live-only until installed (optional)",
+                ReviewTools.xmlStatus(ps.bootModuleInstalled,ps.bindMounted,ps.aiPatched),
                 ps.bootModuleInstalled ? R.color.oneui_success : null,
                 null);
         if (device != null && FloatingFeaturePatchHelper.needsRebootForZygoteCache(
@@ -84,6 +84,9 @@ public final class AiXmlPatchSubFragment extends BaseSeslPrefsFragment {
 
         // Actions
         PreferenceCategory actCat = addCategory(screen, "Actions");
+        addActionPref(actCat,"Before changing XML",
+                "System-wide patches can affect Google Wallet and banking apps, even outside Vector’s app list. Leave unchanged if you rely on contactless payments.",
+                R.color.oneui_warning,null);
         addActionPref(actCat,
                 "Apply live (no reboot)",
                 "Patches " + FloatingFeaturePatchHelper.SAFE_AI_TAGS.size()

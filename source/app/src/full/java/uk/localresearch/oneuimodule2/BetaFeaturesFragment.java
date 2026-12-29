@@ -9,7 +9,7 @@ import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceScreen;
 
 /** Native One UI entry points. */
-public final class BetaFeaturesFragment extends BaseSeslPrefsFragment {
+public final class BetaFeaturesFragment extends ReviewablePrefs {
     static boolean canOpen(Context ctx, Intent route) {
         try {
             ResolveInfo info = ctx.getPackageManager().resolveActivity(route, PackageManager.MATCH_DEFAULT_ONLY);
@@ -26,7 +26,7 @@ public final class BetaFeaturesFragment extends BaseSeslPrefsFragment {
         catch (RuntimeException blocked) { if (host() != null) host().showToast(failure); }
     }
 
-    @Override protected void buildPreferences(@NonNull PreferenceScreen screen) {
+    @Override protected void buildChoices(@NonNull PreferenceScreen screen) {
         SettingsHost h = host();
         if (h == null) return;
         Context ctx = requireContext();

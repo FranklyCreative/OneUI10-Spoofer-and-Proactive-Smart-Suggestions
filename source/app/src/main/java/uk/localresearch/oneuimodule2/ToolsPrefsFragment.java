@@ -91,6 +91,7 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
                     title, sub, null, () -> openSection(h, title));
             MenuArtwork.section(link, title);
         }
+        FlavorUiBridge.addReviewLinks(this, links, h);
     }
 
     private static String sectionTitle(String title) {

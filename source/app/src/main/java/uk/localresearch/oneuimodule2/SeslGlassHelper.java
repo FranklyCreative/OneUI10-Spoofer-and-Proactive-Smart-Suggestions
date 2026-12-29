@@ -502,6 +502,25 @@ final class SeslGlassHelper {
         Window window = dialog.getWindow();
         if (window == null) return;
 
+        if (dialog instanceof AlertDialog) {
+            AlertDialog alert=(AlertDialog)dialog;
+            for (int action : new int[]{AlertDialog.BUTTON_POSITIVE,AlertDialog.BUTTON_NEGATIVE,AlertDialog.BUTTON_NEUTRAL}) {
+                android.widget.Button button=alert.getButton(action);
+                if (button==null) continue;
+                button.setMinHeight(SeslDesignHelper.dp(ctx,48f));
+                button.setSingleLine(false);
+                button.setEllipsize(null);
+                button.setGravity(android.view.Gravity.CENTER);
+                ViewGroup.LayoutParams lp=button.getLayoutParams();
+                if (lp!=null && lp.height>0) { lp.height=ViewGroup.LayoutParams.WRAP_CONTENT; button.setLayoutParams(lp); }
+            }
+            android.widget.TextView title=dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+            if (title!=null) {
+                title.setSingleLine(false);
+                title.setEllipsize(null);
+                title.setLineSpacing(0f,1.06f);
+            }
+        }
         View panel = dialog.findViewById(androidx.appcompat.R.id.parentPanel);
         if (panel == null) {
             View content = dialog.findViewById(android.R.id.content);

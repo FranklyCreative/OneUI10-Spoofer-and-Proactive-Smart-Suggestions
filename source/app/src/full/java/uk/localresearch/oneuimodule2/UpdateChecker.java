@@ -31,10 +31,27 @@ final class UpdateChecker {
         final String htmlUrl;
         final String apkDownloadUrl;
         final String testApkDownloadUrl;
-        final String notes;
+        String notes;
+        final String digest;
+        final long bytes;
 
         ReleaseInfo(String tagName, String name, String htmlUrl,
                     String apkDownloadUrl, String testApkDownloadUrl, String notes) {
+            this(tagName, name, htmlUrl, apkDownloadUrl, testApkDownloadUrl, notes, null);
+        }
+
+        ReleaseInfo(String tagName, String name, String htmlUrl, String apkDownloadUrl,
+                    String testApkDownloadUrl, String notes, JSONArray assets) {
+            JSONObject selected = null;
+            for (int i=0; assets!=null && apkDownloadUrl!=null && i<assets.length(); i++) {
+                JSONObject asset=assets.optJSONObject(i);
+                if (asset!=null && apkDownloadUrl.equals(asset.optString("browser_download_url"))) {
+                    selected=asset;
+                    break;
+                }
+            }
+            digest=selected==null ? "" : selected.optString("digest", "");
+            bytes=selected==null ? 0L : selected.optLong("size", 0L);
             this.tagName = tagName;
             this.name = name;
             this.htmlUrl = htmlUrl;
@@ -196,7 +213,7 @@ final class UpdateChecker {
             if (body.length() > MAX_NOTES_CHARS) {
                 body = body.substring(0, MAX_NOTES_CHARS).trim() + "...";
             }
-            return new ReleaseInfo(tag, name, htmlUrl, apkUrl, testApkUrl, body);
+            return new ReleaseInfo(tag, name, htmlUrl, apkUrl, testApkUrl, body, assets);
         } catch (Throwable t) {
             return null;
         }
@@ -231,7 +248,7 @@ final class UpdateChecker {
                     if (!expected.equals(asset.optString("browser_download_url"))) continue;
                     String notes = item.optString("body", "").trim();
                     if (notes.length() > MAX_NOTES_CHARS) notes = notes.substring(0, MAX_NOTES_CHARS) + "…";
-                    latest = new ReleaseInfo(tag, item.optString("name", tag), page, expected, null, notes);
+                    latest = new ReleaseInfo(tag, item.optString("name", tag), page, expected, null, notes, assets);
                     break;
                 }
             }
@@ -250,9 +267,41 @@ final class UpdateChecker {
                 (lastTag.isEmpty() || isNewer(lastTag,release.tagName));
     }
 
-    static CheckResult fetchLatestRelease() {
+    static CheckResult fetchLatestRelease() { return fetch(false); }
+    static CheckResult fetchChanges() {
+        CheckResult result=fetch(true);
+        return result.info!=null?result:fetchLatestRelease();
+    }
+
+    // Keep the latest release's own asset digest, never a checksum from another build.
+    static ReleaseInfo changesSince(String json,String installed,boolean preview) {
         try {
-            URL current = new URL(Config.IS_PREVIEW ? Config.URL_PREVIEW_RELEASES_API : Config.URL_LATEST_RELEASE_API);
+            JSONArray array=new JSONArray(json);
+            java.util.List<ReleaseInfo> releases=new java.util.ArrayList<>();
+            for(int i=0;i<array.length();i++) {
+                JSONObject row=array.optJSONObject(i);
+                if(row==null) continue;
+                ReleaseInfo entry=preview ? parsePreviewFeed(new JSONArray().put(row).toString())
+                        : parseReleaseJson(row.toString());
+                if(entry!=null && entry.apkDownloadUrl!=null) releases.add(entry);
+            }
+            if(releases.isEmpty())return null;
+            releases.sort((a,b)->compareVersions(b.tagName,a.tagName));
+            ReleaseInfo latest=releases.get(0);
+            StringBuilder notes=new StringBuilder();
+            for(ReleaseInfo entry:releases) {
+                if(!isNewer(installed,entry.tagName))continue;
+                if(notes.length()>3600) { notes.append("More changes on the release page."); break; }
+                notes.append(entry.tagName).append("\n").append(entry.notes.isEmpty()?"No notes supplied.":entry.notes).append("\n\n");
+            }
+            if(notes.length()>0)latest.notes=notes.toString().trim();
+            return latest;
+        }catch(Exception e){return null;}
+    }
+
+    private static CheckResult fetch(boolean history) {
+        try {
+            URL current = new URL(history || Config.IS_PREVIEW ? Config.URL_PREVIEW_RELEASES_API : Config.URL_LATEST_RELEASE_API);
             if (!isAllowedGitHubHost(current)) {
                 return new CheckResult(null, "Update endpoint is not an allowed GitHub host");
             }
@@ -284,7 +333,8 @@ final class UpdateChecker {
                         return new CheckResult(null, "GitHub returned HTTP " + code);
                     }
                     String json = readBoundedUtf8(conn.getInputStream(), MAX_RESPONSE_BYTES);
-                    ReleaseInfo info = Config.IS_PREVIEW ? parsePreviewFeed(json) : parseReleaseJson(json);
+                    ReleaseInfo info = history ? changesSince(json,BuildConfig.VERSION_NAME,Config.IS_PREVIEW)
+                            : Config.IS_PREVIEW ? parsePreviewFeed(json) : parseReleaseJson(json);
                     if (info == null) {
                         return new CheckResult(null, Config.IS_PREVIEW ? "No matching Preview APK in recent GitHub releases"
                                 : "Could not parse GitHub release metadata");
