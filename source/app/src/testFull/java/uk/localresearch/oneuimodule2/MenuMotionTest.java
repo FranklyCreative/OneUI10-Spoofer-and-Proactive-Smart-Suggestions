@@ -84,6 +84,55 @@ public class MenuMotionTest {
         fastTapsKeepOnlyLatestTabAndOneCopyOfTheTool();
     }
 
+    @Test public void nativeRootScrollersFollowTheCurrentPageOnly() {
+        var controller = Robolectric.buildActivity(SettingsActivity.class).setup();
+        try {
+            SettingsActivity screen = controller.get();
+            FragmentManager fm = screen.getSupportFragmentManager();
+            settle(fm);
+            ScrollHeader header = screen.findViewById(R.id.scroll_header);
+            View home = screen.findViewById(R.id.home_scroll);
+            android.view.ViewGroup column = screen.findViewById(R.id.content_column);
+            android.view.ViewGroup pages = screen.findViewById(R.id.fragment_container);
+            assertTrue("The scrolling content cannot draw over the master switch",
+                    pages.getClipChildren() && column.getClipChildren());
+            assertSame(home, org.robolectric.util.ReflectionHelpers.getField(header, "scroll"));
+            for (Fragment page : new Fragment[]{new CompanionMatrixFragment(), new ScopeChecklistFragment()}) {
+                screen.navigateToSubPage(page, "Details", "");
+                settle(fm);
+                assertSame(page.requireView(), org.robolectric.util.ReflectionHelpers.getField(header, "scroll"));
+                screen.getOnBackPressedDispatcher().onBackPressed();
+                settle(fm);
+                checkDestination(fm, FlavorUiBridge.tagForTab(R.id.nav_home));
+                assertSame(screen.findViewById(R.id.home_scroll),
+                        org.robolectric.util.ReflectionHelpers.getField(header, "scroll"));
+            }
+        } finally {
+            controller.pause().stop().destroy();
+        }
+    }
+
+    @Test public void smartRepliesBindsTheRootDetailAndRestoredList() {
+        var controller = Robolectric.buildActivity(SuggestionsSettingsActivity.class).setup();
+        try {
+            SuggestionsSettingsActivity screen = controller.get();
+            FragmentManager fm = screen.getSupportFragmentManager();
+            ScrollHeader header = screen.findViewById(R.id.scroll_header);
+            for (int i = 0; i < 3; i++) {
+                settle(fm);
+                var prefs = (androidx.preference.PreferenceFragmentCompat)
+                        fm.findFragmentById(R.id.suggestions_fragment_container);
+                assertNotNull(prefs);
+                assertSame(prefs.getListView(), org.robolectric.util.ReflectionHelpers.getField(header, "scroll"));
+                assertEquals(View.VISIBLE, header.getVisibility());
+                if (i == 0) screen.pushSubPage(new SuggestionsPrefsFragment.GatesLimitsSubFragment(), "Rules", "");
+                if (i == 1) fm.popBackStackImmediate();
+            }
+        } finally {
+            controller.pause().stop().destroy();
+        }
+    }
+
     private static void frames(int count) {
         for (int i = 0; i < count; i++) {
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(16, TimeUnit.MILLISECONDS);

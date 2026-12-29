@@ -40,6 +40,8 @@
                     app:titleEnabled="false"
                     app:toolbarId="@id/suggestions_toolbar">
 
+                    <include layout="@layout/include_scroll_header" />
+
                     <androidx.appcompat.widget.Toolbar
                         android:id="@+id/suggestions_toolbar"
                         android:layout_width="match_parent"

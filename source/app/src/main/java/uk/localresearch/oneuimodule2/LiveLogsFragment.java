@@ -215,12 +215,19 @@ public final class LiveLogsFragment extends Fragment {
         else SeslDesignHelper.applySecondaryPill(btn);
     }
 
+    View scrollTarget() {
+        return rawMode ? rawCard : requireView().findViewById(R.id.logs_recycler);
+    }
+
     private void syncModeViews() {
         if (btnMode != null) {
             btnMode.setText(rawMode ? R.string.logs_mode_structured : R.string.logs_mode_raw);
         }
         if (structuredCard != null) structuredCard.setVisibility(rawMode ? View.GONE : View.VISIBLE);
         if (rawCard != null) rawCard.setVisibility(rawMode ? View.VISIBLE : View.GONE);
+        if (isResumed() && getActivity() instanceof SettingsActivity) {
+            ((SettingsActivity) getActivity()).followPage(this);
+        }
     }
 
     private void syncPauseViews() {

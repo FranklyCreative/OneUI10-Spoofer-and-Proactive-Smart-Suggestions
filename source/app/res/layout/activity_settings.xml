@@ -44,12 +44,7 @@
                     app:title="@string/dest_home"
                     app:toolbarId="@id/toolbar">
 
-                    <uk.localresearch.oneuimodule2.ScrollHeader
-                        android:id="@id/scroll_header"
-                        android:layout_width="match_parent"
-                        android:layout_height="?attr/actionBarSize"
-                        android:layout_gravity="bottom"
-                        app:layout_collapseMode="pin" />
+                    <include layout="@layout/include_scroll_header" />
 
                     <androidx.appcompat.widget.Toolbar
                         android:id="@+id/toolbar"
@@ -63,8 +58,7 @@
 
             <LinearLayout
                 android:id="@+id/content_column"
-                android:clipToPadding="false"
-                android:clipChildren="false"
+                android:clipChildren="true"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
@@ -78,9 +72,10 @@
                     android:layout_marginEnd="@dimen/oneui_card_margin_h"
                     android:layout_marginBottom="8dp" />
 
+                <!-- A scrolling card must never cover the fixed switch bar above this viewport. -->
                 <androidx.fragment.app.FragmentContainerView
                     android:id="@+id/fragment_container"
-                    android:clipChildren="false"
+                    android:clipChildren="true"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="1" />

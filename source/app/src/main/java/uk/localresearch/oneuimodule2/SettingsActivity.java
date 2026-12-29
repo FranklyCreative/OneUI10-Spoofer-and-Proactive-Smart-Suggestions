@@ -230,7 +230,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         // Keep the SESL extended title and Back handling. Only the surfaces behind
         // the pinned controls change when the list scrolls.
         scrollHeader = findViewById(R.id.scroll_header);
-        scrollHeader.track(toolbar);
+        scrollHeader.track(toolbar, appBarLayout);
         appBarLayout.setTranslationZ(1f);
         collapsingToolbar.setBackgroundColor(getColor(R.color.oneui_background));
         collapsingToolbar.setContentScrimColor(android.graphics.Color.TRANSPARENT);
@@ -662,15 +662,17 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         return null;
     }
 
-    private void followPage(Fragment page) {
+    void followPage(Fragment page) {
         if (scrollHeader == null || page == null || page.isHidden() || page.getView() == null) return;
         View root = page.getView();
         if (page instanceof BaseSeslPrefsFragment) {
             BaseSeslPrefsFragment prefsPage = (BaseSeslPrefsFragment) page;
             scrollHeader.bind(prefsPage.getListView());
+        } else if (page instanceof LiveLogsFragment) {
+            scrollHeader.bind(((LiveLogsFragment) page).scrollTarget());
         } else {
-            View home = page instanceof HomeFragment ? root.findViewById(R.id.home_scroll) : null;
-            scrollHeader.bind(home);
+            // Home, companion apps and the module scope checklist each own their root scroller.
+            scrollHeader.bind(root instanceof androidx.core.widget.NestedScrollView ? root : null);
         }
     }
 
@@ -680,7 +682,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         List<Fragment> fragments = fm.getFragments();
         for (int i = fragments.size() - 1; i >= 0; i--) {
             Fragment f = fragments.get(i);
-            if (f != null && f.isAdded() && !f.isHidden()) {
+            if (f != null && f.getId() == R.id.fragment_container
+                    && f.isAdded() && !f.isHidden()) {
                 followPage(f);
                 if (f instanceof HomeFragment) {
                     ((HomeFragment) f).setDynamicBottomInsetPx(bottomChromeClearancePx);
@@ -990,7 +993,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         List<Fragment> fragments = fm.getFragments();
         for (int i = fragments.size() - 1; i >= 0; i--) {
             Fragment f = fragments.get(i);
-            if (f != null && f.isAdded() && !f.isHidden()) {
+            if (f != null && f.getId() == R.id.fragment_container
+                    && f.isAdded() && !f.isHidden()) {
                 refreshFragmentInstance(f);
                 return;
             }

@@ -9,3 +9,10 @@ Features Unlocker and ScreenRig use the same defaults for new screens.
 - Count the status bar, display cutout, bottom navigation, keyboard and visible banner once. Allow scrolling behind a floating surface and leave room for the last action to clear it. Check phone, cover display, unfolded, split window, dark mode, large type, German and RTL layouts before release.
 
 - Keep app icons and status indicators in colour. Use one equal-width icon toolbar per editing surface, with state conveyed by weight and contrast. Group mutually exclusive choices on a single track. Place playback next to the preview and trim directly on filmstrip thumbnails.
+
+## Scrolling page titles
+
+- Keep the real SESL 9 toolbar, Back button, menu, focus and touch bounds in place. The two pill backgrounds are decorative. Leave static tools, sheets and full-screen canvases alone.
+- Use the vertical page scroll, with the last 40dp of an expanded title collapse feeding the same transition. The title backing rises 6dp as both surfaces fade in. At the same position, a reverse swipe should show exactly the same frame. Fit the transition to short lists.
+- Measure the title and actions again when they change. Allow 12dp at the edges and 8dp between groups. Where two backings would crowd a long label, use one. Mirror the placement for right-to-left text.
+- Keep the centre behind the toolbar opaque and preserve each page's scroll range. Use the existing DayNight glass and solid fallback. When system animations are disabled, change state immediately.

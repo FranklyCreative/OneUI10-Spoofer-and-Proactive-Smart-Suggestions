@@ -32,6 +32,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
+import androidx.preference.PreferenceFragmentCompat;
 
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.appbar.CollapsingToolbarLayout;
@@ -164,7 +165,19 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
             });
         }
 
-        getSupportFragmentManager().addOnBackStackChangedListener(this::syncHeaderForCurrentPage);
+        // The root and each Smart Replies detail page get a new list on Back or recreation.
+        ScrollHeader header = findViewById(R.id.scroll_header);
+        header.track(toolbar, appBar);
+        FragmentManager manager = getSupportFragmentManager();
+        manager.registerFragmentLifecycleCallbacks(new FragmentManager.FragmentLifecycleCallbacks() {
+            @Override public void onFragmentViewCreated(FragmentManager fm, Fragment page, View view, Bundle state) {
+                if (page.getId() == R.id.suggestions_fragment_container) {
+                    followPreferences(header, page);
+                }
+            }
+        }, false);
+        followPreferences(header, manager.findFragmentById(R.id.suggestions_fragment_container));
+        manager.addOnBackStackChangedListener(this::syncHeaderForCurrentPage);
 
         if (savedInstanceState == null) {
             getSupportFragmentManager()
@@ -251,6 +264,12 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
             currentSubTitle = title;
             currentSubSubtitle = subtitle;
             applyHeader(title, subtitle, false);
+        }
+    }
+
+    private static void followPreferences(ScrollHeader header, Fragment page) {
+        if (page instanceof PreferenceFragmentCompat && page.getView() != null) {
+            header.bind(((PreferenceFragmentCompat) page).getListView());
         }
     }
 

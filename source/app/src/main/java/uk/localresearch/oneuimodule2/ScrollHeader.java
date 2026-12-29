@@ -10,6 +10,8 @@ import android.widget.FrameLayout;
 import androidx.appcompat.widget.Toolbar;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.appbar.AppBarLayout;
+
 /**
  * Backing for the real SESL title and action menu. Neither the buttons nor their
  * touch bounds move. The same distance on the way back gives the same frame.
@@ -18,6 +20,20 @@ public final class ScrollHeader extends FrameLayout {
     private final View title, actions;
     private final float density;
     private Toolbar toolbar;
+    private View labelView, menuView;
+    private AppBarLayout appBar;
+    private int collapseDistance;
+    private final AppBarLayout.OnOffsetChangedListener offsetListener = (bar, offset) -> {
+        // Only the end of a real, extended SESL title collapse counts as travel.
+        // A compact toolbar pinned on entry must start plain.
+        int range = bar.getTotalScrollRange();
+        int distance = collapseTravel(range, -offset, px(40));
+        if (distance != collapseDistance) {
+            collapseDistance = distance;
+            followContent();
+        }
+    };
+    private final OnLayoutChangeListener itemListener = (v, l, t, r, b, ol, ot, or, ob) -> placeGroups();
     private View scroll;
     private float previous = -1f;
     private boolean reduced, styled;
@@ -54,7 +70,16 @@ public final class ScrollHeader extends FrameLayout {
     }
 
     public void track(Toolbar bar) {
-        if (toolbar == bar) return;
+        track(bar, null);
+    }
+
+    public void track(Toolbar bar, AppBarLayout collapsingBar) {
+        if (toolbar == bar && appBar == collapsingBar) return;
+        if (toolbar != null) toolbar.removeOnLayoutChangeListener(layoutListener);
+        if (appBar != null) appBar.removeOnOffsetChangedListener(offsetListener);
+        appBar = collapsingBar;
+        collapseDistance = 0;
+        if (appBar != null && isAttachedToWindow()) appBar.addOnOffsetChangedListener(offsetListener);
         toolbar = bar;
         bar.setBackgroundColor(Color.TRANSPARENT);
         bar.addOnLayoutChangeListener(layoutListener);
@@ -93,18 +118,23 @@ public final class ScrollHeader extends FrameLayout {
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        if (appBar != null) appBar.addOnOffsetChangedListener(offsetListener);
         observe(true);
         followContent();
     }
 
     @Override protected void onDetachedFromWindow() {
         observe(false);
+        if (appBar != null) appBar.removeOnOffsetChangedListener(offsetListener);
         super.onDetachedFromWindow();
     }
 
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        if (focused && styled) style();
+        if (focused && styled) {
+            style();
+            followContent();
+        }
     }
 
     private void style() {
@@ -124,45 +154,97 @@ public final class ScrollHeader extends FrameLayout {
 
     private int px(int dp) { return Math.round(density * dp); }
 
+    // The toolbar can change its title, Back button or menu without resizing.
+    private View watchItem(View old, View current) {
+        if (current == old) return old;
+        if (old != null) old.removeOnLayoutChangeListener(itemListener);
+        if (current != null) current.addOnLayoutChangeListener(itemListener);
+        return current;
+    }
+
     private void placeGroups() {
         if (toolbar == null || getWidth() == 0 || getHeight() == 0) return;
         int w = getWidth(), h = getHeight();
         int mid = toolbar.getTop() - getTop()
                 + (toolbar.getHeight() + toolbar.getPaddingTop() - toolbar.getPaddingBottom()) / 2;
         if (mid <= 0 || mid >= h) mid = h / 2;
-        int half = Math.min(px(24), Math.min(mid, h - mid));
         boolean rtl = toolbar.getLayoutDirection() == LAYOUT_DIRECTION_RTL;
-        View menu = toolbar.seslGetMenuView();
-        int edge = px(12), gap = px(8);
-        boolean hasActions = menu != null && menu.getVisibility() == VISIBLE && menu.getWidth() > 0;
-        int split = hasActions ? (rtl ? w - menu.getRight() : menu.getLeft()) + px(4) : w - edge + gap;
-        boolean two = hasActions && split >= edge + gap + px(48) && split <= w - edge - px(40);
-        int finish = two ? split - gap : w - edge;
-        View label = toolbar.getTitleTextView();
-        if (label != null && label.getWidth() > 0) {
-            int textEnd = rtl ? w - label.getLeft() : label.getRight();
-            finish = Math.min(finish, Math.max(edge + px(48), textEnd + px(16)));
+        menuView = watchItem(menuView, toolbar.seslGetMenuView());
+        labelView = watchItem(labelView, toolbar.getTitleTextView());
+        boolean hasLabel = labelView != null && labelView.getVisibility() == VISIBLE
+                && labelView.getWidth() > 0 && !android.text.TextUtils.isEmpty(toolbar.getTitle());
+        boolean hasTitle = hasLabel || toolbar.getNavigationIcon() != null;
+        boolean hasActions = menuView != null && menuView.getVisibility() == VISIBLE
+                && menuView.getWidth() > 0 && toolbar.getMenu().hasVisibleItems();
+        int edge = px(12), gap = px(8), minimum = px(48);
+        int half = Math.min(Math.min(mid, h - mid), Math.max(px(24),
+                hasLabel ? (labelView.getHeight() + px(8)) / 2 : 0));
+        // A single trailing overflow still needs room for both rounded ends.
+        int split = hasActions ? Math.min(w - edge - minimum,
+                (rtl ? w - menuView.getRight() : menuView.getLeft()) + px(4)) : w - edge + gap;
+        int textEnd = hasLabel ? (rtl ? w - labelView.getLeft() : labelView.getRight()) : edge;
+        int limit = split - gap;
+        boolean fits = w >= edge * 2 + minimum && half >= px(20)
+                && (!hasLabel || labelView.getHeight() <= 2 * half);
+        boolean two = hasActions && (!hasTitle ||
+                (limit >= edge + minimum && textEnd + px(6) <= limit));
+        // Fall back to one shared backing on a cramped bar. Never move touch targets.
+        int finish = hasActions && !two ? w - edge
+                : Math.min(limit, Math.max(edge + minimum, textEnd + px(16)));
+        title.setVisibility(fits && hasTitle ? VISIBLE : GONE);
+        if (fits && hasTitle) {
+            title.layout(rtl ? w - finish : edge, mid - half, rtl ? w - edge : finish, mid + half);
         }
-        if (hasActions && !two) finish = w - edge;
-        title.layout(rtl ? w - finish : edge, mid - half, rtl ? w - edge : finish, mid + half);
-        actions.setVisibility(two ? VISIBLE : GONE);
-        if (two) actions.layout(rtl ? edge : split, mid - half, rtl ? w - split : w - edge, mid + half);
+        actions.setVisibility(fits && two ? VISIBLE : GONE);
+        if (fits && two) {
+            int start = Math.max(edge, split);
+            actions.layout(rtl ? edge : start, mid - half, rtl ? w - start : w - edge, mid + half);
+        }
         if (!styled && isAttachedToWindow()) style();
     }
 
+    private static int collapseTravel(int range, int offset, int travel) {
+        if (range <= travel) return 0;
+        return Math.max(0, Math.min(travel, travel - (range - offset)));
+    }
+
     private void followContent() {
-        int distance = 0;
+        int distance = 0, travel = px(40);
         if (scroll instanceof RecyclerView) {
             RecyclerView list = (RecyclerView) scroll;
-            if (list.canScrollVertically(-1) && list.getChildCount() > 0) {
+            if (list.getChildCount() > 0) {
                 View first = list.getChildAt(0);
-                distance = list.getChildAdapterPosition(first) == 0
-                        ? list.getPaddingTop() - first.getTop() : px(48);
+                int position = list.getChildAdapterPosition(first);
+                if (position == RecyclerView.NO_POSITION) {
+                    // An adapter diff can momentarily detach the top row.
+                    if (list.canScrollVertically(-1)) return;
+                } else if (position > 0) {
+                    distance = travel;
+                } else {
+                    RecyclerView.LayoutManager manager = list.getLayoutManager();
+                    int top = manager == null ? first.getTop() : manager.getDecoratedTop(first);
+                    distance = Math.max(0, list.getPaddingTop() - top);
+                    View last = list.getChildAt(list.getChildCount() - 1);
+                    if (manager != null && list.getChildAdapterPosition(last) == manager.getItemCount() - 1) {
+                        int extent = manager.getDecoratedBottom(last) + list.getPaddingBottom()
+                                - list.getHeight() + distance;
+                        if (extent > 0) travel = Math.min(travel, extent);
+                    }
+                }
             }
         } else if (scroll != null) {
             distance = scroll.getScrollY();
+            if (scroll instanceof androidx.core.widget.NestedScrollView) {
+                androidx.core.widget.NestedScrollView list = (androidx.core.widget.NestedScrollView) scroll;
+                if (list.getChildCount() > 0) {
+                    int extent = list.getChildAt(0).getBottom() + list.getPaddingBottom() - list.getHeight();
+                    if (extent > 0) travel = Math.min(travel, extent);
+                }
+            }
         }
-        float p = Math.max(0f, Math.min(1f, distance / (40f * density)));
+        // The same eased frame on reversal, even if the whole list travels less than 40dp.
+        float p = scroll == null ? 0f : Math.max(collapseDistance / (float) px(40),
+                Math.max(0f, Math.min(1f, distance / (float) Math.max(1, travel))));
         if (p > 0 && p < 1 && !ValueAnimator.areAnimatorsEnabled()) p = 1;
         if (p == previous) return;
         previous = p;

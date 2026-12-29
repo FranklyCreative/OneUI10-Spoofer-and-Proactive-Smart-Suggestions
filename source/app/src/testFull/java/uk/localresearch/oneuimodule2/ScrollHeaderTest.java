@@ -58,6 +58,77 @@ public class ScrollHeaderTest {
         } finally { probe.recycle(); }
     }
 
+    @Test public void shortPageReversalMenuChangesAndReducedMotion() {
+        var host = Robolectric.buildActivity(Activity.class).setup();
+        try {
+            var activity = host.get();
+            var ctx = new ContextThemeWrapper(activity, R.style.Theme_FeaturesUnlocker);
+            LinearLayout root = new LinearLayout(ctx);
+            root.setOrientation(LinearLayout.VERTICAL);
+            FrameLayout slot = new FrameLayout(ctx);
+            root.addView(slot, new LinearLayout.LayoutParams(-1, 128));
+            Toolbar toolbar = new Toolbar(ctx);
+            toolbar.setTitle("AI");
+            var menu = toolbar.getMenu().add("Menu");
+            menu.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+            ScrollHeader header = new ScrollHeader(ctx, null);
+            slot.addView(header, new FrameLayout.LayoutParams(-1, -1));
+            slot.addView(toolbar, new FrameLayout.LayoutParams(-1, -1));
+            header.track(toolbar);
+            NestedScrollView list = new NestedScrollView(ctx);
+            // Just 24px of scrollable content. The normal transition spans 80px at xhdpi.
+            View content = new View(ctx);
+            content.setMinimumHeight(1536 - 128 + 24);
+            list.addView(content, new FrameLayout.LayoutParams(-1, -2));
+            root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1f));
+            activity.setContentView(root);
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+            assertTrue(header.isAttachedToWindow());
+            header.bind(list);
+            layout(root, 740);
+            View leading = header.getChildAt(0), actions = header.getChildAt(1);
+            int initialWidth = leading.getWidth();
+            list.scrollTo(0, 12);
+            assertEquals(12, list.getScrollY());
+            assertEquals(.5f, leading.getAlpha(), .01f);
+            assertEquals(leading.getAlpha(), actions.getAlpha(), .001f);
+            list.scrollTo(0, 24);
+            assertEquals(1f, leading.getAlpha(), .001f);
+            assertEquals(0f, leading.getTranslationY(), .001f);
+            assertEquals(View.VISIBLE, actions.getVisibility());
+            menu.setVisible(false);
+            layout(root, 740);
+            assertEquals(View.GONE, actions.getVisibility());
+            menu.setVisible(true);
+            layout(root, 740);
+            assertEquals(View.VISIBLE, actions.getVisibility());
+            toolbar.setTitle("Einstellungen");
+            layout(root, 740);
+            assertTrue(leading.getWidth() > initialWidth);
+            assertEquals(0f, toolbar.getTranslationY(), .001f);
+            layout(root, 540);
+            assertTrue(leading.getLeft() >= 0 && leading.getRight() <= 540);
+            assertTrue(actions.getVisibility() == View.GONE || actions.getLeft() > leading.getRight());
+            list.scrollTo(0, 12);
+            assertEquals(.5f, leading.getAlpha(), .01f);
+            org.robolectric.util.ReflectionHelpers.callStaticMethod(android.animation.ValueAnimator.class,
+                    "setDurationScale", org.robolectric.util.ReflectionHelpers.ClassParameter.from(float.class, 0f));
+            list.scrollTo(0, 1);
+            assertEquals(1f, leading.getAlpha(), .001f);
+            assertEquals(0f, leading.getTranslationY(), .001f);
+            list.scrollTo(0, 0);
+            assertEquals(0f, leading.getAlpha(), .001f);
+            assertFalse(header.isClickable());
+            assertFalse(leading.isClickable());
+            assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
+                    header.getImportantForAccessibility());
+        } finally {
+            org.robolectric.util.ReflectionHelpers.callStaticMethod(android.animation.ValueAnimator.class,
+                    "setDurationScale", org.robolectric.util.ReflectionHelpers.ClassParameter.from(float.class, 1f));
+            host.pause().stop().destroy();
+        }
+    }
+
     private void exercise(int w, boolean rtl) {
         var controller = Robolectric.buildActivity(Activity.class).setup();
         try {

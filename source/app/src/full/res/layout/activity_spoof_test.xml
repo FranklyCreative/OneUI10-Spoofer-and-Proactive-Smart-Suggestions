@@ -41,6 +41,8 @@
                 app:titleEnabled="false"
                 app:toolbarId="@id/spoof_toolbar">
 
+                <include layout="@layout/include_scroll_header" />
+
                 <androidx.appcompat.widget.Toolbar
                     android:id="@+id/spoof_toolbar"
                     android:layout_width="match_parent"

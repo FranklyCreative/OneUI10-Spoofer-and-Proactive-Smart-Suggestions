@@ -413,6 +413,8 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 
 ## Changelog
 
+- **Unreleased** The title and menu gain rounded backgrounds as you scroll through settings, Smart Replies, compatibility checks and logs. They follow the current page when you go back or change log views.
+
 - **4.9.0 (code 80)** adds saved setups, favourite switches, a feature tour, local file checks and verified APK installation through Android. Full requests the Android package installer permission for this action.
 - **4.8.24 (code 79)** aligns Apply and restart actions and adds context to the warnings for system-wide XML changes.
 

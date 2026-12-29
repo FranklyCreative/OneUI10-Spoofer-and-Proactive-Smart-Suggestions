@@ -114,6 +114,9 @@ public final class SpoofTestActivity extends AppCompatActivity {
         contentContainer = findViewById(R.id.spoof_content);
 
         setSupportActionBar(toolbar);
+        ScrollHeader header = findViewById(R.id.scroll_header);
+        header.track(toolbar, appBar);
+        header.bind(scrollView);
         ActionBar ab = getSupportActionBar();
         if (ab != null) {
             ab.setDisplayHomeAsUpEnabled(true);
