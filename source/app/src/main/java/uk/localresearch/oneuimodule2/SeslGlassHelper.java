@@ -256,6 +256,20 @@ final class SeslGlassHelper {
      * with an exact stadium (height/2) outline, live BLUR_MODE_CANVAS backdrop blur,
      * soft unclipped elevation, and zero square border.
      */
+    private static Drawable pillSurface(View view, boolean live) {
+        Context ctx = view.getContext();
+        if (!(view instanceof com.google.android.material.bottomnavigation.BottomNavigationView)) {
+            return createGlassDrawable(ctx, 999f, true, live);
+        }
+        // The navigation pill gets its definition from elevation alone.
+        boolean dark = SeslDesignHelper.isDarkMode(ctx);
+        GradientDrawable shape = new GradientDrawable();
+        shape.setCornerRadius(SeslDesignHelper.dpF(ctx, 999f));
+        shape.setColor(live ? (dark ? GLASS_PILL_DARK_LIVE : GLASS_PILL_LIGHT_LIVE)
+                : (dark ? GLASS_FALLBACK_DARK : GLASS_FALLBACK_LIGHT));
+        return shape;
+    }
+
     static void applyFloatingPillGlass(@Nullable View pillView) {
         if (pillView == null) return;
         final Context ctx = pillView.getContext();
@@ -268,11 +282,11 @@ final class SeslGlassHelper {
         applySoftShadow(pillView, dark ? 3f : 5f, dark);
 
         boolean blurApplied = applySemBlur(pillView, BLUR_MODE_CANVAS, PILL_BLUR_RADIUS_PX, 0f, dark);
-        pillView.setBackground(createGlassDrawable(ctx, 999f, true, blurApplied));
+        pillView.setBackground(pillSurface(pillView, blurApplied));
 
         installLayoutBlurRetry(pillView, blurApplied,
                 () -> applySemBlur(pillView, BLUR_MODE_CANVAS, PILL_BLUR_RADIUS_PX, 0f, dark),
-                () -> pillView.setBackground(createGlassDrawable(ctx, 999f, true, true)));
+                () -> pillView.setBackground(pillSurface(pillView, true)));
     }
 
     /**

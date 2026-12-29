@@ -1,5 +1,6 @@
 package uk.localresearch.oneuimodule2;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Matrix;
@@ -170,6 +171,9 @@ final class AiPresenceEffectView extends View {
     private int dynamicAccent = GEMINI_LIVE_ACCENT;
     private Object runtimeShaderObj;
     private SweepGradient fallbackSweep;
+    private int[] activePalette;
+    private long nextMotionCheckNs;
+    private static final long MOTION_CHECK_NS = 500_000_000L;
     private boolean choreographerRunning;
     private long lastFrameNs;
     private long loopStartMs;
@@ -330,7 +334,8 @@ final class AiPresenceEffectView extends View {
             return;
         }
         preset = value;
-        rebuildFallback();
+        activePalette = value == Preset.OFF ? null : palette(value, dynamicAccent);
+        rebuildPaints();
         requestLayout();
         syncAnimation();
         invalidate();
@@ -341,8 +346,12 @@ final class AiPresenceEffectView extends View {
     }
 
     void setDynamicAccent(int color) {
-        dynamicAccent = color == 0 ? GEMINI_LIVE_ACCENT : color;
-        rebuildFallback();
+        int next = color == 0 ? GEMINI_LIVE_ACCENT : color;
+        if (dynamicAccent == next) return;
+        dynamicAccent = next;
+        if (preset != Preset.GOOGLE_HEADLINE) return;
+        activePalette = palette(preset, dynamicAccent);
+        rebuildPaints();
         invalidate();
     }
 
@@ -360,7 +369,7 @@ final class AiPresenceEffectView extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        rebuildFallback();
+        rebuildPaints();
     }
 
     @Override
@@ -393,22 +402,40 @@ final class AiPresenceEffectView extends View {
         syncAnimation();
     }
 
-    private void rebuildFallback() {
-        int w = getWidth();
-        int h = getHeight();
-        if (w <= 0 || h <= 0 || preset == Preset.OFF) {
+    @Override
+    public void onWindowFocusChanged(boolean hasWindowFocus) {
+        super.onWindowFocusChanged(hasWindowFocus);
+        // Recheck if motion was re-enabled while Settings or Quick Settings was open.
+        if (hasWindowFocus) syncAnimation();
+    }
+
+    /** Resolution, style and colour stops are constant between size or appearance changes. */
+    private void rebuildPaints() {
+        int w = getWidth(), h = getHeight();
+        if (w <= 0 || h <= 0 || activePalette == null) {
             fallbackSweep = null;
+            fallbackPaint.setShader(null);
+            shaderPaint.setShader(null);
             return;
         }
-        int[] colors = palette(preset, dynamicAccent);
-        if (colors.length < 2) {
-            fallbackSweep = null;
-            return;
-        }
-        int[] closed = new int[colors.length + 1];
-        System.arraycopy(colors, 0, closed, 0, colors.length);
-        closed[colors.length] = colors[0];
+        int[] closed = java.util.Arrays.copyOf(activePalette, activePalette.length + 1);
+        closed[activePalette.length] = activePalette[0];
         fallbackSweep = new SweepGradient(w * 0.5f, h * 0.5f, closed, null);
+        fallbackPaint.setShader(fallbackSweep);
+        if (Build.VERSION.SDK_INT >= 33 && runtimeShaderObj != null) {
+            try {
+                RuntimeShader shader = (RuntimeShader) runtimeShaderObj;
+                shader.setFloatUniform("resolution", (float) w, (float) h);
+                shader.setFloatUniform("cornerRadius", cornerRadiusDp(preset) * density);
+                shader.setFloatUniform("style", styleUniform(preset));
+                shader.setFloatUniform("direction", (float) direction(preset));
+                for (int i = 0; i < 8; i++) setColorUniform(shader, "c" + i, activePalette, i);
+                shaderPaint.setShader(shader);
+            } catch (RuntimeException | LinkageError ignored) {
+                runtimeShaderObj = null;
+                shaderPaint.setShader(null);
+            }
+        }
     }
 
     private boolean canAnimate() {
@@ -437,6 +464,7 @@ final class AiPresenceEffectView extends View {
         if (choreographerRunning) return;
         loopStartMs = android.os.SystemClock.uptimeMillis();
         lastFrameNs = 0L;
+        nextMotionCheckNs = 0L;
         choreographerRunning = true;
         Choreographer.getInstance().postFrameCallback(frameCallback);
     }
@@ -448,6 +476,12 @@ final class AiPresenceEffectView extends View {
 
     private void onFrame(long frameTimeNanos) {
         if (!choreographerRunning) return;
+        // Animator state is a local flag. Avoid polling the power and settings services every frame.
+        if (!ValueAnimator.areAnimatorsEnabled() || frameTimeNanos >= nextMotionCheckNs) {
+            nextMotionCheckNs = frameTimeNanos + MOTION_CHECK_NS;
+            syncAnimation();
+            if (!choreographerRunning) return;
+        }
         if (lastFrameNs != 0L && frameTimeNanos - lastFrameNs < FRAME_INTERVAL_NS) {
             Choreographer.getInstance().postFrameCallback(frameCallback);
             return;
@@ -473,37 +507,21 @@ final class AiPresenceEffectView extends View {
         bounds.set(0f, 0f, w, h);
         canvas.drawRoundRect(bounds, radius, radius, fillPaint);
 
-        boolean drewShader = false;
-        if (usesShader(Build.VERSION.SDK_INT, runtimeShaderObj instanceof RuntimeShader)) {
+        if (Build.VERSION.SDK_INT >= 33 && runtimeShaderObj != null) {
             try {
-                RuntimeShader shader = (RuntimeShader) runtimeShaderObj;
-                shader.setFloatUniform("resolution", (float) w, (float) h);
-                shader.setFloatUniform("time", phase);
-                shader.setFloatUniform("cornerRadius", radius);
-                shader.setFloatUniform("style", styleUniform(preset));
-                shader.setFloatUniform("direction", (float) direction(preset));
-                int[] colors = palette(preset, dynamicAccent);
-                setColorUniform(shader, "c0", colors, 0);
-                setColorUniform(shader, "c1", colors, 1);
-                setColorUniform(shader, "c2", colors, 2);
-                setColorUniform(shader, "c3", colors, 3);
-                setColorUniform(shader, "c4", colors, 4);
-                setColorUniform(shader, "c5", colors, 5);
-                setColorUniform(shader, "c6", colors, 6);
-                setColorUniform(shader, "c7", colors, 7);
-                shaderPaint.setShader(shader);
+                ((RuntimeShader) runtimeShaderObj).setFloatUniform("time", phase);
                 canvas.drawRoundRect(bounds, radius, radius, shaderPaint);
-                drewShader = true;
-            } catch (Throwable ignored) {
+                return;
+            } catch (RuntimeException | LinkageError ignored) {
                 runtimeShaderObj = null;
+                shaderPaint.setShader(null);
             }
         }
 
-        if (!drewShader && fallbackSweep != null) {
+        if (fallbackSweep != null) {
             float signed = phase * direction(preset);
             sweepMatrix.setRotate(signed * 360f, w * 0.5f, h * 0.5f);
             fallbackSweep.setLocalMatrix(sweepMatrix);
-            fallbackPaint.setShader(fallbackSweep);
             float stroke = Math.max(3.2f * density, Math.min(w, h) * 0.10f);
             fallbackPaint.setStrokeWidth(stroke);
             float inset = stroke * 0.5f;

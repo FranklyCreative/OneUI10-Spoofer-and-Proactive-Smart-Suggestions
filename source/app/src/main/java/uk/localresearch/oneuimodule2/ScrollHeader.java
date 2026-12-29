@@ -3,6 +3,8 @@ package uk.localresearch.oneuimodule2;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.drawable.GradientDrawable;
 import android.util.AttributeSet;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -19,6 +21,10 @@ import com.google.android.material.appbar.AppBarLayout;
 public final class ScrollHeader extends FrameLayout {
     private final View title, actions;
     private final float density;
+    private final GradientDrawable rowFade;
+    private final int surface;
+    private int fadeInset = -1;
+    private int fadeLevel = -1;
     private Toolbar toolbar;
     private View labelView, menuView;
     private AppBarLayout appBar;
@@ -61,7 +67,22 @@ public final class ScrollHeader extends FrameLayout {
         setClipChildren(false);
         // A full-width DayNight surface stays opaque throughout the swipe.
         // Only the two rounded control backgrounds animate above it.
-        setBackgroundColor(context.getColor(R.color.oneui_background));
+        surface = context.getColor(R.color.oneui_background);
+        setBackgroundColor(surface);
+        // The list owns the fade so fixed controls, including the master switch,
+        // stay crisp. A drawable overlay takes no space and intercepts no input.
+        rowFade = new GradientDrawable() {
+            @Override public void draw(Canvas canvas) {
+                if (scroll == null || getAlpha() == 0) return;
+                int saved = canvas.save();
+                // NestedScrollView shifts the canvas. RecyclerView offsets its rows.
+                canvas.translate(0, scroll.getScrollY());
+                super.draw(canvas);
+                canvas.restoreToCount(saved);
+            }
+        };
+        rowFade.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
+        rowFade.setAlpha(0);
         title = new View(context);
         actions = new View(context);
         addView(title);
@@ -99,6 +120,8 @@ public final class ScrollHeader extends FrameLayout {
 
     private void observe(boolean add) {
         if (scroll == null) return;
+        if (add) scroll.getOverlay().add(rowFade);
+        else scroll.getOverlay().remove(rowFade);
         if (scroll instanceof RecyclerView) {
             RecyclerView list = (RecyclerView) scroll;
             if (add) list.addOnScrollListener(listListener);
@@ -203,6 +226,30 @@ public final class ScrollHeader extends FrameLayout {
         if (!styled && isAttachedToWindow()) style();
     }
 
+    private int tint(int alpha) {
+        return (surface & 0x00ffffff) | (alpha << 24);
+    }
+
+    private void updateFade(int distance) {
+        int inset = 0;
+        if (scroll != null) {
+            if (fadeInset != inset) {
+                fadeInset = inset;
+                // Continue the header gradient at the same opacity across the seam.
+                rowFade.setColors(
+                        new int[]{surface, tint(229), tint(163), tint(85), tint(24), tint(0)});
+            }
+            int depth = Math.min(px(32), Math.max(0, (scroll.getHeight() - inset) / 5));
+            rowFade.setBounds(0, inset, scroll.getWidth(), inset + depth);
+        }
+        // Keep the first row fully readable on entry, even with a collapsed title.
+        float t = scroll == null || reduced ? 0f : Math.min(1f, distance / (float) px(20));
+        int level = Math.round(255f * t * t * (3f - 2f * t));
+        if (fadeLevel == level) return;
+        fadeLevel = level;
+        rowFade.setAlpha(level);
+    }
+
     private static int collapseTravel(int range, int offset, int travel) {
         if (range <= travel) return 0;
         return Math.max(0, Math.min(travel, travel - (range - offset)));
@@ -246,6 +293,7 @@ public final class ScrollHeader extends FrameLayout {
         float p = scroll == null ? 0f : Math.max(collapseDistance / (float) px(40),
                 Math.max(0f, Math.min(1f, distance / (float) Math.max(1, travel))));
         if (p > 0 && p < 1 && !ValueAnimator.areAnimatorsEnabled()) p = 1;
+        updateFade(distance);
         if (p == previous) return;
         previous = p;
         setVisibility(scroll != null ? VISIBLE : INVISIBLE);

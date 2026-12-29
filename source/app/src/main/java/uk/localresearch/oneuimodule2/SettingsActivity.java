@@ -154,6 +154,9 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     private int requestedTab = View.NO_ID;
     private boolean animateRequestedTab;
     private boolean openingPage;
+    private boolean closingPage;
+    private Runnable requestedPage;
+    private boolean requestedBack;
     private boolean measuringChrome;
     private int titleRequest;
     private boolean suppressSwitchBarCallback = false;
@@ -338,11 +341,15 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             FragmentManager fm = getSupportFragmentManager();
             if (fm.isDestroyed()) return;
             int count = fm.getBackStackEntryCount();
+            // A tab's inclusive pop can report after its runOnCommit queued a new detail.
+            if (openingPage && count == 0) return;
             boolean opened = openingPage;
             openingPage = false;
+            closingPage = false;
             while (subPageHeaders.size() > count) {
                 subPageHeaders.pop();
             }
+            if (!committingTab && dispatchPendingNavigation()) return;
             refreshHeaderAndChrome();
             // The arriving page has just built its list. Only a returning page needs new rows.
             if (!opened && !committingTab) refreshCurrentFragment();
@@ -540,11 +547,19 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             return;
         }
         FragmentManager fm = getSupportFragmentManager();
-        if (fm.isDestroyed()) return;
+        if (fm.isDestroyed() || fm.isStateSaved() || isFinishing() || isDestroyed()) return;
+        if (requestedPage != null) {
+            requestedPage = null;
+            return;
+        }
+        if (openingPage || committingTab) {
+            requestedBack = true;
+            return;
+        }
+        if (closingPage) return;
         if (fm.getBackStackEntryCount() > 0) {
-            if (!fm.isStateSaved()) {
-                fm.popBackStack();
-            }
+            closingPage = true;
+            fm.popBackStack();
             return;
         }
         Fragment current=fm.findFragmentByTag(tagForTab(currentTabId));
@@ -572,6 +587,26 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         }
     }
 
+    // Snapshot visible fragments only after the preceding transaction has applied its show/hide.
+    private boolean dispatchPendingNavigation() {
+        int latest = requestedTab;
+        requestedTab = View.NO_ID;
+        if (latest != View.NO_ID && (latest != currentTabId || isInSubPage())) {
+            showTopLevelTab(latest, animateRequestedTab);
+            return true;
+        }
+        if (requestedBack) {
+            requestedBack = false;
+            handleBackNavigation();
+            return true;
+        }
+        if (requestedPage == null) return false;
+        Runnable page = requestedPage;
+        requestedPage = null;
+        page.run();
+        return true;
+    }
+
     /**
      * ScreenRig 2.0.0 add/show/hide top-level tab switching pattern.
      * Avoids tearing down child FragmentManagers on tab change or activity pause.
@@ -580,9 +615,11 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         FragmentManager fm = getSupportFragmentManager();
         if (fm.isDestroyed() || fm.isStateSaved() || isFinishing() || isDestroyed()) return;
         // A second tap can precede the asynchronous add. Only the final destination should win.
-        if (committingTab) {
+        if (committingTab || openingPage || closingPage) {
             requestedTab = navId;
             animateRequestedTab = animate;
+            requestedPage = null;
+            requestedBack = false;
             return;
         }
         String tag = tagForTab(navId);
@@ -625,13 +662,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         tx.runOnCommit(() -> {
             committingTab = false;
             activeTabTag = tag;
-            int latest = requestedTab;
-            requestedTab = View.NO_ID;
             if (fm.isDestroyed() || isFinishing() || isDestroyed()) return;
-            if (latest != View.NO_ID && latest != navId) {
-                showTopLevelTab(latest, animateRequestedTab);
-                return;
-            }
+            if (dispatchPendingNavigation()) return;
             // Avoid a second synchronous preference rebuild in the opening animation.
             if (returning && !destination.isHidden()) refreshFragmentInstance(destination);
             else pushBottomClearanceToActiveFragment();
@@ -725,7 +757,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     // A second tap returns to the start of the list without resetting search or switches.
     private boolean returnToTop(int tab) {
         FragmentManager fm = getSupportFragmentManager();
-        if (committingTab || tab != currentTabId || fm.getBackStackEntryCount() != 0) return false;
+        if (committingTab || openingPage || closingPage || tab != currentTabId
+                || fm.getBackStackEntryCount() != 0) return false;
         Fragment current = fm.findFragmentByTag(tagForTab(tab));
         if (current instanceof BaseSeslPrefsFragment && current.getView() != null) {
             androidx.recyclerview.widget.RecyclerView list = ((BaseSeslPrefsFragment) current).getListView();
@@ -1413,22 +1446,33 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     void collapseForSearch() { appBarLayout.seslSetExpanded(false); }
 
-    @Override
-    public void navigateToSubPage(Fragment fragment, String title, String subtitle) {
-        FragmentManager fm = getSupportFragmentManager();
-        if (openingPage || fm.isStateSaved() || fm.isDestroyed() || isFinishing() || isDestroyed()) return;
-        openingPage = true;
-        subPageHeaders.push(new SubPageHeader(title, subtitle));
-
-        FragmentTransaction tx = fm.beginTransaction().setReorderingAllowed(true);
+    static FragmentTransaction pageTransaction(FragmentManager fm, Configuration config) {
+        FragmentTransaction tx = fm.beginTransaction();
         if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
-            boolean rtl = getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            boolean rtl = config.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
             tx.setCustomAnimations(
                     rtl ? R.animator.sesl_fragment_open_enter_rtl : R.animator.sesl_fragment_open_enter,
                     rtl ? R.animator.sesl_fragment_open_exit_rtl : R.animator.sesl_fragment_open_exit,
                     rtl ? R.animator.sesl_fragment_close_enter_rtl : R.animator.sesl_fragment_close_enter,
                     rtl ? R.animator.sesl_fragment_close_exit_rtl : R.animator.sesl_fragment_close_exit);
         }
+        return tx;
+    }
+
+    @Override
+    public void navigateToSubPage(Fragment fragment, String title, String subtitle) {
+        FragmentManager fm = getSupportFragmentManager();
+        if (openingPage || fm.isStateSaved() || fm.isDestroyed() || isFinishing() || isDestroyed()) return;
+        if (committingTab || closingPage) {
+            if (requestedPage == null && !requestedBack) {
+                requestedPage = () -> navigateToSubPage(fragment, title, subtitle);
+            }
+            return;
+        }
+        openingPage = true;
+        subPageHeaders.push(new SubPageHeader(title, subtitle));
+
+        FragmentTransaction tx = pageTransaction(fm, getResources().getConfiguration()).setReorderingAllowed(true);
         for (Fragment existing : fm.getFragments()) {
             if (existing != null && existing.getId() == R.id.fragment_container
                     && existing.isAdded() && !existing.isHidden()) {

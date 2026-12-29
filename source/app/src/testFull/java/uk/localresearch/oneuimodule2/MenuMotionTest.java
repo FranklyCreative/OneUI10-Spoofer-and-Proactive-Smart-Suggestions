@@ -84,6 +84,79 @@ public class MenuMotionTest {
         fastTapsKeepOnlyLatestTabAndOneCopyOfTheTool();
     }
 
+    @Test public void rapidDetailTabAndBackRequestsUseTheCommittedDestination() {
+        var controller = Robolectric.buildActivity(SettingsActivity.class).setup();
+        try {
+            SettingsActivity screen = controller.get();
+            FragmentManager fm = screen.getSupportFragmentManager();
+            settle(fm);
+            // No idle or transaction flush between the two requests in each pair.
+            screen.navigateToSubPage(new DemoPage(), "Detail", "");
+            screen.getOnBackPressedDispatcher().onBackPressed();
+            settle(fm);
+            assertFalse(screen.isFinishing());
+            assertEquals(0, fm.getBackStackEntryCount());
+            checkDestination(fm, FlavorUiBridge.tagForTab(R.id.nav_home));
+
+            screen.navigateToSubPage(new DemoPage(), "Detail", "");
+            screen.selectTab(R.id.nav_tools);
+            settle(fm);
+            assertEquals(0, fm.getBackStackEntryCount());
+            checkDestination(fm, FlavorUiBridge.tagForTab(R.id.nav_tools));
+
+            DemoPage detail = new DemoPage();
+            screen.selectTab(R.id.nav_system);
+            screen.navigateToSubPage(detail, "Selected tool", "");
+            settle(fm);
+            assertEquals(1, fm.getBackStackEntryCount());
+            assertTrue(detail.isAdded());
+            checkDestination(fm, detail.getTag());
+            screen.getOnBackPressedDispatcher().onBackPressed();
+            settle(fm);
+            assertEquals(0, fm.getBackStackEntryCount());
+            checkDestination(fm, FlavorUiBridge.tagForTab(R.id.nav_system));
+        } finally {
+            controller.pause().stop().destroy();
+        }
+    }
+
+    @Test @Config(qualifiers = "ar-rEG-ldrtl-w384dp-h832dp-xhdpi")
+    public void smartRepliesRapidTapsNeedOneBackWithAndWithoutMotion() {
+        var controller = Robolectric.buildActivity(SuggestionsSettingsActivity.class).setup();
+        try {
+            SuggestionsSettingsActivity screen = controller.get();
+            FragmentManager fm = screen.getSupportFragmentManager();
+            settle(fm);
+            Fragment root = fm.findFragmentById(R.id.suggestions_fragment_container);
+            assertTrue(root instanceof SuggestionsPrefsFragment);
+            for (float scale : new float[]{1f, 0f}) {
+                durationScale(scale);
+                Fragment rules = new SuggestionsPrefsFragment.GatesLimitsSubFragment();
+                screen.pushSubPage(rules, "Rules", "");
+                screen.pushSubPage(new SuggestionsPrefsFragment.GatesLimitsSubFragment(), "Rules", "");
+                settle(fm);
+                assertEquals(1, fm.getBackStackEntryCount());
+                assertSame(rules, fm.findFragmentById(R.id.suggestions_fragment_container));
+                assertEquals(1f, rules.requireView().getAlpha(), .01f);
+                assertEquals(0f, rules.requireView().getTranslationX(), .5f);
+                screen.onSupportNavigateUp();
+                settle(fm);
+                assertEquals(0, fm.getBackStackEntryCount());
+                assertSame(root, fm.findFragmentById(R.id.suggestions_fragment_container));
+                assertTrue(root.requireView().isShown());
+            }
+            screen.pushSubPage(new SuggestionsPrefsFragment.GatesLimitsSubFragment(), "Rules", "");
+            screen.onSupportNavigateUp();
+            settle(fm);
+            assertFalse(screen.isFinishing());
+            assertEquals(0, fm.getBackStackEntryCount());
+            assertSame(root, fm.findFragmentById(R.id.suggestions_fragment_container));
+        } finally {
+            durationScale(1f);
+            controller.pause().stop().destroy();
+        }
+    }
+
     @Test public void nativeRootScrollersFollowTheCurrentPageOnly() {
         var controller = Robolectric.buildActivity(SettingsActivity.class).setup();
         try {

@@ -129,6 +129,35 @@ public class ScrollHeaderTest {
         }
     }
 
+    private static int distanceFromMagenta(int color) {
+        // Light canvas adds green, OLED black removes red.
+        return Math.max(Color.green(color), 255 - Color.red(color));
+    }
+
+    // Probe the actual pixels after scrolling a saturated row, including reversal.
+    private void assertEdgeFade(View root, int w, boolean scrolled) {
+        Bitmap probe = Bitmap.createBitmap(w, 256, Bitmap.Config.ARGB_8888);
+        try {
+            root.draw(new Canvas(probe));
+            int x = w / 2;
+            assertEquals("Fully visible below the fade", Color.MAGENTA, probe.getPixel(x, 207));
+            if (!scrolled) {
+                assertEquals("Unfaded first row", Color.MAGENTA, probe.getPixel(x, 144));
+                return;
+            }
+            int previous = distanceFromMagenta(probe.getPixel(x, 129));
+            int steps = 0;
+            for (int y = 130; y < 198; y++) {
+                int next = distanceFromMagenta(probe.getPixel(x, y));
+                assertTrue("Fade reversed at " + y + " from " + previous + " to " + next, next <= previous + 1);
+                assertTrue("Hard edge at " + y, previous - next <= 10);
+                if (next < previous) steps++;
+                previous = next;
+            }
+            assertTrue("No gradual edge, steps = " + steps, steps >= 8);
+        } finally { probe.recycle(); }
+    }
+
     private void exercise(int w, boolean rtl) {
         var controller = Robolectric.buildActivity(Activity.class).setup();
         try {
@@ -153,6 +182,7 @@ public class ScrollHeaderTest {
             list.setPadding(16, 12, 16, 48);
             list.setClipToPadding(false);
             View content = new View(ctx);
+            content.setBackgroundColor(Color.MAGENTA);
             content.setMinimumHeight(3100);
             list.addView(content, new FrameLayout.LayoutParams(-1, 3100));
             root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1f));
@@ -185,6 +215,20 @@ public class ScrollHeaderTest {
             } finally {
                 canvas.recycle();
             }
+            // Every travel pixel must produce exactly the same frame on return,
+            // including immediate changes of direction before a queued frame.
+            View caption = header.getChildAt(0), controls = header.getChildAt(1);
+            int end = Math.round(40f * ctx.getResources().getDisplayMetrics().density);
+            for (int i = 0; i <= 2 * end; i++) {
+                int distance = end - Math.abs(i - end);
+                list.scrollTo(0, distance);
+                double progress = distance / (double) end;
+                double expected = progress * progress * (3.0 - 2.0 * progress);
+                assertEquals("Title at " + distance, expected, caption.getAlpha(), 0.00001);
+                assertEquals("Actions at " + distance, expected, controls.getAlpha(), 0.00001);
+                assertEquals("Translation at " + distance, (1.0 - expected) * 6.0,
+                        caption.getTranslationY() / ctx.getResources().getDisplayMetrics().density, 0.00001);
+            }
             int menuLeft = toolbar.seslGetMenuView().getLeft();
             int menuTop = toolbar.seslGetMenuView().getTop();
             View leading = header.getChildAt(0);
@@ -197,6 +241,7 @@ public class ScrollHeaderTest {
             float mid = leading.getTranslationY();
             assertTrue(mid > 0);
             list.scrollTo(0, 120);
+            assertEdgeFade(root, w, true);
             assertEquals(1f, actions.getAlpha(), .001f);
             assertToolbarIsSolid(header);
             assertEquals(0f, leading.getTranslationY(), .001f);
@@ -211,6 +256,7 @@ public class ScrollHeaderTest {
             list.scrollTo(0, 10000);
             assertEquals(range, list.getScrollY());
             list.scrollTo(0, 0);
+            assertEdgeFade(root, w, false);
             assertTrue(contentEvents[0] >= 5);
             assertEquals(0f, leading.getAlpha(), .001f);
             pinned.setVisibility(View.VISIBLE);

@@ -79,6 +79,7 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
 
     private String currentSubTitle = null;
     private String currentSubSubtitle = null;
+    private boolean openingPage;
     private static final String STATE_SUB_TITLE = "sub_title";
     private static final String STATE_SUB_SUBTITLE = "sub_subtitle";
 
@@ -177,7 +178,10 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
             }
         }, false);
         followPreferences(header, manager.findFragmentById(R.id.suggestions_fragment_container));
-        manager.addOnBackStackChangedListener(this::syncHeaderForCurrentPage);
+        manager.addOnBackStackChangedListener(() -> {
+            openingPage = false;
+            syncHeaderForCurrentPage();
+        });
 
         if (savedInstanceState == null) {
             getSupportFragmentManager()
@@ -233,7 +237,9 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
 
     private void handleNavigateUp() {
         FragmentManager fm = getSupportFragmentManager();
-        if (fm.getBackStackEntryCount() > 0) {
+        if (fm.isStateSaved() || fm.isDestroyed() || isFinishing() || isDestroyed()) return;
+        if (openingPage || fm.getBackStackEntryCount() > 0) {
+            // A pending push is already queued ahead of this pop.
             fm.popBackStack();
         } else {
             finish();
@@ -242,15 +248,11 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
 
     void pushSubPage(Fragment fragment, String title, String subtitle) {
         FragmentManager fm = getSupportFragmentManager();
-        if (fm.isStateSaved() || isFinishing() || isDestroyed()) return;
+        if (openingPage || fm.isStateSaved() || fm.isDestroyed() || isFinishing() || isDestroyed()) return;
+        openingPage = true;
         currentSubTitle = title;
         currentSubSubtitle = subtitle;
-        fm.beginTransaction()
-                .setCustomAnimations(
-                        R.animator.sesl_fragment_open_enter,
-                        R.animator.sesl_fragment_open_exit,
-                        R.animator.sesl_fragment_close_enter,
-                        R.animator.sesl_fragment_close_exit)
+        SettingsActivity.pageTransaction(fm, getResources().getConfiguration())
                 .replace(R.id.suggestions_fragment_container, fragment, title)
                 .addToBackStack(title)
                 .commit();

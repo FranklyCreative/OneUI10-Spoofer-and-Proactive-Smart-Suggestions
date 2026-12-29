@@ -4697,7 +4697,11 @@ public class ParseTest {
         && scrollHeaderSrc.contains("IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS"));
     check("Header drawing stays inside the bar and honours reduced motion",
         scrollHeaderSrc.contains("ValueAnimator.areAnimatorsEnabled()")
-        && scrollHeaderSrc.contains("setBackgroundColor(context.getColor(R.color.oneui_background))")
+        && scrollHeaderSrc.contains("surface = context.getColor(R.color.oneui_background)")
+        && scrollHeaderSrc.contains("setBackgroundColor(surface)")
+        && scrollHeaderSrc.contains("scroll.getOverlay().add(rowFade)")
+        && scrollHeaderSrc.contains("scroll.getOverlay().remove(rowFade)")
+        && scrollHeaderSrc.contains("rowFade.setBounds(0, inset, scroll.getWidth(), inset + depth)")
         && !scrollHeaderSrc.contains("lp.topMargin -=")
         && !scrollHeaderSrc.contains("canvas.drawColor("));
     check("v4.8.22 removes animated outer glow from all Restart and Home setup utility buttons while keeping Ask Gemini and Preview glows",
