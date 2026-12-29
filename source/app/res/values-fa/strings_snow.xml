@@ -1,5 +1,5 @@
 <resources>
     <string name="snow_title">برف دسامبر</string>
-    <string name="snow_summary">اجازه دهید هنگام شروع برنامه در دسامبر، به مدت ۱۰ ثانیه برف ببارد.</string>
+    <string name="snow_summary">در دسامبر، پس از باز شدن برنامه ۱۰ ثانیه برف می‌بارد و سپس بارش سبک‌تر می‌شود. برای خاموش کردن، روی دانهٔ برف بزنید.</string>
     <string name="snow_off">خاموش کردن برف دسامبر</string>
 </resources>

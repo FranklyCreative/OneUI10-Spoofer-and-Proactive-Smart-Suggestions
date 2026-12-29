@@ -112,6 +112,12 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
 
+## Unreleased
+
+The launcher uses the rear of the Galaxy S27 Ultra concept and the original gradient. Setup and Quick access use colour tiles. Home now keeps optional diagnostic text collapsed, omits installation paths and keeps actionable warnings visible.
+
+In December, the snowflake sits beside More on the main screens. On smaller screens and detail pages, open More to find it. Snow falls more heavily for the first ten seconds, then continues lightly. Scrolling clears settled flakes so they cannot leave outlines across labels. Battery saver and reduced motion stop the effect. The Galaxy AI summary now counts all seven groups.
+
 ## OneUi Pro 4.9.0
 
 Open **Settings → My setup** to save a group of Camera or Gallery choices and compare it with your current settings before applying it. In **Features**, press and hold a search result to add it to your favourites.

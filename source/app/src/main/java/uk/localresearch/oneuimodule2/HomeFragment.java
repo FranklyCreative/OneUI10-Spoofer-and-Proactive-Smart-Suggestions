@@ -1,6 +1,9 @@
 package uk.localresearch.oneuimodule2;
 
+import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,6 +17,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.SeslLinearLayoutCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 import androidx.core.widget.NestedScrollView;
 import androidx.fragment.app.Fragment;
 
@@ -119,10 +123,53 @@ public final class HomeFragment extends Fragment {
         FlavorUiBridge.bindHomeFragment(this, rootView, (SettingsHost) getActivity());
     }
 
+    private static int quickTileColor(int iconRes) {
+        if (iconRes == R.drawable.ic_oui_download) return 0xFF266EDB;
+        if (iconRes == R.drawable.ic_oui_apps) return 0xFF00837F;
+        if (iconRes == R.drawable.ic_oui_restart) return 0xFFD05A38;
+        if (iconRes == R.drawable.ic_oui_message_chat) return 0xFF7355CE;
+        if (iconRes == R.drawable.ic_oui_checkbox_checked) return 0xFF238253;
+        if (iconRes == R.drawable.ic_oui_security_2) return 0xFF506D96;
+        if (iconRes == R.drawable.ic_oui_tips) return 0xFFB36C0F;
+        return Color.TRANSPARENT;
+    }
+
+    private static void bindQuickIcon(ViewGroup row, ImageView icon, int iconRes) {
+        Context ctx = icon.getContext();
+        int color = quickTileColor(iconRes);
+        if (color == Color.TRANSPARENT) {
+            icon.setImageDrawable(SeslDesignHelper.tintedIcon(ctx, iconRes, R.color.oneui_text_primary));
+            return;
+        }
+
+        // Use 4dp of the row's start padding for the tile and let its shadow extend into the gutter.
+        row.setClipToPadding(false);
+        ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) icon.getLayoutParams();
+        int size = SeslDesignHelper.dp(ctx, 32);
+        int growth = size - params.width;
+        int overhang = growth / 2;
+        params.setMarginStart(-overhang);
+        params.setMarginEnd(params.getMarginEnd() - growth + overhang);
+        params.width = params.height = size;
+        icon.setLayoutParams(params);
+
+        GradientDrawable tile = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] {ColorUtils.blendARGB(color, Color.WHITE, 0.09f), color});
+        tile.setCornerRadius(SeslDesignHelper.dpF(ctx, 11));
+        icon.setBackground(tile);
+        icon.setElevation(SeslDesignHelper.dpF(ctx, 1.5f));
+        icon.setOutlineAmbientShadowColor(0x40000000);
+        icon.setOutlineSpotShadowColor(0x60000000);
+        int inset = SeslDesignHelper.dp(ctx, 4);
+        icon.setPadding(inset, inset, inset, inset);
+        icon.setImageDrawable(SeslDesignHelper.tintedIconColor(ctx, iconRes, Color.WHITE));
+    }
+
     void addQuickRow(SeslLinearLayoutCompat parent, int iconRes, String title, String subtitle,
                      @Nullable String badgeText, int badgeFgRes, int badgeBgRes,
                      Runnable onClick, boolean addDividerAfter) {
-        View row = LayoutInflater.from(requireContext()).inflate(R.layout.item_sesl_list_row, parent, false);
+        ViewGroup row = (ViewGroup) LayoutInflater.from(requireContext()).inflate(
+                R.layout.item_sesl_list_row, parent, false);
         ImageView ivIcon = row.findViewById(R.id.row_icon);
         TextView tvTitle = row.findViewById(R.id.row_title);
         TextView tvSub = row.findViewById(R.id.row_subtitle);
@@ -130,8 +177,7 @@ public final class HomeFragment extends Fragment {
         ImageView ivChevron = row.findViewById(R.id.row_chevron);
         if (ivIcon != null && iconRes != 0) {
             ivIcon.setVisibility(View.VISIBLE);
-            ivIcon.setImageDrawable(SeslDesignHelper.tintedIconColor(
-                    requireContext(), iconRes, ContextCompat.getColor(requireContext(), R.color.oneui_text_primary)));
+            bindQuickIcon(row, ivIcon, iconRes);
         }
         if (ivChevron != null) {
             ivChevron.setVisibility(View.VISIBLE);

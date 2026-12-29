@@ -938,7 +938,6 @@ final class CompatChecker {
                     .append(" is installed and is not marked as a stub.");
         }
         if (d.agentUnderstanderPath != null && !d.agentUnderstanderPath.trim().isEmpty()) {
-            sb.append(" Path: ").append(d.agentUnderstanderPath.trim()).append('.');
             if (!isPrivAppInstallPath(d.agentUnderstanderPath)) {
                 sb.append(" A user install cannot hold the privileged on-device intelligence permission.");
             }

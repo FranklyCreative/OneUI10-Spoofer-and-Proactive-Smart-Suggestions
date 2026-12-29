@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Galaxy S27 Ultra concept. The launcher supplies the mask and original gradient plate. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M43.02,28.4H64.48Q66.2,28.4 66.2,30.12V77.08Q66.2,78.8 64.48,78.8H43.02Q41.3,78.8 41.3,77.08V30.12Q41.3,28.4 43.02,28.4ZM43.66,33.22a3.02,3.02 0 1,0 6.04,0a3.02,3.02 0 1,0 -6.04,0ZM43.66,40.1a3.02,3.02 0 1,0 6.04,0a3.02,3.02 0 1,0 -6.04,0ZM51.29,33.7a2.17,2.17 0 1,0 4.34,0a2.17,2.17 0 1,0 -4.34,0ZM51.29,39.45a2.17,2.17 0 1,0 4.34,0a2.17,2.17 0 1,0 -4.34,0ZM48.08,57.08V54.13C48.08,47.27 57.52,46.23 59.48,52.59C59.99,54.27 57.39,55.08 56.85,53.41C55.81,50.08 50.8,50.71 50.8,54.13V57.08ZM48.02,57.08H59.48Q61.78,57.08 61.78,59.38V67.93Q61.78,70.23 59.48,70.23H48.02Q45.72,70.23 45.72,67.93V59.38Q45.72,57.08 48.02,57.08ZM53.75,59.42q0.5473,3.6627 4.21,4.21q-3.6627,0.5473 -4.21,4.21q-0.5473,-3.6627 -4.21,-4.21q3.6627,-0.5473 4.21,-4.21Z"/>
+</vector>

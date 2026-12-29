@@ -58,11 +58,16 @@ public class ParseTest {
     drift.deposit(.25f, 1f);
     drift.clear();
     check("Removing a control clears its snow", drift.isEmpty() && drift.surface(.25f) == 0);
-    check("December micro-snow renders 50x-100x density on phones",
-        DecemberSnow.flakeCount(360) == 16_200 && DecemberSnow.flakeCount(412) == 18_540);
-    check("December micro-snow density is bounded on compact and wide windows",
-        DecemberSnow.flakeCount(0) == 12_000 && DecemberSnow.flakeCount(200) == 12_000
-        && DecemberSnow.flakeCount(600) == 24_000 && DecemberSnow.flakeCount(1440) == 24_000);
+    check("Moderate launch density, with low memory and wide window limits",
+        SnowField.flakeCount(384, false) == 461 && SnowField.flakeCount(384, true) == 230
+        && SnowField.flakeCount(0, false) == 460 && SnowField.flakeCount(1440, false) == 700);
+    check("Snow becomes light after ten seconds and does not ramp back up on a late touch",
+        SnowField.visibleCount(460, 9999, SnowField.LIFE_MS) == 460
+        && SnowField.visibleCount(460, 12000, SnowField.LIFE_MS) == 115
+        && SnowField.extend(SnowField.LIFE_MS, 30000) == SnowField.LIFE_MS);
+    check("Snow button is a toolbar action with narrow screen and large text fallback",
+        WindowPolicy.snowAction(384, 1f, false) && !WindowPolicy.snowAction(320, 1f, false)
+        && !WindowPolicy.snowAction(384, 1.5f, false) && !WindowPolicy.snowAction(384, 1f, true));
     String decSnowSrc = java.nio.file.Files.readString(
         java.nio.file.Path.of("app/src/main/java/uk/localresearch/oneuimodule2/DecemberSnow.java"));
     String settingsActSrc = java.nio.file.Files.readString(
@@ -71,7 +76,8 @@ public class ParseTest {
         !decSnowSrc.contains("DURATION_MS")
         && decSnowSrc.contains("canvas.drawPoints(")
         && decSnowSrc.contains("Paint.Cap.ROUND")
-        && decSnowSrc.contains("disturbDriftsNear")
+        && !decSnowSrc.contains("drawPath(") && !decSnowSrc.contains("placeOff(")
+        && decSnowSrc.contains("field.moving(i)")
         && settingsActSrc.contains("DecemberSnow.onTouch(this, ev)"));
     check("Snow returns on reopen and process restore, but not rotation",
         DecemberSnow.freshStart(false, false) && DecemberSnow.freshStart(true, false)
@@ -3707,6 +3713,7 @@ public class ParseTest {
     }
     check("gemini agent: diagnostics stay honest, auto-setup stays off, and scope never includes Understander",
         stubText.contains("stub-only")
+        && !stubText.contains("/product/") && !stubText.contains("Path:")
         && stubText.contains("cannot run Gemini")
         && stubText.contains("Spoofing does not make the stub work")
         && stubText.contains("SDK 37.2")
@@ -4638,12 +4645,12 @@ public class ParseTest {
         && !toolbarMenuXml.contains("action_install_tour")
         && !toolbarMenuXml.contains("action_run_auto_setup")
         && !toolbarMenuXml.contains("action_check_updates")
-        && fullBridgeUiSrc.contains("\"Setup complete \\u00b7 Tap to review\"")
+        && fullBridgeUiSrc.contains("\"Setup complete\"")
         && fullBridgeUiSrc.contains("\"1. Root & Hook Manager\"")
         && fullBridgeUiSrc.contains("\"2. Enable & Tick Scope\"")
         && fullBridgeUiSrc.contains("\"3. Restart Apps & Verify\"")
         && fullBridgeUiSrc.contains("\"Download Modules & Tools\"")
-        && fullBridgeUiSrc.contains("\"Managed Apps (Scope Checklist)\"")
+        && fullBridgeUiSrc.contains("\"Managed apps\"")
         && fullBridgeUiSrc.contains("\"Restart & Verify\"")
         && fullBridgeUiSrc.contains("\"Backup & Reset\"")
         && fullBridgeUiSrc.contains("\"Logs & Diagnostics\"")

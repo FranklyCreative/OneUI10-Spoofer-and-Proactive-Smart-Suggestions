@@ -152,6 +152,8 @@ final class FlavorUiBridge {
         return ctx.getString(R.string.home_status_active) + " \u00b7 " + osPart;
     }
 
+    static final int GALAXY_AI_SUITES = 7;
+
     static int countEnabledGalaxyAiSuites(SharedPreferences prefs) {
         if (prefs == null) return 0;
         int n = 0;
@@ -190,9 +192,9 @@ final class FlavorUiBridge {
         int count = countEnabledGalaxyAiSuites(prefs);
         boolean enabled = prefs != null && prefs.getBoolean(Config.K_ENABLED, Config.D_ENABLED);
         if (!enabled) {
-            return "Hooks off \u00b7 " + count + " of 6 suites configured";
+            return "Hooks off \u00b7 " + count + " of " + GALAXY_AI_SUITES + " suites configured";
         }
-        return count + " of 6 suites enabled";
+        return count + " of " + GALAXY_AI_SUITES + " suites enabled";
     }
 
     private static String buildFeaturesSubtitle() {
@@ -490,7 +492,7 @@ final class FlavorUiBridge {
                         ? summary.headline
                         : ("Ready on " + formatDeviceSoftwareShort(device)));
                 int suitesOn = countEnabledGalaxyAiSuites(prefs);
-                detail.setText(suitesOn + " of 6 Galaxy AI suites enabled \u00b7 "
+                detail.setText(suitesOn + " of " + GALAXY_AI_SUITES + " Galaxy AI suites enabled \u00b7 "
                         + finalInstalledScope + " managed apps.");
                 heroActions.setVisibility(View.GONE);
                 compatDivider.setVisibility(View.VISIBLE);
@@ -567,9 +569,9 @@ final class FlavorUiBridge {
                     host.isModuleHookActive(), host.isWorldReadable(), enabled, frag.isSetupChecklistExpanded());
             if (collapsed) {
                 frag.addQuickRow(setupCard,
-                        R.drawable.ic_oui_checkbox_checked_outline,
-                        "Setup complete \u00b7 Tap to review",
-                        "Hooks active \u00b7 Review 3-step checklist or replay installation tour",
+                        R.drawable.ic_oui_checkbox_checked,
+                        "Setup complete",
+                        "Review setup or replay the tour",
                         "Ready", R.color.oneui_success, R.color.oneui_success_container,
                         frag::toggleSetupChecklistExpanded,
                         false);
@@ -577,8 +579,8 @@ final class FlavorUiBridge {
                 boolean activeNow = host.isModuleHookActive() && host.isWorldReadable() && enabled;
                 if (activeNow) {
                     frag.addQuickRow(setupCard,
-                            R.drawable.ic_oui_checkbox_checked_outline,
-                            "Setup complete \u00b7 Tap to collapse",
+                            R.drawable.ic_oui_checkbox_checked,
+                            "Setup complete",
                             "All 3 steps ready on " + SeslDesignHelper.friendlyCurrentDeviceName(),
                             "Hide", R.color.oneui_text_secondary, R.color.oneui_surface_variant,
                             frag::toggleSetupChecklistExpanded,
@@ -586,7 +588,7 @@ final class FlavorUiBridge {
                 }
                 boolean step1Done = dlOverview.hasRootManager && dlOverview.hasHookOrShizuku;
                 frag.addQuickRow(setupCard,
-                        R.drawable.ic_oui_security_outline,
+                        R.drawable.ic_oui_security_2,
                         "1. Root & Hook Manager",
                         step1Done ? "Root & Vector/LSPosed detected \u00b7 Tap to manage downloads"
                                 : "Install BakaSU/OneSU/KernelSU & Vector via official links",
@@ -599,7 +601,7 @@ final class FlavorUiBridge {
 
                 boolean step2Done = host.isModuleHookActive() && host.isWorldReadable();
                 frag.addQuickRow(setupCard,
-                        R.drawable.ic_oui_checkbox_checked_outline,
+                        R.drawable.ic_oui_apps,
                         "2. Enable & Tick Scope",
                         step2Done ? "Module active \u00b7 " + finalInstalledScope + " managed apps ready in Vector"
                                 : "Enable OneUi Pro in Vector, tick target apps & run Auto-setup",
@@ -625,7 +627,7 @@ final class FlavorUiBridge {
                         true);
 
                 frag.addQuickRow(setupCard,
-                        R.drawable.ic_oui_help,
+                        R.drawable.ic_oui_tips,
                         "3-Step Guide & 6-Step Tour",
                         "Open the step-by-step walkthrough or Auto-detect & apply",
                         null, 0, 0,
@@ -663,7 +665,7 @@ final class FlavorUiBridge {
         quickCard.removeAllViews();
 
         frag.addQuickRow(quickCard,
-                R.drawable.ic_oui_download_circle_outline,
+                R.drawable.ic_oui_download,
                 "Download Modules & Tools",
                 dlOverview.homeSummary(),
                 dlOverview.missingCount == 0 ? "Ready" : (dlOverview.missingCount + " missing"),
@@ -674,9 +676,9 @@ final class FlavorUiBridge {
                 true);
 
         frag.addQuickRow(quickCard,
-                R.drawable.ic_oui_checkbox_checked_outline,
-                "Managed Apps (Scope Checklist)",
-                finalInstalledScope + " installed apps match your current switches",
+                R.drawable.ic_oui_apps,
+                "Managed apps",
+                finalInstalledScope + " apps selected",
                 null, 0, 0,
                 () -> host.navigateToSubPage(new ScopeChecklistFragment(),
                         "Managed Apps", finalInstalledScope + " installed apps"),
@@ -684,11 +686,11 @@ final class FlavorUiBridge {
 
         boolean anyPending = pending != null && pending.hasActions();
         frag.addQuickRow(quickCard,
-                R.drawable.ic_oui_security_outline,
+                R.drawable.ic_oui_restart,
                 "Restart & Verify",
                 anyPending
                         ? HomeUiState.formatPendingBarLabel(pending.packagesToForceStop.size(), pending.needsSystemUiRestart)
-                        : "Pending restarts, Built-in Spoof Check & Auto-setup",
+                        : "Check changes or restart apps",
                 anyPending ? "Pending" : null,
                 anyPending ? R.color.oneui_warning : 0,
                 anyPending ? R.color.oneui_warning_container : 0,
@@ -698,10 +700,10 @@ final class FlavorUiBridge {
 
         boolean hasGeminiKey = CollectionsKeyStore.hasApiKey(ctx, CollectionsKeyStore.PROVIDER_GEMINI);
         frag.addQuickRow(quickCard,
-                R.drawable.ic_oui_star_outline,
+                R.drawable.ic_oui_message_chat,
                 "Gemini setup helper",
-                hasGeminiKey ? "Ask Gemini for tailored setup and troubleshooting steps"
-                        : "AI-guided troubleshooting and offline setup tips",
+                hasGeminiKey ? "Get help with setup"
+                        : "Setup tips and troubleshooting",
                 null, 0, 0,
                 () -> host.navigateToSubPage(new SetupHelpFragment(),
                         "Gemini setup helper", "AI-guided setup & troubleshooting"),
@@ -718,6 +720,43 @@ final class FlavorUiBridge {
                 : ContextCompat.getColor(ctx, fgRes);
         badge.setTextColor(fg);
         badge.setBackgroundTintList(ColorStateList.valueOf(bg));
+    }
+
+    // Keep recovery actions and safety warnings visible. Extra diagnostics open in place.
+    static boolean collapseAdvisory(CompatChecker.DiagnosticTip tip) {
+        return "info".equals(tip.severity) && tip.actionId == null && tip.title != null
+                && !tip.title.contains("sep_lite") && tip.detail != null && !tip.detail.isEmpty();
+    }
+
+    static void bindDisclosure(View row, CompatChecker.DiagnosticTip tip) {
+        TextView title = row.findViewById(R.id.row_title);
+        TextView body = row.findViewById(R.id.row_subtitle);
+        View arrow = row.findViewById(R.id.row_chevron);
+        boolean placeholder = "Gemini Understander is stub-only".equals(tip.title);
+        title.setText(placeholder ? "Gemini Understander unavailable" : tip.title);
+        body.setText(placeholder ? "Only a placeholder is installed. Changing the phone model won’t enable it." : tip.detail);
+        body.setVisibility(View.GONE);
+        float down = row.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? -90f : 90f;
+        arrow.setRotation(down);
+        arrow.setVisibility(View.VISIBLE);
+        int side = SeslDesignHelper.dp(row.getContext(), 18);
+        int vPad = SeslDesignHelper.dp(row.getContext(), 12);
+        row.setPaddingRelative(side, vPad, side, vPad);
+        row.setMinimumHeight(SeslDesignHelper.dp(row.getContext(), 52));
+        row.setStateDescription("Collapsed");
+        row.setOnClickListener(v -> {
+            boolean expand = body.getVisibility() != View.VISIBLE;
+            OneUiHaptics.play(v, OneUiHaptics.Effect.TAP);
+            body.setVisibility(expand ? View.VISIBLE : View.GONE);
+            v.setStateDescription(expand ? "Expanded" : "Collapsed");
+            arrow.animate().cancel();
+            float target = expand ? -down : down;
+            if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                arrow.animate().rotation(target).setDuration(170L).start();
+            } else {
+                arrow.setRotation(target);
+            }
+        });
     }
 
     private static View buildAdvisoryCard(final HomeFragment frag, final SettingsHost host,
@@ -786,6 +825,13 @@ final class FlavorUiBridge {
                         .setNegativeButton("Close", null));
             });
             card.addView(compactRow);
+            return card;
+        }
+
+        if (collapseAdvisory(tip)) {
+            View row = LayoutInflater.from(ctx).inflate(R.layout.item_sesl_list_row, card, false);
+            bindDisclosure(row, tip);
+            card.addView(row);
             return card;
         }
 
@@ -893,7 +939,7 @@ final class FlavorUiBridge {
         PreferenceCategory lookCat = frag.addCategory(screen, SETTINGS_APPEARANCE);
         frag.addHapticsPreferencesInto(lookCat, prefs);
         frag.addSwitchPref(lookCat,
-                R.drawable.ic_oui_star,
+                R.drawable.ic_season_flake,
                 ctx.getString(R.string.snow_title),
                 ctx.getString(R.string.snow_summary),
                 DecemberSnow.enabled(ctx),

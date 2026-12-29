@@ -480,7 +480,20 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         int iconTint = ContextCompat.getColor(this, R.color.oneui_text_primary);
         FlavorUiBridge.prepareToolbarMenu(this, menu);
         MenuItem snow = menu.findItem(R.id.action_december_snow);
-        if (snow != null) snow.setChecked(DecemberSnow.enabled(this));
+        if (snow != null) {
+            boolean active = DecemberSnow.enabled(this);
+            snow.setChecked(active);
+            snow.setTitle(active ? R.string.snow_off : R.string.snow_title);
+            snow.setIcon(active ? R.drawable.ic_snow_off : R.drawable.ic_snow_on);
+            android.content.res.Configuration window = getResources().getConfiguration();
+            int width = lastFoldAvailWidth > 0
+                    ? Math.round(lastFoldAvailWidth / getResources().getDisplayMetrics().density)
+                    : window.screenWidthDp;
+            // The last action is always next to More. Never move it in response to scroll offsets.
+            boolean roomy = WindowPolicy.snowAction(width, window.fontScale, isInSubPage());
+            snow.setShowAsAction(DecemberSnow.inSeason() && roomy
+                    ? MenuItem.SHOW_AS_ACTION_ALWAYS : MenuItem.SHOW_AS_ACTION_NEVER);
+        }
         for (int i = 0; i < menu.size(); i++) {
             Drawable icon = menu.getItem(i).getIcon();
             if (icon != null) {
@@ -510,6 +523,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             DecemberSnow.setEnabled(this, enabled);
             if (enabled) startLaunchSnow(false);
             item.setChecked(enabled);
+            invalidateOptionsMenu();
             showToast(enabled ? getString(R.string.snow_summary) : "December snow is off.");
             return true;
         }

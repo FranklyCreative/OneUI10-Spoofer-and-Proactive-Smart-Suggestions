@@ -39,6 +39,10 @@ final class WindowPolicy {
         return Math.max(0, Math.min(2, free / slot));
     }
 
+    static boolean snowAction(int paneDp, float fontScale, boolean detail) {
+        return !detail && paneDp >= 360 && fontScale <= 1.15f;
+    }
+
     static boolean compactHeader(int widthDp, int heightDp, float fontScale) {
         return widthDp >= 600 || widthDp > heightDp || heightDp < 520 || fontScale >= 1.4f;
     }

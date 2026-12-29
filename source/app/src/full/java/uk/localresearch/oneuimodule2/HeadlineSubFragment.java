@@ -384,15 +384,24 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
 
         CompatChecker.DeviceSnapshot snap = h.getDeviceSnapshot();
         PreferenceCategory understander = addCategory(screen, "Gemini Understander");
-        addActionPref(understander,
-                snap != null && snap.agentUnderstanderStub ? "Stub-only install"
-                        : (snap != null && snap.agentUnderstanderVer != null ? "Installed package" : "Readiness check"),
-                CompatChecker.describeAgentUnderstander(snap),
-                null,
-                null);
+        boolean placeholder = snap != null && snap.agentUnderstanderStub;
+        androidx.preference.Preference status = new androidx.preference.Preference(requireContext());
+        status.setPersistent(false);
+        status.setIconSpaceReserved(false);
+        status.setSingleLineTitle(false);
+        status.setTitle(placeholder ? "Only a placeholder is installed"
+                : (snap != null && snap.agentUnderstanderVer != null ? "Package installed" : "Check availability"));
+        status.setSummary("Show details");
+        status.setOnPreferenceClickListener(pref -> {
+            if (getListView() != null) OneUiHaptics.play(getListView(), OneUiHaptics.Effect.TAP);
+            boolean show = "Show details".contentEquals(pref.getSummary());
+            pref.setSummary(show ? CompatChecker.describeAgentUnderstander(snap) : "Show details");
+            return true;
+        });
+        understander.addPreference(status);
         addSwitchPref(understander,
                 "Google app model spoof",
-                "Off by default. When on, the Google app can receive the SM-S958B model spoof if identity spoof is also on. One UI 10 and SEP version spoofing stay skipped. This does not make a stub Understander run Gemini.",
+                "Requires identity spoof. Reports SM-S958B to the Google app. This cannot activate a placeholder.",
                 h.isPresetOn(Config.PRESET_GEMINI_AGENT),
                 google,
                 checked -> {
@@ -401,7 +410,7 @@ public final class HeadlineSubFragment extends BaseSeslPrefsFragment {
                 });
         addActionPref(understander,
                 "Scope the Google app only",
-                "Tick com.google.android.googlequicksearchbox in Vector if you enable the switch. Do not scope Gemini Understander for Samsung floating features. Samsung Pass stays unhooked.",
+                "In Vector, select Google only. Leave Gemini Understander and Samsung Pass unchecked.",
                 null,
                 null);
 
