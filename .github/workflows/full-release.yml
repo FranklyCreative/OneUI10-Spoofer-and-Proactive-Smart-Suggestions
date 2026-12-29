@@ -253,5 +253,5 @@ jobs:
           gh release create "v$VERSION" "$apk" "$apk.sha256" "$legacy#OneUi Pro - compatibility copy for older updaters" \
             --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" --draft \
             --title "OneUi Pro $VERSION" \
-            --notes "Hidden Features unlocker. Download $apk. The compatibility copy is identical."
+            --notes "Hidden Features unlocker. Download $apk. The compatibility copy is identical."$'\n\n'"[Installation and troubleshooting](https://frankonedigital.com/features-unlocker#install-help) · [Requirements](https://frankonedigital.com/features-unlocker#requirements)"
           echo "Draft prepared. Check the target commit, add release notes and publish from Releases when ready." >> "$GITHUB_STEP_SUMMARY"
