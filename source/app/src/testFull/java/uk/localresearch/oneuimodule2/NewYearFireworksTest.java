@@ -134,7 +134,7 @@ public class NewYearFireworksTest {
             layer.draw(c);
             int[] pixels = new int[b.getWidth()*b.getHeight()];
             int visible = 0;
-            for (int ms=350;ms<2800;ms+=125) {
+            for (int ms=350;ms<4280;ms+=125) {
                 b.eraseColor(0);
                 layer.drawAt(c,ms);
                 b.getPixels(pixels,0,b.getWidth(),0,0,b.getWidth(),b.getHeight());
@@ -147,6 +147,28 @@ public class NewYearFireworksTest {
             }
             assertTrue(visible > 100);
             b.recycle();
+        }
+    }
+
+    @Test public void finaleFillsBothSidesAndTheCentreWithoutExtendingTheVisit() {
+        try (var controller = Robolectric.buildActivity(Activity.class).setup()) {
+            NewYearFireworks v = new NewYearFireworks(controller.get(), holiday());
+            assertEquals(4280, NewYearFireworks.DURATION_MS);
+            v.layout(0, 0, 384, 824);
+            Bitmap bitmap = Bitmap.createBitmap(384, 824, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bitmap);
+            int[] pixels = new int[384 * 824];
+            for (int age : new int[]{2920, 3070, 3220}) {
+                bitmap.eraseColor(0);
+                v.drawAt(canvas, age);
+                bitmap.getPixels(pixels, 0, 384, 0, 0, 384, 824);
+                int[] lit = new int[3];
+                for (int i = 0; i < pixels.length; i++) {
+                    if ((pixels[i] >>> 24) >= 96) lit[(i % 384) / 128]++;
+                }
+                for (int column : lit) assertTrue("Missing finale at " + age, column > 80);
+            }
+            bitmap.recycle();
         }
     }
 

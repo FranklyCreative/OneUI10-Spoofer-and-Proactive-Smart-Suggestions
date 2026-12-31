@@ -218,92 +218,161 @@ public final class NewYearFireworks extends View {
         postInvalidateOnAnimation();
     }
 
-    // Normalised trajectories are sampled at elapsed time, so 60 and 120 Hz follow the same path.
+    // Launch times and centres are relative to the usable area, independent of the refresh rate.
+    private static final class Burst {
+        final int launch, rise, life, colour;
+        final float x, y, scale;
+        Burst(int launch, int rise, int life, float x, float y, float scale, int colour) {
+            this.launch = launch;
+            this.rise = rise;
+            this.life = life;
+            this.x = x;
+            this.y = y;
+            this.scale = scale;
+            this.colour = colour;
+        }
+    }
+
+    private static final int SKY = 0, ROSE = 2, MINT = 4, GOLD = 6, VIOLET = 8;
+    private static final int[] NIGHT = {
+            0xff64dfff, 0xff91a8ff, 0xffff9fd7, 0xffffc481, 0xff67f3ce,
+            0xff79ccff, 0xffffce64, 0xfffff5ca, 0xffc8a2ff, 0xffff98eb
+    };
+    private static final int[] DAY = {
+            0xff008db9, 0xff6055df, 0xffdf338c, 0xffea6424, 0xff008f76,
+            0xff177bcf, 0xffe67808, 0xffffac12, 0xff7143cf, 0xffc529a7
+    };
+
+    private static final Burst[] SHOW = {
+            new Burst(   0, 320, 1300, .25f, .32f, .95f, SKY),
+            new Burst( 100, 395, 1420, .75f, .42f, .99f, ROSE),
+            new Burst( 390, 430, 1320, .48f, .23f, .83f, GOLD),
+            new Burst( 585, 390, 1260, .28f, .65f, .84f, MINT),
+            new Burst( 880, 360, 1380, .78f, .66f, .74f, VIOLET),
+            new Burst(1010, 450, 1420, .51f, .47f, 1.04f, SKY),
+            new Burst(1340, 385, 1320, .19f, .39f, .73f, ROSE),
+            new Burst(1540, 470, 1430, .79f, .26f, .84f, MINT),
+            // Fan outward, then finish with a large gold shell above the two sides.
+            new Burst(1740, 465, 1430, .39f, .28f, .92f, VIOLET),
+            new Burst(1930, 450, 1460, .23f, .61f, .94f, SKY),
+            new Burst(2010, 455, 1480, .77f, .59f, .95f, ROSE),
+            new Burst(2230, 490, 1560, .50f, .40f, 1.24f, GOLD)
+    };
+
+    // Reuse the buffers for four staggered rings. Batch full-opacity sparks into four draws per ring.
+    private static final int RING = 16;
+    private static final float[] X = new float[RING * 4], Y = new float[RING * 4];
+    static {
+        for (int i = 0; i < X.length; i++) {
+            double angle = (i % RING) * (2 * Math.PI / RING) + (i / RING) * .103
+                    + .04 * Math.sin(i * 5.8);
+            float reach = 1f - .145f * (i / RING) - .135f * ((i * 31) % 73) / 73f;
+            X[i] = (float) Math.cos(angle) * reach;
+            Y[i] = (float) Math.sin(angle) * reach;
+        }
+    }
+    private final float[] trails = new float[4 * RING];
+    private final float[] tips = new float[2 * RING];
+    private final float[] glints = new float[16];
+
     void drawAt(Canvas canvas, long age) {
-        if (age < 0 || age >= DURATION_MS) return;
+        if (age <= 0 || age >= DURATION_MS) return;
         float w = right - left, h = bottom - top;
         float from = top + Math.min(84 * dp, h * .23f);
         float room = bottom - Math.min(124 * dp, h * .29f) - from;
         if (room < 96 * dp || w < 140 * dp) return;
-        float radius = Math.min(144 * dp, Math.min(.245f * w, .26f * room));
+        float radius = Math.min(154 * dp, Math.min(.25f * w, .255f * room));
         int save = canvas.save();
         canvas.clipRect(left, from, right, from + room);
-        // The two sides lead into a slightly larger central gold burst.
-        burst(canvas, age - 100, left + w * .25f, from + room * .31f, radius * .88f,
-                1, dark ? 0xff64dfff : 0xff008db9, dark ? 0xff91a8ff : 0xff6055df);
-        burst(canvas, age - 695, left + w * .74f, from + room * .40f, radius,
-                2, dark ? 0xffff9fd7 : 0xffdf338c, dark ? 0xffffc481 : 0xffea6424);
-        burst(canvas, age - 1460, left + w * .31f, from + room * .52f, radius * .77f,
-                3, dark ? 0xff67f3ce : 0xff008f76, dark ? 0xff79ccff : 0xff177bcf);
-        burst(canvas, age - 2170, left + w * .56f, from + room * .32f, radius * 1.12f,
-                4, dark ? 0xffffce64 : 0xffe67808, dark ? 0xfffff5ca : 0xffffb624);
+        int[] colours = dark ? NIGHT : DAY;
+        for (int i = 0; i < SHOW.length; i++) {
+            Burst b = SHOW[i];
+            int elapsed = (int) age - b.launch;
+            if (elapsed <= 0 || elapsed >= b.rise + b.life) continue;
+            float x = left + w * b.x, y = from + room * b.y, r = radius * b.scale;
+            int a = colours[b.colour], z = colours[b.colour + 1];
+            if (elapsed < b.rise) {
+                rocket(canvas, elapsed / (float) b.rise, x, y, r, a, z, b.x < .5f ? .24f : -.24f);
+            } else {
+                bloom(canvas, (elapsed - b.rise) / (float) b.life, x, y, r, i, a, z);
+            }
+        }
         canvas.restoreToCount(save);
     }
 
-    private static final int COUNT = 48;
-    private static final float[] X = new float[COUNT], Y = new float[COUNT];
-    static {
-        for (int i = 0; i < COUNT; i++) {
-            double angle = 2.3999632297 * i;
-            float size = .48f + .51f * ((i * 67) % 101) / 100f;
-            X[i] = (float) Math.cos(angle) * size;
-            Y[i] = (float) Math.sin(angle) * size;
+    private void rocket(Canvas c, float u, float x, float y, float radius, int a, int b, float skew) {
+        for (int k = 0; k < 12; k++) {
+            float t = u - k * .024f;
+            if (t < 0) break;
+            float q = 1f - t;
+            float px = x + skew * radius * q;
+            float py = y + radius * q * (1.48f + .74f * q);
+            float visible = visibility(px, py, 3 * dp);
+            if (visible == 0f) continue;
+            ink.setColor(k % 2 == 0 ? a : b);
+            ink.setAlpha((int) ((215 - 17 * k) * visible * Math.min(1f, t * 6f)));
+            c.drawCircle(px, py, dp * (k == 0 ? 2.15f : 1.4f - k * .085f), ink);
         }
     }
 
-    private void burst(Canvas c, long age, float x, float y, float radius, int seed, int a, int b) {
-        if (age < 0 || age >= 2110) return;
-        float skew = seed % 2 == 0 ? -.24f : .24f;
-        if (age < 510) {
-            float u = age / 510f;
-            for (int k = 0; k < 12; k++) {
-                float t = u - k * .021f;
-                if (t < 0) break;
-                float q = 1f - t;
-                float px = x - skew * radius * q;
-                float py = y + radius * q * (1.48f + .74f * q);
-                float visible = visibility(px, py, 3 * dp);
-                if (visible == 0f) continue;
-                ink.setColor(k % 2 == 0 ? a : b);
-                ink.setAlpha((int) ((215 - 17 * k) * visible * Math.min(1f, t * 6f)));
-                c.drawCircle(px, py, dp * (k == 0 ? 2.15f : 1.4f - k * .085f), ink);
+    private void bloom(Canvas c, float u, float x, float y, float radius, int seed, int a, int b) {
+        float skew = ((seed * 7) % 13 - 6) * .056f;
+        float thickness = Math.min(dp, radius / 46f);
+        for (int ring = 0; ring < 4; ring++) {
+            float t = u / (1f - .089f * ring);
+            if (t >= 1f) break;
+            float q = 1f - t;
+            float drag = 1f - q * q * q * q;
+            float tail = Math.min(drag, .045f + .16f * (1f - drag));
+            float fade = Math.min(1f, q * 2.35f);
+            float w = thickness * (1.52f - .14f * ring) * (.65f + fade * .35f);
+            float alpha = (ring % 2 == 0 ? 235f : 192f) * fade * Math.min(1f, .32f + 12f * t);
+            int n = 0, stars = 0;
+            for (int k = 0; k < RING; k++) {
+                int i = ring * RING + k;
+                float dx = (X[i] - skew * Y[i]) * radius;
+                float dy = (Y[i] + skew * X[i]) * radius;
+                float fall = radius * (.46f + ((i + seed) % 5) * .044f);
+                float px = x + dx * drag;
+                float py = y + dy * drag + fall * u * u;
+                float tx = dx * tail, ty = dy * tail + .085f * fall * u;
+                float margin = Math.max(3.5f * w, Math.max(Math.abs(tx), Math.abs(ty)) + w);
+                float visibility = visibility(px, py, margin);
+                if (visibility <= 0) continue;
+                if (visibility < 1f) {
+                    // Small fading tips preserve a soft boundary around controls.
+                    ink.setColor((ring & 1) == 0 ? a : b);
+                    ink.setAlpha((int) (alpha * visibility));
+                    c.drawCircle(px, py, w * visibility, ink);
+                    continue;
+                }
+                trails[n * 4] = px - tx;
+                trails[n * 4 + 1] = py - ty;
+                trails[n * 4 + 2] = tips[n * 2] = px;
+                trails[n * 4 + 3] = tips[n * 2 + 1] = py;
+                n++;
+                if (k % 8 == (seed + ring * 3) % 8 && t > .14f) {
+                    float d = w * (1f + 1.75f * fade);
+                    glints[stars++] = px - d; glints[stars++] = py;
+                    glints[stars++] = px + d; glints[stars++] = py;
+                    glints[stars++] = px; glints[stars++] = py - d;
+                    glints[stars++] = px; glints[stars++] = py + d;
+                }
             }
-            return;
-        }
-        float u = (age - 510) / 1600f;
-        float drag = 1f - (1f - u) * (1f - u) * (1f - u) * (1f - u);
-        float tail = .035f + .145f * (1f - drag);
-        for (int i = 0; i < COUNT; i++) {
-            float life = .67f + .33f * ((i * 23 + seed) % 37) / 36f;
-            float t = u / life;
-            if (t >= 1f) continue;
-            float fade = Math.min(1f, (1f - t) * 2.1f);
-            // Stagger the embers without pulsing the whole screen.
-            float light = (i + seed) % 4 == 0 ? 1f : .77f;
-            int alpha = (int) (235 * fade * light * Math.min(1f, .32f + 12f * u));
-            float dx = (X[i] - skew * Y[i]) * radius;
-            float dy = (Y[i] + skew * X[i]) * radius;
-            float fall = radius * (.48f + (i % 5) * .044f);
-            float px = x + dx * drag;
-            float py = y + dy * drag + fall * u * u;
-            float w = dp * (1.05f + (i % 3) * .32f) * (.65f + fade * .35f);
-            float clearance = Math.max(3f * w, radius * Math.min(tail, drag) + .085f * fall * u + w);
-            alpha = (int) (alpha * visibility(px, py, clearance));
-            if (alpha == 0) continue;
-            ink.setColor((i + seed) % 3 == 0 ? a : b);
-            ink.setAlpha(alpha / 6);
-            c.drawCircle(px, py, 2.25f * w, ink);
-            ink.setAlpha(alpha * 2 / 3);
-            ink.setStrokeWidth(.93f * w);
-            c.drawLine(px - dx * Math.min(tail, drag), py - dy * Math.min(tail, drag)
-                    - .085f * fall * u, px, py, ink);
-            ink.setAlpha(alpha);
-            c.drawCircle(px, py, .88f * w, ink);
-            if (i % 8 == seed && u > .16f) {
-                float r = w * (1f + 1.85f * fade);
-                ink.setStrokeWidth(.66f * dp);
-                c.drawLine(px - r, py, px + r, py, ink);
-                c.drawLine(px, py - r, px, py + r, ink);
+            if (n == 0) continue;
+            ink.setColor((ring & 1) == 0 ? a : b);
+            ink.setAlpha((int) (alpha * .16f));
+            ink.setStrokeWidth(4.2f * w);
+            c.drawPoints(tips, 0, n * 2, ink);
+            ink.setAlpha((int) (alpha * .72f));
+            ink.setStrokeWidth(w);
+            c.drawLines(trails, 0, n * 4, ink);
+            ink.setAlpha((int) alpha);
+            ink.setStrokeWidth(1.84f * w);
+            c.drawPoints(tips, 0, n * 2, ink);
+            if (stars > 0) {
+                ink.setStrokeWidth(.68f * thickness);
+                c.drawLines(glints, 0, stars, ink);
             }
         }
     }
