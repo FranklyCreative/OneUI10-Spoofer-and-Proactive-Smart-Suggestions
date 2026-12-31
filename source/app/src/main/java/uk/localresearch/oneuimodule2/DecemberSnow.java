@@ -153,6 +153,13 @@ public final class DecemberSnow extends FrameLayout {
         @Override public void run() {
             if (!isAttachedToWindow()) return;
             long now = SystemClock.uptimeMillis();
+            // Keep the two decorations separate on New Year's Eve. Resume snow after the burst.
+            if (NewYearFireworks.find(root) != null) {
+                if (getAlpha() != 0f) setAlpha(0f);
+                previous = now;
+                postDelayed(this, 120);
+                return;
+            }
             if (start < 0) start = previous = now;
             elapsed = now - start;
             if (!ValueAnimator.areAnimatorsEnabled() || !isShown()

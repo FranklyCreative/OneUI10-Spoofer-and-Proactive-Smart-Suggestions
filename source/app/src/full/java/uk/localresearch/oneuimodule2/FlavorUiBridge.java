@@ -938,6 +938,19 @@ final class FlavorUiBridge {
         // 3. Appearance & Haptics
         PreferenceCategory lookCat = frag.addCategory(screen, SETTINGS_APPEARANCE);
         frag.addHapticsPreferencesInto(lookCat, prefs);
+        if (NewYearFireworks.inSeason()) {
+            frag.addSwitchPref(lookCat,
+                    R.drawable.ic_oui_star_outline,
+                    ctx.getString(R.string.fireworks_title),
+                    ctx.getString(R.string.fireworks_summary),
+                    NewYearFireworks.enabled(ctx),
+                    true,
+                    checked -> {
+                        if (ctx instanceof SettingsActivity) {
+                            NewYearFireworks.setEnabled((SettingsActivity) ctx, checked);
+                        }
+                    });
+        }
         frag.addSwitchPref(lookCat,
                 R.drawable.ic_season_flake,
                 ctx.getString(R.string.snow_title),

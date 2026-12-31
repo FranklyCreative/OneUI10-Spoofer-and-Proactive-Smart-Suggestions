@@ -85,6 +85,12 @@ public class ParseTest {
     check("Snow honours the December switch and motion preferences",
         DecemberSnow.eligible(11, true, true) && !DecemberSnow.eligible(11, false, true)
         && !DecemberSnow.eligible(11, true, false) && !DecemberSnow.eligible(0, true, true));
+    check("Fireworks only for the seven local dates around New Year 2027",
+        !NewYearFireworks.inWeek(java.time.LocalDate.of(2026, 12, 30))
+        && NewYearFireworks.inWeek(java.time.LocalDate.of(2026, 12, 31))
+        && NewYearFireworks.inWeek(java.time.LocalDate.of(2027, 1, 6))
+        && !NewYearFireworks.inWeek(java.time.LocalDate.of(2027, 1, 7))
+        && !NewYearFireworks.inWeek(java.time.LocalDate.of(2027, 12, 31)));
     check("Christmas title only through Boxing Day 2026",
         HolidayTitle.visible(2026,11,26) && !HolidayTitle.visible(2026,11,27)
         && !HolidayTitle.visible(2027,11,25) && !HolidayTitle.visible(2026,10,25));

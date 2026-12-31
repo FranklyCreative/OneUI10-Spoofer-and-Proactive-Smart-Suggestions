@@ -390,7 +390,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         restoredForSnow = savedInstanceState != null;
         final boolean isColdLaunch = (savedInstanceState == null);
         settingsRoot.post(() -> {
-            if (isColdLaunch) {
+            if (isColdLaunch && NewYearFireworks.find(findViewById(android.R.id.content)) == null) {
                 pulseGlow(AiEdgeGlowOverlay.PulseKind.OPEN);
             }
             CrashReporterUi.checkPendingCrashOnLaunch(this, prefs, bgExec);
@@ -423,6 +423,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         super.onStart();
         if (isFinishing()) return;
         startLaunchSnow(restoredForSnow);
+        if (BuildConfig.ENABLE_GITHUB_OTA) NewYearFireworks.onLaunch(this, restoredForSnow);
         restoredForSnow = false;
     }
 
@@ -446,6 +447,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) NewYearFireworks.stop(this);
         DecemberSnow.onTouch(this, ev);
         return super.dispatchTouchEvent(ev);
     }
@@ -466,6 +468,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     @Override
     protected void onStop() {
+        NewYearFireworks.stop(this);
         DecemberSnow.stop(this);
         super.onStop();
     }
