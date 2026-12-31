@@ -4716,7 +4716,9 @@ public class ParseTest {
         settingsActSrc.contains("tx.setCustomAnimations(fade ? R.animator.peer_tab_enter : immediate")
         && settingsActSrc.contains("root.setTranslationX(0f)"));
     check("The scroll header follows the active list and protects fixed controls",
-        settingsActSrc.contains("scrollHeader.bind(prefsPage.getListView())")
+        settingsActSrc.contains("scrollHeader.bind(pageScroller(page))")
+        && settingsActSrc.contains("((BaseSeslPrefsFragment) page).getListView()")
+        && settingsActSrc.contains("returning ? pageScroller(destination) : null")
         && scrollHeaderSrc.contains("removeOnScrollListener(listListener)")
         && scrollHeaderSrc.contains("IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS"));
     check("Header drawing stays inside the bar and honours reduced motion",

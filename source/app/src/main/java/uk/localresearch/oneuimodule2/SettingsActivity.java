@@ -704,7 +704,11 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         });
         tx.commit();
         if (appBarLayout != null) {
-            appBarLayout.seslSetExpanded(!isWideOrCompactHeaderMode());
+            // SESL retains the incoming tab's list offset. Expanding over a scrolled page
+            // would show the large heading and a second, empty compact title surface.
+            View list = returning ? pageScroller(destination) : null;
+            boolean atTop = list == null || !list.canScrollVertically(-1);
+            appBarLayout.seslSetExpanded(atTop && !isWideOrCompactHeaderMode());
         }
         refreshHeaderAndChrome();
     }
@@ -742,18 +746,18 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         return null;
     }
 
+    private static View pageScroller(Fragment page) {
+        View root = page.getView();
+        if (root == null) return null;
+        if (page instanceof BaseSeslPrefsFragment) return ((BaseSeslPrefsFragment) page).getListView();
+        if (page instanceof LiveLogsFragment) return ((LiveLogsFragment) page).scrollTarget();
+        // Home, companion apps and the module scope checklist each own their root scroller.
+        return root instanceof androidx.core.widget.NestedScrollView ? root : null;
+    }
+
     void followPage(Fragment page) {
         if (scrollHeader == null || page == null || page.isHidden() || page.getView() == null) return;
-        View root = page.getView();
-        if (page instanceof BaseSeslPrefsFragment) {
-            BaseSeslPrefsFragment prefsPage = (BaseSeslPrefsFragment) page;
-            scrollHeader.bind(prefsPage.getListView());
-        } else if (page instanceof LiveLogsFragment) {
-            scrollHeader.bind(((LiveLogsFragment) page).scrollTarget());
-        } else {
-            // Home, companion apps and the module scope checklist each own their root scroller.
-            scrollHeader.bind(root instanceof androidx.core.widget.NestedScrollView ? root : null);
-        }
+        scrollHeader.bind(pageScroller(page));
     }
 
     private void pushBottomClearanceToActiveFragment() {

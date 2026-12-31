@@ -114,6 +114,8 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
 
 ## One UI 9.5 interface preview (unreleased)
 
+Returning to a scrolled tab keeps its place and shows a single compact title. Tap the same tab again to return to the large heading.
+
 On phones, a long swipe down the list moves the floating tabs and Search out of the way. Swipe back or pause to bring them back. Search stays in reach while it is active, and a pending restart keeps the controls visible. Long pages have Samsung’s Go to top button above the last row.
 
 The floating controls use Samsung’s live blur on supported devices. Reducing transparency keeps the controls solid. Dialogs give text more room, and wide windows can use up to 860dp for the content column. The tabs stay in place when touch exploration is on or system animations are off.

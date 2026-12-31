@@ -79,6 +79,38 @@ public class FoldNavigationLayoutTest {
     }
 
     @Test @Config(qualifiers = "en-rGB-w384dp-h832dp-notnight-600dpi")
+    public void returningToScrolledHomeKeepsOneCompactTitleUntilReselected() {
+        prepareNavigation();
+        try (var host = Robolectric.buildActivity(SettingsActivity.class).setup().visible()) {
+            SettingsActivity screen = host.get();
+            settle(screen);
+            BottomNavigationView tabs = screen.findViewById(R.id.bottom_navigation);
+            com.google.android.material.appbar.AppBarLayout bar = screen.findViewById(R.id.app_bar);
+            View home = screen.findViewById(R.id.home_scroll);
+            int expandedTop = bar.getTop();
+            bar.setExpanded(false, false);
+            settle(screen);
+            int compactTop = bar.getTop();
+            assertTrue("The phone needs an expandable header", expandedTop > compactTop);
+            home.scrollTo(0, 680);
+            settle(screen);
+            int saved = home.getScrollY();
+            assertTrue(saved > 0);
+            tabs.setSelectedItemId(R.id.nav_system);
+            settle(screen);
+            assertEquals("Open a fresh tab at its expanded heading", expandedTop, bar.getTop());
+            tabs.setSelectedItemId(R.id.nav_home);
+            settle(screen);
+            assertEquals("Keep the previous list position", saved, home.getScrollY());
+            assertEquals("Do not draw a second title over a scrolled list", compactTop, bar.getTop());
+            tabs.setSelectedItemId(R.id.nav_home);
+            settle(screen);
+            assertEquals(0, home.getScrollY());
+            assertEquals(expandedTop, bar.getTop());
+        }
+    }
+
+    @Test @Config(qualifiers = "en-rGB-w384dp-h832dp-notnight-600dpi")
     public void homeIsCentredAfterOpeningSearchFromHome() {
         prepareNavigation();
         try (var host = Robolectric.buildActivity(SettingsActivity.class).setup().visible()) {
