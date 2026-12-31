@@ -1,0 +1,13 @@
+<resources>
+    <string name="features_tab">सुविधाएँ</string>
+    <string name="settings_tab">सेटिंग्स</string>
+    <string name="apps_search_hint">सुविधाओं और सेटिंग्स में खोजें</string>
+    <string name="apps_selected">सिर्फ़ चालू सुविधाएँ</string>
+    <string name="apps_selected_hint">OneUi Pro में सिर्फ़ चालू सुविधाएँ दिखाएँ</string>
+    <string name="apps_selected_group">OneUi Pro में चुनी गईं</string>
+    <string name="apps_selected_unavailable">चुनी गईं, पर उपलब्ध नहीं हैं</string>
+    <string name="apps_no_match">कोई सुविधा नहीं मिली</string>
+    <string name="apps_no_selection">कोई चालू सुविधा नहीं मिली</string>
+    <string name="apps_reset_hint">खोज हटाकर सभी ऐप्स दिखाएँ</string>
+    <string name="apps_clear_query">खोज हटाएँ</string>
+</resources>

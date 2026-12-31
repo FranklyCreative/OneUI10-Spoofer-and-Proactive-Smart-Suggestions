@@ -78,10 +78,10 @@ final class FullToolsSubFragments {
                                          @NonNull SettingsHost h,
                                          @NonNull String section,
                                          @NonNull String summary) {
-        PreferenceCategory dlCat = frag.addCategory(screen, "Downloads & updates");
+        PreferenceCategory dlCat = frag.addCategory(screen, frag.getString(R.string.tour_downloads));
         Preference row = frag.addNavigationPref(dlCat,
                 R.drawable.ic_oui_download_circle_outline,
-                "Download or update required apps & modules",
+                frag.getString(R.string.tour_download),
                 summary,
                 null,
                 () -> h.navigateToSubPage(SetupDownloadsFragment.newSection(section),

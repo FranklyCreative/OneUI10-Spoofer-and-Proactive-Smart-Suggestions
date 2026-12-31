@@ -123,10 +123,10 @@ final class FlavorUiBridge {
                                    CompatChecker.DeviceSnapshot device,
                                    boolean worldReadable, boolean moduleActive) {
         if (navId == R.id.nav_system) {
-            return buildFeaturesSubtitle();
+            return buildFeaturesSubtitle(ctx);
         }
         if (navId == R.id.nav_tools) {
-            return "Backup, logs, appearance, privacy & about";
+            return ctx.getString(R.string.tour_set_sub);
         }
         return buildHomeSubtitle(ctx, prefs, device, worldReadable, moduleActive);
     }
@@ -197,7 +197,7 @@ final class FlavorUiBridge {
         return count + " of " + GALAXY_AI_SUITES + " suites enabled";
     }
 
-    private static String buildFeaturesSubtitle() {
+    private static String buildFeaturesSubtitle(Context ctx) {
         int activePatches = 0;
         FloatingFeaturePatchHelper.PatchStatus ff = FloatingFeaturePatchHelper.probeReadOnly();
         if (ff.aiPatched || ff.bindMounted) activePatches++;
@@ -205,7 +205,7 @@ final class FlavorUiBridge {
         if (ts.flagPresent || ts.bindMounted) activePatches++;
         if (activePatches == 1) return "Samsung apps, glows & 1 live patch";
         if (activePatches > 1) return "Samsung apps, glows & " + activePatches + " live patches";
-        return "Samsung apps, glows & system patches";
+        return ctx.getString(R.string.tour_sub);
     }
 
     static boolean isSetupCompleted(@Nullable SharedPreferences prefs) {
@@ -241,8 +241,24 @@ final class FlavorUiBridge {
     static void prepareToolbarMenu(SettingsActivity act, Menu menu) {
         int slots = act.toolbarActionSlots();
         MenuItem search = menu.findItem(R.id.action_find_feature);
-        if (search != null) search.setShowAsAction(slots >= 1
-                ? MenuItem.SHOW_AS_ACTION_ALWAYS : MenuItem.SHOW_AS_ACTION_NEVER);
+        if (search != null) {
+            search.setVisible(!act.hasDockSearch());
+            search.setShowAsAction(slots >= 1
+                    ? MenuItem.SHOW_AS_ACTION_ALWAYS : MenuItem.SHOW_AS_ACTION_NEVER);
+            androidx.fragment.app.Fragment page = act.getSupportFragmentManager()
+                    .findFragmentByTag(tagForTab(R.id.nav_system));
+            boolean active = act.getCurrentTabId() == R.id.nav_system && !act.isInSubPage()
+                    && page instanceof AppsFragment && ((AppsFragment)page).isSearching();
+            android.widget.ImageButton dock = act.findViewById(R.id.feature_search_dock);
+            dock.setImageResource(active ? R.drawable.ic_oui_close : R.drawable.ic_oui_search);
+            CharSequence label = active ? act.getString(android.R.string.cancel) : search.getTitle();
+            dock.setContentDescription(label);
+            dock.setTooltipText(label);
+            dock.setOnClickListener(v -> {
+                OneUiHaptics.play(v, OneUiHaptics.Effect.TICK);
+                handleToolbarOptionsItem(act, R.id.action_find_feature);
+            });
+        }
         MenuItem coffeeItem = menu.findItem(R.id.action_buy_me_coffee);
         if (coffeeItem != null) {
             coffeeItem.setShowAsAction(slots >= 2
@@ -883,10 +899,10 @@ final class FlavorUiBridge {
     }
 
     static void addReviewLinks(ToolsPrefsFragment frag, PreferenceCategory links, SettingsHost host) {
-        frag.addNavigationPref(links, R.drawable.ic_oui_apps_outline, "My setup",
-                "Favourites, saved setups, beta comparisons and file checks", null, () -> FeatureWorkspace.open(host));
-        frag.addNavigationPref(links, R.drawable.ic_oui_info_outline, "What’s new",
-                "Replay the latest feature tour", null, () -> WhatsNew.replay((SettingsActivity)frag.requireActivity()));
+        frag.addNavigationPref(links, R.drawable.ic_oui_apps_outline, frag.getString(R.string.tour_my),
+                frag.getString(R.string.tour_my_s), null, () -> FeatureWorkspace.open(host));
+        frag.addNavigationPref(links, R.drawable.ic_oui_info_outline, frag.getString(R.string.tour_news),
+                frag.getString(R.string.tour_news_s), null, () -> WhatsNew.replay((SettingsActivity)frag.requireActivity()));
     }
 
     static void buildToolsPreferences(@NonNull final ToolsPrefsFragment frag,

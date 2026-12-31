@@ -1,0 +1,13 @@
+<resources>
+    <string name="features_tab">الميزات</string>
+    <string name="settings_tab">الضبط</string>
+    <string name="apps_search_hint">البحث في الميزات والضبط</string>
+    <string name="apps_selected">المفعّلة فقط</string>
+    <string name="apps_selected_hint">عرض الميزات المفعّلة في OneUi Pro فقط</string>
+    <string name="apps_selected_group">تم تحديدها في OneUi Pro</string>
+    <string name="apps_selected_unavailable">محدّدة ولكنها غير متاحة</string>
+    <string name="apps_no_match">ما من ميزات مطابقة</string>
+    <string name="apps_no_selection">ما من ميزات مفعّلة مطابقة</string>
+    <string name="apps_reset_hint">محو البحث وعرض كل التطبيقات</string>
+    <string name="apps_clear_query">محو البحث</string>
+</resources>

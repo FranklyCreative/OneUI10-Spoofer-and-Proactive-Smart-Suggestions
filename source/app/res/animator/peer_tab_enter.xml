@@ -1,11 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A sibling changes in 150 ms. Hold the entering view clear until the old text leaves. -->
-<set xmlns:android="http://schemas.android.com/apk/res/android" android:ordering="sequentially">
-    <objectAnimator
-        android:propertyName="alpha" android:duration="50"
-        android:valueFrom="0.0" android:valueTo="0.0" />
-    <objectAnimator
-        android:propertyName="alpha" android:duration="100"
-        android:interpolator="@interpolator/sine_out_33"
-        android:valueFrom="0.0" android:valueTo="1.0" />
-</set>
+<objectAnimator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:propertyName="alpha" android:duration="140"
+    android:interpolator="@interpolator/sine_out_33"
+    android:valueFrom="0.72" android:valueTo="1.0" />

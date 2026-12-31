@@ -34,7 +34,7 @@
         <androidx.appcompat.widget.AppCompatCheckBox android:id="@+id/apps_available_only"
             android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
             android:minHeight="48dp" android:paddingEnd="6dp"
-            android:text="Available on my phone" android:textColor="@color/oneui_text_primary" android:textSize="14sp"/>
+            android:text="@string/tour_available" android:textColor="@color/oneui_text_primary" android:textSize="14sp"/>
         <androidx.appcompat.widget.AppCompatCheckBox android:id="@+id/apps_selected_only"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_gravity="end" android:minHeight="48dp" android:paddingEnd="8dp"

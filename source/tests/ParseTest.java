@@ -4627,6 +4627,8 @@ public class ParseTest {
         java.nio.file.Path.of("app/src/full/res/menu/menu_settings_toolbar.xml"));
     String playBridgeCheckSrc = java.nio.file.Files.readString(
         java.nio.file.Path.of("app/src/play/java/uk/localresearch/oneuimodule2/FlavorUiBridge.java"));
+    String navLabels = java.nio.file.Files.readString(
+        java.nio.file.Path.of("app/res/values/strings_navigation.xml"));
     check("v4.8.21 3-tab Full navigation (Home, Features, Settings), minimal toolbar, auto-collapsing checklist, 9 app groups, 4-category Download Hub, and 5-row Settings",
         HolidayTitle.expandedTitleSp(true, 412, false) == 44f
         && HolidayTitle.expandedTitleSp(true, 320, false) == 36f
@@ -4663,21 +4665,31 @@ public class ParseTest {
         && fullBridgeUiSrc.contains("\"Appearance & Haptics\"")
         && fullBridgeUiSrc.contains("\"Updates & Privacy\"")
         && fullBridgeUiSrc.contains("\"About & Credits\"")
-        && appsFragSrc.contains("\"System UI & Lock Screen\"")
-        && appsFragSrc.contains("\"Smart Suggestions & Proactive\"")
-        && appsFragSrc.contains("\"Gallery\"")
-        && appsFragSrc.contains("\"Camera\"")
-        && appsFragSrc.contains("\"Samsung Keyboard & Writing\"")
-        && appsFragSrc.contains("\"Bixby & Samsung Internet\"")
-        && appsFragSrc.contains("\"Phone, Media & Health\"")
-        && appsFragSrc.contains("\"Other Samsung Apps\"")
-        && appsFragSrc.contains("\"System Patches & Advanced\"")
+        && appsFragSrc.contains("R.string.tour_system")
+        && navLabels.contains("name=\"tour_system\">System UI &amp; Lock Screen</string>")
+        && appsFragSrc.contains("R.string.tour_smart")
+        && navLabels.contains("name=\"tour_smart\">Smart Suggestions &amp; Proactive</string>")
+        && appsFragSrc.contains("R.string.tour_gallery")
+        && navLabels.contains("name=\"tour_gallery\">Gallery</string>")
+        && appsFragSrc.contains("R.string.tour_camera")
+        && navLabels.contains("name=\"tour_camera\">Camera</string>")
+        && appsFragSrc.contains("R.string.tour_keyboard")
+        && navLabels.contains("name=\"tour_keyboard\">Samsung Keyboard &amp; Writing</string>")
+        && appsFragSrc.contains("R.string.tour_web")
+        && navLabels.contains("name=\"tour_web\">Bixby &amp; Samsung Internet</string>")
+        && appsFragSrc.contains("R.string.tour_phone")
+        && navLabels.contains("name=\"tour_phone\">Phone, Media &amp; Health</string>")
+        && appsFragSrc.contains("R.string.tour_others")
+        && navLabels.contains("name=\"tour_others\">Other Samsung Apps</string>")
+        && appsFragSrc.contains("R.string.tour_patch_title")
+        && navLabels.contains("name=\"tour_patch_title\">System Patches &amp; Advanced</string>")
         && featureHubSrc.contains("addContextualDownloadRow")
         && fullDownloadsSrc.contains("\"Root Managers\"")
         && fullDownloadsSrc.contains("\"Hook Frameworks & Shizuku\"")
         && fullDownloadsSrc.contains("\"AI Models & Gemini Key\"")
         && fullDownloadsSrc.contains("\"Companion APKs & Built-in Modules\"")
-        && fullDownloadsSrc.contains("\"Download or update required apps & modules\"")
+        && fullDownloadsSrc.contains("R.string.tour_download")
+        && navLabels.contains("name=\"tour_download\">Download or update required apps &amp; modules</string>")
         && fullDownloadsSrc.contains("https://github.com/KernelSU-Next/KernelSU-Next/releases")
         && fullDownloadsSrc.contains("https://shizuku.rikka.app/download/")
         && fullDownloadsSrc.contains("https://aistudio.google.com/apikey")

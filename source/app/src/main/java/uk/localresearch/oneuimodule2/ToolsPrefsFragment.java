@@ -88,7 +88,7 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
             String title = sections.get(i);
             String sub = BuildConfig.IS_PLAY_FLAVOR ? null : sectionSubtitle(title);
             androidx.preference.Preference link = addNavigationPref(links, R.drawable.ic_oui_apps_outline,
-                    title, sub, null, () -> openSection(h, title));
+                    sectionLabel(title), sub, null, () -> openSection(h, title));
             MenuArtwork.section(link, title);
         }
         FlavorUiBridge.addReviewLinks(this, links, h);
@@ -108,12 +108,21 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
         return title;
     }
 
-    private static String sectionSubtitle(String title) {
-        if ("Backup & Reset".equals(title)) return "Backup JSON, restore backup & reset safe defaults";
-        if ("Logs & Diagnostics".equals(title)) return "Bug report, module logs, Spoof Check & app restarts";
-        if ("Appearance & Haptics".equals(title)) return "HD haptics, December snow & Galaxy AI edge glow";
-        if ("Updates & Privacy".equals(title)) return "Check updates, release alerts & anonymous crash reports";
-        if ("About & Credits".equals(title)) return "Version, GitHub Releases, special thanks & licences";
+    private String sectionLabel(String title) {
+        if ("Backup & Reset".equals(title)) return getString(R.string.tour_backup);
+        if ("Logs & Diagnostics".equals(title)) return getString(R.string.tour_logs);
+        if ("Appearance & Haptics".equals(title)) return getString(R.string.tour_look);
+        if ("Updates & Privacy".equals(title)) return getString(R.string.tour_updates);
+        if ("About & Credits".equals(title)) return getString(R.string.tour_about);
+        return title;
+    }
+
+    private String sectionSubtitle(String title) {
+        if ("Backup & Reset".equals(title)) return getString(R.string.tour_b_desc);
+        if ("Logs & Diagnostics".equals(title)) return getString(R.string.tour_l_desc);
+        if ("Appearance & Haptics".equals(title)) return getString(R.string.tour_a_desc);
+        if ("Updates & Privacy".equals(title)) return getString(R.string.tour_u_desc);
+        if ("About & Credits".equals(title)) return getString(R.string.tour_a_info);
         return null;
     }
 
@@ -122,7 +131,7 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
         android.os.Bundle args=new android.os.Bundle();
         args.putString("section",title);
         page.setArguments(args);
-        h.navigateToSubPage(page,title,"");
+        h.navigateToSubPage(page,sectionLabel(title),"");
     }
 
     void addCrashReportSection(@NonNull PreferenceScreen screen,

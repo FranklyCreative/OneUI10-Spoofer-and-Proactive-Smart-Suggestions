@@ -115,10 +115,17 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     private TextView pendingBarText;
     private AppCompatButton pendingBarAction;
     private BottomNavigationView bottomNav;
+    private android.widget.ImageButton searchDock;
+
+    boolean hasDockSearch() {
+        return searchDock != null && searchDock.getVisibility() == View.VISIBLE;
+    }
+
     private AiEdgeGlowOverlay aiGlow;
 
     private int lastFoldAvailWidth = -1;
     private int toolbarActions = 2;
+    private int toolbarDestination = View.NO_ID;
 
     int toolbarActionSlots() { return toolbarActions; }
 
@@ -140,7 +147,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             slots = WindowPolicy.toolbarActions(available, titleWidth,
                     Math.round(48f * metrics.density), true);
         }
-        if (slots != toolbarActions) {
+        if (slots != toolbarActions || toolbarDestination != currentTabId) {
+            toolbarDestination = currentTabId;
             toolbarActions = slots;
             invalidateOptionsMenu();
         }
@@ -202,6 +210,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         pendingBarText = findViewById(R.id.pending_bar_text);
         pendingBarAction = findViewById(R.id.pending_bar_action);
         bottomNav = findViewById(R.id.bottom_navigation);
+        searchDock = findViewById(R.id.feature_search_dock);
+        searchDock.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.oneui_text_primary)));
 
         if (pendingRestartBar != null) {
             SeslGlassHelper.applyPendingBarSurface(pendingRestartBar);
@@ -438,7 +448,10 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     @Override
     protected void onResume() {
         super.onResume();
-        if (!wideNavigation) SeslGlassHelper.applyFloatingPillGlass(bottomNav);
+        if (!wideNavigation) {
+            SeslGlassHelper.applyFloatingPillGlass(bottomNav);
+            if (!BuildConfig.IS_PLAY_FLAVOR) SeslGlassHelper.applyFloatingPillGlass(searchDock);
+        }
         if (pendingRestartBar != null) SeslGlassHelper.applyPendingBarSurface(pendingRestartBar);
         startLaunchSnow(false);
         refreshAllState();
@@ -641,7 +654,9 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         // fragment fade there can refocus the field and displace a just-highlighted result.
         if (animate && !leavingPage && activeTabTag != null && !tag.equals(activeTabTag)
                 && android.animation.ValueAnimator.areAnimatorsEnabled()) {
-            tx.setCustomAnimations(R.animator.peer_tab_enter, R.animator.peer_tab_exit);
+            // Keep the new page legible from its first frame. The outgoing root leaves
+            // immediately so the two sets of labels never overlap.
+            tx.setCustomAnimations(R.animator.peer_tab_enter, R.animator.sesl_fragment_close_enter_pop_over);
         } else if (returning && !leavingPage) {
             // An unspecified transition can start a 450 ms slide on an already-mounted tab.
             // Reset a faded view in place. Keep SESL's lifecycle on the first search entry.
@@ -666,6 +681,14 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             committingTab = false;
             activeTabTag = tag;
             if (fm.isDestroyed() || isFinishing() || isDestroyed()) return;
+            // SESL can defer GONE until the next layout. Match ScreenRig's tab host
+            // so the outgoing text cannot show through the new page for one frame.
+            for (Fragment page : fm.getFragments()) {
+                if (page.getId() == R.id.fragment_container && page.isHidden()
+                        && topTags.contains(page.getTag()) && page.getView() != null) {
+                    page.getView().setVisibility(View.GONE);
+                }
+            }
             if (dispatchPendingNavigation()) return;
             // Avoid a second synchronous preference rebuild in the opening animation.
             if (returning && !destination.isHidden()) refreshFragmentInstance(destination);
@@ -782,6 +805,95 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         return WindowPolicy.persistentDrawer(cfg.screenWidthDp, cfg.screenHeightDp, cfg.fontScale);
     }
 
+    private Drawable destinationPill(float d) {
+        android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+        pill.setCornerRadius(28*d);
+        pill.setColor(SeslDesignHelper.tintedAccentContainer(this));
+        android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_selected},pill);
+        states.addState(new int[]{},new android.graphics.drawable.ColorDrawable(0));
+        android.graphics.drawable.GradientDrawable mask = new android.graphics.drawable.GradientDrawable();
+        mask.setCornerRadius(28*d);
+        mask.setColor(android.graphics.Color.WHITE);
+        return new android.graphics.drawable.RippleDrawable(
+                ColorStateList.valueOf(0x30808080), states, mask);
+    }
+
+    interface PaneTopics {
+        androidx.preference.PreferenceCategory paneTopics();
+    }
+
+    // Reuse the actual feature rows (including installed app artwork and availability).
+    // Only the open drawer shows the index. The closed rail keeps its three destinations.
+    private void syncPaneTopics() {
+        if (sideMenu == null || !wideNavigation || isDestroyed()) return;
+        android.widget.LinearLayout index = findViewById(R.id.drawer_topics);
+        boolean open = findViewById(R.id.drawer_label).getVisibility() == View.VISIBLE;
+        FragmentManager fm = getSupportFragmentManager();
+        Fragment page = fm.findFragmentByTag(tagForTab(currentTabId));
+        androidx.preference.PreferenceCategory topics = page instanceof PaneTopics && page.isAdded()
+                && fm.getBackStackEntryCount() > 0 ? ((PaneTopics)page).paneTopics() : null;
+        if (topics == null || !open) {
+            index.setVisibility(View.GONE);
+            if (topics == null && index.getTag() != null) {
+                index.removeAllViews();
+                index.setTag(null);
+            }
+            return;
+        }
+        if (index.getTag() != topics) {
+            index.removeAllViews();
+            index.setTag(topics);
+            TextView title = new androidx.appcompat.widget.AppCompatTextView(this);
+            title.setText(topics.getTitle());
+            title.setAccessibilityHeading(true);
+            title.setTextSize(14f);
+            int pad = SeslDesignHelper.dp(this, 12);
+            title.setPaddingRelative(pad, pad, pad, pad / 2);
+            index.addView(title, -1, -2);
+            for (int i = 0; i < topics.getPreferenceCount(); i++) {
+                androidx.preference.Preference pref = topics.getPreference(i);
+                if (!pref.isVisible() || !pref.isSelectable()) continue;
+                TextView row = new androidx.appcompat.widget.AppCompatTextView(this);
+                row.setText(pref.getTitle());
+                row.setTextSize(15f);
+                row.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+                row.setTextColor(ContextCompat.getColor(this, R.color.oneui_text_primary));
+                row.setMinHeight(SeslDesignHelper.dp(this, 52));
+                row.setPaddingRelative(pad, pad * 2 / 3, pad, pad * 2 / 3);
+                row.setCompoundDrawablePadding(pad);
+                Drawable art = pref.getIcon();
+                if (art != null && art.getConstantState() != null) {
+                    Drawable icon = art.getConstantState().newDrawable(getResources()).mutate();
+                    int size = SeslDesignHelper.dp(this, 26);
+                    icon.setBounds(0, 0, size, size);
+                    row.setCompoundDrawablesRelative(icon, null, null, null);
+                }
+                row.setBackground(destinationPill(getResources().getDisplayMetrics().density));
+                row.setEnabled(pref.isEnabled());
+                row.setFocusable(true);
+                row.setOnClickListener(v -> {
+                    if (row.isSelected() || openingPage || closingPage || committingTab
+                            || fm.isStateSaved() || fm.isDestroyed() || !page.isAdded()) return;
+                    // Return to the existing overview before invoking the original row.
+                    // Switching siblings must not stack their detail screens.
+                    closingPage = true;
+                    requestedPage = () -> {
+                        if (page.isAdded() && !page.isHidden() && pref.isEnabled()) pref.performClick();
+                    };
+                    fm.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+                });
+                index.addView(row, -1, -2);
+            }
+        }
+        index.setVisibility(View.VISIBLE);
+        String current = subPageHeaders.isEmpty() ? null : subPageHeaders.peek().title;
+        for (int i = 1; i < index.getChildCount(); i++) {
+            TextView row = (TextView)index.getChildAt(i);
+            row.setSelected(android.text.TextUtils.equals(row.getText(), current));
+        }
+    }
+
     private void bindDrawer(Bundle state) {
         pane = findViewById(R.id.settings_pane);
         ResponsiveDrawerLayout drawer = findViewById(R.id.responsive_pane_drawer);
@@ -818,6 +930,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             }
             boolean labels = measured >= width - Math.round(16*d);
             heading.setVisibility(labels ? View.VISIBLE : View.INVISIBLE);
+            syncPaneTopics();
             // ResponsiveDrawerLayout measures its children at the expanded width
             // while clipping the outer frame. Keep the collapsed highlight circular.
             android.view.ViewGroup.LayoutParams menuParams = sideMenu.getLayoutParams();
@@ -867,17 +980,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 icon.setBounds(0,0,Math.round(24*d),Math.round(24*d));
                 row.setCompoundDrawablesRelative(icon,null,null,null);
             }
-            android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
-            pill.setCornerRadius(28*d);
-            pill.setColor(SeslDesignHelper.tintedAccentContainer(this));
-            android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
-            states.addState(new int[]{android.R.attr.state_selected},pill);
-            states.addState(new int[]{},new android.graphics.drawable.ColorDrawable(0));
-            android.graphics.drawable.GradientDrawable mask = new android.graphics.drawable.GradientDrawable();
-            mask.setCornerRadius(28*d);
-            mask.setColor(android.graphics.Color.WHITE);
-            row.setBackground(new android.graphics.drawable.RippleDrawable(
-                    ColorStateList.valueOf(0x30808080), states, mask));
+            row.setBackground(destinationPill(d));
             row.setFocusable(true);
             row.setTag(item.getItemId());
             row.setOnClickListener(v -> {
@@ -917,6 +1020,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         boolean showBottomNav = !inSubPage && !imeVisible && !wideNavigation;
         if (sideMenu != null) {
             sideMenu.setVisibility(wideNavigation ? View.VISIBLE : View.GONE);
+            syncPaneTopics();
             for(int i=0;i<sideMenu.getChildCount();i++) {
                 View row=sideMenu.getChildAt(i);
                 boolean selected = Integer.valueOf(currentTabId).equals(row.getTag());
@@ -943,6 +1047,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         }
         if (bottomNav != null) {
             bottomNav.setVisibility(showBottomNav ? View.VISIBLE : View.GONE);
+            syncSearchDock(showBottomNav, lastFoldAvailWidth);
         }
         bottomChromeContainer.setVisibility((showPendingBar || showBottomNav) ? View.VISIBLE : View.GONE);
         if (measuringChrome) return;
@@ -957,6 +1062,18 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                 pushBottomClearanceToActiveFragment();
             }
         });
+    }
+
+    // Keep the search action reachable in the toolbar when the dock is absent.
+    private void syncSearchDock(boolean tabs, int measured) {
+        if (searchDock == null || BuildConfig.IS_PLAY_FLAVOR) return;
+        float d = getResources().getDisplayMetrics().density;
+        int widthDp = measured > 0 ? Math.round(measured / d) : getResources().getConfiguration().screenWidthDp;
+        boolean show = tabs && widthDp >= 288;
+        if (hasDockSearch() != show) {
+            searchDock.setVisibility(show ? View.VISIBLE : View.GONE);
+            invalidateOptionsMenu();
+        }
     }
 
     private boolean isWideOrCompactHeaderMode() {
@@ -990,6 +1107,10 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
             if (!wideNavigation) {
                 float widthDp = (availWidth - 2 * getResources().getDimensionPixelSize(R.dimen.oneui_floating_margin_h))
                         / getResources().getDisplayMetrics().density;
+                syncSearchDock(bottomNav.getVisibility() == View.VISIBLE, availWidth);
+                if (!BuildConfig.IS_PLAY_FLAVOR && availWidth / getResources().getDisplayMetrics().density >= 288f) {
+                    widthDp -= 64f;
+                }
                 bottomNav.setLabelVisibilityMode(WindowPolicy.showLabels(widthDp,
                         bottomNav.getMenu().size(), cfg.fontScale)
                         ? BottomNavigationView.LABEL_VISIBILITY_LABELED

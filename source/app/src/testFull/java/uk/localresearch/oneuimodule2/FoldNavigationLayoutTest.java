@@ -36,6 +36,32 @@ public class FoldNavigationLayoutTest {
         checkFeatures(true);
     }
 
+    @Test @Config(qualifiers = "ar-rEG-ldrtl-w768dp-h854dp-night-xhdpi")
+    public void arabicFoldCanSwitchBetweenTranslatedTopics() {
+        checkFeatures(true);
+    }
+
+    @Test @Config(qualifiers = "hi-rIN-w384dp-h840dp-notnight-xhdpi")
+    public void hindiPhoneKeepsAnIndependentSearchTarget() {
+        checkFeatures(false);
+    }
+
+    @Test
+    public void peerChangeNeverHidesTheIncomingContent() {
+        Application app = RuntimeEnvironment.getApplication();
+        View destination = new View(app);
+        android.animation.ObjectAnimator change = (android.animation.ObjectAnimator)
+                android.animation.AnimatorInflater.loadAnimator(app, R.animator.peer_tab_enter);
+        change.setTarget(destination);
+        assertTrue(change.getDuration() > 0 && change.getDuration() <= 160);
+        for (long t = 0; t < change.getDuration(); t += 16) {
+            change.setCurrentPlayTime(t);
+            assertTrue("Visible from the first frame", destination.getAlpha() >= 0.70f);
+        }
+        change.setCurrentPlayTime(change.getDuration());
+        assertEquals(1f, destination.getAlpha(), 0.001f);
+    }
+
     private static Rect visible(View v) {
         Rect area = new Rect();
         assertTrue("View must have a visible area " + v, v.isShown() && v.getGlobalVisibleRect(area));
@@ -79,6 +105,23 @@ public class FoldNavigationLayoutTest {
             }
             settle(screen);
             assertEquals(R.id.nav_system, screen.getCurrentTabId());
+            View dock = screen.findViewById(R.id.feature_search_dock);
+            if (wide) {
+                assertFalse(dock.isShown());
+            } else {
+                Rect action = visible(dock);
+                assertTrue(action.width() >= 48 * screen.getResources().getDisplayMetrics().density);
+                assertFalse(Rect.intersects(visible(tabs), action));
+                assertEquals(visible(tabs).centerY(), action.centerY(), 1);
+                assertTrue(dock.performClick());
+                settle(screen);
+                AppsFragment apps = (AppsFragment)screen.getSupportFragmentManager()
+                        .findFragmentByTag(FlavorUiBridge.tagForTab(R.id.nav_system));
+                assertTrue(apps.isSearching());
+                assertTrue(dock.performClick());
+                settle(screen);
+                assertFalse(apps.isSearching());
+            }
             // Finish the real collapse before sampling the pinned position.
             com.google.android.material.appbar.AppBarLayout appBar = screen.findViewById(R.id.app_bar);
             appBar.setExpanded(false, false);
@@ -89,7 +132,9 @@ public class FoldNavigationLayoutTest {
             Rect navBounds = visible(navigation);
             if (wide) {
                 assertTrue("Features selected in the drawer", navigation.isSelected());
-                assertTrue("Drawer and detail must occupy separate columns", navBounds.right <= fixed.left);
+                boolean rtl = navigation.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+                assertTrue("Drawer and detail must occupy separate columns",
+                        rtl ? fixed.right <= navBounds.left : navBounds.right <= fixed.left);
             } else {
                 assertEquals(R.id.nav_system, tabs.getSelectedItemId());
                 assertTrue("Bottom tabs must stay below the header", navBounds.top >= fixed.bottom);
@@ -107,6 +152,23 @@ public class FoldNavigationLayoutTest {
                 assertEquals("The opaque backing covers the toolbar", fixed, visible(backing));
                 assertEquals("Navigation must not move with the list", navBounds, visible(navigation));
                 assertTrue("The list has a usable viewport", visible(list).bottom > fixed.bottom);
+            }
+            if (wide) {
+                screen.navigateToSubPage(new CameraPrefsFragment(), screen.getString(R.string.tour_camera), "");
+                settle(screen);
+                android.widget.LinearLayout index = screen.findViewById(R.id.drawer_topics);
+                assertFalse(Rect.intersects(visible(index), visible(screen.findViewById(R.id.fragment_container))));
+                android.widget.TextView next = null;
+                for (int i = 1; i < index.getChildCount(); i++) {
+                    android.widget.TextView row = (android.widget.TextView) index.getChildAt(i);
+                    if (screen.getString(R.string.tour_gallery).contentEquals(row.getText())) next = row;
+                }
+                assertNotNull(next);
+                assertTrue(next.performClick());
+                settle(screen);
+                var manager = screen.getSupportFragmentManager();
+                assertEquals(1, manager.getBackStackEntryCount());
+                assertEquals(screen.getString(R.string.tour_gallery), manager.getBackStackEntryAt(0).getName());
             }
         }
     }

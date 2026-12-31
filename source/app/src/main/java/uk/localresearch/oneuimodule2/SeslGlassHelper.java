@@ -258,7 +258,8 @@ final class SeslGlassHelper {
      */
     private static Drawable pillSurface(View view, boolean live) {
         Context ctx = view.getContext();
-        if (!(view instanceof com.google.android.material.bottomnavigation.BottomNavigationView)) {
+        if (!(view instanceof com.google.android.material.bottomnavigation.BottomNavigationView)
+                && view.getId() != R.id.feature_search_dock) {
             return createGlassDrawable(ctx, 999f, true, live);
         }
         // The navigation pill gets its definition from elevation alone.
@@ -518,6 +519,15 @@ final class SeslGlassHelper {
 
         if (dialog instanceof AlertDialog) {
             AlertDialog alert=(AlertDialog)dialog;
+            // Large windows use a centred pop-over. Keep short landscape and
+            // custom full-screen surfaces under their existing SESL policy.
+            android.content.res.Configuration cfg = ctx.getResources().getConfiguration();
+            if (cfg.screenWidthDp >= 600 && cfg.screenHeightDp >= 480
+                    && window.getAttributes().height == ViewGroup.LayoutParams.WRAP_CONTENT) {
+                window.setGravity(android.view.Gravity.CENTER);
+                window.setLayout(SeslDesignHelper.dp(ctx, cfg.fontScale >= 1.3f ? 464f : 424f),
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+            }
             for (int action : new int[]{AlertDialog.BUTTON_POSITIVE,AlertDialog.BUTTON_NEGATIVE,AlertDialog.BUTTON_NEUTRAL}) {
                 android.widget.Button button=alert.getButton(action);
                 if (button==null) continue;
