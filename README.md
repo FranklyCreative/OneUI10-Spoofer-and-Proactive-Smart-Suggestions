@@ -112,6 +112,10 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
 
+## Unreleased
+
+Home stays centred when you return from search or switch tabs while a settings page is opening. The same fix applies to right-to-left layouts.
+
 ## OneUi Pro 4.9.4
 
 On compact screens, tap the floating search button beside the navigation bar to find a feature. On wider screens, keep the app list in view while you switch between settings. Dialogs adapt to the available width. Selected navigation, Camera and Settings screens now have Arabic and Hindi labels.

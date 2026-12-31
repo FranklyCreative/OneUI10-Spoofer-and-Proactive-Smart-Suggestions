@@ -3,6 +3,8 @@ package uk.localresearch.oneuimodule2;
 import static org.junit.Assert.*;
 
 import android.app.Application;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.os.Looper;
 import android.view.View;
@@ -76,7 +78,73 @@ public class FoldNavigationLayoutTest {
         }
     }
 
-    private static void checkFeatures(boolean wide) {
+    @Test @Config(qualifiers = "en-rGB-w384dp-h832dp-notnight-600dpi")
+    public void homeIsCentredAfterOpeningSearchFromHome() {
+        prepareNavigation();
+        try (var host = Robolectric.buildActivity(SettingsActivity.class).setup().visible()) {
+            SettingsActivity screen = host.get();
+            settle(screen);
+            BottomNavigationView tabs = screen.findViewById(R.id.bottom_navigation);
+            View dock = screen.findViewById(R.id.feature_search_dock);
+            assertTrue(dock.performClick());
+            drawFrames(screen, 34);
+            assertEquals(R.id.nav_system, tabs.getSelectedItemId());
+            assertTrue(dock.performClick());
+            settle(screen);
+            tabs.setSelectedItemId(R.id.nav_home);
+            drawFrames(screen, 36);
+            assertCentredHome(screen);
+        }
+    }
+
+    @Test @Config(qualifiers = "ar-rEG-ldrtl-w384dp-h832dp-night-xhdpi")
+    public void homeIsCentredAfterSwitchingTabsDuringDetailMotion() {
+        prepareNavigation();
+        try (var host = Robolectric.buildActivity(SettingsActivity.class).setup().visible()) {
+            SettingsActivity screen = host.get();
+            settle(screen);
+            BottomNavigationView tabs = screen.findViewById(R.id.bottom_navigation);
+            screen.navigateToSubPage(new CameraPrefsFragment(), screen.getString(R.string.tour_camera), "");
+            drawFrames(screen, 16);
+            assertEquals(1, screen.getSupportFragmentManager().getBackStackEntryCount());
+            tabs.setSelectedItemId(R.id.nav_system);
+            drawFrames(screen, 5);
+            tabs.setSelectedItemId(R.id.nav_home);
+            drawFrames(screen, 44);
+            assertCentredHome(screen);
+        }
+    }
+
+    private static void assertCentredHome(SettingsActivity screen) {
+        assertEquals(R.id.nav_home, screen.getCurrentTabId());
+        assertEquals(0, screen.getSupportFragmentManager().getBackStackEntryCount());
+        View page = screen.findViewById(R.id.home_scroll);
+        assertTrue(page.isShown());
+        assertEquals("Home must not retain the outgoing detail shift", 0f, page.getTranslationX(), .5f);
+        assertEquals(1f, page.getAlpha(), .01f);
+        Rect viewport = visible(screen.findViewById(R.id.fragment_container));
+        Rect card = visible(screen.findViewById(R.id.home_hero_card));
+        assertEquals("Equal side margins", card.left - viewport.left, viewport.right - card.right, 1);
+    }
+
+    // Fragment animations start on pre-draw. Checking the settled layout alone misses
+    // a translated page whose measured width and left margin are still correct.
+    private static void drawFrames(SettingsActivity screen, int count) {
+        View root = screen.getWindow().getDecorView();
+        Bitmap buffer = Bitmap.createBitmap(root.getWidth(), root.getHeight(), Bitmap.Config.ARGB_8888);
+        try {
+            Canvas canvas = new Canvas(buffer);
+            for (int i = 0; i < count; i++) {
+                Shadows.shadowOf(Looper.getMainLooper()).idleFor(16, TimeUnit.MILLISECONDS);
+                screen.getSupportFragmentManager().executePendingTransactions();
+                root.draw(canvas);
+            }
+        } finally {
+            buffer.recycle();
+        }
+    }
+
+    private static void prepareNavigation() {
         ShadowChoreographer.setFrameDelay(Duration.ofMillis(16));
         ShadowChoreographer.setPaused(true);
         Application app = RuntimeEnvironment.getApplication();
@@ -84,7 +152,12 @@ public class FoldNavigationLayoutTest {
         app.getSharedPreferences("whats_new", 0).edit().putInt("seen_version", WhatsNew.NOTES_VERSION).apply();
         app.getSharedPreferences("release_alert_settings", 0).edit().putBoolean("asked", true).apply();
         app.getSharedPreferences("coffee_prompt", 0).edit().putBoolean("dismissed", true).apply();
-        DecemberSnow.preferences(app).edit().putBoolean("december_snow", false).apply();
+        DecemberSnow.preferences(app).edit().putBoolean("december_snow", false)
+                .putBoolean("fireworks_2027", false).apply();
+    }
+
+    private static void checkFeatures(boolean wide) {
+        prepareNavigation();
 
         try (var host = Robolectric.buildActivity(SettingsActivity.class).setup().visible()) {
             SettingsActivity screen = host.get();

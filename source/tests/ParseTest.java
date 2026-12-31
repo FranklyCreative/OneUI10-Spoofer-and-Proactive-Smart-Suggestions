@@ -4709,6 +4709,9 @@ public class ParseTest {
         java.nio.file.Path.of("app/src/main/java/uk/localresearch/oneuimodule2/SettingsActivity.java"));
     String scrollHeaderSrc = java.nio.file.Files.readString(
         java.nio.file.Path.of("app/src/main/java/uk/localresearch/oneuimodule2/ScrollHeader.java"));
+    check("Tab switches use an explicit exit and reset the incoming page offset",
+        settingsActSrc.contains("tx.setCustomAnimations(fade ? R.animator.peer_tab_enter : immediate")
+        && settingsActSrc.contains("root.setTranslationX(0f)"));
     check("The scroll header follows the active list and protects fixed controls",
         settingsActSrc.contains("scrollHeader.bind(prefsPage.getListView())")
         && scrollHeaderSrc.contains("removeOnScrollListener(listListener)")

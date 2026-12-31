@@ -650,19 +650,15 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         Fragment target = fm.findFragmentByTag(tag);
         boolean returning = target != null;
         FragmentTransaction tx = fm.beginTransaction().setReorderingAllowed(true);
-        // Search and restored destinations manage their own focus and scroll anchor. A
-        // fragment fade there can refocus the field and displace a just-highlighted result.
-        if (animate && !leavingPage && activeTabTag != null && !tag.equals(activeTabTag)
-                && android.animation.ValueAnimator.areAnimatorsEnabled()) {
-            // Keep the new page legible from its first frame. The outgoing root leaves
-            // immediately so the two sets of labels never overlap.
-            tx.setCustomAnimations(R.animator.peer_tab_enter, R.animator.sesl_fragment_close_enter_pop_over);
-        } else if (returning && !leavingPage) {
-            // An unspecified transition can start a 450 ms slide on an already-mounted tab.
-            // Reset a faded view in place. Keep SESL's lifecycle on the first search entry.
-            int immediate = R.animator.sesl_fragment_close_enter_pop_over;
-            tx.setCustomAnimations(immediate, immediate);
-        }
+        // A zero animation ID lets SESL treat a tab switch like a detail push.
+        // Its departing page can retain a one-third-width shift when shown again.
+        // Give every tab transaction an explicit stationary exit, including search
+        // and the first visit to a new tab. Only the arriving peer can fade.
+        int immediate = R.animator.sesl_fragment_close_enter_pop_over;
+        boolean fade = animate && !leavingPage && activeTabTag != null
+                && !tag.equals(activeTabTag) && android.animation.ValueAnimator.areAnimatorsEnabled();
+        tx.setCustomAnimations(fade ? R.animator.peer_tab_enter : immediate,
+                immediate, immediate, immediate);
         for (Fragment existing : fm.getFragments()) {
             if (existing == null || existing.getId() != R.id.fragment_container
                     || !topTags.contains(existing.getTag())) continue;
@@ -689,6 +685,10 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
                     page.getView().setVisibility(View.GONE);
                 }
             }
+            // A detail transition may have finished while the tab was hidden.
+            // A peer fade changes only alpha, so restore the tab's horizontal origin.
+            View root = destination.getView();
+            if (root != null && !destination.isHidden()) root.setTranslationX(0f);
             if (dispatchPendingNavigation()) return;
             // Avoid a second synchronous preference rebuild in the opening animation.
             if (returning && !destination.isHidden()) refreshFragmentInstance(destination);
