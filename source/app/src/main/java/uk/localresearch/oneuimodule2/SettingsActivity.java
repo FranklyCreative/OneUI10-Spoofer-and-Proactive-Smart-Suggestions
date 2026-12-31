@@ -111,6 +111,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     private View contentColumn;
     private SeslSwitchBar masterSwitchBar;
     private View bottomChromeContainer;
+    private ScrollNavigation scrollNavigation;
     private View pendingRestartBar;
     private TextView pendingBarText;
     private AppCompatButton pendingBarAction;
@@ -211,6 +212,10 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         pendingBarAction = findViewById(R.id.pending_bar_action);
         bottomNav = findViewById(R.id.bottom_navigation);
         searchDock = findViewById(R.id.feature_search_dock);
+        if (!wideNavigation) {
+            scrollNavigation = new ScrollNavigation(bottomChromeContainer, bottomNav,
+                    () -> pendingRestartBar.isShown() || searchDock.isActivated());
+        }
         searchDock.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.oneui_text_primary)));
 
         if (pendingRestartBar != null) {
@@ -334,6 +339,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         bottomNav.setItemIconTintList(navTint);
         bottomNav.setItemTextColor(navTint);
         bottomNav.setOnItemSelectedListener(item -> {
+            if (scrollNavigation != null) scrollNavigation.reset();
             if (suppressNavCallback) return true;
             int id = item.getItemId();
             if (!FlavorUiBridge.isTopTabId(id)) {
@@ -460,6 +466,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (scrollNavigation != null) scrollNavigation.touch(ev);
         if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) NewYearFireworks.stop(this);
         DecemberSnow.onTouch(this, ev);
         return super.dispatchTouchEvent(ev);
@@ -481,6 +488,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     @Override
     protected void onStop() {
+        if (scrollNavigation != null) scrollNavigation.reset();
         NewYearFireworks.stop(this);
         DecemberSnow.stop(this);
         super.onStop();
@@ -1018,6 +1026,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         // Avoid duplicating Home's prominent Restart Required card while on Home top-level.
         boolean showPendingBar = hasPending && !imeVisible && (!onHomeTop || homeReviewOffscreen);
         boolean showBottomNav = !inSubPage && !imeVisible && !wideNavigation;
+        if (scrollNavigation != null && (!showBottomNav || showPendingBar)) scrollNavigation.reset();
         if (sideMenu != null) {
             sideMenu.setVisibility(wideNavigation ? View.VISIBLE : View.GONE);
             syncPaneTopics();

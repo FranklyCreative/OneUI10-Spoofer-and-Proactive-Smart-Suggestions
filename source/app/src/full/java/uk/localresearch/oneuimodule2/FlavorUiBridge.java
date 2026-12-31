@@ -250,6 +250,7 @@ final class FlavorUiBridge {
             boolean active = act.getCurrentTabId() == R.id.nav_system && !act.isInSubPage()
                     && page instanceof AppsFragment && ((AppsFragment)page).isSearching();
             android.widget.ImageButton dock = act.findViewById(R.id.feature_search_dock);
+            dock.setActivated(active);
             dock.setImageResource(active ? R.drawable.ic_oui_close : R.drawable.ic_oui_search);
             CharSequence label = active ? act.getString(android.R.string.cancel) : search.getTitle();
             dock.setContentDescription(label);

@@ -82,7 +82,6 @@ final class SeslGlassHelper {
     private static final int WINDOW_BG_BLUR_RADIUS_PX = 12;
     private static final int WINDOW_BEHIND_BLUR_RADIUS_PX = 0;
 
-    private static final WeakHashMap<View, View.OnLayoutChangeListener> sLayoutRetryListeners = new WeakHashMap<>();
     private static final WeakHashMap<Toolbar, ToolbarOverflowWatcher> sOverflowWatchers = new WeakHashMap<>();
 
     private SeslGlassHelper() {}
@@ -172,7 +171,8 @@ final class SeslGlassHelper {
     private static void installLayoutBlurRetry(@NonNull View view, boolean initialBlurApplied,
                                                @NonNull BooleanSupplier retryBlur,
                                                @NonNull Runnable onLiveBlurReady) {
-        View.OnLayoutChangeListener previous = sLayoutRetryListeners.remove(view);
+        // The layout listener captures its target. Keep it on that view to avoid retaining closed pages.
+        View.OnLayoutChangeListener previous = (View.OnLayoutChangeListener) view.getTag(R.id.glass_layout_retry);
         if (previous != null) {
             view.removeOnLayoutChangeListener(previous);
         }
@@ -192,7 +192,7 @@ final class SeslGlassHelper {
                 }
             }
         };
-        sLayoutRetryListeners.put(view, listener);
+        view.setTag(R.id.glass_layout_retry, listener);
         view.addOnLayoutChangeListener(listener);
     }
 
@@ -262,13 +262,8 @@ final class SeslGlassHelper {
                 && view.getId() != R.id.feature_search_dock) {
             return createGlassDrawable(ctx, 999f, true, live);
         }
-        // The navigation pill gets its definition from elevation alone.
-        boolean dark = SeslDesignHelper.isDarkMode(ctx);
-        GradientDrawable shape = new GradientDrawable();
-        shape.setCornerRadius(SeslDesignHelper.dpF(ctx, 999f));
-        shape.setColor(live ? (dark ? GLASS_PILL_DARK_LIVE : GLASS_PILL_LIGHT_LIVE)
-                : (dark ? GLASS_FALLBACK_DARK : GLASS_FALLBACK_LIGHT));
-        return shape;
+        return NavigationGlass.surface(SeslDesignHelper.isDarkMode(ctx), live,
+                view.getId() == R.id.feature_search_dock);
     }
 
     static void applyFloatingPillGlass(@Nullable View pillView) {
@@ -282,11 +277,16 @@ final class SeslGlassHelper {
         pillView.setClipToOutline(true);
         applySoftShadow(pillView, dark ? 3f : 5f, dark);
 
-        boolean blurApplied = applySemBlur(pillView, BLUR_MODE_CANVAS, PILL_BLUR_RADIUS_PX, 0f, dark);
+        boolean action = pillView.getId() == R.id.feature_search_dock;
+        boolean navigation = action || pillView instanceof com.google.android.material.bottomnavigation.BottomNavigationView;
+        BooleanSupplier frost = () -> navigation && Build.VERSION.SDK_INT >= 35
+                ? !isReduceTransparencyEnabled(ctx) && NavigationGlass.frost(pillView, dark, action)
+                : applySemBlur(pillView, BLUR_MODE_CANVAS, PILL_BLUR_RADIUS_PX, 0f, dark);
+        boolean blurApplied = frost.getAsBoolean();
         pillView.setBackground(pillSurface(pillView, blurApplied));
 
         installLayoutBlurRetry(pillView, blurApplied,
-                () -> applySemBlur(pillView, BLUR_MODE_CANVAS, PILL_BLUR_RADIUS_PX, 0f, dark),
+                frost,
                 () -> pillView.setBackground(pillSurface(pillView, true)));
     }
 
@@ -485,7 +485,8 @@ final class SeslGlassHelper {
         WindowManager.LayoutParams lp = window.getAttributes();
         if (lp != null) {
             lp.flags |= WindowManager.LayoutParams.FLAG_DIM_BEHIND;
-            lp.dimAmount = dark ? 0.58f : 0.46f;
+            lp.dimAmount = isReduceTransparencyEnabled(ctx) ? (dark ? 0.58f : 0.46f)
+                    : (dark ? 0.32f : 0.18f);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isReduceTransparencyEnabled(ctx)) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
                 lp.setBlurBehindRadius(WINDOW_BEHIND_BLUR_RADIUS_PX);
@@ -538,6 +539,7 @@ final class SeslGlassHelper {
                 ViewGroup.LayoutParams lp=button.getLayoutParams();
                 if (lp!=null && lp.height>0) { lp.height=ViewGroup.LayoutParams.WRAP_CONTENT; button.setLayoutParams(lp); }
             }
+            NavigationGlass.spaceMessage(dialog.findViewById(android.R.id.message));
             android.widget.TextView title=dialog.findViewById(androidx.appcompat.R.id.alertTitle);
             if (title!=null) {
                 title.setSingleLine(false);

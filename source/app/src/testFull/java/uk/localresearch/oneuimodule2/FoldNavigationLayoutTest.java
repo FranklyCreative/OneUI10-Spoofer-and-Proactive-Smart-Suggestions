@@ -72,8 +72,8 @@ public class FoldNavigationLayoutTest {
     }
 
     private static void settle(SettingsActivity screen) {
-        for (int i = 0; i < 3; i++) {
-            Shadows.shadowOf(Looper.getMainLooper()).idleFor(180, TimeUnit.MILLISECONDS);
+        for (int i = 0; i < 34; i++) {
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(16, TimeUnit.MILLISECONDS);
             screen.getSupportFragmentManager().executePendingTransactions();
         }
     }
@@ -147,6 +147,11 @@ public class FoldNavigationLayoutTest {
     private static void prepareNavigation() {
         ShadowChoreographer.setFrameDelay(Duration.ofMillis(16));
         ShadowChoreographer.setPaused(true);
+        // SESL uses AndroidX springs even for open(false). Its cached frame scheduler
+        // must not point to the previous test's discarded Robolectric display.
+        ThreadLocal<?> scheduler = org.robolectric.util.ReflectionHelpers.getStaticField(
+                androidx.dynamicanimation.animation.AnimationHandler.class, "sAnimatorHandler");
+        scheduler.remove();
         Application app = RuntimeEnvironment.getApplication();
         app.getSharedPreferences("setup_tour", 0).edit().putBoolean("seen", true).apply();
         app.getSharedPreferences("whats_new", 0).edit().putInt("seen_version", WhatsNew.NOTES_VERSION).apply();
@@ -216,6 +221,10 @@ public class FoldNavigationLayoutTest {
                     .findFragmentByTag(FlavorUiBridge.tagForTab(R.id.nav_system));
             assertNotNull(features);
             RecyclerView list = features.getListView();
+            if (wide) {
+                assertTrue("The persistent drawer should open with its labels",
+                        screen.findViewById(R.id.drawer_label).isShown());
+            }
             assertTrue("The Features page must be scrollable", list.canScrollVertically(1));
             for (int delta : new int[]{260, -120}) {
                 list.scrollBy(0, delta);

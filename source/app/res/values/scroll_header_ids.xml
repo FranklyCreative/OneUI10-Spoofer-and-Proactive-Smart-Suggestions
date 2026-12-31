@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item name="scroll_header" type="id" />
+    <item name="scroll_navigation" type="id" />
+    <item name="glass_layout_retry" type="id" />
 </resources>

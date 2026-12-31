@@ -98,7 +98,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
             bottomPad = hostInset > 0 ? (hostInset + extra) : minFallback;
         }
         rv.setClipToPadding(false);
-        rv.setPadding(rv.getPaddingLeft(), rv.getPaddingTop(), rv.getPaddingRight(), bottomPad);
+        ScrollNavigation.setEndPadding(rv, bottomPad);
     }
 
     /** Rebuilds the preference hierarchy cleanly when underlying prefs or device state change. */

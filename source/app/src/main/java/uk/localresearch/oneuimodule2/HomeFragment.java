@@ -114,7 +114,7 @@ public final class HomeFragment extends Fragment {
         } else {
             bottomPad = fallback;
         }
-        scroll.setPadding(scroll.getPaddingLeft(), scroll.getPaddingTop(), scroll.getPaddingRight(), bottomPad);
+        ScrollNavigation.setEndPadding(scroll, bottomPad);
     }
 
     void refreshUi() {

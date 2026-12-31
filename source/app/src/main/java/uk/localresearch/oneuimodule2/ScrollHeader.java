@@ -43,9 +43,15 @@ public final class ScrollHeader extends FrameLayout {
     private View scroll;
     private float previous = -1f;
     private boolean reduced, styled;
-    private final OnScrollChangeListener scrollListener = (v, x, y, oldX, oldY) -> followContent();
+    private final OnScrollChangeListener scrollListener = (v, x, y, oldX, oldY) -> {
+        ScrollNavigation.onScroll(v, y - oldY);
+        followContent();
+    };
     private final RecyclerView.OnScrollListener listListener = new RecyclerView.OnScrollListener() {
-        @Override public void onScrolled(RecyclerView list, int dx, int dy) { followContent(); }
+        @Override public void onScrolled(RecyclerView list, int dx, int dy) {
+            ScrollNavigation.onScroll(list, dy);
+            followContent();
+        }
     };
     private final OnLayoutChangeListener layoutListener = (v, l, t, r, b, ol, ot, or, ob) -> {
         if (v == toolbar) {

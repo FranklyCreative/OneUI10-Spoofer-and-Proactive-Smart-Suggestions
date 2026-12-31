@@ -10,6 +10,15 @@ Features Unlocker and ScreenRig use the same defaults for new screens.
 
 - Keep app icons and status indicators in colour. Use one equal-width icon toolbar per editing surface, with state conveyed by weight and contrast. Group mutually exclusive choices on a single track. Place playback next to the preview and trim directly on filmstrip thumbnails.
 
+## One UI 9.5 scrolling and glass
+
+[OneMusic at d06e123](https://github.com/fahadalijaved/OneMusic/tree/d06e12311d25605920754a62d96f4c8566baca2b) is the interaction reference. Use the app’s own SESL9 views and Samsung icons. Keep the drawer fixed and limit the reading column to 860dp.
+
+- Move the floating tabs and their action together after 400dp of downward scrolling. Bring them back on reversal, at the end of the page or after 300ms at rest. Leave the measured tab area in place so the page and preview keep their size.
+- Use the native SESL Go to top control on long pages. Allow a 52dp area above the measured bottom inset. Show it after scrolling back 10dp or reaching the end. Leave short lists and shallow split windows clear.
+- Keep the two live blur treatments separate for the tab bar and the round action. Check the solid fallback, light and dark modes, enlarged dialog messages, touch exploration and disabled animation.
+- Check a long swipe, reversal and pause. Repeat during an active search and with a pending restart. Check the last action with the keyboard open and closed.
+
 ## Scrolling page titles
 
 - Keep the real SESL 9 toolbar, Back button, menu, focus and touch bounds in place. The two pill backgrounds are decorative. Leave static tools, sheets and full-screen canvases alone.

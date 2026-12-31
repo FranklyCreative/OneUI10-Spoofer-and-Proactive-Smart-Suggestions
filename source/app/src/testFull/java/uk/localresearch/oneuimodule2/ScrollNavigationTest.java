@@ -1,0 +1,154 @@
+package uk.localresearch.oneuimodule2;
+
+import static org.junit.Assert.*;
+
+import android.app.Activity;
+import android.app.Application;
+import android.graphics.Color;
+import android.os.Looper;
+import android.view.ContextThemeWrapper;
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+
+import androidx.core.graphics.ColorUtils;
+import androidx.core.widget.NestedScrollView;
+
+import uk.localresearch.oneuimodule2.R;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+import java.util.concurrent.TimeUnit;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 35, application = Application.class, qualifiers = "w360dp-h800dp-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class ScrollNavigationTest {
+    private static void touch(ScrollNavigation dock, int type, int x, int y) {
+        MotionEvent e = MotionEvent.obtain(0, 16, type, x, y, 0);
+        try { dock.touch(e); } finally { e.recycle(); }
+    }
+
+    private static void advanceFrames(int count) {
+        for (int i = 0; i < count; i++) {
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(16, TimeUnit.MILLISECONDS);
+        }
+    }
+
+    // A paused Robolectric display may skip vsyncs across test configurations.
+    // Complete only an animation that the actual scroll listener has started.
+    private static void finishSlide(ScrollNavigation dock) {
+        android.animation.ObjectAnimator slide =
+                org.robolectric.util.ReflectionHelpers.getField(dock, "travelAnimator");
+        if (slide.isStarted()) slide.end();
+    }
+
+    @Test public void longSwipeReturnsAtRestAndReversalWithoutResizingOrMovingTheLastRow() {
+        org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16));
+        org.robolectric.shadows.ShadowChoreographer.setPaused(true);
+        try (var host = Robolectric.buildActivity(Activity.class).setup().visible()) {
+            Activity activity = host.get();
+            var ctx = new ContextThemeWrapper(activity, R.style.Theme_FeaturesUnlocker);
+            FrameLayout page = new FrameLayout(ctx);
+            FrameLayout container = new FrameLayout(ctx);
+            FrameLayout row = new FrameLayout(ctx);
+            View tabs = new View(ctx);
+            NestedScrollView list = new NestedScrollView(ctx);
+            View content = new View(ctx);
+            content.setMinimumHeight(3400);
+            list.addView(content, new FrameLayout.LayoutParams(-1, 3400));
+            page.addView(list, new FrameLayout.LayoutParams(-1, -1));
+            container.setId(R.id.bottom_chrome_container);
+            container.setBackgroundColor(Color.BLACK);
+            row.addView(tabs, new FrameLayout.LayoutParams(260, 56));
+            container.addView(row, new FrameLayout.LayoutParams(320, 56));
+            page.addView(container, new FrameLayout.LayoutParams(-1, 68, android.view.Gravity.BOTTOM));
+            boolean[] hold = {false};
+            ScrollNavigation dock = new ScrollNavigation(container, tabs, () -> hold[0]);
+            activity.setContentView(page);
+            ScrollNavigation.setEndPadding(list, 76);
+            list.setOnScrollChangeListener((View.OnScrollChangeListener)
+                    (v, x, y, oldX, oldY) -> ScrollNavigation.onScroll(v, y - oldY));
+            advanceFrames(10);
+            assertEquals("Measured viewport " + list.getHeight() + " and child " + content.getHeight(),
+                    128, list.getPaddingBottom());
+            assertEquals(76, list.seslGetGoToTopBottomPadding());
+            int fixed = container.getTop();
+            list.scrollBy(0, 510); // restoration and search
+            finishSlide(dock);
+            assertEquals(0f, row.getTranslationY(), 0f);
+            touch(dock, MotionEvent.ACTION_DOWN, 90, 700);
+            touch(dock, MotionEvent.ACTION_MOVE, 310, 670); // horizontal slider
+            list.scrollBy(0, 420);
+            finishSlide(dock);
+            assertEquals(0f, row.getTranslationY(), 0f);
+            touch(dock, MotionEvent.ACTION_CANCEL, 310, 670);
+            list.scrollTo(0, 510);
+            touch(dock, MotionEvent.ACTION_DOWN, 90, 700);
+            touch(dock, MotionEvent.ACTION_MOVE, 90, 490);
+            list.scrollBy(0, 225); // a short swipe keeps the tabs
+            finishSlide(dock);
+            assertEquals(0f, row.getTranslationY(), 0f);
+            touch(dock, MotionEvent.ACTION_UP, 90, 490);
+
+            for (int pass = 0; pass < 3; pass++) {
+                hold[0] = pass == 0;
+                touch(dock, MotionEvent.ACTION_DOWN, 90, 700);
+                touch(dock, MotionEvent.ACTION_MOVE, 90, 180);
+                list.scrollBy(0, 450);
+                touch(dock, MotionEvent.ACTION_UP, 90, 180);
+                advanceFrames(14);
+                finishSlide(dock);
+                assertEquals(fixed, container.getTop());
+                assertEquals(128, list.getPaddingBottom());
+                if (hold[0]) assertEquals(0f, row.getTranslationY(), 0f);
+                else assertTrue("A long swipe should move the full row below the viewport",
+                        row.getTranslationY() >= container.getHeight() - row.getTop());
+                assertEquals(hold[0] ? 255 : 0, container.getBackground().getAlpha());
+                if (pass == 1) list.scrollBy(0, -18);
+                advanceFrames(pass == 1 ? 14 : 32);
+                finishSlide(dock);
+                assertEquals(0f, row.getTranslationY(), .01f);
+                assertEquals(255, container.getBackground().getAlpha());
+            }
+            list.scrollTo(0, content.getHeight());
+            advanceFrames(45);
+            assertTrue(content.getBottom() - list.getScrollY() <= list.getHeight() - 128);
+            ScrollNavigation.setEndPadding(list, 76);
+            assertEquals("Clearance must not accumulate", 128, list.getPaddingBottom());
+            content.setMinimumHeight(96);
+            content.setLayoutParams(new FrameLayout.LayoutParams(-1, 96));
+            advanceFrames(10);
+            assertEquals("A short list has no empty slot", 76, list.getPaddingBottom());
+        }
+    }
+
+    @Test public void navigationTintAndDialogTextRemainLegible() {
+        Application app = org.robolectric.RuntimeEnvironment.getApplication();
+        for (boolean dark : new boolean[]{true, false}) {
+            for (boolean action : new boolean[]{true, false}) {
+                int fallback = NavigationGlass.surface(dark, false, action).getColor().getDefaultColor();
+                assertEquals(255, Color.alpha(fallback));
+                int live = NavigationGlass.surface(dark, true, action).getColor().getDefaultColor();
+                assertTrue(Color.alpha(live) < 255);
+                int worst = ColorUtils.compositeColors(live, dark ? Color.WHITE : Color.BLACK);
+                assertTrue(ColorUtils.calculateContrast(dark ? 0xfff1f1f3 : 0xff242426, worst) >= 4.5);
+            }
+        }
+        TextView message = new TextView(app);
+        message.setTextSize(12);
+        NavigationGlass.spaceMessage(message);
+        assertTrue(message.getLineHeight() >= 21);
+        message.setTextSize(34);
+        int natural = message.getLineHeight();
+        NavigationGlass.spaceMessage(message);
+        assertEquals(natural, message.getLineHeight());
+    }
+}

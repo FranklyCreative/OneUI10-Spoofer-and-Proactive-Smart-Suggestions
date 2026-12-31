@@ -681,6 +681,9 @@ public class ParseTest {
         .summary.contains("bad"));
   }
   public static void main(String[] a) throws Exception {
+    check("Leave short lists and shallow split panes clear of the return button",
+        !ScrollNavigation.needsButton(500,552,52) && !ScrollNavigation.needsButton(155,900,52)
+        && ScrollNavigation.needsButton(156,209,52) && ScrollNavigation.needsButton(720,1400,52));
     check("Wallet is excluded even with broad app scope",
         Config.isBlocked("com.google.android.apps.walletnfcrel", null)
         && Config.isBlocked("com.google.android.apps.nbu.paisa.user", null));
