@@ -1,5 +1,11 @@
 # OneUi Pro
 
+### Unreleased Camera preview
+
+Full includes an optional **Camera → Auto portrait in Photo mode** switch for the Galaxy S26 Ultra SM-S948B on S948BXXU7ZZLF with Camera 17.5.02.1 and Galaxy AI 20271. Select Camera for OneUi Pro in Vector, leave the broad Camera preset off and restart Camera after changing the switch. Check Photo mode for Samsung’s portrait effect on a person or pet. If the option causes trouble, switch it off and restart Camera. It defaults to off.
+
+The switch only changes the Auto portrait availability check in Camera. Existing system support takes precedence. Subject detection, depth processing and capture remain Samsung’s responsibility. Live detection is unverified. Suggest framing and Portrait video are separate controls.
+
 Hidden Features unlocker
 
 **Optional support** · In the Full app, open **Settings → About & Credits → [Buy Me a Coffee](https://buymeacoffee.com/frankonedigital)**. It opens in your browser. All features remain available without a tip.

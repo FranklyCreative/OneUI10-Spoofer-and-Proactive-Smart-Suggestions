@@ -77,6 +77,7 @@ final class SettingsBackupHelper {
             Config.K_GALLERY_SHORTS_COUNTRY,
             Config.K_CAMERA_OPEN_GATE,
             Config.K_PORTRAIT_24,
+            Config.K_AUTO_PORTRAIT,
             Config.K_CINEMATIC_LOOK,
             Config.K_PRO_SCAN,
             Config.K_GALLERY_SMART_LASSO,

@@ -79,6 +79,7 @@ final class FeatureSearch {
         new FeatureSearch(GALLERY,"Create Movie (experimental)",Config.K_GALLERY_CREATE_MOVIE,"studio story editor", GALLERY_MORE);
         new FeatureSearch(CAMERA,"Enable ProScan",Config.K_PRO_SCAN,"pro scan document scanner pdf");
         new FeatureSearch(CAMERA,"Open Gate",Config.K_CAMERA_OPEN_GATE,"opengate torch 4:3 1920 1440 30 fps");
+        new FeatureSearch(CAMERA,"Auto portrait in Photo mode",Config.K_AUTO_PORTRAIT,"portrait effect background blur bokeh people humans pets cats dogs");
         new FeatureSearch(CAMERA,"24 fps in Portrait video",Config.K_PORTRAIT_24,"24fps frame rate rear fhd");
         new FeatureSearch(CAMERA,"Cinematic look in Portrait video",BetaSupport.CINEMA,"cinema rear fhd 24 fps hdr");
         new FeatureSearch(GALLERY,"Create video",null,"gemini arrange offline create from photos shorts and gen video");

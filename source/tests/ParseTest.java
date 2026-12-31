@@ -130,6 +130,20 @@ public class ParseTest {
         && !BetaSupport.supportedCamera("SM-S948B","other",1750201000L,"17.5.02.1")
         && !BetaSupport.supportedCamera("SM-S948B","S948BXXU7ZZLF",1750201001L,"17.5.02.1")
         && !BetaSupport.supportedCamera("SM-S948B","S948BXXU7ZZLF",1750201000L,null));
+    check("Photo portrait only allows the verified 20271 flag",
+        BetaSupport.allowPhotoPortrait(true,20271,false,"SUPPORT_AUTO_PORTRAIT")
+        && !BetaSupport.allowPhotoPortrait(false,20271,false,BetaSupport.AUTO_PORTRAIT)
+        && !BetaSupport.allowPhotoPortrait(true,20263,false,BetaSupport.AUTO_PORTRAIT)
+        && !BetaSupport.allowPhotoPortrait(true,20272,false,BetaSupport.AUTO_PORTRAIT)
+        && !BetaSupport.allowPhotoPortrait(true,20271,true,BetaSupport.AUTO_PORTRAIT));
+    check("Photo portrait cannot affect framing or Portrait video",
+        !BetaSupport.allowPhotoPortrait(true,20271,false,"SUPPORT_DYNAMIC_FRAME")
+        && !BetaSupport.allowPhotoPortrait(true,20271,false,BetaSupport.LOOK)
+        && !BetaSupport.allowPhotoPortrait(true,20271,false,null)
+        && !Config.K_AUTO_PORTRAIT.equals(Config.K_PORTRAIT_24));
+    check("Search people and pets finds Photo portrait",
+        FeatureSearch.find("pets",false,java.util.Collections.emptyMap()).stream()
+            .anyMatch(it -> Config.K_AUTO_PORTRAIT.equals(it.key)));
     check("Camera keeps all unrelated options and yields to another module",
         BetaSupport.allowCinema(true,false,BetaSupport.LOOK)
         && !BetaSupport.allowCinema(true,false,"unrelated")

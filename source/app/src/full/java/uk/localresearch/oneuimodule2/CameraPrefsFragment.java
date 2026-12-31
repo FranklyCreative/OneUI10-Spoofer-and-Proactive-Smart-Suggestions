@@ -19,6 +19,7 @@ public final class CameraPrefsFragment extends ReviewablePrefs {
         GalaxyLabsOverlapHelper.OverlapReport report = GalaxyLabsOverlapHelper.detect(ctx);
         boolean scan = prefs.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN);
         boolean gate = prefs.getBoolean(Config.K_CAMERA_OPEN_GATE, Config.D_CAMERA_OPEN_GATE);
+        boolean autoPortrait = prefs.getBoolean(Config.K_AUTO_PORTRAIT, false);
         boolean fps = prefs.getBoolean(Config.K_PORTRAIT_24, false);
         boolean cinema = prefs.getBoolean(BetaSupport.CINEMA, false);
         boolean scanner = h.pkgVersion(Config.PKG_VEX_SCANNER) != null
@@ -37,6 +38,11 @@ public final class CameraPrefsFragment extends ReviewablePrefs {
                 scan, scan || (scanner && !labsScan),
                 on -> request(h, Config.K_PRO_SCAN, on, unknown, "ProScan"));
         String compatibility = "Requires Galaxy S26 Ultra SM-S948B, ZZLF and Camera 17.5.02.1.";
+        addSwitchPref(features, "Auto portrait in Photo mode",
+                !matched ? compatibility : "Experimental. Let Camera suggest background blur for people and pets. "
+                        + "Requires Galaxy AI 20271 and Camera support for portrait effects.",
+                autoPortrait, autoPortrait || matched,
+                on -> save(h, Config.K_AUTO_PORTRAIT, on));
         addSwitchPref(features, "Open Gate",
                 labsGate ? "Galaxy Labs has Open Gate selected. Use one module at a time."
                 : !matched ? compatibility
@@ -67,7 +73,12 @@ public final class CameraPrefsFragment extends ReviewablePrefs {
                         .setPositiveButton("Close",null)));
         if (scan && !labsScan) addActionPref(setup, "ProScan setup",
                 "Select Samsung Document Scan in Vector, then reopen it.", null, null);
-        if ((gate && !labsGate) || ((fps || cinema) && !labsPortrait)) {
+        if (autoPortrait) {
+            addActionPref(setup, "Portrait effect in Photo",
+                    "Restart Camera and check Photo mode for the blur control. If Camera becomes unstable, "
+                    + "turn Auto portrait off here and restart Camera. Portrait video stays unchanged.", null, null);
+        }
+        if (autoPortrait || (gate && !labsGate) || ((fps || cinema) && !labsPortrait)) {
             addActionPref(setup, "Camera in Vector",
                     "Vector → Modules → OneUi Pro → Camera. Leave the separate Camera preset off.",
                     null, null);
@@ -87,7 +98,7 @@ public final class CameraPrefsFragment extends ReviewablePrefs {
                 MenuArtwork.icon(shortcut, R.drawable.ic_oui_image_outline, MenuArtwork.Tint.PINK);
             }
         }
-        if (matched || gate || fps || cinema) addActionPref(setup, "Restart Camera", "Save any recording first.", null,
+        if (matched || autoPortrait || gate || fps || cinema) addActionPref(setup, "Restart Camera", "Save any recording first.", null,
                 () -> h.promptRestartPackages(Collections.singletonList(BetaSupport.CAMERA), false));
         if (setup.getPreferenceCount() == 0) screen.removePreference(setup);
 

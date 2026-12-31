@@ -379,6 +379,9 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
             boolean optInShortsCountry = shortsCountryOn && "com.sec.android.gallery3d".equals(lp.packageName);
             if (BetaSupport.CAMERA.equals(lp.packageName)) {
                 if (!CameraVideoOptions.mainProcess(lp.packageName, lp.processName)) return;
+                if (p.getBoolean(Config.K_AUTO_PORTRAIT, false)) {
+                    log("Photo mode: " + PhotoPortrait.install(lp.classLoader));
+                }
                 boolean portrait24 = p.getBoolean(Config.K_PORTRAIT_24, false);
                 if (cameraOpenGateOn || portrait24) {
                     log("Camera video: " + CameraVideoModes.install(lp.classLoader, cameraOpenGateOn, portrait24));
@@ -386,7 +389,7 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                 if (p.getBoolean(BetaSupport.CINEMA, false)) {
                     log("Portrait video: " + PortraitCinema.install(lp.classLoader));
                 }
-                // A video switch must not activate any unrelated app, identity or AI overrides.
+                // A Camera switch must not activate unrelated app, identity or AI overrides.
                 if (!presetOn && !anyScoped) return;
             }
             boolean optInProScan = proScanOn && Config.isProScanTarget(lp.packageName);
