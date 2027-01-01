@@ -290,7 +290,8 @@ public class ParseTest {
         FeatureSearch.find("data to use",false,java.util.Map.of()).get(0).title.equals(FeatureSearch.GALAXY_TOOLS)
         && FeatureSearch.find("content credentials",false,java.util.Map.of()).get(0).title.equals(FeatureSearch.GALAXY_TOOLS)
         && FeatureSearch.find("whatsapp quick panel",false,java.util.Map.of()).get(0).title.equals(FeatureSearch.CALL_MENU)
-        && FeatureSearch.find("voicemail",false,java.util.Map.of()).get(0).title.equals(FeatureSearch.CALL_MENU));
+        && Config.CallGate.VOICEMAIL.key.equals(FeatureSearch.find("voicemail",false,java.util.Map.of()).get(0).key)
+        && FeatureSearch.find("voicemail",false,java.util.Map.of()).stream().anyMatch(hit -> FeatureSearch.CALL_MENU.equals(hit.title)));
     check("Global search finds setup, system settings and support without changing preferences",
         FeatureSearch.find("installation",false,java.util.Map.of()).stream().anyMatch(hit ->
             "Getting started".equals(hit.title) && "Setup & verification".equals(hit.section))
@@ -3430,6 +3431,33 @@ public class ParseTest {
         && planCallRec.packagesToForceStop.contains("com.samsung.android.callassistant")
         && planShorts.packagesToForceStop.contains("com.sec.android.gallery3d")
         && v46Deser != null && v46Deser.callRecordingOtherApps && v46Deser.galleryShortsCountry);
+
+    String phoneUi = "com.samsung.android.app.telephonyui";
+    check("scam region fills only an empty value, for the right key, app and language",
+        "google_scam,en-GB".equals(Config.resolveScamSolution(phoneUi, Config.CSC_SCAM, "", "en", "GB"))
+        && "google_scam,en-GB".equals(Config.resolveScamSolution("com.samsung.android.incallui", Config.CSC_SCAM, null, "en", "IE"))
+        && "google_scam,fr-CA".equals(Config.resolveScamSolution(phoneUi, Config.CSC_SCAM, "", "fr", "CA"))
+        && Config.resolveScamSolution(phoneUi, Config.CSC_SCAM, "", "pl", "PL") == null
+        && Config.resolveScamSolution(phoneUi, Config.CSC_SCAM, "samsung_scam", "en", "GB") == null
+        && Config.resolveScamSolution(phoneUi, Config.CSC_VOICE_CALL_CONFIG_RECORDING, "", "en", "GB") == null
+        && Config.resolveScamSolution("com.sec.android.gallery3d", Config.CSC_SCAM, "", "en", "GB") == null);
+    for (Config.CallGate gate : Config.CallGate.values()) {
+      java.util.Map<String, Boolean> callOn = new java.util.LinkedHashMap<>(pBase);
+      callOn.put(gate.key, true);
+      RestartHelper.PrefsSnapshot callSnap = new RestartHelper.PrefsSnapshot(
+          true, 100000, 190000, true, true, true, 20271, false, false, "SM-S958B", "Galaxy S27 Ultra",
+          "", "", false, callOn, false, false, false, false, false, false, false, false, false, false, false);
+      check(gate.key + " is opt-in, backed up, searchable and restarts only its own apps",
+          !gate.applies(gate.packages[0], pBase) && gate.applies(gate.packages[0], callOn)
+          && !gate.applies("com.sec.android.gallery3d", callOn)
+          && Boolean.TRUE.equals(SettingsBackupHelper.parseJson(SettingsBackupHelper.exportJson(
+              java.util.Collections.singletonMap(gate.key, Boolean.TRUE))).get(gate.key))
+          && FeatureSearch.find("region", false, java.util.Collections.emptyMap()).stream().anyMatch(f -> gate.key.equals(f.key))
+          && new java.util.HashSet<>(RestartHelper.computePlan(snapV46Off, callSnap).packagesToForceStop)
+              .equals(new java.util.HashSet<>(java.util.Arrays.asList(gate.packages)))
+          && new java.util.HashSet<>(RestartHelper.computePlan(callSnap, snapV46Off).packagesToForceStop)
+              .equals(new java.util.HashSet<>(java.util.Arrays.asList(gate.packages))));
+    }
 
     String modulePropText = new String(
         java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/full/assets/ai-ff-fix/module.prop")),

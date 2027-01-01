@@ -372,6 +372,9 @@ public final class SpoofHooks implements IXposedHookLoadPackage {
                 log("master switch is OFF in the module settings, nothing hooked.");
                 return;
             }
+            // Independent of the presets, so a call option never turns on version or identity changes.
+            String callGates = CallGateHooks.install(lp.classLoader, lp.packageName, all);
+            if (callGates != null) log(callGates);
             String preset = Config.presetFor(lp.packageName);
             boolean presetOn = isSelfTest || (preset != null
                     && p.getBoolean(Config.K_PRESET_PREFIX + preset, Config.PRESET_DEFAULTS.get(preset)));

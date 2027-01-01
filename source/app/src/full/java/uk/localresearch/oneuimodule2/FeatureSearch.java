@@ -37,7 +37,7 @@ final class FeatureSearch {
         tool(setup,"Setup overview",null,"status");
         tool(setup,"Setup guide",null,"instructions");
         tool(setup,"Gemini setup helper",null,"troubleshoot ask help");
-        tool(setup,"Setup & downloads",null,"shizuku vector lsposed galaxy labs download eddie kernelsu magisk gemma gemini key root managers hook frameworks companion");
+        tool(setup,"Setup & downloads",null,"shizuku vector lsposed galaxy labs download eddie kernelsu onesu 1root jonrazta89 magisk gemma gemini key root managers hook frameworks companion");
         tool(setup,"Managed apps",null,"scope");
         tool(setup,"Companion apps",null,"versions");
         tool(setup,"Device compatibility",null,"support");
@@ -79,6 +79,9 @@ final class FeatureSearch {
                 "weather destination flashlight health perimenopause alarms clock");
         preset(CALLS,"Enable Call, Browsing, Interpreter & Video AI","galaxy_ai_more","audio eraser translate");
         new FeatureSearch(CALLS,"Record calls in other apps (CSC)",Config.K_CALL_RECORDING_OTHER_APPS,"call recording voip");
+        new FeatureSearch(CALLS,"Scam detection and caller check",Config.CallGate.SCAM.key,"region csc fake call");
+        new FeatureSearch(CALLS,"Call screening greeting",Config.CallGate.GREETING.key,"region");
+        new FeatureSearch(CALLS,"Voicemail greeting",Config.CallGate.VOICEMAIL.key,"region");
         new FeatureSearch(CALLS,"Samsung Internet developer menu",Config.K_BROWSER_DEV_MENU,"browser beta samsung internet debug");
         new FeatureSearch(GALLERY,"Shorts button",Config.K_GALLERY_AI_MENU,"gallery selection menu bottom toolbar");
         new FeatureSearch(GALLERY,"Gen video tab",Config.K_VIDEO_TAB,"generative video genvideo");

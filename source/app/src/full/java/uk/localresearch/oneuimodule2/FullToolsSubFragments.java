@@ -304,10 +304,19 @@ final class FullToolsSubFragments {
                 screen.removePreference(installedCat);
             }
 
+            // OneSU and KernelSU share a package ID, so only the app label tells them apart.
+            String ksuVersion = h.pkgVersion(RootManager.KSU);
+            CharSequence ksuLabel = null;
+            try {
+                android.content.pm.PackageManager pm = requireContext().getPackageManager();
+                ksuLabel = pm.getApplicationLabel(pm.getApplicationInfo(RootManager.KSU, 0));
+            } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {}
+            boolean oneSu = "OneSU".equals(RootManager.displayName(RootManager.KSU, ksuLabel));
+
             PreferenceCategory rootCat = addCategory(screen, "Official root managers");
             addDownloadRow(rootCat, h, "KernelSU",
                     "Official kernel-based root manager (Samsung OneSU uses this package ID)",
-                    h.pkgVersion(RootManager.KSU), Config.URL_KERNELSU);
+                    oneSu ? null : ksuVersion, Config.URL_KERNELSU);
             addDownloadRow(rootCat, h, "KernelSU Next",
                     "Official KernelSU Next releases for supported Samsung kernels",
                     h.pkgVersion(RootManager.NEXT), URL_KERNELSU_NEXT);
@@ -319,6 +328,14 @@ final class FullToolsSubFragments {
             addDownloadRow(rootCat, h, "Magisk",
                     "Alternative permanent root manager (official GitHub releases)",
                     h.pkgVersion("com.topjohnwu.magisk"), Config.URL_MAGISK);
+
+            PreferenceCategory oneRootCat = addCategory(screen, "1Root & OneSU");
+            addDownloadRow(oneRootCat, h, "1Root (jonrazta89)",
+                    "Roots selected Samsung builds until you restart. Check yours is listed. Needs Shizuku and OneSU. Use at your own risk.",
+                    h.pkgVersion("com.one.root"), Config.URL_1ROOT);
+            addDownloadRow(oneRootCat, h, "OneSU (jonrazta89)",
+                    "KernelSU-compatible manager for Samsung, required by 1Root",
+                    oneSu ? ksuVersion : null, Config.URL_ONESU);
 
             PreferenceCategory probeCat = addCategory(screen, "Optional module probe");
             addSwitchPref(probeCat, "Check modules with root",

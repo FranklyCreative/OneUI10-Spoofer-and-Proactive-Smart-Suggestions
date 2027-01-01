@@ -57,6 +57,7 @@
         <package android:name="me.weishu.kernelsu" />
         <package android:name="com.rifsxd.ksunext" />
         <package android:name="com.topjohnwu.magisk" />
+        <package android:name="com.one.root" />
         <package android:name="com.samsung.android.settings" />
         <package android:name="com.tjg.memorygemini" />
         <package android:name="com.eddie.galaxylabs" />

@@ -185,6 +185,9 @@ final class FlavorUiBridge {
                 || isPreset(prefs, "now_suite")) n++;
         if (isPreset(prefs, "galaxy_ai_more")
                 || prefs.getBoolean(Config.K_CALL_RECORDING_OTHER_APPS, Config.D_CALL_RECORDING_OTHER_APPS)
+                || prefs.getBoolean(Config.CallGate.SCAM.key, false)
+                || prefs.getBoolean(Config.CallGate.GREETING.key, false)
+                || prefs.getBoolean(Config.CallGate.VOICEMAIL.key, false)
                 || prefs.getBoolean(Config.K_BROWSER_DEV_MENU, Config.D_BROWSER_DEV_MENU)) n++;
         return n;
     }

@@ -19,6 +19,10 @@ final class ContributorLinks {
         add(thanks, host, R.drawable.ic_credit_josh, "Josh Skinner",
                 "https://github.com/thatjoshguy67", "https://x.com/thatjoshguy");
         add(thanks, host, R.drawable.ic_credit_eddie, "Eddie", "https://github.com/erikhoevik", null);
+        if (!BuildConfig.IS_PLAY_FLAVOR) {
+            add(thanks, host, R.drawable.ic_oui_security_outline, "jonrazta89 (1Root & OneSU)",
+                    "https://github.com/jonrazta89", null);
+        }
         add(thanks, host, R.drawable.ic_credit_labs, "Galaxy Labs",
                 BuildConfig.IS_PLAY_FLAVOR ? LABS_PROJECT : LABS_RELEASE, null);
         add(thanks, host, R.drawable.ic_credit_mikey, "DaManMikey", CIPHER, "https://x.com/DaRealManMikey");

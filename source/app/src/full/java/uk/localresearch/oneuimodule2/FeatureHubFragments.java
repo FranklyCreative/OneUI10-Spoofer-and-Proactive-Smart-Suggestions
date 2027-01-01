@@ -626,7 +626,7 @@ final class FeatureHubFragments {
                     });
             androidx.preference.SwitchPreferenceCompat callRecPref = addSwitchPref(callCat,
                     "Record calls in other apps (CSC)",
-                    "Off by default. Hooks CscFeature_VoiceCall_ConfigRecording on AI 20271. Preserves consent announcements and Knox restrictions.",
+                    "Shows Samsung's recording options when your region leaves them out. Recording announcements stay on.",
                     prefs.getBoolean(Config.K_CALL_RECORDING_OTHER_APPS, Config.D_CALL_RECORDING_OTHER_APPS),
                     moreUnlocked,
                     null);
@@ -651,6 +651,49 @@ final class FeatureHubFragments {
                         }));
                 return false;
             });
+            androidx.preference.SwitchPreferenceCompat scamPref = addSwitchPref(callCat,
+                    "Scam detection and caller check",
+                    "Experimental. Shows the menus when your region leaves them out. Detection still depends on Google and your language.",
+                    prefs.getBoolean(Config.CallGate.SCAM.key, false),
+                    true,
+                    null);
+            scamPref.setOnPreferenceChangeListener((pref, next) -> {
+                if (!Boolean.TRUE.equals(next)) {
+                    prefs.edit().putBoolean(Config.CallGate.SCAM.key, false).commit();
+                    h.onPrefChanged();
+                    return true;
+                }
+                SeslGlassHelper.showGlassDialog(new AlertDialog.Builder(ctx)
+                        .setTitle("Show scam detection?")
+                        .setMessage("Samsung's Phone apps will be told that Google scam detection is available in your region. The menus can then appear in Call settings.\n\n"
+                                + "This does not prove that calls are being checked. Detection also needs a supported language, its language files and Google's service. Do not rely on it to catch a scam.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Turn on", (d, w) -> {
+                            if (!isAdded()) return;
+                            prefs.edit().putBoolean(Config.CallGate.SCAM.key, true).commit();
+                            h.onPrefChanged();
+                            reloadScreen();
+                        }));
+                return false;
+            });
+            addSwitchPref(callCat,
+                    "Call screening greeting",
+                    "Shows the option to write your own greeting. Needs call screening on your phone.",
+                    prefs.getBoolean(Config.CallGate.GREETING.key, false),
+                    true,
+                    checked -> {
+                        prefs.edit().putBoolean(Config.CallGate.GREETING.key, checked).commit();
+                        h.onPrefChanged();
+                    });
+            addSwitchPref(callCat,
+                    "Voicemail greeting",
+                    "Shows the option to record your own greeting. Needs Samsung's on-device voicemail.",
+                    prefs.getBoolean(Config.CallGate.VOICEMAIL.key, false),
+                    true,
+                    checked -> {
+                        prefs.edit().putBoolean(Config.CallGate.VOICEMAIL.key, checked).commit();
+                        h.onPrefChanged();
+                    });
             addNavigationPref(callCat,
                     R.drawable.ic_oui_info_outline,
                     "Interpreter, Calls & Video details",

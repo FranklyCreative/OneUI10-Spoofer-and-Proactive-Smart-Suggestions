@@ -8,6 +8,20 @@ Start here after installing Full. Updates use the same Full package. Keep it ins
 
 For actions that need root, use the active root manager on an already rooted phone. Only grant Superuser to a build you trust. It gives the app broad, persistent access until revoked.
 
+### Using 1Root
+
+[1Root by jonrazta89](https://github.com/jonrazta89/1Root-S26/releases) supports specific Samsung builds, including some Galaxy S26 models. It can crash, wipe or damage a phone, so back up first and use it at your own risk.
+
+1. Install [OneSU](https://github.com/jonrazta89/OneSU/releases), Shizuku and 1Root.
+2. Start Shizuku and allow 1Root when asked.
+3. Open 1Root and keep the **Auto** profile. Only pick a profile yourself if it matches your exact build.
+4. Start the process, then check OneSU for root access. If 1Root shows **PARKED**, check OneSU before restarting.
+5. In OneSU, grant Superuser to OneUi Pro.
+
+Root from 1Root ends when the phone restarts, so run it again after each restart.
+
+### Grant access
+
 In BakaSU, tap **Superuser → Search Apps → OneUi Pro**. Check for `uk.localresearch.oneuimodule2`, without `.preview`. On **App Profile**, turn on **Superuser**. Confirm if prompted. You can revoke it on this same screen.
 
 Return to the first page of **⋮ → Installation guide** and tap **Check root access**. Your manager may ask you to approve the request. The check reads only the app’s current user ID. It collects no logs. On older versions use **Apps → AI Select → Check root access**.

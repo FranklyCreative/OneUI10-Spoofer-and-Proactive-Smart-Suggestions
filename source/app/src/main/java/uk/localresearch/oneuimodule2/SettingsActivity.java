@@ -2382,6 +2382,9 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         for (Config.AppGate gate : Config.AppGate.values()) {
             switches.put(gate.key, prefs.getBoolean(gate.key, false));
         }
+        for (Config.CallGate gate : Config.CallGate.values()) {
+            switches.put(gate.key, prefs.getBoolean(gate.key, false));
+        }
         return new RestartHelper.PrefsSnapshot(
                 prefs.getBoolean(Config.K_ENABLED, Config.D_ENABLED),
                 prefs.getInt(Config.K_ONEUI, Config.D_ONEUI),

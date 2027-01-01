@@ -306,6 +306,8 @@ final class Config {
     static final String URL_PRIVACY_POLICY = "https://frankonedigital.com/features-unlocker/privacy";
     static final String URL_GEMMA_MODEL = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/tree/main";
     static final String URL_KERNELSU = "https://github.com/tiann/KernelSU/releases";
+    static final String URL_ONESU = "https://github.com/jonrazta89/OneSU/releases";
+    static final String URL_1ROOT = "https://github.com/jonrazta89/1Root-S26/releases";
     static final String URL_MAGISK = "https://github.com/topjohnwu/Magisk/releases";
     static final String URL_ZYGISKNEXT = "https://github.com/Dr-TSNG/ZygiskNext/releases";
     static final String URL_VECTOR = "https://github.com/JingMatrix/Vector/releases";
@@ -566,6 +568,50 @@ final class Config {
             return null;
         }
         return DEFAULT_VOICE_CALL_CONFIG_RECORDING;
+    }
+
+    static final String CSC_SCAM = "CscFeature_VoiceCall_ConfigScamDetectionSolution";
+    /** Languages named by Samsung's Google scam-detection checks in One UI 9.5. */
+    private static final String[] SCAM_LANGUAGES = {
+            "en-GB", "en-US", "en-AU", "en-IN", "de-DE", "es-MX", "fr-FR", "fr-CA", "hi-IN", "ja-JP"};
+
+    /** Fills an empty regional value only. A value set by Samsung or the carrier always wins. */
+    static String resolveScamSolution(String pkg, String key, String original, String language, String country) {
+        if (!CSC_SCAM.equals(key) || !CallGate.SCAM.targets(pkg)) return null;
+        if (original != null && !original.trim().isEmpty()) return null;
+        String exact = language + "-" + country;
+        String close = null;
+        for (String tag : SCAM_LANGUAGES) {
+            if (tag.equals(exact)) return "google_scam," + tag;
+            if (close == null && tag.startsWith(language + "-")) close = tag;
+        }
+        return close == null ? null : "google_scam," + close;
+    }
+
+    /** Samsung call options limited by region. All are off by default and work without an app preset. */
+    enum CallGate {
+        SCAM("call_scam_region", null, "com.samsung.android.app.telephonyui", "com.samsung.android.dialer",
+                "com.samsung.android.incallui", "com.samsung.android.callassistant"),
+        GREETING("call_screen_greeting", "CALL_SCREENING_GREETINGS", "com.samsung.android.app.telephonyui"),
+        VOICEMAIL("call_voicemail_greeting", "ON_DEVICE_VOICEMAIL_GREETINGS", "com.samsung.android.app.telephonyui");
+
+        final String key, menu;
+        final String[] packages;
+
+        CallGate(String key, String menu, String... packages) {
+            this.key = key;
+            this.menu = menu;
+            this.packages = packages;
+        }
+
+        boolean targets(String pkg) {
+            for (String p : packages) if (p.equals(pkg)) return true;
+            return false;
+        }
+
+        boolean applies(String pkg, Map<String, ?> prefs) {
+            return targets(pkg) && prefs != null && Boolean.TRUE.equals(prefs.get(key));
+        }
     }
 
     /** Preset id -> packages. Order is the order shown in the settings screen. */

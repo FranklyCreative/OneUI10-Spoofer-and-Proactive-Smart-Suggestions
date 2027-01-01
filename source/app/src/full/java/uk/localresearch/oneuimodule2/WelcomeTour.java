@@ -30,7 +30,8 @@ public final class WelcomeTour extends DialogFragment {
     private static final String[] BODY={
         "If your phone is already rooted, use your active root manager. In BakaSU, tap Superuser → Search Apps → OneUi Pro. Check the app ID is " + Config.PKG + ".\n\n"
         + "Under App Profile, turn on Superuser only for a build you trust. This gives broad access until you turn it off.\n\n"
-        + "Return here and tap Check root access. Your manager may ask for permission. No logs are collected. Skip this check if you only need Vector.",
+        + "Return here and tap Check root access. Your manager may ask for permission. No logs are collected. Skip this check if you only need Vector.\n\n"
+        + "Using 1Root by jonrazta89? Its root ends when the phone restarts, so run it again and then check here. Find it under Home \u2192 Download Modules & Tools.",
         "Open Vector \u2192 Modules and tap OneUi Pro. Turn on the switch at the top right. If you don\u2019t have a working manager yet, open Home \u2192 Download Modules & Tools.",
         "In Vector, select OneUi Pro for its own check. For Photo Assist, also select Gallery and Photo Editor. Missing an app? Tap the filter beside Search apps. Show System apps and Other modules. Clear What the module asks for if needed. Leave banking and sign-in apps out.",
         "Reopen OneUi Pro. Open Home \u2192 Restart & Verify \u2192 Verify module (Spoof Check). Look for \u201cBuilt-in Hook Active: YES\u201d. If it says NO, check that Vector has OneUi Pro enabled and selected in its own app list.",

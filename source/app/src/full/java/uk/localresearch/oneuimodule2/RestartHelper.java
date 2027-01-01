@@ -387,6 +387,12 @@ final class RestartHelper {
                 if (Boolean.TRUE.equals(before.presets.get(gate.key)) != Boolean.TRUE.equals(after.presets.get(gate.key))
                         && isSafePackageToStop(gate.pkg)) include(pkgs, reasons, gate.key.replace('_',' '), gate.pkg);
             }
+            for (Config.CallGate gate : Config.CallGate.values()) {
+                if (Boolean.TRUE.equals(before.presets.get(gate.key)) == Boolean.TRUE.equals(after.presets.get(gate.key))) continue;
+                for (String p : gate.packages) {
+                    if (isSafePackageToStop(p)) include(pkgs, reasons, gate.key.replace('_',' '), p);
+                }
+            }
         }
         boolean eraserChanged = (before == null && after.objectEraser)
                 || (before != null && before.objectEraser != after.objectEraser);

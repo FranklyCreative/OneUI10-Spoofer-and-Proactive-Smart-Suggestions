@@ -20,7 +20,8 @@ This section covers unreleased Full changes. The public 4.9.7 APK is unchanged.
 
 - **Features → Phone, Media & Health → Call features** opens the saved-settings check. Samsung Call settings opens only on a tap. The three entries show the available Android switches and whether the regular WhatsApp package appears on each list. Private or absent values stay unknown. The page neither starts audio processing nor changes a setting. The Quick panel is controlled by Samsung during the call. Scam detection additionally depends on a supported regional provider and language. A saved setting cannot confirm eligibility.
 - **Features → Smart Suggestions & Proactive → Galaxy Labs features** checks the installed Content Credentials service and each app’s service permission for Camera and Voice Recorder. These checks cannot prove that a file will receive credentials. Data to use opens directly only when Samsung allows it. Otherwise the page offers the public Galaxy AI settings screen if available.
-- **Galaxy Labs** remains responsible for its own options. Where the companion is present the pages list caller device checks, greetings, web automation, hearing health, powered-off alarms, destination weather, the assistant flashlight and perimenopause. Only explicit Boolean selections visible to the existing overlap reader get a status. Open Galaxy Labs to review its actual controls. This branch does not copy its hooks or grant access to restricted screens. See the [companion release notes](https://github.com/erikhoevik/Galaxy-Labs-Releases/releases).
+- **Galaxy Labs** remains responsible for its own options. Where the companion is present the pages list caller device checks, greetings, web automation, hearing health, powered-off alarms, destination weather, the assistant flashlight and perimenopause. Only explicit Boolean selections visible to the existing overlap reader get a status. Open Galaxy Labs to review its actual controls. OneUi Pro has its own switches for the caller check and both greetings (below). It does not duplicate the other options or grant access to restricted screens. See the [companion release notes](https://github.com/erikhoevik/Galaxy-Labs-Releases/releases).
+- **Features → Phone, Media & Health** adds three experimental switches, all off by default. **Scam detection and caller check** fills an empty `CscFeature_VoiceCall_ConfigScamDetectionSolution` with Google’s solution for a supported phone language. It leaves any value set by Samsung or the carrier alone. **Call screening greeting** and **Voicemail greeting** were matched to Samsung Phone 18.5.00.186 and do nothing if the app’s menu code differs. These switches only affect menu availability. They have not been tested in a live call and do not prove that scam detection is running.
 - **Features → Camera → Auto portrait in Photo mode** is experimental and off by default. The opt-in from the [Auto portrait branch](https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/commit/d284864fff29bc85ef85cb49ca1acab270a62b60) is limited to SM-S948B on S948BXXU7ZZLF with Camera 17.5.02.1 and AI 20271. Leave it off if the system or Galaxy Labs already supplies it. To undo, switch it off and restart Camera. It does not change Portrait video or Suggest framing. Live subject detection is unverified.
 
 ### Find a feature (Full and Preview)
@@ -374,7 +375,7 @@ A separate KernelSU module that can restore the flashlight is in [extras/torch-f
 
 - A rooted Samsung phone on One UI 9.x (Android 17). Minimum Android is 11 (API 30), built and tested primarily for One UI 9.5.
 - 64-bit ARM (arm64-v8a) only.
-- OneSU, KernelSU or Magisk, with ZygiskNext (or another Zygisk provider).
+- OneSU, KernelSU or Magisk, with ZygiskNext (or another Zygisk provider). [1Root by jonrazta89](https://github.com/jonrazta89/1Root-S26/releases) can root the Galaxy builds it lists, including some S26 models, with [OneSU](https://github.com/jonrazta89/OneSU/releases) and Shizuku. Its root ends when the phone restarts. Use it at your own risk.
 - Vector or LSPosed (Zygisk version).
 - For Gemma suggestions: about 2.6 GB free for the model file, plus room for the copy the app makes (see below).
 
@@ -463,7 +464,7 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 
 ## Changelog
 
-- **Unreleased, Full** Added read-only Call features and Galaxy Labs checks, translated search terms and the opt-in Auto portrait preview. Removed Samsung Internet’s developer menu from call search results.
+- **Unreleased, Full** Added read-only Call features and Galaxy Labs checks, translated search terms and the opt-in Auto portrait preview. Removed Samsung Internet’s developer menu from call search results. Added opt-in switches for call menus that depend on region: scam detection and caller check, call screening greeting and voicemail greeting. Added 1Root and OneSU by jonrazta89 to the root downloads, credits and setup notes. Moved the snow switch to the end of the toolbar menu.
 
 - **4.9.7 (code 87)** Added independent shadows to the floating tabs and search button, improved their edges in dark mode and updated the Buy Me a Coffee icons.
 - **4.9.6 (code 86)** Added per-app themes, a language picker, translated search, section shortcuts and clearer feedback when power saving or reduced motion pauses edge glow. Refined tab scrolling and Samsung blur on supported devices.
