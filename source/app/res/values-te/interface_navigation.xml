@@ -29,4 +29,6 @@
     <string name="fireworks_title">నూతన సంవత్సర బాణసంచా</string>
     <string name="fireworks_summary">జనవరి 6 వరకు యాప్ తెరిచినప్పుడు కాసేపు బాణసంచా చూపించండి. ఆపడానికి ఎక్కడైనా నొక్కండి.</string>
     <string name="snow_summary">డిసెంబర్‌లో మొదటి 10 సెకన్లు ఎక్కువగా, తర్వాత మెల్లగా మంచు కురుస్తుంది. ఆపడానికి మంచు గుర్తును తాకండి.</string>
+    <string name="ui_glow_power">విద్యుత్ ఆదా మోడ్‌లో అంచుల వెలుగు ఆగుతుంది.</string>
+    <string name="ui_glow_motion">చలనాన్ని తగ్గిస్తే అంచుల వెలుగు ఆగుతుంది.</string>
 </resources>

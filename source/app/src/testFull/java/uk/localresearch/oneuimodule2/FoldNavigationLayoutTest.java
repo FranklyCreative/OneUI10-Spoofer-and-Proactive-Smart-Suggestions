@@ -28,6 +28,25 @@ import org.robolectric.shadows.ShadowChoreographer;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = 35, application = Application.class)
 public class FoldNavigationLayoutTest {
+    @Test public void glowPreviewReportsPowerSavingWithoutChangingIt() {
+        prepareNavigation();
+        try (var host = Robolectric.buildActivity(SettingsActivity.class).setup().visible()) {
+            SettingsActivity screen = host.get();
+            settle(screen);
+            android.os.PowerManager power = screen.getSystemService(android.os.PowerManager.class);
+            boolean initial = power.isPowerSaveMode();
+            try {
+                Shadows.shadowOf(power).setIsPowerSaveMode(true);
+                screen.previewEdgeGlow();
+                assertEquals(screen.getString(R.string.ui_glow_power),
+                        org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+                assertTrue(power.isPowerSaveMode());
+            } finally {
+                Shadows.shadowOf(power).setIsPowerSaveMode(initial);
+            }
+        }
+    }
+
     @Test public void localizedNavigationAndSearchRespectThemeAndRouteInEightLanguages() {
         Application app = RuntimeEnvironment.getApplication();
         java.util.Set<String> tags = new java.util.LinkedHashSet<>();
@@ -54,7 +73,8 @@ public class FoldNavigationLayoutTest {
                         R.string.ui_theme_light, R.string.features_tab, R.string.settings_tab,
                         R.string.tour_camera, R.string.tour_gallery, R.string.tour_look, R.string.ui_sections,
                         R.string.fireworks_title, R.string.fireworks_summary, R.string.snow_summary,
-                        R.string.ui_preview_glow, R.string.ui_pin_help, R.string.ui_enabled_pin}) {
+                        R.string.ui_preview_glow, R.string.ui_pin_help, R.string.ui_enabled_pin,
+                        R.string.ui_glow_power, R.string.ui_glow_motion}) {
                     assertFalse(tag, context.getString(id).isBlank());
                     if (!"en".equals(tag)) assertNotEquals(tag + " " + app.getString(id), app.getString(id), context.getString(id));
                 }

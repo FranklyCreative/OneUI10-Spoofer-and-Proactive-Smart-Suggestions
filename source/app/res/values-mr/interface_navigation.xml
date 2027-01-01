@@ -29,4 +29,6 @@
     <string name="fireworks_title">नववर्षाची आतषबाजी</string>
     <string name="fireworks_summary">६ जानेवारीपर्यंत ॲप उघडताना थोडा वेळ आतषबाजी दाखवा. थांबवण्यासाठी कुठेही टॅप करा.</string>
     <string name="snow_summary">डिसेंबरमध्ये आधी १० सेकंद जोरात आणि नंतर हळू बर्फ पडतो. बंद करण्यासाठी हिमकणावर टॅप करा.</string>
+    <string name="ui_glow_power">वीज बचत सुरू असताना कडांची चमक थांबते.</string>
+    <string name="ui_glow_motion">हालचाल कमी केल्यावर कडांची चमक थांबते.</string>
 </resources>

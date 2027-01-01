@@ -8,4 +8,6 @@
     <string name="fireworks_title">नए साल की आतिशबाज़ी</string>
     <string name="fireworks_summary">6 जनवरी तक ऐप खोलने पर थोड़ी देर के लिए आतिशबाज़ी दिखाएँ। रोकने के लिए कहीं भी टैप करें।</string>
     <string name="snow_summary">दिसंबर में पहले 10 सेकंड तेज़ और फिर हल्की बर्फ़ गिरती है। बंद करने के लिए बर्फ़ के आइकन पर टैप करें।</string>
+    <string name="ui_glow_power">पावर सेविंग चालू होने पर किनारों की चमक रुक जाती है।</string>
+    <string name="ui_glow_motion">मोशन कम करने पर किनारों की चमक रुक जाती है।</string>
 </resources>

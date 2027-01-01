@@ -29,4 +29,6 @@
     <string name="fireworks_title">নববর্ষের আতশবাজি</string>
     <string name="fireworks_summary">৬ জানুয়ারি পর্যন্ত অ্যাপ খোলার সময় কিছুক্ষণ আতশবাজি দেখান। থামাতে যেকোনও জায়গায় ট্যাপ করুন।</string>
     <string name="snow_summary">ডিসেম্বরে প্রথম ১০ সেকেন্ড জোরে, তারপর হালকা তুষার পড়ে। বন্ধ করতে তুষারকণায় ট্যাপ করুন।</string>
+    <string name="ui_glow_power">বিদ্যুৎ সাশ্রয় চালু থাকলে প্রান্তের আলো বন্ধ থাকে।</string>
+    <string name="ui_glow_motion">গতি কমানো থাকলে প্রান্তের আলো বন্ধ থাকে।</string>
 </resources>

@@ -1507,6 +1507,13 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     @Override
     public void previewEdgeGlow() {
+        // Resolve the current system policy at tap time, including Quick Panel changes.
+        if (OneUiSparkleView.isReduceMotion(this)) {
+            android.os.PowerManager power = getSystemService(android.os.PowerManager.class);
+            showToast(getString(power != null && power.isPowerSaveMode()
+                    ? R.string.ui_glow_power : R.string.ui_glow_motion));
+            return;
+        }
         if (aiGlow != null) {
             aiGlow.pulse(AiEdgeGlowOverlay.PulseKind.APPLY);
         }

@@ -114,7 +114,7 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
 
 ## One UI 9.5 interface preview (unreleased)
 
-Choose **Theme** in More to follow the phone, use Light or use Dark. The selection applies to OneUi Pro only. **Settings → Appearance & Haptics** also has an app language chooser, touch vibration and a vibration test. Cancelling a chooser preserves the current selection.
+Choose **Theme** in More to follow the phone, use Light or use Dark. The selection applies to OneUi Pro only. **Settings → Appearance & Haptics** also has an app language chooser, touch vibration and a vibration test. Cancelling a chooser preserves the current selection. The edge glow preview explains when power saving or reduced motion pauses it.
 
 On pages with several labelled groups, open **More → Jump to section**. Search accepts translated feature names and English aliases. The language picker offers English, Persian, Arabic, Hindi, Bengali, Marathi, Telugu and Tamil. Some technical details and warnings still use English. Existing module options, feature keys and backups stay unchanged.
 

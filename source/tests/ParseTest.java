@@ -72,6 +72,13 @@ public class ParseTest {
         java.nio.file.Path.of("app/src/main/java/uk/localresearch/oneuimodule2/DecemberSnow.java"));
     String settingsActSrc = java.nio.file.Files.readString(
         java.nio.file.Path.of("app/src/main/java/uk/localresearch/oneuimodule2/SettingsActivity.java"));
+    String previewGlow = settingsActSrc.substring(settingsActSrc.indexOf("public void previewEdgeGlow()"),
+        settingsActSrc.indexOf("public void refreshAllState()", settingsActSrc.indexOf("public void previewEdgeGlow()")));
+    check("Manual glow previews explain power saving or reduced motion before any animation or haptic",
+        previewGlow.contains("OneUiSparkleView.isReduceMotion(this)")
+        && previewGlow.contains("R.string.ui_glow_power") && previewGlow.contains("R.string.ui_glow_motion")
+        && previewGlow.contains("return;") && previewGlow.indexOf("return;") < previewGlow.indexOf("aiGlow.pulse(")
+        && previewGlow.indexOf("return;") < previewGlow.indexOf("OneUiHaptics.play("));
     check("December snow runs continuously with batched drawPoints and non-consuming touch forwarding",
         !decSnowSrc.contains("DURATION_MS")
         && decSnowSrc.contains("canvas.drawPoints(")

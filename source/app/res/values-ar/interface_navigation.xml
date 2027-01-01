@@ -8,4 +8,6 @@
     <string name="fireworks_title">ألعاب نارية لرأس السنة</string>
     <string name="fireworks_summary">عرض ألعاب نارية قصيرة عند بدء التطبيق حتى ٦ يناير. انقر في أي مكان لإيقافها.</string>
     <string name="snow_summary">في ديسمبر، يتساقط الثلج بكثافة لمدة 10 ثوانٍ ثم يخف تدريجيًا. اضغط على ندفة الثلج لإيقافه.</string>
+    <string name="ui_glow_power">يتوقف توهج الحواف مؤقتًا أثناء توفير الطاقة.</string>
+    <string name="ui_glow_motion">يتوقف توهج الحواف مؤقتًا عند تقليل الحركة.</string>
 </resources>

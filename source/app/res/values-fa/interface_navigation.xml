@@ -41,4 +41,6 @@
     <string name="ui_preview_glow">پیش‌نمایش درخشش لبه‌ها</string>
     <string name="ui_enabled_pin">کلیدهای فعال · برای سنجاق کردن نگه دارید</string>
     <string name="ui_pin_help">برای سنجاق کردن نگه دارید یا روی اطلاعات بزنید</string>
+    <string name="ui_glow_power">هنگام صرفه‌جویی در نیرو، درخشش لبه‌ها متوقف می‌شود.</string>
+    <string name="ui_glow_motion">با کاهش حرکت، درخشش لبه‌ها متوقف می‌شود.</string>
 </resources>
