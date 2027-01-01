@@ -112,6 +112,11 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
   4. **Screenshot (`SmartCapture`) Protection on Android 15/16 & Port ROMs**: SDK-aware version-spoof protection keeps `com.samsung.android.app.smartcapture` in AI-safe mode on `SDK < 37` while keeping Ask Bixby and AI `20271` active.
   5. **Subprocess & Thread Hardening**: Bounded `su` and `logcat` subprocess timeouts with forced cleanup, daemon worker pools, and lifecycle-safe double-tap guards.
 
+## Unreleased interface changes
+
+- The bottom tabs and search button cast separate rounded shadows at Samsung’s floating navigation elevation. A highlight along the top of each control helps distinguish the glass in dark mode. Reduce transparency keeps a solid surface.
+- Both Buy Me a Coffee rows in About & Credits use the yellow cup badge. The browser opens only when you tap the link.
+
 ## OneUi Pro 4.9.6
 
 Choose **Theme** in More to follow the phone, use Light or use Dark. The selection applies to OneUi Pro only. **Settings → Appearance & Haptics** also has an app language chooser, touch vibration and a vibration test. Cancelling a chooser preserves the current selection. The edge glow preview explains when power saving or reduced motion pauses it.

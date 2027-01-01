@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keep the brand cup legible on both DayNight surfaces without a theme tint. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <size android:width="34dp" android:height="34dp" />
+            <solid android:color="#FFDD00" />
+            <stroke android:width="1dp" android:color="#2E0D0C22" />
+        </shape>
+    </item>
+    <item
+        android:drawable="@drawable/ic_buy_me_coffee"
+        android:bottom="6dp"
+        android:left="6dp"
+        android:right="6dp"
+        android:top="6dp" />
+</layer-list>

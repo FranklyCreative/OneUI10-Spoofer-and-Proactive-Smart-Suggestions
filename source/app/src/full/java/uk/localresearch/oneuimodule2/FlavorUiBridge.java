@@ -1034,8 +1034,7 @@ final class FlavorUiBridge {
                 "Buy Me a Coffee",
                 "Optional support for Chris at FrankOneDigital. Opens in your browser.",
                 null, () -> h.openUrl(CoffeePrompt.URL));
-        coffee.setIconSpaceReserved(true);
-        coffee.setIcon(R.drawable.ic_buy_me_coffee);
+        applyCoffeeBadge(coffee);
         frag.addNavigationPref(aboutCat,
                 R.drawable.ic_oui_info_outline,
                 "About OneUi Pro",
@@ -1109,11 +1108,12 @@ final class FlavorUiBridge {
                 Config.URL_PRIVACY_POLICY,
                 null,
                 () -> h.openUrl(Config.URL_PRIVACY_POLICY));
-        frag.addNavigationPref(commCat, 0,
+        Preference support = frag.addNavigationPref(commCat, 0,
                 "Buy Me a Coffee",
                 "Optional support for Chris at FrankOneDigital",
                 null,
                 () -> h.openUrl(CoffeePrompt.URL));
+        applyCoffeeBadge(support);
         frag.addNavigationPref(commCat, 0,
                 "Follow @frankonedigital on X",
                 "Release announcements and One UI tips",
@@ -1124,6 +1124,12 @@ final class FlavorUiBridge {
                 "Guides, downloads, and projects",
                 null,
                 () -> h.openUrl(Config.URL_WEBSITE));
+    }
+
+    // Navigation preferences normally tint symbols. Keep the branded cup in its own colours.
+    static void applyCoffeeBadge(@NonNull Preference row) {
+        row.setIconSpaceReserved(true);
+        row.setIcon(R.drawable.ic_coffee_badge);
     }
 
     static void openSetupDownloads(@NonNull SettingsHost host) {

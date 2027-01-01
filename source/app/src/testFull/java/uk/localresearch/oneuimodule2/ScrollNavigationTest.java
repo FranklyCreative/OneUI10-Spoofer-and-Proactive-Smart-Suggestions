@@ -31,6 +31,67 @@ import java.util.concurrent.TimeUnit;
 @Config(sdk = 35, application = Application.class, qualifiers = "w360dp-h800dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class ScrollNavigationTest {
+    @Test public void floatingTabsAndActionUseTheSeslShadow() {
+        verifyFloatingSurfaces();
+    }
+
+    @Test @Config(qualifiers = "+night")
+    public void floatingSurfacesKeepTheirOutlineAtNight() {
+        verifyFloatingSurfaces();
+    }
+
+    private void verifyFloatingSurfaces() {
+        var ctx = new ContextThemeWrapper(org.robolectric.RuntimeEnvironment.getApplication(),
+                R.style.Theme_FeaturesUnlocker);
+        View tabs = new com.google.android.material.bottomnavigation.BottomNavigationView(ctx);
+        View action = new View(ctx);
+        action.setId(R.id.feature_search_dock);
+        float elevation = ctx.getResources().getDimension(
+                com.google.android.material.R.dimen.sesl_bottom_navigation_floating_elevation);
+        assertTrue(elevation > 0);
+        for (View control : new View[]{tabs, action}) {
+            SeslGlassHelper.applyFloatingPillGlass(control);
+            assertEquals(elevation, control.getElevation(), 0.001f);
+            assertTrue(control.getClipToOutline());
+            assertEquals(Color.BLACK, control.getOutlineAmbientShadowColor());
+            assertEquals(Color.BLACK, control.getOutlineSpotShadowColor());
+            android.graphics.Outline outline = new android.graphics.Outline();
+            for (int w : control == tabs ? new int[]{246, 188} : new int[]{54}) {
+                control.layout(0, 0, w, 54);
+                control.getOutlineProvider().getOutline(control, outline);
+                android.graphics.Rect bounds = new android.graphics.Rect();
+                assertTrue(outline.getRect(bounds));
+                assertEquals(new android.graphics.Rect(0, 0, w, 54), bounds);
+                assertEquals(27f, outline.getRadius(), 0.001f);
+                assertEquals(1f, outline.getAlpha(), 0f);
+            }
+        }
+
+    }
+
+    @Test @Config(qualifiers = "+night")
+    public void supportBadgeKeepsItsYellowBackgroundAndCupArtwork() {
+        var ctx = new ContextThemeWrapper(org.robolectric.RuntimeEnvironment.getApplication(),
+                R.style.Theme_FeaturesUnlocker);
+        var row = new androidx.preference.Preference(ctx);
+        FlavorUiBridge.applyCoffeeBadge(row);
+        assertTrue(row.isIconSpaceReserved());
+        var icon = row.getIcon();
+        assertNotNull(icon);
+        var pixels = android.graphics.Bitmap.createBitmap(68, 68, android.graphics.Bitmap.Config.ARGB_8888);
+        icon.setBounds(0, 0, 68, 68);
+        icon.draw(new android.graphics.Canvas(pixels));
+        assertEquals(0xffffdd00, pixels.getPixel(8, 34));
+        assertEquals(0, pixels.getPixel(0, 0));
+        int ink = 0;
+        for (int y = 6; y < 62; y++) {
+            for (int x = 6; x < 62; x++) {
+                if (pixels.getPixel(x, y) == 0xff0d0c22) ink++;
+            }
+        }
+        assertTrue("The brand cup should remain visible", ink > 20);
+    }
+
     private static void touch(ScrollNavigation dock, int type, int x, int y) {
         MotionEvent e = MotionEvent.obtain(0, 16, type, x, y, 0);
         try { dock.touch(e); } finally { e.recycle(); }
@@ -134,9 +195,28 @@ public class ScrollNavigationTest {
         Application app = org.robolectric.RuntimeEnvironment.getApplication();
         for (boolean dark : new boolean[]{true, false}) {
             for (boolean action : new boolean[]{true, false}) {
-                int fallback = NavigationGlass.surface(dark, false, action).getColor().getDefaultColor();
+                int fallback = NavigationGlass.surface(app.getResources(), dark, false, action).getColor().getDefaultColor();
                 assertEquals(255, Color.alpha(fallback));
-                int live = NavigationGlass.surface(dark, true, action).getColor().getDefaultColor();
+                var glass = NavigationGlass.surface(app.getResources(), dark, true, action);
+                int live = glass.getColor().getDefaultColor();
+                int width = action ? 54 : 246;
+                var pixels = android.graphics.Bitmap.createBitmap(width, 54, android.graphics.Bitmap.Config.ARGB_8888);
+                glass.setBounds(0, 0, width, 54);
+                glass.draw(new android.graphics.Canvas(pixels));
+                assertEquals(0, Color.alpha(pixels.getPixel(0, 0)));
+                assertTrue(Color.alpha(pixels.getPixel(width / 2, 0)) > Color.alpha(live));
+                assertEquals(Color.alpha(live), Color.alpha(pixels.getPixel(width / 2, 27)));
+                // At a circle's outermost pixel Android antialiases the fill. Compare it to
+                // an unlit control of the same shape, including any partial coverage.
+                var plain = new android.graphics.drawable.GradientDrawable();
+                plain.setCornerRadius(10000f);
+                plain.setColor(live);
+                plain.setBounds(glass.getBounds());
+                var reference = android.graphics.Bitmap.createBitmap(width, 54, android.graphics.Bitmap.Config.ARGB_8888);
+                plain.draw(new android.graphics.Canvas(reference));
+                for (int x = 0; x < width; x++) {
+                    assertEquals(reference.getPixel(x, 53), pixels.getPixel(x, 53));
+                }
                 assertTrue(Color.alpha(live) < 255);
                 int worst = ColorUtils.compositeColors(live, dark ? Color.WHITE : Color.BLACK);
                 assertTrue(ColorUtils.calculateContrast(dark ? 0xfff1f1f3 : 0xff242426, worst) >= 4.5);

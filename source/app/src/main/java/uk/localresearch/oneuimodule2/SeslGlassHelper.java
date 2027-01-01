@@ -262,7 +262,7 @@ final class SeslGlassHelper {
                 && view.getId() != R.id.feature_search_dock) {
             return createGlassDrawable(ctx, 999f, true, live);
         }
-        return NavigationGlass.surface(SeslDesignHelper.isDarkMode(ctx), live,
+        return NavigationGlass.surface(view.getResources(), SeslDesignHelper.isDarkMode(ctx), live,
                 view.getId() == R.id.feature_search_dock);
     }
 
@@ -273,12 +273,15 @@ final class SeslGlassHelper {
 
         clearSemBlur(pillView);
         pillView.setBackgroundTintList(null);
-        pillView.setOutlineProvider(new RoundRectOutlineProvider(0f, dark ? 0.50f : 0.38f));
-        pillView.setClipToOutline(true);
-        applySoftShadow(pillView, dark ? 3f : 5f, dark);
-
         boolean action = pillView.getId() == R.id.feature_search_dock;
         boolean navigation = action || pillView instanceof com.google.android.material.bottomnavigation.BottomNavigationView;
+        if (navigation) {
+            NavigationGlass.raise(pillView);
+        } else {
+            pillView.setOutlineProvider(new RoundRectOutlineProvider(0f, dark ? 0.50f : 0.38f));
+            pillView.setClipToOutline(true);
+            applySoftShadow(pillView, dark ? 3f : 5f, dark);
+        }
         BooleanSupplier frost = () -> navigation && Build.VERSION.SDK_INT >= 35
                 ? !isReduceTransparencyEnabled(ctx) && NavigationGlass.frost(pillView, dark, action)
                 : applySemBlur(pillView, BLUR_MODE_CANVAS, PILL_BLUR_RADIUS_PX, 0f, dark);
