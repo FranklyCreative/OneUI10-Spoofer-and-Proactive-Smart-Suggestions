@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_inactive">मॉड्यूल सक्रिय नहीं है</string>
+    <string name="ui_enable_tip">मॉड्यूल मैनेजर में OneUi Pro चालू करें और ऐप्स चुनें। फिर OneUi Pro दोबारा खोलें।</string>
+    <string name="ui_preview_glow">किनारों की चमक देखें</string>
+    <string name="ui_enabled_pin">चालू स्विच · पिन करने के लिए दबाकर रखें</string>
+    <string name="ui_pin_help">पिन करने के लिए दबाकर रखें या सेटअप के लिए जानकारी पर टैप करें</string>
+    <string name="fireworks_title">नए साल की आतिशबाज़ी</string>
+    <string name="fireworks_summary">6 जनवरी तक ऐप खोलने पर थोड़ी देर के लिए आतिशबाज़ी दिखाएँ। रोकने के लिए कहीं भी टैप करें।</string>
+    <string name="snow_summary">दिसंबर में पहले 10 सेकंड तेज़ और फिर हल्की बर्फ़ गिरती है। बंद करने के लिए बर्फ़ के आइकन पर टैप करें।</string>
+</resources>

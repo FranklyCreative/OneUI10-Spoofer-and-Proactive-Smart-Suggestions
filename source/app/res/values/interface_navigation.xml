@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_inactive">Module inactive</string>
+    <string name="ui_enable_tip">Enable OneUi Pro and select the target apps in your module manager. Then reopen OneUi Pro.</string>
+    <string name="ui_preview_glow">Preview edge glow</string>
+    <string name="ui_enabled_pin">Enabled switches · Hold to pin</string>
+    <string name="ui_pin_help">Hold to pin · Tap Info for setup</string>
+</resources>

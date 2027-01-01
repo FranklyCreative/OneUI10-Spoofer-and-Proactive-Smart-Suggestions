@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_google_headline_approx">\u2068Google Headline\u2069 (تقریبی)</string>
+    <string name="ui_google_nudge_glow_approx">درخشش پیشنهاد Google (تقریبی)</string>
+    <string name="ui_guiding_light_in_app">نور راهنما (درون برنامه)</string>
+    <string name="ui_headline_lighting_preview">پیش‌نمایش نورپردازی Headline</string>
+    <string name="ui_galaxy_ai_edge_glow">درخشش لبه‌های Galaxy AI</string>
+    <string name="ui_subtle_bezel_animation_on_launch_and_major">جلوه‌ای ملایم هنگام باز شدن برنامه و راه‌اندازی</string>
+</resources>

@@ -126,7 +126,7 @@ final class FlavorUiBridge {
             return buildFeaturesSubtitle(ctx);
         }
         if (navId == R.id.nav_tools) {
-            return ctx.getString(R.string.tour_set_sub);
+            return "";
         }
         return buildHomeSubtitle(ctx, prefs, device, worldReadable, moduleActive);
     }
@@ -264,7 +264,7 @@ final class FlavorUiBridge {
         if (coffeeItem != null) {
             coffeeItem.setShowAsAction(slots >= 2
                     ? MenuItem.SHOW_AS_ACTION_ALWAYS : MenuItem.SHOW_AS_ACTION_NEVER);
-            coffeeItem.setVisible(true);
+            coffeeItem.setVisible(!act.isInSubPage());
             if (coffeeItem.getActionView() == null) {
                 coffeeItem.setActionView(CoffeePrompt.buildToolbarButton(act));
             }
@@ -423,8 +423,8 @@ final class FlavorUiBridge {
                 if (sparkleHost != null) sparkleHost.setVisibility(View.GONE);
                 headline.setText(!host.isWorldReadable()
                         ? "Enable OneUi Pro in Vector or LSPosed"
-                        : "Module is not active yet");
-                detail.setText("Turn on OneUi Pro in your Xposed manager, tick target apps, then reopen this app.");
+                        : ctx.getString(R.string.ui_inactive));
+                detail.setText(R.string.ui_enable_tip);
                 String mgrLabel = (host.safeLaunchIntent("org.matrix.vector.manager") != null
                         || host.safeLaunchIntent("org.lsposed.vector") != null) ? "Open Vector"
                         : (host.safeLaunchIntent("org.lsposed.manager") != null
@@ -991,8 +991,8 @@ final class FlavorUiBridge {
                 checked -> prefs.edit().putBoolean(Config.K_EDGE_GLOW, checked).commit());
         frag.addActionPref(lookCat,
                 R.drawable.ic_oui_star_outline,
-                "Preview edge glow",
-                "Play the screen-edge aurora animation once",
+                ctx.getString(R.string.ui_preview_glow),
+                null,
                 null,
                 h::previewEdgeGlow);
 

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_inactive">தொகுதி செயலற்ற நிலையில் உள்ளது</string>
+    <string name="ui_enable_tip">தொகுதி நிர்வாகியில் OneUi Pro ஐ இயக்கி ஆப்ஸைத் தேர்ந்தெடுக்கவும். பிறகு OneUi Pro ஐ மீண்டும் திறக்கவும்.</string>
+    <string name="tour_apps">Samsung ஆப்ஸ்</string>
+    <string name="tour_sub">ஆப்ஸ், ஒளி விளைவுகள் மற்றும் சிஸ்டம் பேட்ச்கள்</string>
+    <string name="tour_check">அமைப்பைச் சரிபார்க்கவும்</string>
+    <string name="tour_check_s">இணக்கத்தன்மை, மறுதொடக்கம் மற்றும் மீட்பு</string>
+    <string name="tour_system">சிஸ்டம் UI மற்றும் பூட்டுத் திரை</string>
+    <string name="tour_smart">ஸ்மார்ட் பரிந்துரைகளும் முன்கூட்டிய உதவியும்</string>
+    <string name="tour_gallery">கேலரி</string>
+    <string name="tour_camera">கேமரா</string>
+    <string name="tour_keyboard">Samsung விசைப்பலகை மற்றும் எழுத்து</string>
+    <string name="tour_web">Bixby மற்றும் Samsung இணையம்</string>
+    <string name="tour_phone">ஃபோன், மீடியா மற்றும் ஆரோக்கியம்</string>
+    <string name="tour_others">மற்ற Samsung ஆப்ஸ்</string>
+    <string name="tour_patch_title">சிஸ்டம் பேட்ச்கள் மற்றும் மேம்பட்ட அமைப்புகள்</string>
+    <string name="tour_targets">இலக்குகள் மற்றும் பேட்ச்கள்</string>
+    <string name="tour_downloads">பதிவிறக்கங்கள் மற்றும் புதுப்பிப்புகள்</string>
+    <string name="tour_my">எனது அமைப்பு</string>
+    <string name="tour_news">புதியவை</string>
+    <string name="tour_cam_open">கேமராவைத் திற</string>
+    <string name="tour_restart">கேமராவை மறுதொடக்கம் செய்</string>
+    <string name="tour_save">முதலில் பதிவைச் சேமிக்கவும்.</string>
+    <string name="tour_live">%1$d செயலில்</string>
+    <string name="ui_preview_glow">விளிம்பு ஒளி முன்னோட்டம்</string>
+    <string name="ui_enabled_pin">இயக்கப்பட்ட சுவிட்சுகள் · பின் செய்ய அழுத்திப் பிடிக்கவும்</string>
+    <string name="ui_pin_help">பின் செய்ய அழுத்திப் பிடிக்கவும் அல்லது அமைக்க தகவலைத் தட்டவும்</string>
+    <string name="fireworks_title">புத்தாண்டு வாணவேடிக்கை</string>
+    <string name="fireworks_summary">ஜனவரி 6 வரை செயலியைத் திறக்கும்போது சிறிது நேரம் வாணவேடிக்கையைக் காட்டும். நிறுத்த எங்கு வேண்டுமானாலும் தட்டவும்.</string>
+    <string name="snow_summary">டிசம்பரில் முதல் 10 வினாடிகள் அதிகமாகவும் பிறகு மெதுவாகவும் பனி பொழியும். நிறுத்த பனித்துகளைத் தட்டவும்.</string>
+</resources>

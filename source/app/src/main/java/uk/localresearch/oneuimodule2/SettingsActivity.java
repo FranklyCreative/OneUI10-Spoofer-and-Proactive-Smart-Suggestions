@@ -78,6 +78,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * collapsing One UI 9 AppBarLayout, and native SeslSwitchBar master switch.
  */
 public final class SettingsActivity extends AppCompatActivity implements SettingsHost {
+    @Override
+    protected void attachBaseContext(Context base) {
+        AppAppearance.restore(base);
+        super.attachBaseContext(base);
+    }
+
 
     private static final int REQ_EXPORT_TORCH_ZIP = 77;
     private static final int REQ_EXPORT_AI_XML_ZIP = 78;
@@ -510,9 +516,12 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     public boolean onPrepareOptionsMenu(Menu menu) {
         int iconTint = ContextCompat.getColor(this, R.color.oneui_text_primary);
         FlavorUiBridge.prepareToolbarMenu(this, menu);
+        MenuItem sections = menu.findItem(R.id.action_sections);
+        if (sections != null) sections.setVisible(SectionPicker.available(activePreferences()));
         MenuItem snow = menu.findItem(R.id.action_december_snow);
         if (snow != null) {
             boolean active = DecemberSnow.enabled(this);
+            snow.setVisible(DecemberSnow.inSeason());
             snow.setChecked(active);
             snow.setTitle(active ? R.string.snow_off : R.string.snow_title);
             snow.setIcon(active ? R.drawable.ic_snow_off : R.drawable.ic_snow_on);
@@ -545,6 +554,20 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
+        if (id == R.id.action_theme) {
+            AppAppearance.show(this, () -> {
+                BaseSeslPrefsFragment page = activePreferences();
+                if (page != null) {
+                    androidx.preference.Preference row = page.findPreference("app_appearance");
+                    if (row != null) row.setSummary(AppAppearance.label(this));
+                }
+            });
+            return true;
+        }
+        if (id == R.id.action_sections) {
+            SectionPicker.show(this, activePreferences());
+            return true;
+        }
         if (id == android.R.id.home) {
             handleBackNavigation();
             return true;
@@ -755,9 +778,26 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         return root instanceof androidx.core.widget.NestedScrollView ? root : null;
     }
 
+    @Nullable private BaseSeslPrefsFragment activePreferences() {
+        List<Fragment> pages = getSupportFragmentManager().getFragments();
+        for (int i = pages.size() - 1; i >= 0; i--) {
+            Fragment page = pages.get(i);
+            if (page.getId() == R.id.fragment_container && page.isAdded() && !page.isHidden()
+                    && page.getView() != null && page instanceof BaseSeslPrefsFragment) {
+                return (BaseSeslPrefsFragment) page;
+            }
+        }
+        return null;
+    }
+
     void followPage(Fragment page) {
         if (scrollHeader == null || page == null || page.isHidden() || page.getView() == null) return;
         scrollHeader.bind(pageScroller(page));
+        if (toolbar != null) toolbar.post(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            MenuItem item = toolbar.getMenu().findItem(R.id.action_sections);
+            if (item != null) item.setVisible(SectionPicker.available(activePreferences()));
+        });
     }
 
     private void pushBottomClearanceToActiveFragment() {
@@ -1568,8 +1608,8 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     private void applyDestinationTitle(String title, String subtitle) {
         String safeTitle = (title != null && !title.trim().isEmpty())
-                ? title.trim() : getString(R.string.dest_home);
-        String safeSub = subtitle != null ? subtitle : "";
+                ? UiLabels.text(this, title.trim()) : getString(R.string.dest_home);
+        String safeSub = subtitle != null ? UiLabels.text(this, subtitle) : "";
         collapsingToolbar.setTitle(safeTitle);
         collapsingToolbar.seslSetSubtitle(safeSub);
         toolbar.setTitle(safeTitle);

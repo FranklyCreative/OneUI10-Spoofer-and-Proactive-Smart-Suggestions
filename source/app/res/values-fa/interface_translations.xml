@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tour_advanced">پیشرفته</string>
+    <string name="tour_off">خاموش</string>
+    <string name="tour_on">روشن</string>
+</resources>

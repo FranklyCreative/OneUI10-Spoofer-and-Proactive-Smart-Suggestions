@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_language">App language</string>
+    <string name="follow_device_language">System default</string>
+    <string name="menu_about">About &amp; Credits</string>
+    <string name="menu_appearance">Appearance &amp; Haptics</string>
+    <string name="menu_backup">Backup &amp; Reset</string>
+    <string name="menu_credits">Credits</string>
+    <string name="menu_logs">Logs &amp; Diagnostics</string>
+    <string name="menu_updates">Updates &amp; Privacy</string>
+    <string name="menu_updates_about">Updates &amp; about</string>
+    <string name="sheet_suggestions_title">Suggestions</string>
+    <string name="ui_actions">Actions</string>
+    <string name="ui_allowed_apps">Allowed apps</string>
+    <string name="ui_automatic_crash_reports">Automatic crash reports</string>
+    <string name="ui_backup_settings_json">Backup settings (JSON)</string>
+    <string name="ui_chatgpt_fallback">ChatGPT fallback</string>
+    <string name="ui_compatibility_notice">Compatibility notice</string>
+    <string name="ui_crash_reports_privacy">Crash reports &amp; privacy</string>
+    <string name="ui_gemini_fallback">Gemini fallback</string>
+    <string name="ui_gemma_4_model">Gemma 4 model</string>
+    <string name="ui_github_releases">GitHub Releases</string>
+    <string name="ui_haptics">Haptics</string>
+    <string name="ui_hd_linear_motor_haptics">HD linear-motor haptics</string>
+    <string name="ui_local_auto_pruned_history">Local auto-pruned history</string>
+    <string name="ui_manual_override_advanced">Manual override (advanced)</string>
+    <string name="ui_notifications_eligible_for_replies">Notifications eligible for replies</string>
+    <string name="ui_on_device_litert_lm_engine">On-device LiteRT-LM engine</string>
+    <string name="ui_open_source_credits">Open-source credits</string>
+    <string name="ui_privacy_policy">Privacy Policy</string>
+    <string name="ui_ready">Ready</string>
+    <string name="ui_recent_suggestion_log">Recent suggestion log</string>
+    <string name="ui_reset">Reset</string>
+    <string name="ui_reset_to_safe_defaults">Reset to safe defaults</string>
+    <string name="ui_restore_settings_json">Restore settings (JSON)</string>
+    <string name="ui_rules_gates_quiet_hours">Rules, gates &amp; quiet hours</string>
+    <string name="ui_schedule_rate_limits_safety_gates">Schedule, rate limits &amp; safety gates</string>
+    <string name="ui_settings_backup_restore">Settings backup &amp; restore</string>
+    <string name="ui_special_thanks">Special thanks</string>
+    <string name="ui_unlock_these_controls_anyway_use_only_if">Unlock these controls anyway. Use only if you installed custom ports or companion APKs.</string>
+    <string name="ui_verified_galaxy_one_ui_matrix">Verified Galaxy &amp; One UI Matrix</string>
+</resources>

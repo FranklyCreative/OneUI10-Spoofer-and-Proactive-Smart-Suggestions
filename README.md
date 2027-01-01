@@ -114,6 +114,10 @@ Now Suite → More Now brief options adds separate experiments for Audio brief, 
 
 ## One UI 9.5 interface preview (unreleased)
 
+Choose **Theme** in More to follow the phone, use Light or use Dark. The selection applies to OneUi Pro only. **Settings → Appearance & Haptics** also has an app language chooser, touch vibration and a vibration test. Cancelling a chooser preserves the current selection.
+
+On pages with several labelled groups, open **More → Jump to section**. Search accepts translated feature names and English aliases. The language picker offers English, Persian, Arabic, Hindi, Bengali, Marathi, Telugu and Tamil. Some technical details and warnings still use English. Existing module options, feature keys and backups stay unchanged.
+
 Returning to a scrolled tab keeps its place and shows a single compact title. Tap the same tab again to return to the large heading.
 
 On phones, a long swipe down the list moves the floating tabs and Search out of the way. Swipe back or pause to bring them back. Search stays in reach while it is active, and a pending restart keeps the controls visible. Long pages have Samsung’s Go to top button above the last row.

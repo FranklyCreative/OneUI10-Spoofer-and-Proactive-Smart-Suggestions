@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sesl_menu_diagnostics">تشخيص الجهاز</string>
+    <string name="sesl_menu_privacy_policy">سياسة الخصوصية</string>
+    <string name="sesl_nav_smart_replies">الردود الذكية</string>
+    <string name="ui_about">حول</string>
+    <string name="ui_app_logs">سجلات التطبيق</string>
+    <string name="ui_appearance_haptics">المظهر والاهتزاز</string>
+    <string name="ui_compatibility_diagnostics">التوافق والتشخيص</string>
+    <string name="ui_device_diagnostics_report_2">تقرير تشخيص الجهاز</string>
+    <string name="ui_device_status">حالة الجهاز</string>
+    <string name="ui_galaxy_s_z_and_a_series_one">نظرة عامة على سلاسل Galaxy S وZ وA من One UI 3.1 إلى 9.5</string>
+    <string name="ui_galaxy_s_z_and_a_series_support">دعم سلاسل Galaxy S وZ وA من One UI 3.1 إلى 9.5</string>
+    <string name="ui_google_play_edition">نسخة Google Play</string>
+    <string name="ui_guides_and_projects">الأدلّة والمشاريع</string>
+    <string name="ui_how_oneui_pro_keeps_notifications_and_diagnostics">كيف يحمي OneUi Pro خصوصية الإشعارات وبيانات التشخيص</string>
+    <string name="ui_on_device_ai_engine">محرّك الذكاء الاصطناعي على الجهاز</string>
+    <string name="ui_on_device_privacy">الخصوصية على الجهاز</string>
+    <string name="ui_permissions_privacy">الأذونات والخصوصية</string>
+    <string name="ui_privacy_sanitised_read_only_device_and_companion">تقرير للقراءة فقط عن الجهاز والتطبيقات المرافقة بعد حجب البيانات الخاصة</string>
+    <string name="ui_release_news_and_one_ui_guides">أخبار الإصدارات وأدلّة One UI</string>
+    <string name="ui_running_locally_on_this_device">يعمل محلياً على هذا الجهاز</string>
+    <string name="ui_sanitised_app_logs">سجلات التطبيق بعد حجب البيانات الخاصة</string>
+    <string name="ui_screen_edge_aurora_glow">توهّج الشفق على حواف الشاشة</string>
+    <string name="ui_structured_local_app_sandbox_logs_sanitised">سجلات محلية منظّمة ضمن مساحة التطبيق المعزولة بعد حجب البيانات الخاصة</string>
+    <string name="ui_subtle_bezel_pulse_on_launch_and_major">نبضة خفيفة للحواف عند الفتح والإجراءات الرئيسية</string>
+    <string name="ui_zero_ads_zero_tracking_on_device_notification">بلا إعلانات أو تتبّع، وتُعالج الإشعارات على الجهاز</string>
+</resources>

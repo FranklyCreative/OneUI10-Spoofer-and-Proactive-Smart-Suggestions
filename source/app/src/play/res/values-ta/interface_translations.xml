@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sesl_menu_diagnostics">சாதனக் கண்டறிதல்</string>
+    <string name="sesl_menu_privacy_policy">தனியுரிமைக் கொள்கை</string>
+    <string name="sesl_nav_smart_replies">ஸ்மார்ட் பதில்கள்</string>
+    <string name="ui_about">விவரம்</string>
+    <string name="ui_app_logs">செயலிப் பதிவுகள்</string>
+    <string name="ui_appearance_haptics">தோற்றமும் தொடு அதிர்வும்</string>
+    <string name="ui_compatibility_diagnostics">இணக்கத்தன்மையும் கண்டறிதலும்</string>
+    <string name="ui_device_diagnostics_report_2">சாதனக் கண்டறிதல் அறிக்கை</string>
+    <string name="ui_device_status">சாதன நிலை</string>
+    <string name="ui_galaxy_s_z_and_a_series_one">Galaxy S, Z, A தொடர்களில் One UI 3.1 முதல் 9.5 வரை ஒரு பார்வை</string>
+    <string name="ui_galaxy_s_z_and_a_series_support">Galaxy S, Z, A தொடர்களுக்கு One UI 3.1 முதல் 9.5 வரை ஆதரவு</string>
+    <string name="ui_google_play_edition">Google Play பதிப்பு</string>
+    <string name="ui_guides_and_projects">வழிகாட்டிகளும் திட்டங்களும்</string>
+    <string name="ui_how_oneui_pro_keeps_notifications_and_diagnostics">அறிவிப்புகள் மற்றும் கண்டறிதல் விவரங்களை OneUi Pro எப்படித் தனிப்பட்டதாக வைத்திருக்கிறது</string>
+    <string name="ui_on_device_ai_engine">சாதனத்தில் AI இயந்திரம்</string>
+    <string name="ui_on_device_privacy">சாதனத்தில் தனியுரிமை</string>
+    <string name="ui_permissions_privacy">அனுமதிகளும் தனியுரிமையும்</string>
+    <string name="ui_privacy_sanitised_read_only_device_and_companion">தனிப்பட்ட விவரங்கள் நீக்கிய சாதன மற்றும் துணைச் செயலி அறிக்கை (படிக்க மட்டும்)</string>
+    <string name="ui_release_news_and_one_ui_guides">வெளியீட்டுச் செய்திகளும் One UI வழிகாட்டிகளும்</string>
+    <string name="ui_running_locally_on_this_device">இந்தச் சாதனத்திலேயே இயங்குகிறது</string>
+    <string name="ui_sanitised_app_logs">தனிப்பட்ட தகவல்கள் நீக்கிய செயலிப் பதிவுகள்</string>
+    <string name="ui_screen_edge_aurora_glow">திரை விளிம்பில் துருவ ஒளி</string>
+    <string name="ui_structured_local_app_sandbox_logs_sanitised">தனிப்பட்ட தகவல்கள் நீக்கிய, செயலியின் தனியிடத்திலுள்ள ஒழுங்கமைத்த பதிவுகள்</string>
+    <string name="ui_subtle_bezel_pulse_on_launch_and_major">திறக்கும்போதும் முக்கியச் செயல்களின்போதும் மெலிதான விளிம்புத் துடிப்பு</string>
+    <string name="ui_zero_ads_zero_tracking_on_device_notification">விளம்பரமோ கண்காணிப்போ இல்லை. அறிவிப்புகள் சாதனத்தில் செயலாக்கப்படும்</string>
+</resources>

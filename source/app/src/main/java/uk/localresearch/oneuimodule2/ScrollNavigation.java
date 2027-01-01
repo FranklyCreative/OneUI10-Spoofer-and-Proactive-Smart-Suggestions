@@ -105,8 +105,17 @@ public final class ScrollNavigation {
 
     private void slide(int offset, int millis) {
         travelAnimator.cancel();
-        travelAnimator.setFloatValues(row.getTranslationY(), offset);
-        travelAnimator.setDuration(millis).start();
+        float start = row.getTranslationY();
+        float distance = Math.abs(offset - start);
+        if (distance < 1f || !ValueAnimator.areAnimatorsEnabled()) {
+            row.setTranslationY(offset);
+            return;
+        }
+        // A mid-gesture reversal should not spend the full duration moving a few pixels.
+        float travel = Math.max(1, ((View) row.getParent()).getHeight() - row.getTop());
+        long duration = Math.round(millis * Math.min(1f, distance / travel));
+        travelAnimator.setFloatValues(start, offset);
+        travelAnimator.setDuration(Math.max(64L, duration)).start();
     }
 
     private void scheduleReturn() {

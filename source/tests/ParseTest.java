@@ -4704,6 +4704,8 @@ public class ParseTest {
         && fullDownloadsSrc.contains("Config.URL_GEMMA_MODEL")
         && fullDownloadsSrc.contains("ContributorLinks.LABS_RELEASE")
         && !FeatureSearch.find("december snow", false, java.util.Collections.emptyMap()).isEmpty()
+        && "Theme".equals(FeatureSearch.find("dark mode", false, java.util.Collections.emptyMap()).get(0).title)
+        && "App language".equals(FeatureSearch.find("locale", false, java.util.Collections.emptyMap()).get(0).title)
         && !FeatureSearch.find("kernelsu", false, java.util.Collections.emptyMap()).isEmpty()
         && !playBridgeCheckSrc.contains("KernelSU")
         && !playBridgeCheckSrc.contains("ZygiskNext")

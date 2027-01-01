@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_inactive">মডিউল নিষ্ক্রিয়</string>
+    <string name="ui_enable_tip">মডিউল ম্যানেজারে OneUi Pro চালু করে অ্যাপগুলি বাছুন। তারপর আবার OneUi Pro খুলুন।</string>
+    <string name="tour_apps">Samsung অ্যাপ</string>
+    <string name="tour_sub">অ্যাপ, আলোর প্রভাব ও সিস্টেম প্যাচ</string>
+    <string name="tour_check">সেটআপ পরীক্ষা করুন</string>
+    <string name="tour_check_s">সামঞ্জস্য, রিস্টার্ট ও পুনরুদ্ধার</string>
+    <string name="tour_system">সিস্টেম UI ও লক স্ক্রিন</string>
+    <string name="tour_smart">স্মার্ট পরামর্শ ও আগাম সহায়তা</string>
+    <string name="tour_gallery">গ্যালারি</string>
+    <string name="tour_camera">ক্যামেরা</string>
+    <string name="tour_keyboard">Samsung কীবোর্ড ও লেখা</string>
+    <string name="tour_web">Bixby ও Samsung ইন্টারনেট</string>
+    <string name="tour_phone">ফোন, মিডিয়া ও স্বাস্থ্য</string>
+    <string name="tour_others">অন্যান্য Samsung অ্যাপ</string>
+    <string name="tour_patch_title">সিস্টেম প্যাচ ও উন্নত সেটিংস</string>
+    <string name="tour_targets">লক্ষ্য ও প্যাচ</string>
+    <string name="tour_downloads">ডাউনলোড ও আপডেট</string>
+    <string name="tour_my">আমার সেটআপ</string>
+    <string name="tour_news">নতুন কী আছে</string>
+    <string name="tour_cam_open">ক্যামেরা খুলুন</string>
+    <string name="tour_restart">ক্যামেরা রিস্টার্ট করুন</string>
+    <string name="tour_save">আগে রেকর্ডিং সেভ করুন।</string>
+    <string name="tour_live">%1$dটি সক্রিয়</string>
+    <string name="ui_preview_glow">প্রান্তের আলো দেখুন</string>
+    <string name="ui_enabled_pin">চালু সুইচ · পিন করতে চেপে রাখুন</string>
+    <string name="ui_pin_help">পিন করতে চেপে রাখুন বা সেটআপের জন্য তথ্যে ট্যাপ করুন</string>
+    <string name="fireworks_title">নববর্ষের আতশবাজি</string>
+    <string name="fireworks_summary">৬ জানুয়ারি পর্যন্ত অ্যাপ খোলার সময় কিছুক্ষণ আতশবাজি দেখান। থামাতে যেকোনও জায়গায় ট্যাপ করুন।</string>
+    <string name="snow_summary">ডিসেম্বরে প্রথম ১০ সেকেন্ড জোরে, তারপর হালকা তুষার পড়ে। বন্ধ করতে তুষারকণায় ট্যাপ করুন।</string>
+</resources>

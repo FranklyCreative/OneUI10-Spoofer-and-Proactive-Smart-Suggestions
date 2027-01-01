@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_theme">थीम</string>
+    <string name="ui_theme_auto">फ़ोन की सेटिंग के अनुसार</string>
+    <string name="ui_theme_light">हल्की</string>
+    <string name="ui_theme_dark">गहरी</string>
+    <string name="ui_feedback">छूने पर कंपन</string>
+    <string name="ui_feedback_hint">बटन और स्विच छूने पर कंपन करें</string>
+    <string name="ui_feedback_try">कंपन जाँचें</string>
+    <string name="ui_sections">सेक्शन पर जाएँ</string>
+    <string name="ui_display_desc">थीम, भाषा और कंपन</string>
+</resources>

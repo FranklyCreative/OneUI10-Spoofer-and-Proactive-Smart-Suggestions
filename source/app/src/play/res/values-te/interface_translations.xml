@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sesl_menu_diagnostics">పరికర డయాగ్నస్టిక్స్</string>
+    <string name="sesl_menu_privacy_policy">గోప్యతా విధానం</string>
+    <string name="sesl_nav_smart_replies">స్మార్ట్ జవాబులు</string>
+    <string name="ui_about">గురించి</string>
+    <string name="ui_app_logs">యాప్ లాగ్‌లు</string>
+    <string name="ui_appearance_haptics">రూపం, స్పర్శ స్పందన</string>
+    <string name="ui_compatibility_diagnostics">అనుకూలత, డయాగ్నస్టిక్స్</string>
+    <string name="ui_device_diagnostics_report_2">పరికర డయాగ్నస్టిక్స్ నివేదిక</string>
+    <string name="ui_device_status">పరికరం స్థితి</string>
+    <string name="ui_galaxy_s_z_and_a_series_one">Galaxy S, Z, A సిరీస్‌లకు One UI 3.1 నుంచి 9.5 వరకు అవలోకనం</string>
+    <string name="ui_galaxy_s_z_and_a_series_support">Galaxy S, Z, A సిరీస్‌లకు One UI 3.1 నుంచి 9.5 వరకు మద్దతు</string>
+    <string name="ui_google_play_edition">Google Play ఎడిషన్</string>
+    <string name="ui_guides_and_projects">గైడ్‌లు, ప్రాజెక్ట్‌లు</string>
+    <string name="ui_how_oneui_pro_keeps_notifications_and_diagnostics">OneUi Pro నోటిఫికేషన్‌లు, డయాగ్నస్టిక్స్‌ను ఎలా ప్రైవేట్‌గా ఉంచుతుంది</string>
+    <string name="ui_on_device_ai_engine">పరికరంలోని AI ఇంజిన్</string>
+    <string name="ui_on_device_privacy">పరికరంలో గోప్యత</string>
+    <string name="ui_permissions_privacy">అనుమతులు, గోప్యత</string>
+    <string name="ui_privacy_sanitised_read_only_device_and_companion">వ్యక్తిగత వివరాలు తొలగించిన, చదవడానికి మాత్రమే పరికరం, అనుబంధ యాప్‌ల నివేదిక</string>
+    <string name="ui_release_news_and_one_ui_guides">విడుదల వార్తలు, One UI గైడ్‌లు</string>
+    <string name="ui_running_locally_on_this_device">ఈ పరికరంలో స్థానికంగా అమలవుతోంది</string>
+    <string name="ui_sanitised_app_logs">వ్యక్తిగత వివరాలు తొలగించిన యాప్ లాగ్‌లు</string>
+    <string name="ui_screen_edge_aurora_glow">స్క్రీన్ అంచు అరోరా మెరుపు</string>
+    <string name="ui_structured_local_app_sandbox_logs_sanitised">యాప్ ప్రైవేట్ ప్రాంతంలోని క్రమబద్ధమైన స్థానిక లాగ్‌లు (వ్యక్తిగత వివరాలు తొలగించాం)</string>
+    <string name="ui_subtle_bezel_pulse_on_launch_and_major">ప్రారంభంలో, ప్రధాన చర్యలలో అంచున సున్నితమైన తరంగం</string>
+    <string name="ui_zero_ads_zero_tracking_on_device_notification">ప్రకటనలు లేవు, ట్రాకింగ్ లేదు, నోటిఫికేషన్‌లు పరికరంలోనే ప్రాసెస్ అవుతాయి</string>
+</resources>

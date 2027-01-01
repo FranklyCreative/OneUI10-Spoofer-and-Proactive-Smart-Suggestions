@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_theme">السمة</string>
+    <string name="ui_theme_auto">اتباع إعدادات الهاتف</string>
+    <string name="ui_theme_light">فاتح</string>
+    <string name="ui_theme_dark">داكن</string>
+    <string name="ui_feedback">اهتزاز اللمس</string>
+    <string name="ui_feedback_hint">الاهتزاز عند لمس الأزرار والمفاتيح</string>
+    <string name="ui_feedback_try">اختبار الاهتزاز</string>
+    <string name="ui_sections">الانتقال إلى قسم</string>
+    <string name="ui_display_desc">السمة واللغة والاهتزاز</string>
+</resources>

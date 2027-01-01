@@ -408,7 +408,8 @@ public final class AppsFragment extends BaseSeslPrefsFragment implements Setting
                 || "Restart managed apps".equals(hit.title)) {
             return FlavorUiBridge.SETTINGS_LOGS;
         }
-        if ("HD linear-motor haptics".equals(hit.title)
+        if ("Theme".equals(hit.title) || "App language".equals(hit.title)
+                || "HD linear-motor haptics".equals(hit.title)
                 || "Test haptics showcase".equals(hit.title)
                 || "December snow".equals(hit.title)) {
             return FlavorUiBridge.SETTINGS_APPEARANCE;
@@ -420,6 +421,17 @@ public final class AppsFragment extends BaseSeslPrefsFragment implements Setting
             return FlavorUiBridge.SETTINGS_UPDATES;
         }
         return FlavorUiBridge.SETTINGS_ABOUT;
+    }
+
+    private java.util.Map<FeatureSearch, String> labels;
+    private java.util.Map<FeatureSearch, String> searchLabels() {
+        if (labels == null) {
+            labels = new java.util.HashMap<>();
+            for (FeatureSearch item : FeatureSearch.all()) {
+                labels.put(item, UiLabels.text(requireContext(), item.title));
+            }
+        }
+        return labels;
     }
 
     private void applyFilter() {
@@ -440,17 +452,18 @@ public final class AppsFragment extends BaseSeslPrefsFragment implements Setting
 
         if (readiness==null) readiness=new FeatureReadiness(this);
         found = availableOnly && query.trim().isEmpty() && !selectedOnly
-                ? new java.util.ArrayList<>(FeatureSearch.all()) : FeatureSearch.find(query, selectedOnly, saved);
+                ? new java.util.ArrayList<>(FeatureSearch.all()) : FeatureSearch.find(query, selectedOnly, saved, searchLabels());
         if (availableOnly) found.removeIf(item -> readiness.blocker(item)!=null);
         matches.removeAll();
         java.util.EnumSet<AppTopic> covered = java.util.EnumSet.noneOf(AppTopic.class);
         for (FeatureSearch hit : found) {
             covered.add(hit.group);
-            String detail = hit.group.title + (hit.key == null ? "" : hit.on(saved) ? "  \u00b7  On" : "  \u00b7  Off");
+            String detail = UiLabels.text(requireContext(), hit.group.title)
+                    + (hit.key == null ? "" : "  ·  " + getString(hit.on(saved) ? R.string.tour_on : R.string.tour_off));
             String missing = readiness.blocker(hit);
             if (missing!=null) detail += "\n" + missing;
             Preference match = new SearchHitPreference(this,hit);
-            match.setTitle(hit.title);
+            match.setTitle(searchLabels().get(hit));
             match.setSummary(detail);
             match.setSingleLineTitle(false);
             match.setIconSpaceReserved(false);
@@ -466,7 +479,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment implements Setting
                 MenuArtwork.section(match, hit.group.title);
             }
         }
-        matches.setTitle(selectedOnly ? "Enabled switches · Hold to pin" : "Hold to pin · Info opens setup checks");
+        matches.setTitle(getString(selectedOnly ? R.string.ui_enabled_pin : R.string.ui_pin_help));
         matches.setVisible(!found.isEmpty());
 
         boolean hasTopics = false;

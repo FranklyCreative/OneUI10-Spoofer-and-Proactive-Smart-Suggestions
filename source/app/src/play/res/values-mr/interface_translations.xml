@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sesl_menu_diagnostics">डिव्हाइसचे निदान</string>
+    <string name="sesl_menu_privacy_policy">गोपनीयता धोरण</string>
+    <string name="sesl_nav_smart_replies">स्मार्ट उत्तरे</string>
+    <string name="ui_about">परिचय</string>
+    <string name="ui_app_logs">अॅपचे लॉग</string>
+    <string name="ui_appearance_haptics">दिसणे आणि हॅप्टिक प्रतिसाद</string>
+    <string name="ui_compatibility_diagnostics">सुसंगतता आणि निदान</string>
+    <string name="ui_device_diagnostics_report_2">डिव्हाइसचा निदान अहवाल</string>
+    <string name="ui_device_status">डिव्हाइसची स्थिती</string>
+    <string name="ui_galaxy_s_z_and_a_series_one">Galaxy S, Z आणि A मालिकेवरील One UI 3.1 ते 9.5 चा आढावा</string>
+    <string name="ui_galaxy_s_z_and_a_series_support">One UI 3.1 ते 9.5 वरील Galaxy S, Z आणि A मालिकेसाठी समर्थन</string>
+    <string name="ui_google_play_edition">Google Play आवृत्ती</string>
+    <string name="ui_guides_and_projects">मार्गदर्शिका आणि प्रोजेक्ट</string>
+    <string name="ui_how_oneui_pro_keeps_notifications_and_diagnostics">OneUi Pro सूचना आणि निदानाची माहिती खासगी कशी ठेवते</string>
+    <string name="ui_on_device_ai_engine">डिव्हाइसवरील AI इंजिन</string>
+    <string name="ui_on_device_privacy">डिव्हाइसवरील गोपनीयता</string>
+    <string name="ui_permissions_privacy">परवानग्या आणि गोपनीयता</string>
+    <string name="ui_privacy_sanitised_read_only_device_and_companion">खासगी माहिती वगळलेला डिव्हाइस आणि पूरक अॅप्सचा केवळ वाचनीय अहवाल</string>
+    <string name="ui_release_news_and_one_ui_guides">रिलीझच्या बातम्या आणि One UI मार्गदर्शिका</string>
+    <string name="ui_running_locally_on_this_device">याच डिव्हाइसवर चालत आहे</string>
+    <string name="ui_sanitised_app_logs">खासगी माहिती वगळलेले अॅप लॉग</string>
+    <string name="ui_screen_edge_aurora_glow">स्क्रीनच्या कडेवरील ऑरोरा झळाळी</string>
+    <string name="ui_structured_local_app_sandbox_logs_sanitised">अॅपच्या सँडबॉक्समधील स्थानिक संरचित लॉग (खासगी माहिती वगळून)</string>
+    <string name="ui_subtle_bezel_pulse_on_launch_and_major">सुरू करताना आणि मुख्य कृतींवेळी बेझलवर सौम्य स्पंदन</string>
+    <string name="ui_zero_ads_zero_tracking_on_device_notification">जाहिराती नाहीत, ट्रॅकिंग नाही, सूचनांवर डिव्हाइसवरच प्रक्रिया</string>
+</resources>

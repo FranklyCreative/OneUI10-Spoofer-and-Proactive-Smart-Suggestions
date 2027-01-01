@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_inactive">ماژول غیرفعال است</string>
+    <string name="ui_enable_tip">در مدیر ماژول‌ها OneUi Pro را فعال و برنامه‌ها را انتخاب کنید. سپس OneUi Pro را دوباره باز کنید.</string>
+    <string name="tour_apps">برنامه‌های سامسونگ</string>
+    <string name="tour_sub">برنامه‌ها، جلوه‌ها و وصله‌های سیستم</string>
+    <string name="tour_check">بررسی راه‌اندازی</string>
+    <string name="tour_check_s">سازگاری، راه‌اندازی مجدد و بازیابی</string>
+    <string name="tour_system">رابط سیستم و صفحه قفل</string>
+    <string name="tour_smart">پیشنهادهای هوشمند و پیش‌دستانه</string>
+    <string name="tour_gallery">گالری</string>
+    <string name="tour_camera">دوربین</string>
+    <string name="tour_keyboard">صفحه کلید سامسونگ و نوشتن</string>
+    <string name="tour_web">Bixby و اینترنت سامسونگ</string>
+    <string name="tour_phone">تلفن، رسانه و سلامت</string>
+    <string name="tour_others">سایر برنامه‌های سامسونگ</string>
+    <string name="tour_patch_title">وصله‌های سیستم و تنظیمات پیشرفته</string>
+    <string name="tour_targets">اهداف و وصله‌ها</string>
+    <string name="tour_downloads">دانلودها و به‌روزرسانی‌ها</string>
+    <string name="tour_my">تنظیمات من</string>
+    <string name="tour_news">تازه‌ها</string>
+    <string name="tour_close">بستن</string>
+    <string name="tour_cam_open">باز کردن دوربین</string>
+    <string name="tour_restart">راه‌اندازی مجدد دوربین</string>
+    <string name="tour_save">ابتدا ضبط را ذخیره کنید.</string>
+    <string name="tour_live">%1$d فعال</string>
+    <string name="tour_backup">پشتیبان‌گیری و بازنشانی</string>
+    <string name="tour_logs">گزارش‌ها و عیب‌یابی</string>
+    <string name="tour_look">ظاهر و لرزش</string>
+    <string name="tour_updates">به‌روزرسانی و حریم خصوصی</string>
+    <string name="tour_about">درباره و قدردانی</string>
+    <string name="tour_b_desc">ذخیره و بازیابی تنظیمات یا بازنشانی</string>
+    <string name="tour_l_desc">گزارش اشکال، رویدادها و بررسی ماژول</string>
+    <string name="tour_a_info">نسخه، انتشارها و مجوزها</string>
+    <string name="tour_u_desc">به‌روزرسانی‌ها و گزارش خرابی</string>
+    <string name="menu_backup">پشتیبان‌گیری و بازنشانی</string>
+    <string name="menu_logs">گزارش‌ها و عیب‌یابی</string>
+    <string name="menu_appearance">ظاهر و لرزش</string>
+    <string name="menu_updates">به‌روزرسانی و حریم خصوصی</string>
+    <string name="menu_about">درباره و قدردانی</string>
+    <string name="ui_preview_glow">پیش‌نمایش درخشش لبه‌ها</string>
+    <string name="ui_enabled_pin">کلیدهای فعال · برای سنجاق کردن نگه دارید</string>
+    <string name="ui_pin_help">برای سنجاق کردن نگه دارید یا روی اطلاعات بزنید</string>
+</resources>

@@ -6,7 +6,7 @@
         android:textColor="@color/ctx_text" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
         android:orientation="vertical" android:background="@drawable/frosted_card"
-        android:paddingLeft="14dp" android:paddingRight="14dp" android:paddingTop="12dp" android:paddingBottom="12dp">
+        android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="12dp" android:paddingBottom="12dp">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="horizontal" android:gravity="center_vertical">
             <ProgressBar android:id="@+id/star_loop" android:layout_width="18dp" android:layout_height="18dp"
@@ -34,7 +34,7 @@
         <LinearLayout android:id="@+id/chipbox0" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="6dp" android:background="@drawable/pill_bg" android:minHeight="34dp"
             android:orientation="horizontal" android:gravity="center_vertical"
-            android:paddingLeft="12dp" android:paddingRight="14dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:visibility="gone">
+            android:paddingStart="12dp" android:paddingEnd="14dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:visibility="gone">
             <ProgressBar android:layout_width="14dp" android:layout_height="14dp"
                 android:indeterminate="true" android:indeterminateDrawable="@drawable/sparkle_burst" />
             <TextView android:id="@+id/chip0" android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -43,7 +43,7 @@
         <LinearLayout android:id="@+id/chipbox1" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="6dp" android:background="@drawable/pill_bg" android:minHeight="34dp"
             android:orientation="horizontal" android:gravity="center_vertical"
-            android:paddingLeft="12dp" android:paddingRight="14dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:visibility="gone">
+            android:paddingStart="12dp" android:paddingEnd="14dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:visibility="gone">
             <ProgressBar android:layout_width="14dp" android:layout_height="14dp"
                 android:indeterminate="true" android:indeterminateDrawable="@drawable/sparkle_burst" />
             <TextView android:id="@+id/chip1" android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -52,7 +52,7 @@
         <LinearLayout android:id="@+id/chipbox2" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="6dp" android:background="@drawable/pill_bg" android:minHeight="34dp"
             android:orientation="horizontal" android:gravity="center_vertical"
-            android:paddingLeft="12dp" android:paddingRight="14dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:visibility="gone">
+            android:paddingStart="12dp" android:paddingEnd="14dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:visibility="gone">
             <ProgressBar android:layout_width="14dp" android:layout_height="14dp"
                 android:indeterminate="true" android:indeterminateDrawable="@drawable/sparkle_burst" />
             <TextView android:id="@+id/chip2" android:layout_width="wrap_content" android:layout_height="wrap_content"

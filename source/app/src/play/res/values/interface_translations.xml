@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_about">About</string>
+    <string name="ui_app_logs">App logs</string>
+    <string name="ui_appearance_haptics">Appearance &amp; haptics</string>
+    <string name="ui_compatibility_diagnostics">Compatibility &amp; diagnostics</string>
+    <string name="ui_device_diagnostics_report_2">Device diagnostics report</string>
+    <string name="ui_device_status">Device status</string>
+    <string name="ui_galaxy_s_z_and_a_series_one">Galaxy S, Z, and A-series One UI 3.1 to 9.5 overview</string>
+    <string name="ui_galaxy_s_z_and_a_series_support">Galaxy S, Z, and A-series support from One UI 3.1 to 9.5</string>
+    <string name="ui_google_play_edition">Google Play edition</string>
+    <string name="ui_guides_and_projects">Guides and projects</string>
+    <string name="ui_how_oneui_pro_keeps_notifications_and_diagnostics">How OneUi Pro keeps notifications and diagnostics private</string>
+    <string name="ui_on_device_ai_engine">On-device AI engine</string>
+    <string name="ui_on_device_privacy">On-device privacy</string>
+    <string name="ui_permissions_privacy">Permissions &amp; privacy</string>
+    <string name="ui_privacy_sanitised_read_only_device_and_companion">Privacy-sanitised read-only device and companion report</string>
+    <string name="ui_release_news_and_one_ui_guides">Release news and One UI guides</string>
+    <string name="ui_running_locally_on_this_device">Running locally on this device</string>
+    <string name="ui_sanitised_app_logs">Sanitised app logs</string>
+    <string name="ui_screen_edge_aurora_glow">Screen-edge aurora glow</string>
+    <string name="ui_structured_local_app_sandbox_logs_sanitised">Structured local app-sandbox logs (sanitised)</string>
+    <string name="ui_subtle_bezel_pulse_on_launch_and_major">Subtle bezel pulse on launch and major actions</string>
+    <string name="ui_zero_ads_zero_tracking_on_device_notification">Zero ads, zero tracking, on-device notification processing</string>
+</resources>

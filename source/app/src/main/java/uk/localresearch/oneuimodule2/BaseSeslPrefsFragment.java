@@ -53,6 +53,7 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
         SettingsHost h = host();
         if (h != null && h.getSpoofPrefs() != null) {
             buildPreferences(screen);
+            translateRows(screen);
             freshlyBuilt = true;
         }
     }
@@ -114,6 +115,26 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
             screen.removeAll();
         }
         buildPreferences(screen);
+        translateRows(screen);
+    }
+
+    private void translateRows(androidx.preference.PreferenceGroup group) {
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            Preference row = group.getPreference(i);
+            CharSequence label = row.getTitle();
+            if (label instanceof String) {
+                String translated = UiLabels.text(requireContext(), label.toString());
+                if (!translated.contentEquals(label)) row.setTitle(translated);
+            }
+            if (row.getSummaryProvider() == null && row.getSummary() instanceof String) {
+                String summary = row.getSummary().toString();
+                String translated = UiLabels.text(requireContext(), summary);
+                if (!translated.equals(summary)) row.setSummary(translated);
+            }
+            if (row instanceof androidx.preference.PreferenceGroup) {
+                translateRows((androidx.preference.PreferenceGroup) row);
+            }
+        }
     }
 
     // Wait for SESL to finish rebuilding and animating the preference list.
@@ -128,7 +149,8 @@ abstract class BaseSeslPrefsFragment extends PreferenceFragmentCompat {
             Preference item=adapter.getItem(i);
             if (item==null || item instanceof PreferenceCategory || item.getTitle()==null) continue;
             String label=item.getTitle().toString();
-            if (!label.equals(title) && !label.startsWith(title+" (AI ")) continue;
+            String localized = UiLabels.text(requireContext(), title);
+            if (!label.equals(title) && !label.equals(localized) && !label.startsWith(title+" (AI ")) continue;
             final int index=i;
             int space=Math.max(0,list.getHeight()-list.getPaddingBottom()-list.getPaddingTop());
             ((androidx.recyclerview.widget.LinearLayoutManager)manager).scrollToPositionWithOffset(index,space/4);

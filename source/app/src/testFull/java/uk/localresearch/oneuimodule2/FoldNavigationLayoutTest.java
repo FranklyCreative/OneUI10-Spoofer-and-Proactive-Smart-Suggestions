@@ -28,6 +28,137 @@ import org.robolectric.shadows.ShadowChoreographer;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = 35, application = Application.class)
 public class FoldNavigationLayoutTest {
+    @Test public void localizedNavigationAndSearchRespectThemeAndRouteInEightLanguages() {
+        Application app = RuntimeEnvironment.getApplication();
+        java.util.Set<String> tags = new java.util.LinkedHashSet<>();
+        try (android.content.res.XmlResourceParser xml = app.getResources().getXml(R.xml.locales_config)) {
+            while (xml.next() != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+                if (xml.getEventType() == org.xmlpull.v1.XmlPullParser.START_TAG && "locale".equals(xml.getName())) {
+                    tags.add(xml.getAttributeValue("http://schemas.android.com/apk/res/android","name"));
+                }
+            }
+        } catch (Exception e) { throw new AssertionError(e); }
+        assertEquals(8, tags.size());
+        assertEquals(tags, new java.util.LinkedHashSet<>(java.util.Arrays.asList(AppLanguage.TAGS)
+                .subList(1, AppLanguage.TAGS.length)));
+        for (String tag : tags) {
+            for (int night : new int[]{16, 32}) {
+                android.content.res.Configuration cfg = new android.content.res.Configuration(app.getResources().getConfiguration());
+                cfg.setLocale(java.util.Locale.forLanguageTag(tag));
+                cfg.uiMode = (cfg.uiMode & ~android.content.res.Configuration.UI_MODE_NIGHT_MASK) | night;
+                android.content.Context context = app.createConfigurationContext(cfg);
+                assertEquals(tag, ("ar".equals(tag) || "fa".equals(tag)) ? 1 : 0, context.getResources().getConfiguration().getLayoutDirection());
+                assertEquals(tag, context.getString(R.string.ui_theme_auto), AppAppearance.label(context));
+                assertFalse(tag, AppLanguage.label(context, tag).isBlank());
+                for (int id : new int[]{R.string.app_language, R.string.ui_theme, R.string.ui_theme_dark,
+                        R.string.ui_theme_light, R.string.features_tab, R.string.settings_tab,
+                        R.string.tour_camera, R.string.tour_gallery, R.string.tour_look, R.string.ui_sections,
+                        R.string.fireworks_title, R.string.fireworks_summary, R.string.snow_summary,
+                        R.string.ui_preview_glow, R.string.ui_pin_help, R.string.ui_enabled_pin}) {
+                    assertFalse(tag, context.getString(id).isBlank());
+                    if (!"en".equals(tag)) assertNotEquals(tag + " " + app.getString(id), app.getString(id), context.getString(id));
+                }
+                java.util.Map<FeatureSearch,String> labels = new java.util.HashMap<>();
+                for (FeatureSearch item : FeatureSearch.all()) labels.put(item, UiLabels.text(context, item.title));
+                for (String title : new String[]{"Theme","App language","HD linear-motor haptics"}) {
+                    String display = UiLabels.text(context, title);
+                    var hits = FeatureSearch.find(display, false, java.util.Collections.emptyMap(), labels);
+                    assertFalse(tag + " " + title, hits.isEmpty());
+                    assertEquals(tag + " " + title, title, hits.get(0).title);
+                }
+            }
+        }
+    }
+
+    @Test @Config(qualifiers = "ar-rEG-ldrtl-w360dp-h800dp-night-xhdpi")
+    public void arabicAppearanceOpensOnTheRightSectionAndHasACancellableThemeChoice() {
+        prepareNavigation();
+        try (var host = Robolectric.buildActivity(SettingsActivity.class).setup().visible()) {
+            SettingsActivity screen = host.get();
+            settle(screen);
+            ((BottomNavigationView) screen.findViewById(R.id.bottom_navigation)).setSelectedItemId(R.id.nav_tools);
+            settle(screen);
+            var fm = screen.getSupportFragmentManager();
+            ToolsPrefsFragment overview = (ToolsPrefsFragment) fm.findFragmentById(R.id.fragment_container);
+            var group = (androidx.preference.PreferenceGroup) overview.getPreferenceScreen().getPreference(0);
+            androidx.preference.Preference appearance = null;
+            for (int i = 0; i < group.getPreferenceCount(); i++) {
+                if (screen.getString(R.string.tour_look).contentEquals(group.getPreference(i).getTitle())) appearance = group.getPreference(i);
+            }
+            assertNotNull(appearance);
+            appearance.performClick();
+            settle(screen);
+            ToolsPrefsFragment page = (ToolsPrefsFragment) fm.findFragmentById(R.id.fragment_container);
+            androidx.preference.Preference theme = page.findPreference("app_appearance");
+            assertNotNull(theme);
+            assertTrue(theme.isSelectable());
+            assertEquals(screen.getString(R.string.ui_theme_auto), theme.getSummary());
+            assertFalse(SectionPicker.available(page));
+            theme.performClick();
+            settle(screen);
+            androidx.appcompat.app.AlertDialog dialog = (androidx.appcompat.app.AlertDialog)
+                    org.robolectric.shadows.ShadowDialog.getLatestDialog();
+            assertTrue(dialog.isShowing());
+            assertEquals(3, dialog.getListView().getCount());
+            dialog.cancel();
+            assertEquals(0, AppAppearance.selected(screen));
+        }
+    }
+
+    // Keep labels presentation-only. Each translated index must still open its original section.
+    private static void checkLocalizedSettings(String tag) {
+        prepareNavigation();
+        try (var host = Robolectric.buildActivity(SettingsActivity.class).setup().visible()) {
+            SettingsActivity screen = host.get();
+            settle(screen);
+            assertEquals(tag, screen.getResources().getConfiguration().getLocales().get(0).getLanguage());
+            var tabs = (BottomNavigationView) screen.findViewById(R.id.bottom_navigation);
+            tabs.setSelectedItemId(R.id.nav_system);
+            settle(screen);
+            var fm = screen.getSupportFragmentManager();
+            assertTrue(fm.findFragmentById(R.id.fragment_container) instanceof AppsFragment);
+            tabs.setSelectedItemId(R.id.nav_tools);
+            settle(screen);
+            int[] titles = {R.string.tour_backup, R.string.tour_logs, R.string.tour_look,
+                    R.string.tour_updates, R.string.tour_about};
+            for (int title : titles) {
+                ToolsPrefsFragment overview = (ToolsPrefsFragment) fm.findFragmentById(R.id.fragment_container);
+                var links = (androidx.preference.PreferenceGroup) overview.getPreferenceScreen().getPreference(0);
+                androidx.preference.Preference link = null;
+                for (int i = 0; i < links.getPreferenceCount(); i++) {
+                    if (screen.getString(title).contentEquals(links.getPreference(i).getTitle())) link = links.getPreference(i);
+                }
+                assertNotNull(tag+" "+screen.getString(title), link);
+                link.performClick();
+                settle(screen);
+                ToolsPrefsFragment page = (ToolsPrefsFragment) fm.findFragmentById(R.id.fragment_container);
+                assertNotSame(overview, page);
+                assertTrue(page.getListView().getAdapter().getItemCount() > 1);
+                if (title == R.string.tour_about) assertTrue(SectionPicker.available(page));
+                screen.getOnBackPressedDispatcher().onBackPressed();
+                settle(screen);
+                assertSame(overview, fm.findFragmentById(R.id.fragment_container));
+            }
+        }
+    }
+
+    @Test @Config(qualifiers = "en-w360dp-h800dp-notnight-xhdpi")
+    public void enSettingsRoundTrip() { checkLocalizedSettings("en"); }
+    @Test @Config(qualifiers = "fa-ldrtl-w360dp-h800dp-night-xhdpi")
+    public void faSettingsRoundTrip() { checkLocalizedSettings("fa"); }
+    @Test @Config(qualifiers = "hi-w360dp-h800dp-notnight-xhdpi")
+    public void hiSettingsRoundTrip() { checkLocalizedSettings("hi"); }
+    @Test @Config(qualifiers = "ar-ldrtl-w360dp-h800dp-night-xhdpi")
+    public void arSettingsRoundTrip() { checkLocalizedSettings("ar"); }
+    @Test @Config(qualifiers = "bn-w360dp-h800dp-notnight-xhdpi")
+    public void bnSettingsRoundTrip() { checkLocalizedSettings("bn"); }
+    @Test @Config(qualifiers = "ta-w360dp-h800dp-night-xhdpi")
+    public void taSettingsRoundTrip() { checkLocalizedSettings("ta"); }
+    @Test @Config(qualifiers = "te-w360dp-h800dp-notnight-xhdpi")
+    public void teSettingsRoundTrip() { checkLocalizedSettings("te"); }
+    @Test @Config(qualifiers = "mr-w360dp-h800dp-night-xhdpi")
+    public void mrSettingsRoundTrip() { checkLocalizedSettings("mr"); }
+
     @Test @Config(qualifiers = "en-rGB-w320dp-h748dp-notnight-xhdpi")
     public void coverKeepsBottomTabsBelowThePinnedToolbar() {
         checkFeatures(false);

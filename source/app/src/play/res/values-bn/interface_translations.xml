@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sesl_menu_diagnostics">ডিভাইস পরীক্ষা</string>
+    <string name="sesl_menu_privacy_policy">গোপনীয়তা নীতি</string>
+    <string name="sesl_nav_smart_replies">স্মার্ট উত্তর</string>
+    <string name="ui_about">পরিচিতি</string>
+    <string name="ui_app_logs">অ্যাপের লগ</string>
+    <string name="ui_appearance_haptics">চেহারা ও হ্যাপটিক ফিডব্যাক</string>
+    <string name="ui_compatibility_diagnostics">সামঞ্জস্য ও সমস্যা নির্ণয়</string>
+    <string name="ui_device_diagnostics_report_2">ডিভাইসের সমস্যা নির্ণয়ের রিপোর্ট</string>
+    <string name="ui_device_status">ডিভাইসের অবস্থা</string>
+    <string name="ui_galaxy_s_z_and_a_series_one">Galaxy S, Z ও A সিরিজে One UI 3.1 থেকে 9.5-এর সংক্ষিপ্ত পরিচিতি</string>
+    <string name="ui_galaxy_s_z_and_a_series_support">One UI 3.1 থেকে 9.5-এ Galaxy S, Z ও A সিরিজের সমর্থন</string>
+    <string name="ui_google_play_edition">Google Play সংস্করণ</string>
+    <string name="ui_guides_and_projects">নির্দেশিকা ও প্রোজেক্ট</string>
+    <string name="ui_how_oneui_pro_keeps_notifications_and_diagnostics">OneUi Pro কীভাবে বিজ্ঞপ্তি ও সমস্যা নির্ণয়ের তথ্য গোপন রাখে</string>
+    <string name="ui_on_device_ai_engine">ডিভাইসের AI ইঞ্জিন</string>
+    <string name="ui_on_device_privacy">ডিভাইসে গোপনীয়তা</string>
+    <string name="ui_permissions_privacy">অনুমতি ও গোপনীয়তা</string>
+    <string name="ui_privacy_sanitised_read_only_device_and_companion">ব্যক্তিগত তথ্য বাদ দেওয়া ডিভাইস ও সহযোগী অ্যাপের শুধু পড়ার রিপোর্ট</string>
+    <string name="ui_release_news_and_one_ui_guides">রিলিজের খবর ও One UI নির্দেশিকা</string>
+    <string name="ui_running_locally_on_this_device">শুধু এই ডিভাইসে চলছে</string>
+    <string name="ui_sanitised_app_logs">ব্যক্তিগত তথ্য সরানো অ্যাপ লগ</string>
+    <string name="ui_screen_edge_aurora_glow">স্ক্রিনের প্রান্তে অরোরার আভা</string>
+    <string name="ui_structured_local_app_sandbox_logs_sanitised">অ্যাপের স্যান্ডবক্সে সাজানো স্থানীয় লগ (ব্যক্তিগত তথ্য ছাড়া)</string>
+    <string name="ui_subtle_bezel_pulse_on_launch_and_major">চালু হওয়ার সময় ও গুরুত্বপূর্ণ কাজে বেজেলে হালকা স্পন্দন</string>
+    <string name="ui_zero_ads_zero_tracking_on_device_notification">বিজ্ঞাপন নেই, ট্র্যাকিং নেই, বিজ্ঞপ্তি প্রসেস হয় ডিভাইসেই</string>
+</resources>

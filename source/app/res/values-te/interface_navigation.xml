@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_inactive">మాడ్యూల్ సక్రియంగా లేదు</string>
+    <string name="ui_enable_tip">మాడ్యూల్ మేనేజర్‌లో OneUi Pro ఆన్ చేసి యాప్‌లను ఎంచుకోండి. తర్వాత OneUi Pro మళ్లీ తెరవండి.</string>
+    <string name="tour_apps">Samsung యాప్‌లు</string>
+    <string name="tour_sub">యాప్‌లు, కాంతి ఎఫెక్ట్‌లు, సిస్టమ్ ప్యాచ్‌లు</string>
+    <string name="tour_check">సెటప్‌ను తనిఖీ చేయండి</string>
+    <string name="tour_check_s">అనుకూలత, రీస్టార్ట్, పునరుద్ధరణ</string>
+    <string name="tour_system">సిస్టమ్ UI, లాక్ స్క్రీన్</string>
+    <string name="tour_smart">స్మార్ట్ సూచనలు, ముందస్తు సహాయం</string>
+    <string name="tour_gallery">గ్యాలరీ</string>
+    <string name="tour_camera">కెమెరా</string>
+    <string name="tour_keyboard">Samsung కీబోర్డ్, రచన</string>
+    <string name="tour_web">Bixby, Samsung ఇంటర్నెట్</string>
+    <string name="tour_phone">ఫోన్, మీడియా, ఆరోగ్యం</string>
+    <string name="tour_others">ఇతర Samsung యాప్‌లు</string>
+    <string name="tour_patch_title">సిస్టమ్ ప్యాచ్‌లు, అధునాతన సెట్టింగ్‌లు</string>
+    <string name="tour_targets">లక్ష్యాలు, ప్యాచ్‌లు</string>
+    <string name="tour_downloads">డౌన్‌లోడ్‌లు, అప్‌డేట్‌లు</string>
+    <string name="tour_my">నా సెటప్</string>
+    <string name="tour_news">కొత్తవి</string>
+    <string name="tour_cam_open">కెమెరా తెరవండి</string>
+    <string name="tour_restart">కెమెరాను రీస్టార్ట్ చేయండి</string>
+    <string name="tour_save">ముందు రికార్డింగ్ సేవ్ చేయండి.</string>
+    <string name="tour_live">%1$d సక్రియం</string>
+    <string name="ui_preview_glow">అంచుల వెలుగును చూడండి</string>
+    <string name="ui_enabled_pin">ఆన్ చేసిన స్విచ్‌లు · పిన్ చేయడానికి నొక్కి పట్టుకోండి</string>
+    <string name="ui_pin_help">పిన్ చేయడానికి నొక్కి పట్టుకోండి లేదా సెటప్ కోసం సమాచారాన్ని తాకండి</string>
+    <string name="fireworks_title">నూతన సంవత్సర బాణసంచా</string>
+    <string name="fireworks_summary">జనవరి 6 వరకు యాప్ తెరిచినప్పుడు కాసేపు బాణసంచా చూపించండి. ఆపడానికి ఎక్కడైనా నొక్కండి.</string>
+    <string name="snow_summary">డిసెంబర్‌లో మొదటి 10 సెకన్లు ఎక్కువగా, తర్వాత మెల్లగా మంచు కురుస్తుంది. ఆపడానికి మంచు గుర్తును తాకండి.</string>
+</resources>

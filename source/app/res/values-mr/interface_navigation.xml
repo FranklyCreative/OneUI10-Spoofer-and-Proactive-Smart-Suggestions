@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_inactive">मॉड्यूल सक्रिय नाही</string>
+    <string name="ui_enable_tip">मॉड्यूल व्यवस्थापकात OneUi Pro सुरू करा आणि ॲप्स निवडा. नंतर OneUi Pro पुन्हा उघडा.</string>
+    <string name="tour_apps">Samsung ॲप्स</string>
+    <string name="tour_sub">ॲप्स, प्रकाश प्रभाव आणि सिस्टम पॅच</string>
+    <string name="tour_check">सेटअप तपासा</string>
+    <string name="tour_check_s">सुसंगतता, रीस्टार्ट आणि पुनर्प्राप्ती</string>
+    <string name="tour_system">सिस्टम UI आणि लॉक स्क्रीन</string>
+    <string name="tour_smart">स्मार्ट सूचना आणि सक्रिय सहाय्य</string>
+    <string name="tour_gallery">गॅलरी</string>
+    <string name="tour_camera">कॅमेरा</string>
+    <string name="tour_keyboard">Samsung कीबोर्ड आणि लेखन</string>
+    <string name="tour_web">Bixby आणि Samsung इंटरनेट</string>
+    <string name="tour_phone">फोन, मीडिया आणि आरोग्य</string>
+    <string name="tour_others">इतर Samsung ॲप्स</string>
+    <string name="tour_patch_title">सिस्टम पॅच आणि प्रगत सेटिंग्ज</string>
+    <string name="tour_targets">लक्ष्य आणि पॅच</string>
+    <string name="tour_downloads">डाउनलोड आणि अपडेट</string>
+    <string name="tour_my">माझा सेटअप</string>
+    <string name="tour_news">नवीन काय आहे</string>
+    <string name="tour_cam_open">कॅमेरा उघडा</string>
+    <string name="tour_restart">कॅमेरा रीस्टार्ट करा</string>
+    <string name="tour_save">प्रथम रेकॉर्डिंग सेव्ह करा.</string>
+    <string name="tour_live">%1$d सक्रिय</string>
+    <string name="ui_preview_glow">कडांची चमक पहा</string>
+    <string name="ui_enabled_pin">सुरू असलेले स्विच · पिन करण्यासाठी दाबून ठेवा</string>
+    <string name="ui_pin_help">पिन करण्यासाठी दाबून ठेवा किंवा सेटअपसाठी माहितीवर टॅप करा</string>
+    <string name="fireworks_title">नववर्षाची आतषबाजी</string>
+    <string name="fireworks_summary">६ जानेवारीपर्यंत ॲप उघडताना थोडा वेळ आतषबाजी दाखवा. थांबवण्यासाठी कुठेही टॅप करा.</string>
+    <string name="snow_summary">डिसेंबरमध्ये आधी १० सेकंद जोरात आणि नंतर हळू बर्फ पडतो. बंद करण्यासाठी हिमकणावर टॅप करा.</string>
+</resources>

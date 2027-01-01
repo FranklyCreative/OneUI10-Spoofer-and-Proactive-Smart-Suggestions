@@ -57,6 +57,10 @@
         android:largeHeap="true"
         android:supportsRtl="true"
         android:localeConfig="@xml/locales_config">
+        <service android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false" android:exported="false">
+            <meta-data android:name="autoStoreLocales" android:value="true" />
+        </service>
         <!-- Enable Samsung One UI 9 Color Palette / SESL9 native theming -->
         <meta-data android:name="theming-meta" android:value="meta_998_sesl_app" />
         <uses-native-library android:name="libvndksupport.so" android:required="false"/>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_theme">থিম</string>
+    <string name="ui_theme_auto">ফোনের সেটিংস অনুযায়ী</string>
+    <string name="ui_theme_light">হালকা</string>
+    <string name="ui_theme_dark">গাঢ়</string>
+    <string name="ui_feedback">স্পর্শে কম্পন</string>
+    <string name="ui_feedback_hint">বোতাম ও সুইচে ট্যাপ করলে কম্পন হবে</string>
+    <string name="ui_feedback_try">কম্পন পরীক্ষা করুন</string>
+    <string name="ui_sections">বিভাগে যান</string>
+    <string name="ui_display_desc">থিম, ভাষা ও কম্পন</string>
+</resources>

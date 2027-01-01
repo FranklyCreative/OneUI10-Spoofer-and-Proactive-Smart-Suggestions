@@ -46,7 +46,10 @@ final class FeatureSearch {
         tool("Settings backup & restore","Backup settings (JSON)",null,"export");
         tool("Settings backup & restore","Restore settings (JSON)",null,"import");
         tool("Settings backup & restore","Reset to safe defaults",null,"reset factory defaults");
-        tool("Haptics","HD linear-motor haptics",Config.K_HAPTICS,"vibration");
+        tool("Haptics","Theme",null,"light dark display night appearance colours mode");
+        tool("Haptics","App language",null,"language locale translation");
+        tool("Haptics","HD linear-motor haptics",Config.K_HAPTICS,"touch vibration feedback");
+        tool("Haptics","Test haptics showcase",null,"test vibration");
         tool("Haptics","December snow",null,"snow winter flakes appearance");
         String about=Config.IS_PREVIEW ? "Preview" : "Updates & about";
         tool(about,"Check for updates",null,"github version");
@@ -143,7 +146,7 @@ final class FeatureSearch {
     }
 
     private static String normalize(String s) {
-        return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+"," ").trim();
+        return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{M}\\p{N}]+"," ").trim();
     }
 
     static List<FeatureSearch> all() { return Collections.unmodifiableList(INDEX); }
@@ -178,29 +181,37 @@ final class FeatureSearch {
                 && word.regionMatches(i+2,token,i+2,a-i-2));
     }
 
-    private static boolean matches(FeatureSearch item, String[] words, boolean fuzzy) {
+    private static boolean matches(String terms, String[] words, boolean fuzzy) {
         for (String w: words) {
-            if ((" "+item.terms).contains(" "+w)) continue;
+            if ((" "+terms).contains(" "+w)) continue;
             if (!fuzzy || w.length()<5) return false;
             boolean matched=false;
-            for (String token:item.terms.split(" ")) if (typo(w,token)) { matched=true; break; }
+            for (String token:terms.split(" ")) if (typo(w,token)) { matched=true; break; }
             if (!matched) return false;
         }
         return true;
     }
 
     static List<FeatureSearch> find(String text, boolean only, Map<String,?> values) {
+        return find(text, only, values, Collections.emptyMap());
+    }
+
+    // User data never enters this index. Labels are recreated for the active UI language.
+    static List<FeatureSearch> find(String text, boolean only, Map<String,?> values,
+                                    Map<FeatureSearch, String> labels) {
         String q=canonical(normalize(text));
         List<FeatureSearch> out=new ArrayList<>();
         if (q.isEmpty() && !only) return out;
         String[] words=q.split(" ");
         for (int pass=0;pass<2 && out.isEmpty();pass++) for (FeatureSearch item:INDEX) {
             if (only && !item.on(values)) continue;
-            if (!matches(item,words,pass>0)) continue;
+            String display = labels.get(item);
+            String terms = display == null ? item.terms : item.terms+" "+normalize(display);
+            if (!matches(terms,words,pass>0)) continue;
             out.add(item);
         }
         if (!q.isEmpty()) out.sort(Comparator.comparingInt(i -> {
-            String name=normalize(i.title);
+            String name=normalize(labels.getOrDefault(i, i.title));
             return name.equals(q) ? 0 : name.startsWith(q) ? 1 : name.contains(q) ? 2 : i.key!=null ? 3 : 4;
         }));
         return out;

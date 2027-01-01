@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_theme">پوسته</string>
+    <string name="ui_theme_auto">مطابق تنظیمات تلفن</string>
+    <string name="ui_theme_light">روشن</string>
+    <string name="ui_theme_dark">تیره</string>
+    <string name="ui_feedback">لرزش لمسی</string>
+    <string name="ui_feedback_hint">لرزش هنگام لمس دکمه‌ها و کلیدها</string>
+    <string name="ui_feedback_try">آزمایش لرزش</string>
+    <string name="ui_sections">رفتن به بخش</string>
+    <string name="ui_display_desc">پوسته، زبان و لرزش</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_theme">థీమ్</string>
+    <string name="ui_theme_auto">ఫోన్ సెట్టింగ్‌ల ప్రకారం</string>
+    <string name="ui_theme_light">లైట్</string>
+    <string name="ui_theme_dark">డార్క్</string>
+    <string name="ui_feedback">స్పర్శ వైబ్రేషన్</string>
+    <string name="ui_feedback_hint">బటన్‌లు, స్విచ్‌లను తాకినప్పుడు వైబ్రేట్ అవుతుంది</string>
+    <string name="ui_feedback_try">వైబ్రేషన్ పరీక్షించండి</string>
+    <string name="ui_sections">విభాగానికి వెళ్లండి</string>
+    <string name="ui_display_desc">థీమ్, భాష, వైబ్రేషన్</string>
+</resources>

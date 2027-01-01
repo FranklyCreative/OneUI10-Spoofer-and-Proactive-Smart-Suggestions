@@ -37,6 +37,12 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
                     screen.removePreference(group);
                 }
             }
+            // The toolbar already names a single-section screen. Preserve descriptions
+            // and all section headings on pages split into several groups.
+            if (screen.getPreferenceCount() == 1
+                    && android.text.TextUtils.equals(screen.getPreference(0).getTitle(), section)) {
+                screen.getPreference(0).setTitle(null);
+            }
             return;
         }
         java.util.List<String> sections = new java.util.ArrayList<>();
@@ -51,7 +57,8 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
             for (int k=0;k<group.getPreferenceCount();k++) {
                 androidx.preference.Preference child=group.getPreference(k);
                 if(child.isVisible() && child.getTitle()!=null) {
-                    items.add(child.getTitle()+"  ·  "+title);
+                    items.add(UiLabels.text(requireContext(), child.getTitle().toString())
+                            +"  ·  "+UiLabels.text(requireContext(), title));
                     parents.add(destination);
                 }
             }
@@ -120,7 +127,7 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
     private String sectionSubtitle(String title) {
         if ("Backup & Reset".equals(title)) return getString(R.string.tour_b_desc);
         if ("Logs & Diagnostics".equals(title)) return getString(R.string.tour_l_desc);
-        if ("Appearance & Haptics".equals(title)) return getString(R.string.tour_a_desc);
+        if ("Appearance & Haptics".equals(title)) return getString(R.string.ui_display_desc);
         if ("Updates & Privacy".equals(title)) return getString(R.string.tour_u_desc);
         if ("About & Credits".equals(title)) return getString(R.string.tour_a_info);
         return null;
@@ -232,10 +239,20 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
     }
 
     void addHapticsPreferencesInto(@NonNull PreferenceCategory cat, @NonNull final SharedPreferences prefs) {
+        androidx.preference.Preference theme = addActionPref(cat, R.drawable.ic_oui_brightness_outline,
+                getString(R.string.ui_theme), AppAppearance.label(requireContext()), null,
+                () -> AppAppearance.show(requireContext(), () -> {
+                    androidx.preference.Preference row = findPreference("app_appearance");
+                    if (row != null) row.setSummary(AppAppearance.label(row.getContext()));
+                }));
+        theme.setKey("app_appearance");
+        addActionPref(cat, R.drawable.ic_oui_keyboard_language_nomal,
+                getString(R.string.app_language), AppLanguage.currentLabel(requireContext()), null,
+                () -> AppLanguage.show(requireContext()));
         addSwitchPref(cat,
                 R.drawable.ic_oui_vibrate,
-                "HD linear-motor haptics",
-                "Crisp Samsung tactile primitives on switches, taps, and aurora pulses",
+                getString(R.string.ui_feedback),
+                getString(R.string.ui_feedback_hint),
                 prefs.getBoolean(Config.K_HAPTICS, Config.D_HAPTICS),
                 true,
                 checked -> {
@@ -248,8 +265,8 @@ public final class ToolsPrefsFragment extends BaseSeslPrefsFragment {
                 });
         addActionPref(cat,
                 R.drawable.ic_oui_sound_vibrate,
-                "Test haptics showcase",
-                "Feel tap, toggle, aurora pulse, and confirmation primitives",
+                getString(R.string.ui_feedback_try),
+                null,
                 R.color.oneui_primary,
                 () -> {
                     View rv = getListView();
