@@ -14,6 +14,15 @@ Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector m
 
 **Use at your own risk.** This is a personal test module, not an official or supported tool, and it is not affiliated with Samsung or Google.
 
+### Testing on the call features branch
+
+This section covers unreleased Full changes. The public 4.9.7 APK is unchanged.
+
+- **Features → Phone, Media & Health → Call features** opens the saved-settings check. Samsung Call settings opens only on a tap. The three entries show the available Android switches and whether the regular WhatsApp package appears on each list. Private or absent values stay unknown. The page neither starts audio processing nor changes a setting. The Quick panel is controlled by Samsung during the call. Scam detection additionally depends on a supported regional provider and language. A saved setting cannot confirm eligibility.
+- **Features → Smart Suggestions & Proactive → Galaxy Labs features** checks the installed Content Credentials service and each app’s service permission for Camera and Voice Recorder. These checks cannot prove that a file will receive credentials. Data to use opens directly only when Samsung allows it. Otherwise the page offers the public Galaxy AI settings screen if available.
+- **Galaxy Labs** remains responsible for its own options. Where the companion is present the pages list caller device checks, greetings, web automation, hearing health, powered-off alarms, destination weather, the assistant flashlight and perimenopause. Only explicit Boolean selections visible to the existing overlap reader get a status. Open Galaxy Labs to review its actual controls. This branch does not copy its hooks or grant access to restricted screens. See the [companion release notes](https://github.com/erikhoevik/Galaxy-Labs-Releases/releases).
+- **Features → Camera → Auto portrait in Photo mode** is experimental and off by default. The opt-in from the [Auto portrait branch](https://github.com/FranklyCreative/OneUI10-Spoofer-and-Proactive-Smart-Suggestions/commit/d284864fff29bc85ef85cb49ca1acab270a62b60) is limited to SM-S948B on S948BXXU7ZZLF with Camera 17.5.02.1 and AI 20271. Leave it off if the system or Galaxy Labs already supplies it. To undo, switch it off and restart Camera. It does not change Portrait video or Suggest framing. Live subject detection is unverified.
+
 ### Find a feature (Full and Preview)
 
 **[Animated installation guide](INSTALL-GUIDE.md)** · See all six steps after installation, or open **Home → Restart & Verify → Replay 6-step installation tour**. Tap the magnifying glass in the toolbar to search across **Features** and **Settings**. Choose a result to highlight its setting without changing it. **Enabled only** filters saved switches and does not prove a feature is working.
@@ -453,6 +462,8 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 | Galaxy S23, S22, S21 (One UI 6.1, Android 14) | Works | Unavailable (Capture 6.3.50 requires Android 15 / SDK 35) | Needs Android 17 | Needs One UI 9.5 | Rules fallback / Gemma if 8 GB+ RAM |
 
 ## Changelog
+
+- **Unreleased, Full** Added read-only Call features and Galaxy Labs checks, translated search terms and the opt-in Auto portrait preview. Removed Samsung Internet’s developer menu from call search results.
 
 - **4.9.7 (code 87)** Added independent shadows to the floating tabs and search button, improved their edges in dark mode and updated the Buy Me a Coffee icons.
 - **4.9.6 (code 86)** Added per-app themes, a language picker, translated search, section shortcuts and clearer feedback when power saving or reduced motion pauses edge glow. Refined tab scrolling and Samsung blur on supported devices.

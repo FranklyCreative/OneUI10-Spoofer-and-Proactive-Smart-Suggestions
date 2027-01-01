@@ -77,6 +77,7 @@ final class Config {
     public static final String K_GALLERY_SHORTS_COUNTRY = "gallery_shorts_country";
     public static final String K_CAMERA_OPEN_GATE = "camera_open_gate";
     public static final String K_PORTRAIT_24 = "camera_portrait_24fps";
+    public static final String K_AUTO_PORTRAIT = "camera_photo_auto_portrait";
     public static final String K_CINEMATIC_LOOK = "portrait_cinematic_native";
     public static final String K_PRO_SCAN = "camera_pro_scan";
     public static final String K_GALLERY_SMART_LASSO = "gallery_smart_lasso";

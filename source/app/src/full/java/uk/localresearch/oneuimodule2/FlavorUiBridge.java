@@ -176,6 +176,7 @@ final class FlavorUiBridge {
         if (prefs.getBoolean(Config.K_PRO_SCAN, Config.D_PRO_SCAN)
                 || prefs.getBoolean(Config.K_CAMERA_OPEN_GATE, Config.D_CAMERA_OPEN_GATE)
                 || prefs.getBoolean(Config.K_PORTRAIT_24, false)
+                || prefs.getBoolean(Config.K_AUTO_PORTRAIT, false)
                 || prefs.getBoolean(BetaSupport.CINEMA, false)) n++;
         if (prefs.getBoolean(Config.K_HEALTH_ASSIST, Config.D_HEALTH_ASSIST)
                 || isPreset(prefs, "health_assist")) n++;

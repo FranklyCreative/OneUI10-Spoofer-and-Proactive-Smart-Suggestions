@@ -257,6 +257,7 @@ final class FeatureHubFragments {
                     "Summarise WhatsApp, Telegram and chosen app notifications on-device",
                     null,
                     () -> BriefPage.open(h));
+            SamsungFeaturePages.link(this, repliesCat, false);
 
             PreferenceCategory advCat = addCategory(screen, "Advanced");
             addNavigationPref(advCat,
@@ -611,6 +612,7 @@ final class FeatureHubFragments {
 
             // Calls & Interpreter
             PreferenceCategory callCat = addCategory(screen, "Phone, Calls & Interpreter");
+            SamsungFeaturePages.link(this, callCat, true);
             boolean moreUnlocked = !h.isCategoryDimmed(CompatChecker.CAT_MORE_AI);
             addSwitchPref(callCat,
                     R.drawable.ic_oui_call,

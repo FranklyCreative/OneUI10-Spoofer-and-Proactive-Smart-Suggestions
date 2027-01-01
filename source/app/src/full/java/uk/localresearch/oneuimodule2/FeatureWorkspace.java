@@ -11,7 +11,7 @@ import org.json.*;
 
 /** A private, versioned whitelist, deliberately separate from global backup, credentials and permissions. */
 public final class FeatureWorkspace extends BaseSeslPrefsFragment {
-    static final String[] CAMERA={Config.K_PRO_SCAN,Config.K_CAMERA_OPEN_GATE,Config.K_PORTRAIT_24,Config.K_CINEMATIC_LOOK};
+    static final String[] CAMERA={Config.K_PRO_SCAN,Config.K_CAMERA_OPEN_GATE,Config.K_PORTRAIT_24,Config.K_CINEMATIC_LOOK,Config.K_AUTO_PORTRAIT};
     private static final String[] AI={Config.K_GALLERY_AI_MENU,Config.K_GALLERY_SMART_LASSO,Config.K_GALLERY_SEARCH_SUMMARY,
             Config.K_GALLERY_CREATE_MOVIE,Config.K_OBJECT_ERASER,Config.K_VIDEO_TAB,Config.K_LIVE_EFFECT_GS};
     private static final String[] DAILY={Config.K_GALLERY_LIVE_WALLPAPER,Config.K_SMART_VIEW,

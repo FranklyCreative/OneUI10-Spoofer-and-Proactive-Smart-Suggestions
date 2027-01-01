@@ -9,6 +9,7 @@ final class BetaSupport {
     static final String CAMERA = "com.sec.android.app.camera";
     static final String CINEMA = Config.K_CINEMATIC_LOOK;
     static final String LOOK = "SUPPORT_PORTRAIT_VIDEO_CINEMA_LOOK";
+    static final String AUTO_PORTRAIT = "SUPPORT_AUTO_PORTRAIT";
     static final String LABS = "com.eddie.galaxylabs";
     static final String PERSONAL = "android.settings.PERSONAL_CONTEXT_SETTINGS";
 
@@ -31,6 +32,10 @@ final class BetaSupport {
 
     static boolean allowCinema(boolean verified, boolean labsUsingCamera, String flag) {
         return verified && !labsUsingCamera && LOOK.equals(flag);
+    }
+
+    static boolean allowPhotoPortrait(boolean verified, int aiVersion, boolean systemPortrait, String flag) {
+        return verified && aiVersion == 20271 && !systemPortrait && AUTO_PORTRAIT.equals(flag);
     }
 
     static boolean changedToHomeVideo(int before, int after, boolean ourService) {

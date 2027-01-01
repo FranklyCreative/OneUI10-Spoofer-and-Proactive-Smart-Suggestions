@@ -9,6 +9,8 @@ final class FeatureSearch {
     final String title, key, extras, terms, section;
     static final String GALLERY_MORE="More Gallery features";
     static final String GALLERY_HELP="Settings and help";
+    static final String CALL_MENU = "Call features";
+    static final String GALAXY_TOOLS = "Galaxy Labs features";
     static final String ALERT = "_ui_update_alerts";
     private static void tool(String section, String title, String key, String terms) {
         new FeatureSearch(TOOLS, title, key, terms, section);
@@ -23,7 +25,9 @@ final class FeatureSearch {
         this.title=title;
         this.key=key;
         this.extras=extras;
-        this.terms=normalize(title+" "+extras+" "+group.title+(section==null ? "" : " "+section));
+        // Samsung Internet shares a legacy group with Phone. Only index its own terms.
+        String category = Config.K_BROWSER_DEV_MENU.equals(key) ? "" : group.title;
+        this.terms=normalize(title+" "+extras+" "+category+(section==null ? "" : " "+section));
         INDEX.add(this);
     }
     static {
@@ -67,6 +71,12 @@ final class FeatureSearch {
         preset(SELECT,"Bixby AI & Voice Wakeup","bixby","wake up");
         new FeatureSearch(SELECT,"Check root access",null,"su bakasu onesu permission");
         new FeatureSearch(SELECT,"Run advanced check",null,"bixby setup onboarding");
+        new FeatureSearch(CALLS,CALL_MENU,null,"samsung phone call assist live translate record call " +
+                "quick panel whatsapp voip scam detection scamguard scam guard start checking for scams " +
+                "voice phishing caller device voicemail call screening greetings");
+        new FeatureSearch(BETA,GALAXY_TOOLS,null,"galaxy labs data to use personal data intelligence pdi " +
+                "content credentials camera voice recorder c2pa visual cloud core hearing care buds " +
+                "weather destination flashlight health perimenopause alarms clock");
         preset(CALLS,"Enable Call, Browsing, Interpreter & Video AI","galaxy_ai_more","audio eraser translate");
         new FeatureSearch(CALLS,"Record calls in other apps (CSC)",Config.K_CALL_RECORDING_OTHER_APPS,"call recording voip");
         new FeatureSearch(CALLS,"Samsung Internet developer menu",Config.K_BROWSER_DEV_MENU,"browser beta samsung internet debug");
@@ -82,6 +92,7 @@ final class FeatureSearch {
         new FeatureSearch(GALLERY,"Create Movie (experimental)",Config.K_GALLERY_CREATE_MOVIE,"studio story editor", GALLERY_MORE);
         new FeatureSearch(CAMERA,"Enable ProScan",Config.K_PRO_SCAN,"pro scan document scanner pdf");
         new FeatureSearch(CAMERA,"Open Gate",Config.K_CAMERA_OPEN_GATE,"opengate torch 4:3 1920 1440 30 fps");
+        new FeatureSearch(CAMERA,"Auto portrait in Photo mode",Config.K_AUTO_PORTRAIT,"portrait effect background blur bokeh people humans pets cats dogs");
         new FeatureSearch(CAMERA,"24 fps in Portrait video",Config.K_PORTRAIT_24,"24fps frame rate rear fhd");
         new FeatureSearch(CAMERA,"Cinematic look in Portrait video",BetaSupport.CINEMA,"cinema rear fhd 24 fps hdr");
         new FeatureSearch(GALLERY,"Create video",null,"gemini arrange offline create from photos shorts and gen video");
@@ -199,6 +210,11 @@ final class FeatureSearch {
     // User data never enters this index. Labels are recreated for the active UI language.
     static List<FeatureSearch> find(String text, boolean only, Map<String,?> values,
                                     Map<FeatureSearch, String> labels) {
+        return find(text, only, values, labels, Collections.emptyMap());
+    }
+
+    static List<FeatureSearch> find(String text, boolean only, Map<String,?> values,
+                                    Map<FeatureSearch, String> labels, Map<String, String> aliases) {
         String q=canonical(normalize(text));
         List<FeatureSearch> out=new ArrayList<>();
         if (q.isEmpty() && !only) return out;
@@ -207,6 +223,8 @@ final class FeatureSearch {
             if (only && !item.on(values)) continue;
             String display = labels.get(item);
             String terms = display == null ? item.terms : item.terms+" "+normalize(display);
+            String extra = aliases.get(item.title);
+            if (extra != null) terms += " " + normalize(extra);
             if (!matches(terms,words,pass>0)) continue;
             out.add(item);
         }

@@ -214,6 +214,12 @@ public final class AppsFragment extends BaseSeslPrefsFragment implements Setting
     static void openSaved(BaseSeslPrefsFragment owner, FeatureSearch hit) {
         SettingsHost h = owner.host();
         if (h == null || hit == null || !owner.isResumed() || owner.isHidden()) return;
+        if (FeatureSearch.CALL_MENU.equals(hit.title) || FeatureSearch.GALAXY_TOOLS.equals(hit.title)) {
+            h.navigateToSubPage(FeatureSearch.CALL_MENU.equals(hit.title)
+                            ? new SamsungFeaturePages.Calls() : new SamsungFeaturePages.Labs(),
+                    UiLabels.text(owner.requireContext(), hit.title), "");
+            return;
+        }
         if ("Check my setup".equals(hit.title)) {
             ReviewTools.open(owner);
             return;
@@ -424,6 +430,7 @@ public final class AppsFragment extends BaseSeslPrefsFragment implements Setting
     }
 
     private java.util.Map<FeatureSearch, String> labels;
+    private java.util.Map<String, String> samsungAliases;
     private java.util.Map<FeatureSearch, String> searchLabels() {
         if (labels == null) {
             labels = new java.util.HashMap<>();
@@ -451,8 +458,9 @@ public final class AppsFragment extends BaseSeslPrefsFragment implements Setting
         }
 
         if (readiness==null) readiness=new FeatureReadiness(this);
+        if (samsungAliases == null) samsungAliases = SamsungFeaturePages.aliases(requireContext());
         found = availableOnly && query.trim().isEmpty() && !selectedOnly
-                ? new java.util.ArrayList<>(FeatureSearch.all()) : FeatureSearch.find(query, selectedOnly, saved, searchLabels());
+                ? new java.util.ArrayList<>(FeatureSearch.all()) : FeatureSearch.find(query, selectedOnly, saved, searchLabels(), samsungAliases);
         if (availableOnly) found.removeIf(item -> readiness.blocker(item)!=null);
         matches.removeAll();
         java.util.EnumSet<AppTopic> covered = java.util.EnumSet.noneOf(AppTopic.class);

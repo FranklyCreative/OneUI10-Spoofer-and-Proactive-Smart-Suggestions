@@ -74,18 +74,25 @@ public class FoldNavigationLayoutTest {
                         R.string.tour_camera, R.string.tour_gallery, R.string.tour_look, R.string.ui_sections,
                         R.string.fireworks_title, R.string.fireworks_summary, R.string.snow_summary,
                         R.string.ui_preview_glow, R.string.ui_pin_help, R.string.ui_enabled_pin,
-                        R.string.ui_glow_power, R.string.ui_glow_motion}) {
+                        R.string.ui_glow_power, R.string.ui_glow_motion, R.string.sg_calls,
+                        R.string.sg_labs, R.string.sg_scan, R.string.sg_portrait, R.string.sg_data}) {
                     assertFalse(tag, context.getString(id).isBlank());
                     if (!"en".equals(tag)) assertNotEquals(tag + " " + app.getString(id), app.getString(id), context.getString(id));
                 }
                 java.util.Map<FeatureSearch,String> labels = new java.util.HashMap<>();
                 for (FeatureSearch item : FeatureSearch.all()) labels.put(item, UiLabels.text(context, item.title));
-                for (String title : new String[]{"Theme","App language","HD linear-motor haptics"}) {
+                for (String title : new String[]{"Theme","App language","HD linear-motor haptics",
+                        FeatureSearch.CALL_MENU, FeatureSearch.GALAXY_TOOLS, "Auto portrait in Photo mode"}) {
                     String display = UiLabels.text(context, title);
                     var hits = FeatureSearch.find(display, false, java.util.Collections.emptyMap(), labels);
                     assertFalse(tag + " " + title, hits.isEmpty());
                     assertEquals(tag + " " + title, title, hits.get(0).title);
                 }
+                var aliases = SamsungFeaturePages.aliases(context);
+                assertEquals(FeatureSearch.CALL_MENU, FeatureSearch.find(context.getString(R.string.sg_scan),
+                        false, java.util.Collections.emptyMap(), labels, aliases).get(0).title);
+                assertEquals(FeatureSearch.GALAXY_TOOLS, FeatureSearch.find(context.getString(R.string.sg_data),
+                        false, java.util.Collections.emptyMap(), labels, aliases).get(0).title);
             }
         }
     }
@@ -342,6 +349,86 @@ public class FoldNavigationLayoutTest {
         app.getSharedPreferences("coffee_prompt", 0).edit().putBoolean("dismissed", true).apply();
         DecemberSnow.preferences(app).edit().putBoolean("december_snow", false)
                 .putBoolean("fireworks_2027", false).apply();
+    }
+
+    @Test @Config(qualifiers = "en-rGB-w320dp-h700dp-notnight-xhdpi")
+    public void narrowCallsAndLabsAreReadOnly() {
+        checkSamsungTools();
+    }
+
+    @Test public void restrictedSamsungDataRoutesRemainClosed() {
+        Application app = RuntimeEnvironment.getApplication();
+        var pm = Shadows.shadowOf(app.getPackageManager());
+        var route = SamsungFeaturePages.Labs.dataRoute();
+        var target = new android.content.pm.ActivityInfo();
+        target.packageName = route.getPackage();
+        target.name = route.getComponent().getClassName();
+        target.applicationInfo = new android.content.pm.ApplicationInfo();
+        target.applicationInfo.packageName = target.packageName;
+        target.applicationInfo.enabled = true;
+        target.enabled = true;
+        target.exported = true;
+        target.permission = "com.samsung.android.pde.permission.LAUNCH_DATA_TO_USE";
+        var info = new android.content.pm.ResolveInfo();
+        info.activityInfo = target;
+        info.isDefault = true;
+        pm.addResolveInfoForIntent(route, info);
+        assertFalse(SamsungFeaturePages.allowed(app, route));
+        assertEquals("com.android.settings",SamsungFeaturePages.Labs.fallbackRoute().getPackage());
+        assertNull(Shadows.shadowOf(app).getNextStartedActivity());
+    }
+
+    @Test @Config(qualifiers = "ar-rEG-sw700dp-w880dp-h720dp-night-xhdpi")
+    public void unfoldedArabicCallsAndLabsAreReadOnly() {
+        checkSamsungTools();
+    }
+
+    private static void checkSamsungTools() {
+        prepareNavigation();
+        try (var host = Robolectric.buildActivity(SettingsActivity.class).setup().visible()) {
+            SettingsActivity screen = host.get();
+            settle(screen);
+            var fm = screen.getSupportFragmentManager();
+            var resolver = screen.getContentResolver();
+            android.provider.Settings.Global.putString(resolver,"translate_during_allow_apps","com.whatsapp;other");
+            android.provider.Settings.Global.putString(resolver,"translate_during_calls","1");
+            android.provider.Settings.System.putString(resolver,"scam_detection_allow_apps","com.whatsapp.w4b");
+            Object previous = fm.findFragmentById(R.id.fragment_container);
+            var labs = new SamsungFeaturePages.Labs();
+            screen.navigateToSubPage(labs, screen.getString(R.string.sg_labs), "");
+            settle(screen);
+            assertSame(labs, fm.findFragmentById(R.id.fragment_container));
+            var root = (androidx.preference.PreferenceGroup) labs.getPreferenceScreen().getPreference(0);
+            assertFalse(root.getPreference(0).isSelectable());
+            assertFalse(root.getPreference(2).isSelectable());
+            assertFalse(SamsungFeaturePages.allowed(screen, new android.content.Intent(android.content.Intent.ACTION_VIEW)));
+            assertFalse(SamsungFeaturePages.allowed(screen,
+                    SamsungFeaturePages.Labs.dataRoute().setPackage("another.package")));
+            assertEquals(screen.getString(R.string.sg_calls),root.getPreference(1).getTitle());
+            root.getPreference(1).performClick();
+            settle(screen);
+            assertTrue(fm.findFragmentById(R.id.fragment_container) instanceof SamsungFeaturePages.Calls);
+            var calls = (SamsungFeaturePages.Calls) fm.findFragmentById(R.id.fragment_container);
+            var saved = (androidx.preference.PreferenceGroup) calls.getPreferenceScreen().getPreference(1);
+            assertEquals(4,saved.getPreferenceCount());
+            for (int i=0;i<saved.getPreferenceCount();i++) {
+                var pref = saved.getPreference(i);
+                assertFalse(pref.isSelectable());
+                assertFalse(pref.isPersistent());
+                assertNull(pref.getIntent());
+            }
+            assertTrue(saved.getPreference(0).getSummary().toString().contains(screen.getString(R.string.sg_included)));
+            assertTrue(saved.getPreference(2).getSummary().toString().contains(screen.getString(R.string.sg_excluded)));
+            assertEquals("1",android.provider.Settings.Global.getString(resolver,"translate_during_calls"));
+            assertEquals("com.whatsapp.w4b",android.provider.Settings.System.getString(resolver,"scam_detection_allow_apps"));
+            assertTrue(calls.getListView().getWidth()>0);
+            screen.getOnBackPressedDispatcher().onBackPressed();
+            settle(screen);
+            assertSame(labs, fm.findFragmentById(R.id.fragment_container));
+            screen.getOnBackPressedDispatcher().onBackPressed();
+            settle(screen);
+            assertSame(previous, fm.findFragmentById(R.id.fragment_container));
+        }
     }
 
     private static void checkFeatures(boolean wide) {

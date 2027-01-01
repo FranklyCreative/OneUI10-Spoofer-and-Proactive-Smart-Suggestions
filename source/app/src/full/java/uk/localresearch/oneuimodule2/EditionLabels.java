@@ -6,6 +6,9 @@ final class EditionLabels {
 
     static int id(String label) {
         switch (label) {
+            case FeatureSearch.CALL_MENU: return R.string.sg_calls;
+            case FeatureSearch.GALAXY_TOOLS: return R.string.sg_labs;
+            case "Auto portrait in Photo mode": return R.string.sg_portrait;
             case "Enable AI Select & Ask Bixby": return R.string.ui_enable_ai_select_ask_bixby;
             case "Bixby AI & Voice Wakeup": return R.string.ui_bixby_ai_voice_wakeup;
             case "Enable Call, Browsing, Interpreter & Video AI": return R.string.ui_enable_call_browsing_interpreter_video_ai;

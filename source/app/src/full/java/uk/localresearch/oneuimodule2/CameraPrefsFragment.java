@@ -21,6 +21,7 @@ public final class CameraPrefsFragment extends ReviewablePrefs {
         boolean gate = prefs.getBoolean(Config.K_CAMERA_OPEN_GATE, Config.D_CAMERA_OPEN_GATE);
         boolean fps = prefs.getBoolean(Config.K_PORTRAIT_24, false);
         boolean cinema = prefs.getBoolean(BetaSupport.CINEMA, false);
+        boolean autoPortrait = prefs.getBoolean(Config.K_AUTO_PORTRAIT, false);
         boolean scanner = h.pkgVersion(Config.PKG_VEX_SCANNER) != null
                 && !CompatChecker.isPackageDisabled(ctx, Config.PKG_VEX_SCANNER);
         boolean matched = BetaSupport.matched(ctx) && !CompatChecker.isPackageDisabled(ctx, BetaSupport.CAMERA);
@@ -37,6 +38,10 @@ public final class CameraPrefsFragment extends ReviewablePrefs {
                 scan, scan || (scanner && !labsScan),
                 on -> request(h, Config.K_PRO_SCAN, on, unknown, "ProScan"));
         String compatibility = getString(R.string.tour_cam_req);
+        addSwitchPref(features, getString(R.string.sg_portrait),
+                matched ? getString(R.string.sg_portrait_hint) : compatibility,
+                autoPortrait, autoPortrait || matched,
+                on -> request(h, Config.K_AUTO_PORTRAIT, on, unknown, getString(R.string.sg_portrait)));
         addSwitchPref(features, "Open Gate",
                 labsGate ? getString(R.string.tour_gate_lab)
                 : !matched ? compatibility
@@ -65,7 +70,7 @@ public final class CameraPrefsFragment extends ReviewablePrefs {
                         .setPositiveButton(getString(R.string.tour_close),null)));
         if (scan && !labsScan) addActionPref(setup, "ProScan setup",
                 "Select Samsung Document Scan in Vector, then reopen it.", null, null);
-        if ((gate && !labsGate) || ((fps || cinema) && !labsPortrait)) {
+        if (autoPortrait || (gate && !labsGate) || ((fps || cinema) && !labsPortrait)) {
             addActionPref(setup, "Camera in Vector",
                     "Vector → Modules → OneUi Pro → Camera. Leave the separate Camera preset off.",
                     null, null);
@@ -85,7 +90,7 @@ public final class CameraPrefsFragment extends ReviewablePrefs {
                 MenuArtwork.icon(shortcut, R.drawable.ic_oui_image_outline, MenuArtwork.Tint.PINK);
             }
         }
-        if (matched || gate || fps || cinema) addActionPref(setup, getString(R.string.tour_restart), getString(R.string.tour_save), null,
+        if (matched || autoPortrait || gate || fps || cinema) addActionPref(setup, getString(R.string.tour_restart), getString(R.string.tour_save), null,
                 () -> h.promptRestartPackages(Collections.singletonList(BetaSupport.CAMERA), false));
         if (setup.getPreferenceCount() == 0) screen.removePreference(setup);
 

@@ -137,6 +137,20 @@ public class ParseTest {
         && !BetaSupport.supportedCamera("SM-S948B","other",1750201000L,"17.5.02.1")
         && !BetaSupport.supportedCamera("SM-S948B","S948BXXU7ZZLF",1750201001L,"17.5.02.1")
         && !BetaSupport.supportedCamera("SM-S948B","S948BXXU7ZZLF",1750201000L,null));
+    check("Photo portrait only allows the verified 20271 flag",
+        BetaSupport.allowPhotoPortrait(true,20271,false,"SUPPORT_AUTO_PORTRAIT")
+        && !BetaSupport.allowPhotoPortrait(false,20271,false,BetaSupport.AUTO_PORTRAIT)
+        && !BetaSupport.allowPhotoPortrait(true,20263,false,BetaSupport.AUTO_PORTRAIT)
+        && !BetaSupport.allowPhotoPortrait(true,20272,false,BetaSupport.AUTO_PORTRAIT)
+        && !BetaSupport.allowPhotoPortrait(true,20271,true,BetaSupport.AUTO_PORTRAIT));
+    check("Photo portrait cannot affect framing or Portrait video",
+        !BetaSupport.allowPhotoPortrait(true,20271,false,"SUPPORT_DYNAMIC_FRAME")
+        && !BetaSupport.allowPhotoPortrait(true,20271,false,BetaSupport.LOOK)
+        && !BetaSupport.allowPhotoPortrait(true,20271,false,null)
+        && !Config.K_AUTO_PORTRAIT.equals(Config.K_PORTRAIT_24));
+    check("Search people and pets finds Photo portrait",
+        FeatureSearch.find("pets",false,java.util.Collections.emptyMap()).stream()
+            .anyMatch(it -> Config.K_AUTO_PORTRAIT.equals(it.key)));
     check("Camera keeps all unrelated options and yields to another module",
         BetaSupport.allowCinema(true,false,BetaSupport.LOOK)
         && !BetaSupport.allowCinema(true,false,"unrelated")
@@ -248,6 +262,35 @@ public class ParseTest {
         && VideoRequest.failure(403).contains("billing"));
     testVideoPipelineAndErrors();
     testAskBixbyReopenStates();
+    check("Call app lists use exact package entries and do not accept package prefixes",
+        SamsungStatus.whatsApp("x;com.whatsapp;other")==SamsungStatus.Listing.INCLUDED
+        && SamsungStatus.whatsApp("com.whatsapp.w4b;fake.com.whatsapp")==SamsungStatus.Listing.EXCLUDED
+        && SamsungStatus.whatsApp(null)==SamsungStatus.Listing.UNKNOWN
+        && SamsungStatus.whatsApp("")==SamsungStatus.Listing.UNKNOWN);
+    check("An inaccessible or missing Galaxy Labs setting is unknown",
+        SamsungStatus.selection(null, "phone.caller")==SamsungStatus.Selection.UNKNOWN
+        && SamsungStatus.selection(java.util.Map.of("enabled",true), "phone.caller")==SamsungStatus.Selection.UNKNOWN
+        && SamsungStatus.selection(java.util.Map.of("phone.caller","yes"),"phone.caller")==SamsungStatus.Selection.UNKNOWN);
+    check("Galaxy Labs selection respects its master switch",
+        SamsungStatus.selection(java.util.Map.of("enabled",false,"phone.caller",true),"phone.caller")==SamsungStatus.Selection.DISABLED
+        && SamsungStatus.selection(java.util.Map.of("phone.caller",true),"phone.caller")==SamsungStatus.Selection.SELECTED
+        && SamsungStatus.selection(java.util.Map.of("phone.caller",false),"phone.caller")==SamsungStatus.Selection.UNSELECTED);
+    check("Content Credentials distinguishes app, Cloud Core, service and permission",
+        SamsungStatus.credentials(false,true,true,true)==SamsungStatus.Access.MISSING_APP
+        && SamsungStatus.credentials(true,false,true,true)==SamsungStatus.Access.MISSING_CORE
+        && SamsungStatus.credentials(true,true,false,true)==SamsungStatus.Access.MISSING_SERVICE
+        && SamsungStatus.credentials(true,true,true,false)==SamsungStatus.Access.NO_GRANT
+        && SamsungStatus.credentials(true,true,true,true)==SamsungStatus.Access.GRANTED);
+    check("Calls shows the real Phone options without the Internet developer menu",
+        FeatureSearch.find("calls",false,java.util.Map.of()).stream().noneMatch(hit -> Config.K_BROWSER_DEV_MENU.equals(hit.key))
+        && FeatureSearch.find("browser developer",false,java.util.Map.of()).stream().anyMatch(hit -> Config.K_BROWSER_DEV_MENU.equals(hit.key))
+        && FeatureSearch.find("start checking for scams",false,java.util.Map.of()).get(0).title.equals(FeatureSearch.CALL_MENU)
+        && FeatureSearch.find("scam guard",true,java.util.Map.of()).isEmpty());
+    check("Labs and Quick panel can be found by their native feature names",
+        FeatureSearch.find("data to use",false,java.util.Map.of()).get(0).title.equals(FeatureSearch.GALAXY_TOOLS)
+        && FeatureSearch.find("content credentials",false,java.util.Map.of()).get(0).title.equals(FeatureSearch.GALAXY_TOOLS)
+        && FeatureSearch.find("whatsapp quick panel",false,java.util.Map.of()).get(0).title.equals(FeatureSearch.CALL_MENU)
+        && FeatureSearch.find("voicemail",false,java.util.Map.of()).get(0).title.equals(FeatureSearch.CALL_MENU));
     check("Global search finds setup, system settings and support without changing preferences",
         FeatureSearch.find("installation",false,java.util.Map.of()).stream().anyMatch(hit ->
             "Getting started".equals(hit.title) && "Setup & verification".equals(hit.section))
