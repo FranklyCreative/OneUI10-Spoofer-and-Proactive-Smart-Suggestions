@@ -7,7 +7,7 @@ Hidden Features unlocker
 Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector module for rooted Samsung phones with a native **Samsung One UI 9 (SESL9)** interface that makes chosen apps see a newer One UI version and Samsung AI version, enables native Samsung Headline pills in System UI, includes a built-in Spoof Check screen, automatic Yes/No app and System UI restarts, an opt-in bug and installed APK report collector, optional automatic GitHub release notifications and manual update checks, and optional on-device Gemma 4 reply suggestions.
 
 - Package: `uk.localresearch.oneuimodule2` (app label and launcher name: "OneUi Pro"; package ID is unchanged so v2.x/v3.x installs upgrade cleanly in place)
-- Source version 4.9.7 (versionCode 87)
+- Source version 4.9.8 (versionCode 88)
 - Full follows stable GitHub releases. Preview 4.7.3 and later check for Preview prereleases separately. Older Preview versions need one manual Preview update. Each edition offers a manual check and optional daily alerts.
 - Download: see the [Releases](../../releases) page for the signed APK and its SHA-256
 - Licence: [Apache 2.0](LICENSE)
@@ -16,7 +16,7 @@ Formerly *One UI 10 Spoofer and Proactive Smart Suggestions*. An Xposed/Vector m
 
 ### Testing on the call features branch
 
-This section covers unreleased Full changes. The public 4.9.7 APK is unchanged.
+This section covers the Full changes in 4.9.8.
 
 - **Features → Phone, Media & Health → Call features** opens the saved-settings check. Samsung Call settings opens only on a tap. The three entries show the available Android switches and whether the regular WhatsApp package appears on each list. Private or absent values stay unknown. The page neither starts audio processing nor changes a setting. The Quick panel is controlled by Samsung during the call. Scam detection additionally depends on a supported regional provider and language. A saved setting cannot confirm eligibility.
 - **Features → Smart Suggestions & Proactive → Galaxy Labs features** checks the installed Content Credentials service and each app’s service permission for Camera and Voice Recorder. These checks cannot prove that a file will receive credentials. Data to use opens directly only when Samsung allows it. Otherwise the page offers the public Galaxy AI settings screen if available.
@@ -464,7 +464,7 @@ Requires an unlocked bootloader, `arm64-v8a` CPU, Android 11+ (SDK 30+), KernelS
 
 ## Changelog
 
-- **Unreleased, Full** Added read-only Call features and Galaxy Labs checks, translated search terms and the opt-in Auto portrait preview. Removed Samsung Internet’s developer menu from call search results. Added opt-in switches for call menus that depend on region: scam detection and caller check, call screening greeting and voicemail greeting. Added 1Root and OneSU by jonrazta89 to the root downloads, credits and setup notes. Moved the snow switch to the end of the toolbar menu.
+- **4.9.8 (code 88)** Added read-only Call features and Galaxy Labs checks, translated search terms and the opt-in Auto portrait preview. Removed Samsung Internet’s developer menu from call search results. Added opt-in switches for call menus that depend on region: scam detection and caller check, call screening greeting and voicemail greeting. Added 1Root and OneSU by jonrazta89 to the root downloads, credits and setup notes. Moved the snow switch to the end of the toolbar menu.
 
 - **4.9.7 (code 87)** Added independent shadows to the floating tabs and search button, improved their edges in dark mode and updated the Buy Me a Coffee icons.
 - **4.9.6 (code 86)** Added per-app themes, a language picker, translated search, section shortcuts and clearer feedback when power saving or reduced motion pauses edge glow. Refined tab scrolling and Samsung blur on supported devices.
