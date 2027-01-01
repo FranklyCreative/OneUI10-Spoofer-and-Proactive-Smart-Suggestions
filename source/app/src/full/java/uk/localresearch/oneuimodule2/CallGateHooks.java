@@ -68,6 +68,10 @@ final class CallGateHooks {
             Set<String> names = new HashSet<>();
             for (Object constant : owner.getEnumConstants()) names.add(((Enum<?>) constant).name());
             if (!names.containsAll(wanted)) return "not supported by this Samsung Phone version";
+            // The saved greeting has its own region check, used by backups and by apps reading Call settings.
+            // The voicemail greeting type follows its parent, so it needs nothing extra.
+            String content = Config.CallGate.GREETING.menu + "_CONTENT";
+            if (wanted.contains(Config.CallGate.GREETING.menu) && names.contains(content)) wanted.add(content);
             Method check = null;
             for (Method method : owner.getDeclaredMethods()) {
                 Class<?>[] args = method.getParameterTypes();
