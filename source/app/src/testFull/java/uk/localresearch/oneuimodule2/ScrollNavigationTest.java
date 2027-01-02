@@ -246,7 +246,9 @@ public class ScrollNavigationTest {
                 hold[0] = pass == 0;
                 touch(dock, MotionEvent.ACTION_DOWN, 90, 700);
                 touch(dock, MotionEvent.ACTION_MOVE, 90, 180);
-                list.scrollBy(0, 450);
+                // On a phone, 300 dp must be enough travel before the end of the list.
+                // Also keep covering long swipes and the pinned state.
+                list.scrollBy(0, pass == 1 ? 300 : 450);
                 touch(dock, MotionEvent.ACTION_UP, 90, 180);
                 advanceFrames(14);
                 finishSlide(dock);

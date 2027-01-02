@@ -22,7 +22,7 @@ public final class ScrollNavigation {
     private final android.graphics.drawable.Drawable scrim;
     private final BooleanSupplier keepVisible;
     private final AccessibilityManager accessibility;
-    private final int slop, distance;
+    private final int slop, minTravel, maxTravel;
     private float startX, startY;
     private int travel;
     private boolean tracking, moving, away;
@@ -47,7 +47,9 @@ public final class ScrollNavigation {
             @Override public void onViewDetachedFromWindow(View v) { reset(); }
         });
         accessibility = tabs.getContext().getSystemService(AccessibilityManager.class);
-        distance = Math.round(400 * tabs.getResources().getDisplayMetrics().density);
+        float density = tabs.getResources().getDisplayMetrics().density;
+        minTravel = Math.round(240 * density);
+        maxTravel = Math.round(400 * density);
         slop = ViewConfiguration.get(tabs.getContext()).getScaledTouchSlop();
         container.setTag(R.id.scroll_navigation, this);
         container.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
@@ -110,7 +112,11 @@ public final class ScrollNavigation {
             reveal(true);
         } else {
             travel += dy;
-            if (travel >= distance && !away && allowed()) {
+            // A fixed 400 dp can exceed the entire scroll range on a phone. Keep short
+            // gestures stationary and adapt to the current pane after a resize or fold.
+            int viewport = list.getHeight() - list.getPaddingTop() - list.getPaddingBottom();
+            int threshold = Math.max(minTravel, Math.min(maxTravel, viewport / 3));
+            if (travel >= threshold && !away && allowed()) {
                 away = true;
                 slide(((View) row.getParent()).getHeight() - row.getTop(), 150);
             }
