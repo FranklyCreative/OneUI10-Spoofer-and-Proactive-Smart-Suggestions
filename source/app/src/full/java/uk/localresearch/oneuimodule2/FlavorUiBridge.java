@@ -586,8 +586,7 @@ final class FlavorUiBridge {
         if (setupCard != null) {
             setupCard.removeAllViews();
             setupCard.setVisibility(View.VISIBLE);
-            boolean collapsed = HomeUiState.shouldAutoCollapseSetupChecklist(
-                    host.isModuleHookActive(), host.isWorldReadable(), enabled, frag.isSetupChecklistExpanded());
+            boolean collapsed = uiState.shouldCollapseChecklist(frag.isSetupChecklistExpanded());
             if (collapsed) {
                 frag.addQuickRow(setupCard,
                         R.drawable.ic_oui_checkbox_checked,
@@ -597,7 +596,7 @@ final class FlavorUiBridge {
                         frag::toggleSetupChecklistExpanded,
                         false);
             } else {
-                boolean activeNow = host.isModuleHookActive() && host.isWorldReadable() && enabled;
+                boolean activeNow = uiState.setupReady();
                 if (activeNow) {
                     frag.addQuickRow(setupCard,
                             R.drawable.ic_oui_checkbox_checked,

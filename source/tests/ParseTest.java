@@ -4714,15 +4714,22 @@ public class ParseTest {
         java.nio.file.Path.of("app/src/play/java/uk/localresearch/oneuimodule2/FlavorUiBridge.java"));
     String navLabels = java.nio.file.Files.readString(
         java.nio.file.Path.of("app/res/values/strings_navigation.xml"));
+    HomeUiState.Snapshot firstRun = HomeUiState.resolve(true, true, false, true, false, 0, false);
+    check("First run cannot show both Setup required and Setup complete",
+        firstRun.mode == HomeUiState.Mode.SETUP_REQUIRED
+        && !firstRun.setupReady() && !firstRun.shouldCollapseChecklist(false));
+    check("Pending restarts keep the checklist open and unverified",
+        !HomeUiState.resolve(true, true, false, true, true, 1, false).shouldCollapseChecklist(false)
+        && !HomeUiState.resolve(true, true, false, true, true, 0, true).setupReady());
     check("v4.8.21 3-tab Full navigation (Home, Features, Settings), minimal toolbar, auto-collapsing checklist, 9 app groups, 4-category Download Hub, and 5-row Settings",
         HolidayTitle.expandedTitleSp(true, 412, false) == 44f
         && HolidayTitle.expandedTitleSp(true, 320, false) == 36f
         && HolidayTitle.expandedTitleSp(true, 800, true) == 36f
         && HolidayTitle.expandedTitleSp(false, 412, false) == 32f
-        && HomeUiState.shouldAutoCollapseSetupChecklist(true, true, true, false)
-        && !HomeUiState.shouldAutoCollapseSetupChecklist(true, true, true, true)
-        && !HomeUiState.shouldAutoCollapseSetupChecklist(false, true, true, false)
-        && !HomeUiState.shouldAutoCollapseSetupChecklist(true, true, false, false)
+        && HomeUiState.resolve(true, true, false, true, true, 0, false).shouldCollapseChecklist(false)
+        && !HomeUiState.resolve(true, true, false, true, true, 0, false).shouldCollapseChecklist(true)
+        && !HomeUiState.resolve(false, true, false, true, true, 0, false).shouldCollapseChecklist(false)
+        && !HomeUiState.resolve(true, true, false, false, true, 0, false).shouldCollapseChecklist(false)
         && "4 installed \u00b7 All core tools detected".equals(HomeUiState.formatDownloadHubSummary(4, 0))
         && "2 installed \u00b7 2 missing".equals(HomeUiState.formatDownloadHubSummary(2, 2))
         && bottomNavXml.contains("@drawable/ic_oui_home_outline")

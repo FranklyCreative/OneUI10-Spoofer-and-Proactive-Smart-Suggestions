@@ -38,6 +38,15 @@ final class HomeUiState {
             this.pendingSystemUi = pendingSystemUi;
         }
 
+        // Checklist, headline and verification badge must agree, including on first run.
+        boolean setupReady() {
+            return mode == Mode.HEALTHY;
+        }
+
+        boolean shouldCollapseChecklist(boolean userExpanded) {
+            return setupReady() && !userExpanded;
+        }
+
         boolean hasPendingRestarts() {
             return pendingAppCount > 0 || pendingSystemUi;
         }
@@ -69,17 +78,6 @@ final class HomeUiState {
             return new Snapshot(Mode.CHANGES_PENDING, pendingAppCount, pendingSystemUi);
         }
         return new Snapshot(Mode.HEALTHY, 0, false);
-    }
-
-    /**
-     * Auto-collapses the 3-step Home setup checklist once hooks are active and enabled,
-     * unless the user tapped the 1-row summary to expand and review it.
-     */
-    static boolean shouldAutoCollapseSetupChecklist(boolean moduleActive,
-                                                    boolean worldReadable,
-                                                    boolean hooksEnabled,
-                                                    boolean userExpanded) {
-        return moduleActive && worldReadable && hooksEnabled && !userExpanded;
     }
 
     /** Compact Installed / Missing summary for the Home Download Hub quick link. */
