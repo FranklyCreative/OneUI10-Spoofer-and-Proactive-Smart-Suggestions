@@ -43,7 +43,7 @@ public final class HomeFragment extends Fragment {
         View card = rootView == null ? null : rootView.findViewById(R.id.home_setup_card);
         if (card == null) return;
         card.animate().cancel();
-        if (!android.animation.ValueAnimator.areAnimatorsEnabled() || !card.isShown()) {
+        if (!ScrollNavigation.canAnimate(card.getContext()) || !card.isShown()) {
             card.setAlpha(1f);
             card.setTranslationY(0f);
             return;

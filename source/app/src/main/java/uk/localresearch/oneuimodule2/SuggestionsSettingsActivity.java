@@ -252,7 +252,7 @@ public final class SuggestionsSettingsActivity extends AppCompatActivity {
         openingPage = true;
         currentSubTitle = title;
         currentSubSubtitle = subtitle;
-        SettingsActivity.pageTransaction(fm, getResources().getConfiguration())
+        SettingsActivity.pageTransaction(fm, this)
                 .replace(R.id.suggestions_fragment_container, fragment, title)
                 .addToBackStack(title)
                 .commit();

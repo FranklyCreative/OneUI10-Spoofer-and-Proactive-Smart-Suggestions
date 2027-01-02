@@ -1,7 +1,8 @@
 package uk.localresearch.oneuimodule2;
 
-import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
+import android.content.Context;
+import android.os.PowerManager;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -27,19 +28,23 @@ public final class ScrollNavigation {
     private boolean tracking, moving, away;
     private View owner;
     private final Runnable settle = () -> restore(true);
-    private final ObjectAnimator travelAnimator;
+    private final ValueAnimator travelAnimator = ValueAnimator.ofFloat(0f, 0f);
 
     public ScrollNavigation(View container, View tabs, BooleanSupplier keepVisible) {
         this.tabs = tabs;
         this.row = (View) tabs.getParent(); // Include the adjacent action, leave the inset anchor in place.
         this.keepVisible = keepVisible;
-        travelAnimator = ObjectAnimator.ofFloat(row, View.TRANSLATION_Y, 0f);
-        travelAnimator.setInterpolator(new PathInterpolator(.2f, 0f, .2f, 1f));
         scrim = container.getBackground() == null ? null : container.getBackground().mutate();
-        if (scrim != null) travelAnimator.addUpdateListener(animation -> {
-            int distance = Math.max(1, container.getHeight() - row.getTop());
-            float offset = (float) animation.getAnimatedValue();
-            scrim.setAlpha(Math.round(255f * Math.max(0f, 1f - offset / distance)));
+        travelAnimator.setInterpolator(new PathInterpolator(.2f, 0f, .2f, 1f));
+        // Own the final write. An ObjectAnimator could otherwise apply a stale offset
+        // after a reset in its update callback, separating the tabs from their action.
+        travelAnimator.addUpdateListener(animation -> {
+            if (!allowed()) reset();
+            else position((float) animation.getAnimatedValue());
+        });
+        container.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) {}
+            @Override public void onViewDetachedFromWindow(View v) { reset(); }
         });
         accessibility = tabs.getContext().getSystemService(AccessibilityManager.class);
         distance = Math.round(400 * tabs.getResources().getDisplayMetrics().density);
@@ -79,10 +84,16 @@ public final class ScrollNavigation {
         }
     }
 
+    public static boolean canAnimate(Context context) {
+        if (!ValueAnimator.areAnimatorsEnabled()) return false;
+        PowerManager power = context.getSystemService(PowerManager.class);
+        return power == null || !power.isPowerSaveMode();
+    }
+
     private boolean allowed() {
         return tabs.isShown() && row.getHeight() > 0 && !row.hasFocus()
                 && !keepVisible.getAsBoolean()
-                && ValueAnimator.areAnimatorsEnabled()
+                && canAnimate(row.getContext())
                 && (accessibility == null || !accessibility.isTouchExplorationEnabled());
     }
 
@@ -90,7 +101,11 @@ public final class ScrollNavigation {
         if (!moving || !list.isShown()) return;
         if (owner != null && owner != list) { reset(); return; }
         owner = list;
-        if (dy < 0 || !list.canScrollVertically(1) || (away && !allowed())) {
+        if ((away || travelAnimator.isStarted()) && !allowed()) {
+            reset();
+            return;
+        }
+        if (dy < 0 || !list.canScrollVertically(1)) {
             travel = 0;
             reveal(true);
         } else {
@@ -103,12 +118,24 @@ public final class ScrollNavigation {
         scheduleReturn();
     }
 
+    static int scrimAlpha(float offset, int height) {
+        return Math.round(255f * Math.max(0f, Math.min(1f, 1f - offset / Math.max(1, height))));
+    }
+
+    private void position(float offset) {
+        row.setTranslationY(offset);
+        if (scrim != null) {
+            View parent = (View) row.getParent();
+            scrim.setAlpha(scrimAlpha(offset, parent == null ? 0 : parent.getHeight() - row.getTop()));
+        }
+    }
+
     private void slide(int offset, int millis) {
         travelAnimator.cancel();
         float start = row.getTranslationY();
         float distance = Math.abs(offset - start);
-        if (distance < 1f || !ValueAnimator.areAnimatorsEnabled()) {
-            row.setTranslationY(offset);
+        if (distance < 1f) {
+            position(offset);
             return;
         }
         // A mid-gesture reversal should not spend the full duration moving a few pixels.
@@ -124,11 +151,10 @@ public final class ScrollNavigation {
     }
 
     private void reveal(boolean animate) {
-        if (!animate) {
+        if (!animate || !allowed()) {
             travelAnimator.cancel();
-            row.setTranslationY(0);
-            if (scrim != null) scrim.setAlpha(255);
-        } else if (away) {
+            position(0f);
+        } else if (away || (!travelAnimator.isStarted() && row.getTranslationY() != 0f)) {
             slide(0, 180);
         }
         away = false;
@@ -136,7 +162,7 @@ public final class ScrollNavigation {
 
     private void restore(boolean animate) {
         row.removeCallbacks(settle);
-        reveal(animate && ValueAnimator.areAnimatorsEnabled());
+        reveal(animate);
         moving = tracking = false;
         owner = null;
         travel = 0;

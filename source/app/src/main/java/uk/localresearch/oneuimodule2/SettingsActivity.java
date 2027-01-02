@@ -687,7 +687,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         // and the first visit to a new tab. Only the arriving peer can fade.
         int immediate = R.animator.sesl_fragment_close_enter_pop_over;
         boolean fade = animate && !leavingPage && activeTabTag != null
-                && !tag.equals(activeTabTag) && android.animation.ValueAnimator.areAnimatorsEnabled();
+                && !tag.equals(activeTabTag) && ScrollNavigation.canAnimate(this);
         tx.setCustomAnimations(fade ? R.animator.peer_tab_enter : immediate,
                 immediate, immediate, immediate);
         for (Fragment existing : fm.getFragments()) {
@@ -1630,15 +1630,19 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
 
     void collapseForSearch() { appBarLayout.seslSetExpanded(false); }
 
-    static FragmentTransaction pageTransaction(FragmentManager fm, Configuration config) {
+    static FragmentTransaction pageTransaction(FragmentManager fm, Context context) {
         FragmentTransaction tx = fm.beginTransaction();
-        if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
-            boolean rtl = config.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        if (ScrollNavigation.canAnimate(context)) {
+            boolean rtl = context.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
             tx.setCustomAnimations(
                     rtl ? R.animator.sesl_fragment_open_enter_rtl : R.animator.sesl_fragment_open_enter,
                     rtl ? R.animator.sesl_fragment_open_exit_rtl : R.animator.sesl_fragment_open_exit,
                     rtl ? R.animator.sesl_fragment_close_enter_rtl : R.animator.sesl_fragment_close_enter,
                     rtl ? R.animator.sesl_fragment_close_exit_rtl : R.animator.sesl_fragment_close_exit);
+        } else {
+            // Zero IDs select SESL's sliding fallback, even for a stationary transaction.
+            int immediate = R.animator.sesl_fragment_close_enter_pop_over;
+            tx.setCustomAnimations(immediate, immediate, immediate, immediate);
         }
         return tx;
     }
@@ -1656,7 +1660,7 @@ public final class SettingsActivity extends AppCompatActivity implements Setting
         openingPage = true;
         subPageHeaders.push(new SubPageHeader(title, subtitle));
 
-        FragmentTransaction tx = pageTransaction(fm, getResources().getConfiguration()).setReorderingAllowed(true);
+        FragmentTransaction tx = pageTransaction(fm, this).setReorderingAllowed(true);
         for (Fragment existing : fm.getFragments()) {
             if (existing != null && existing.getId() == R.id.fragment_container
                     && existing.isAdded() && !existing.isHidden()) {

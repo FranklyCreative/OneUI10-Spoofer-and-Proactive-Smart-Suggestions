@@ -217,6 +217,41 @@ public class MenuMotionTest {
                 "setDurationScale", org.robolectric.util.ReflectionHelpers.ClassParameter.from(float.class, scale));
     }
 
+    @Test public void saverKeepsTabsAndDetailsStationaryWithNormalAndroidMotion() {
+        org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16));
+        org.robolectric.shadows.ShadowChoreographer.setPaused(true);
+        durationScale(1f);
+        try (var controller = Robolectric.buildActivity(SettingsActivity.class).setup().visible()) {
+            var screen = controller.get();
+            var fm = screen.getSupportFragmentManager();
+            var power = screen.getSystemService(android.os.PowerManager.class);
+            boolean original = power.isPowerSaveMode();
+            try {
+                frames(10);
+                Shadows.shadowOf(power).setIsPowerSaveMode(true);
+                assertTrue(android.animation.ValueAnimator.areAnimatorsEnabled());
+                var tabs = (com.google.android.material.bottomnavigation.BottomNavigationView)
+                        screen.findViewById(R.id.bottom_navigation);
+                tabs.setSelectedItemId(R.id.nav_tools);
+                frames(4);
+                checkDestination(fm, FlavorUiBridge.tagForTab(R.id.nav_tools));
+                var detail = new DemoPage();
+                screen.navigateToSubPage(detail, "Detail", "");
+                frames(4);
+                assertTrue(detail.requireView().isShown());
+                assertNull(detail.requireView().getAnimation());
+                assertEquals(1f, detail.requireView().getAlpha(), .01f);
+                assertEquals(0f, detail.requireView().getTranslationX(), .01f);
+                screen.getOnBackPressedDispatcher().onBackPressed();
+                frames(4);
+                checkDestination(fm, FlavorUiBridge.tagForTab(R.id.nav_tools));
+                assertTrue(power.isPowerSaveMode());
+            } finally {
+                Shadows.shadowOf(power).setIsPowerSaveMode(original);
+            }
+        }
+    }
+
     @Test public void interruptedFadeReturnsToReadablePageEvenWithMotionDisabled() {
         org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16));
         org.robolectric.shadows.ShadowChoreographer.setPaused(true);

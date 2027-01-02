@@ -106,9 +106,92 @@ public class ScrollNavigationTest {
     // A paused Robolectric display may skip vsyncs across test configurations.
     // Complete only an animation that the actual scroll listener has started.
     private static void finishSlide(ScrollNavigation dock) {
-        android.animation.ObjectAnimator slide =
+        android.animation.ValueAnimator slide =
                 org.robolectric.util.ReflectionHelpers.getField(dock, "travelAnimator");
         if (slide.isStarted()) slide.end();
+    }
+
+    private static void motionScale(float scale) {
+        org.robolectric.util.ReflectionHelpers.callStaticMethod(android.animation.ValueAnimator.class,
+                "setDurationScale", org.robolectric.util.ReflectionHelpers.ClassParameter.from(float.class, scale));
+    }
+
+    @Test public void interruptionsDuringHideAndReturnKeepTheEntireRowReachable() {
+        org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16));
+        org.robolectric.shadows.ShadowChoreographer.setPaused(true);
+        try (var host = Robolectric.buildActivity(Activity.class).setup().visible()) {
+            Activity activity = host.get();
+            var ctx = new ContextThemeWrapper(activity, R.style.Theme_FeaturesUnlocker);
+            var power = Shadows.shadowOf(activity.getSystemService(android.os.PowerManager.class));
+            FrameLayout page = new FrameLayout(ctx);
+            FrameLayout container = new FrameLayout(ctx);
+            FrameLayout row = new FrameLayout(ctx);
+            View tabs = new View(ctx);
+            View action = new View(ctx);
+            NestedScrollView list = new NestedScrollView(ctx);
+            View content = new View(ctx);
+            content.setMinimumHeight(6000);
+            list.addView(content, new FrameLayout.LayoutParams(-1, 6000));
+            page.addView(list, new FrameLayout.LayoutParams(-1, -1));
+            container.setId(R.id.bottom_chrome_container);
+            container.setBackgroundColor(Color.BLACK);
+            row.addView(tabs, new FrameLayout.LayoutParams(260, 56));
+            row.addView(action, new FrameLayout.LayoutParams(56, 56, android.view.Gravity.END));
+            container.addView(row, new FrameLayout.LayoutParams(320, 56));
+            page.addView(container, new FrameLayout.LayoutParams(-1, 68, android.view.Gravity.BOTTOM));
+            ScrollNavigation dock = new ScrollNavigation(container, tabs, () -> false);
+            activity.setContentView(page);
+            ScrollNavigation.setEndPadding(list, 76);
+            list.setOnScrollChangeListener((View.OnScrollChangeListener)
+                    (v, x, y, oldX, oldY) -> ScrollNavigation.onScroll(v, y - oldY));
+            advanceFrames(10);
+            android.animation.ValueAnimator slide =
+                    org.robolectric.util.ReflectionHelpers.getField(dock, "travelAnimator");
+            try {
+                for (int pass = 0; pass < 5; pass++) {
+                    touch(dock, MotionEvent.ACTION_DOWN, 90, 700);
+                    touch(dock, MotionEvent.ACTION_MOVE, 90, 180);
+                    list.scrollBy(0, 450);
+                    assertTrue("Slide " + pass, slide.isStarted());
+                    slide.setCurrentFraction(.35f);
+                    if (pass == 1) {
+                        list.scrollBy(0, -18); // reversing before the hide finishes
+                        slide.setCurrentFraction(.25f);
+                    }
+                    assertTrue(row.getTranslationY() > 0 && row.getTranslationY() < 68);
+                    if (pass < 2) {
+                        power.setIsPowerSaveMode(true);
+                        slide.setCurrentFraction(.6f);
+                        assertFalse(ScrollNavigation.canAnimate(ctx));
+                    } else if (pass == 2) {
+                        motionScale(0f);
+                        slide.setCurrentFraction(.7f);
+                        assertFalse(ScrollNavigation.canAnimate(ctx));
+                        motionScale(1f);
+                    } else if (pass == 3) {
+                        container.layout(0, 0, 300, 80);
+                    } else {
+                        page.removeView(container);
+                    }
+                    assertFalse(slide.isStarted());
+                    assertEquals(0f, row.getTranslationY(), 0f);
+                    assertEquals(255, container.getBackground().getAlpha());
+                    if (pass < 2) {
+                        touch(dock, MotionEvent.ACTION_DOWN, 90, 700);
+                        touch(dock, MotionEvent.ACTION_MOVE, 90, 180);
+                        list.scrollBy(0, 430);
+                        assertFalse(slide.isStarted());
+                        power.setIsPowerSaveMode(false);
+                    }
+                    advanceFrames(24);
+                    assertEquals(0f, row.getTranslationY(), 0f);
+                    assertEquals(128, list.getPaddingBottom());
+                }
+            } finally {
+                motionScale(1f);
+                power.setIsPowerSaveMode(false);
+            }
+        }
     }
 
     @Test public void longSwipeReturnsAtRestAndReversalWithoutResizingOrMovingTheLastRow() {

@@ -732,6 +732,10 @@ public class ParseTest {
         .summary.contains("bad"));
   }
   public static void main(String[] a) throws Exception {
+    check("Bottom bar scrim follows the row through reversal, clipping and zero-height layout",
+        ScrollNavigation.scrimAlpha(0f, 0) == 255 && ScrollNavigation.scrimAlpha(-1f, 68) == 255
+        && ScrollNavigation.scrimAlpha(34f, 68) == 128 && ScrollNavigation.scrimAlpha(68f, 68) == 0
+        && ScrollNavigation.scrimAlpha(79f, 68) == 0);
     check("Leave short lists and shallow split panes clear of the return button",
         !ScrollNavigation.needsButton(500,552,52) && !ScrollNavigation.needsButton(155,900,52)
         && ScrollNavigation.needsButton(156,209,52) && ScrollNavigation.needsButton(720,1400,52));
